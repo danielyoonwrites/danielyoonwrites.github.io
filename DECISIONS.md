@@ -246,7 +246,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Not done, to ask Dan about later: a small icon for the browser tab (the design says no logo image).
 - Replaces: the footer with only Instagram.
 
-### December 7, 2026: Instagram off the website (pull request PULLNUMBER)
+### December 7, 2026: Instagram off the website (pull request 152)
 - Decision: the website no longer links to Dan's Instagram. The footer on every page is Substack, GitHub and Email, and About's "Where to find my writing" lists only The Shy Korean. On phones 320 pixels wide the footer's three links sit closer, so "Email" stays on the same line (the same fix as the menu's). Every page links `style.css?v=4`.
 - Why: Dan, December 7, 2026, after pull request 151 went live: "let's remove the instagram from the website. i like this look a lot more though". He gave no reason; the second half is about the new look (the entry above), which stays.
 - Read as: every link to his Instagram, on all four pages (Claude's reading of "from the website"; shown to him with screenshots in the pull request's chat). Not removed: the video editor's "How I built it" note, which says each new video is checked against Instagram's, TikTok's and YouTube Shorts' upload rules. That is about the app, not a link to his account.
