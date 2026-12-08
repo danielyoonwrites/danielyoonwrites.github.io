@@ -22,6 +22,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 151: the website made ready for readers coming from Dan's resume (December 7, 2026, his three requests in one message): the Shared Bible commentary first on the Projects page, with a link to its own address and a "How I built it" note; a new Home (his words, two buttons, three pieces of writing and three projects; his "A, both" over going straight to the writing); and a more professional look (on a computer a wider page with two columns and the menu beside his name; a footer with Substack, Instagram, GitHub and Email; `style.css?v=3`). Checked in the browser on his Mac at 320, 360 and 1280 pixels wide; the saved Projects check has the new order but couldn't run there.
 
+152: Instagram off the website (Dan, December 7, 2026: "let's remove the instagram from the website"): out of the footer on all four pages and off About; the footer is Substack, GitHub and Email, kept on one line on the narrowest phones; `style.css?v=4`.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

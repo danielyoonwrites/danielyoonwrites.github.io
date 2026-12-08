@@ -498,6 +498,14 @@ h3 a:hover {
   list-style: none;
 }
 
+/* On the narrowest phones (320 pixels wide) the three links sit closer,
+   so "Email" stays on the same line as the other two */
+@media (max-width: 343px) {
+  .footer-links {
+    column-gap: 0.75rem;
+  }
+}
+
 .footer-links a {
   display: inline-block;
   padding: 0.35rem 0;

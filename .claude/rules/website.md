@@ -24,8 +24,8 @@ Each pattern in `paths` at the top starts with `/`, which means "at the top of t
   - Projects: the "How I built it" notes are fold-outs (HTML's own `<details>`), closed until tapped.
   - After changing the Projects page, run `node scripts/check-projects-page.mjs` from the repository folder (Playwright, in Claude's sessions only; port 8795): Dan's order, every line whole at 320 and 360 pixels wide, a "What I set out to learn" line and a link for each project, the notes in the same order, nothing scrolling sideways. Success ends "44 passed, 0 failed" (with six projects). Change its `ORDER` when Dan changes the order. On Dan's Mac it can't run as it is (no Playwright there, and `python3` opens a macOS dialog): do the same checks by hand in the browser pane, as on December 7, 2026.
   - Post opening lines stop after 3 lines (`.post-excerpt` in `style.css`).
-- On a computer (896 pixels and wider; the last block in `style.css`), since December 7, 2026: a wider page, the name on the left and the menu on the right, lists of posts and projects in two columns, "How I built it" beside its fold-outs, and About's links beside its words. A phone keeps the single column. On the narrowest phones (320 pixels) the menu's links sit closer, so all three stay on one line.
-- One shared stylesheet: `style.css`. Pages link it as `style.css?v=3`: raise the number on every page whenever `style.css` changes, so phones don't keep an old copy (GitHub Pages lets browsers keep files for 10 minutes). The same for `tabs.js?v=1`.
+- On a computer (896 pixels and wider; the last block in `style.css`), since December 7, 2026: a wider page, the name on the left and the menu on the right, lists of posts and projects in two columns, "How I built it" beside its fold-outs, and About's links beside its words. A phone keeps the single column. On the narrowest phones (320 pixels) the menu's links sit closer, so all three stay on one line; the footer's three links do the same.
+- One shared stylesheet: `style.css`. Pages link it as `style.css?v=4`: raise the number on every page whenever `style.css` changes, so phones don't keep an old copy (GitHub Pages lets browsers keep files for 10 minutes). The same for `tabs.js?v=1`.
 
 ## Publishing and Latest posts
 
@@ -50,6 +50,6 @@ Words already chosen (use them exactly)
 
 - Substack, The Shy Korean: https://thingsdandoes.substack.com
   Sign up with a celadon Subscribe button linking to https://thingsdandoes.substack.com/subscribe. Don't use Substack's embed form: its white box and gold button can't be restyled and clash with the design.
-- Instagram: https://www.instagram.com/theshykoreandad/
+- No Instagram anywhere on the website (Dan, December 7, 2026: "let's remove the instagram from the website"): not in the footer and not on About. Don't add it back without asking him.
 - GitHub: https://github.com/danielyoonwrites
-- The footer, the same on every page (December 7, 2026): Substack, Instagram, GitHub and Email (thingsdanwrites@gmail.com), then the copyright line.
+- The footer, the same on every page (December 7, 2026): Substack, GitHub and Email (thingsdanwrites@gmail.com), then the copyright line.
