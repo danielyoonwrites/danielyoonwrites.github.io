@@ -23,7 +23,7 @@
   <!-- The shared look for every page: colors, fonts, spacing.
        Raise the ?v= number on every page whenever style.css changes,
        so phones load the new copy right away instead of a saved old one. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -42,7 +42,9 @@
   </header>
 
   <!-- The main part of the page. Edit the words here. -->
-  <main>
+  <!-- On a computer the words sit on the left and the links and email on the right;
+       on a phone they follow one another. -->
+  <main class="about-page">
 
     <section>
       <h1 class="label">About</h1>
@@ -53,6 +55,8 @@
 
       <p>For about twelve years I’ve pastored and preached, mostly to young adults in the church. I earned my MDiv at Talbot School of Theology. I studied psychology in undergrad, and I still read psych research because I need it.</p>
     </section>
+
+    <div>
 
     <!-- Links to writing -->
     <section class="about-section">
@@ -70,11 +74,18 @@
       <p><a href="mailto:thingsdanwrites@gmail.com">thingsdanwrites@gmail.com</a></p>
     </section>
 
+    </div>
+
   </main>
 
-  <!-- Footer: the same on every page -->
+  <!-- Footer: the same on every page. Copy it as is into new pages. -->
   <footer class="site-footer">
-    <p><a href="https://www.instagram.com/theshykoreandad/">Instagram</a></p>
+    <ul class="footer-links">
+      <li><a href="https://thingsdandoes.substack.com">Substack</a></li>
+      <li><a href="https://www.instagram.com/theshykoreandad/">Instagram</a></li>
+      <li><a href="https://github.com/danielyoonwrites">GitHub</a></li>
+      <li><a href="mailto:thingsdanwrites@gmail.com">Email</a></li>
+    </ul>
     <p class="small-print">© 2026 Daniel Yoon</p>
   </footer>
 
