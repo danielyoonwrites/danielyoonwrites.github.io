@@ -24,6 +24,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 152: Instagram off the website (Dan, December 7, 2026: "let's remove the instagram from the website"): out of the footer on all four pages and off About; the footer is Substack, GitHub and Email, kept on one line on the narrowest phones; `style.css?v=4`.
 
+PRNUM: the video editor's dark look, finished (Dan, December 7, 2026: "can you make the video editor app look better and more professional?"; from two mock-ups he chose "A: dark, finished," over the website's light "Moon jar" look): still dark (his choice of November 2); the main button on each screen in the website's celadon green; whatever is chosen filled light; the looks and speeds as filled tiles; the sound switches as a list; small gray capitals over groups; a start screen with a label, one line and three steps; "Making the video" with a large number over a thin bar; three fixes for very narrow screens. Only how it looks and reads: `app.js` isn't touched, and the saved checks now read the colors from the page (`video-editor/`: `style.css`, `index.html`, `tests/app-test.mjs` and its notes).
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

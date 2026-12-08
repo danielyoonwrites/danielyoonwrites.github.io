@@ -2,7 +2,7 @@
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces.
 
-## In force (November 5, 2026, at the handoff; pull requests 110 to 112, 116, 125, 129, 137 to 140 and 144 to 146)
+## In force (November 5, 2026, at the handoff; pull requests 110 to 112, 116, 125, 129, 137 to 140 and 144 to 146; the finished look added December 7, 2026, pull request PRNUM)
 
 Every decision below that still holds, one line each, by date; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
@@ -31,6 +31,7 @@ Every decision below that still holds, one line each, by date; it's rewritten at
 - November 4, 2026 (for when captions are on): the captions server keeps nothing (logs off, no database) and takes up to 700,000 letters of base64 sound (about 16 seconds, so 7b sends pieces of up to 15), because the free plan gives each request 10 thousandths of a second of its own work; the passcode box shows only with `?owner`, and "Save and check" sends the passcode with one second of silence through the AI (Claude's choices).
 - November 5, 2026 (the evening of November 4, Pacific): AI captions off for now (Dan's "a": hide it, keep it ready; "just to keep this simple"): no passcode box, even with `?owner` (`CAPTIONS.on` is `false` in `app.js`), no server in the page's safety rule, the server code kept in `server/`, unused and never deployed. The next build step is shape and crop (8).
 - November 5, 2026: the Edit tabs are bordered buttons, all the same width, in a row that slides left and right, about three and a half showing on a phone, the open one filled light (Dan's request: they looked unevenly spaced and cramped).
+- December 7, 2026: the dark look, finished (Dan's "A: dark, finished," from two mock-ups): still dark; green (the website's celadon) for the main button on each screen, light for whatever is chosen, the looks and speeds as filled tiles, the sound switches as a list, small gray capitals over groups, a start screen with three steps, and "Making the video" with a large number over a thin bar. Only how it looks and reads changed.
 
 ## Log (oldest first)
 
@@ -203,3 +204,21 @@ Every decision below that still holds, one line each, by date; it's rewritten at
 - Why: Dan, with a screenshot from his phone: "For the buttons like filter, lighting, sound I think they look too uneven the space between them and the next button. Make those look more like a button to show that they all take the same size. Also I think we should make this list of buttons scrollable left to right so it is not all cramped into the phone screen." Before, the tabs were words with a line under the open one, filling the row, so words of different lengths looked unevenly spaced.
 - How much shows, the look of the open tab and the no-scroll-bar choice are Claude's, shown to Dan in screenshots; he can change any of it.
 - Replaces: the old tab look (words with a line under the open tab; the tabs filled the row and wrapped onto more rows when zoomed in).
+
+### December 7, 2026: the dark look, finished (pull request PRNUM)
+- Decision: the app keeps its dark look (November 2) and gets finished, with one rule for each kind of thing:
+  - Green means "go": the main button on each screen ("Choose a video," "Make the video," and the pair "Save to phone" and "Share") is the website's celadon green (`#386f61`) with porcelain words. A lighter celadon (`#8fcbb9`) marks small things: a switch that's on, the sliders, the progress bar, and the start screen's label and step numbers.
+  - Light means "chosen": the open tab, and the chosen look, speed, place and time, filled light with dark words (as before).
+  - The tabs stay outlined buttons of one size in a row that slides sideways (November 5). The looks, speeds and the text's choices become filled tiles with no outline; quiet buttons ("Reset the lighting," "Stop," "Start a new video") get a thin outline; the sound switches become a list with thin lines between the rows.
+  - Small gray capitals name a group ("YOUR TEXT," "WHERE," "WHEN"); fewer words are bold; numbers line up (the percent, the times, the speeds).
+  - The start screen: a small label ("Stays on this phone"), the title (unchanged), one line ("Give one video a look, clearer sound and a line of text, then save it. Nothing is uploaded."), the button, and three steps: "Choose a video" ("From this phone. The original is never changed."), "Edit it" ("A filter, lighting, sound, a line of text, trim and speed.") and "Save or share" ("Made to fit Instagram, TikTok and YouTube Shorts.").
+  - "Making the video": the number large in the middle of the screen over a thin green bar. "Reading your video…" gets a small turning ring. "What was checked" gets a small arrow. A thin line sits between "← Back" and the screen's name.
+  - The page is a slightly warm near-black (`#121211`, was `#121212`) and the words are the website's porcelain (`#f1efea`).
+- Why: Dan, December 7, 2026: "can you make the video editor app look better and more professional?" Earlier that day he'd said of the website's new look (pull request 151), "i like this look a lot more." Claude looked at every screen at 320, 360 and 1280 wide and found three things that made it look unfinished: every control had the same heavy gray outline, so tabs, looks, switches and buttons all looked alike; nearly all the words were bold and close in size, and the start screen was one paragraph over an empty page; and there was no color, with "Making the video" a thin bar in the corner of a blank screen. Shown two mock-ups, each on five screens beside how it looked then, Dan chose "A: dark, finished." Claude's recommendation was A: the reason he picked dark still holds (a bright page around a video can make the video look darker than it is, which matters when adjusting lighting and looks).
+- Turned down: "B," the website's "Moon jar" look (a porcelain page, Libre Baskerville, square corners, ink for whatever is chosen). It would have replaced the dark look (November 2), and its two fonts would have been saved in the app's folder.
+- Only how it looks and reads: `app.js` isn't touched (its `?v=` number stays 9; `style.css` goes to 9). The only words that changed are on the start screen: its old line said only "pick a filter and the lighting," though the app also does sound, text, trim and speed. The label, the line and the three steps are Claude's words, shown to Dan in the pictures; he can change any of them.
+- Claude's choices, for Dan to change if he likes: which things are green; both "Save to phone" and "Share" green, side by side; the tiles without outlines; the size of the number on "Making the video."
+- Small fixes found on the way, for very narrow screens: at 200% zoom, "Bottom" was cut off on the Text tab (the three places now drop to more rows), and "← Edit" and "Your video" now fit on one line; on a 320-wide phone the four speeds now sit in one row.
+- The saved checks now read the colors from the page itself (the list at the top of `style.css`) instead of repeating them, so they test what the app really shows; new checks cover the start screen (A7 to A10), the two rules (M2b, M2c), a switch's colors (J8c) and the narrow-screen fixes (G3b to G3d).
+- Not changed: the phone test page (`phone-test.html`, its own styles), the looks themselves, the text drawn on the video, and the captions' kept-ready passcode box (it picks up the new styles; it's still hidden).
+- Not checked yet: the new look on Dan's phone (the pictures are from a test browser on his Mac, at phone sizes).

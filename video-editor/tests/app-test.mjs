@@ -101,6 +101,15 @@ async function setSlider(page, id, value) {
   await page.fill('#' + id, String(value));
   await page.dispatchEvent('#' + id, 'input');
 }
+// The app's colors, read from the page itself (the list at the top of style.css), as '#rrggbb'
+const appColors = (page) => page.evaluate(() => {
+  const look = getComputedStyle(document.documentElement);
+  const names = ['bg', 'surface', 'text', 'soft', 'line', 'edge', 'light', 'dark-text', 'dark-soft', 'go', 'go-text', 'accent',
+    'yes', 'no', 'no-surface', 'no-text', 'focus'];
+  return Object.fromEntries(names.map((name) => [name, look.getPropertyValue('--' + name).trim().toLowerCase()]));
+});
+// '#rrggbb' as the browser says it: 'rgb(r, g, b)'
+const asRgb = (hex) => 'rgb(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ') + ')';
 const previewFilter = (page) => page.evaluate(() => document.getElementById('preview').style.filter);
 const chosenFilter = (page) => page.evaluate(() => document.querySelector('#chips .chip[aria-checked="true"]').dataset.filter);
 const screenShown = (page) => page.evaluate(() => [...document.querySelectorAll('.screen')].filter((s) => !s.hidden).map((s) => s.id).join(','));
@@ -114,16 +123,35 @@ const screenShown = (page) => page.evaluate(() => [...document.querySelectorAll(
   const button = await page.locator('#choose').boundingBox();
   check('A3 "Choose a video" is at least 48 by 48', button.width >= 48 && button.height >= 48, JSON.stringify(button));
   check('A4 nothing wider than the phone', await page.evaluate(() => document.documentElement.scrollWidth <= 360));
-  check('A5 the page is dark', await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === 'rgb(18, 18, 18)');
+  // The colors come from the page itself (the list at the top of style.css), so these checks follow
+  // whatever the app really shows (the finished dark look, December 7, 2026)
+  const colors = await appColors(page);
+  check('A5 every color in the list is a plain #rrggbb', Object.values(colors).every((c) => /^#[0-9a-f]{6}$/.test(c)), JSON.stringify(colors));
+  check('A5 the page is dark: its own color, and near-black', await page.evaluate(() => getComputedStyle(document.body).backgroundColor) === asRgb(colors.bg) &&
+    contrast(colors.bg, '#000000') < 1.25, colors.bg);
+  check('A5b the phone\'s top bar is the page\'s color', await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content.toLowerCase()) === colors.bg);
   for (const [what, a, b, least] of [
-    ['words', '#f2f2f2', '#121212', 4.5], ['small words', '#b8b8b8', '#121212', 4.5],
-    ['words on the filter buttons', '#f2f2f2', '#1f1f1f', 4.5], ['small words on the filter buttons', '#b8b8b8', '#1f1f1f', 4.5],
-    ['words on light buttons', '#121212', '#f2f2f2', 4.5], ['the Korean word on the chosen look', '#3d3d3d', '#f2f2f2', 4.5],
-    ['✓', '#7bd88f', '#121212', 4.5], ['✗', '#ff9e8f', '#121212', 4.5],
-    ['problem words', '#ffe1dc', '#3a1a17', 4.5], ['button edges', '#8a8a8a', '#121212', 3], ['the focus ring', '#ffd166', '#121212', 3],
+    ['words', 'text', 'bg', 4.5], ['small words', 'soft', 'bg', 4.5],
+    ['words on the tiles (the looks, the speeds)', 'text', 'surface', 4.5], ['small words on the tiles', 'soft', 'surface', 4.5],
+    ['words on the chosen tile and the open tab', 'dark-text', 'light', 4.5], ['the Korean word on the chosen look', 'dark-soft', 'light', 4.5],
+    ['words on the green main button', 'go-text', 'go', 4.5], ['the green main button against the page', 'go', 'bg', 3],
+    ['the small green label and the step numbers', 'accent', 'bg', 4.5],
+    ['✓', 'yes', 'bg', 4.5], ['✗', 'no', 'bg', 4.5],
+    ['problem words', 'no-text', 'no-surface', 4.5], ['button edges', 'edge', 'bg', 3], ['the text box\'s edge', 'edge', 'surface', 3],
+    ['the focus ring', 'focus', 'bg', 3],
   ]) {
-    check(`A6 ${what}: contrast at least ${least} to 1`, contrast(a, b) >= least, contrast(a, b).toFixed(2));
+    check(`A6 ${what}: contrast at least ${least} to 1`, contrast(colors[a], colors[b]) >= least, contrast(colors[a], colors[b]).toFixed(2));
   }
+  // The start screen of the finished look: a small label, one line, the green button, three steps
+  check('A7 a small label over the title, in capitals', (await text(page, '#start-screen .label')).toLowerCase() === 'stays on this phone' &&
+    await page.evaluate(() => getComputedStyle(document.querySelector('#start-screen .label')).textTransform === 'uppercase'));
+  check('A8 "Choose a video" is the green main button', await page.evaluate(() => getComputedStyle(document.getElementById('choose')).backgroundColor) === asRgb(colors.go));
+  const steps = await page.evaluate(() => [...document.querySelectorAll('#start-screen .steps li strong')].map((s) => s.textContent));
+  check('A9 three steps under it: choose, edit, save or share', steps.join('|') === 'Choose a video|Edit it|Save or share', steps.join('|'));
+  check('A9b the steps say what the app does today', await page.evaluate(() => document.querySelector('#start-screen .steps').textContent
+    .includes('A filter, lighting, sound, a line of text, trim and speed.')));
+  const chooseBox = await page.locator('#choose').boundingBox();
+  check('A10 "Choose a video" shows without scrolling', chooseBox.y + chooseBox.height <= 740, JSON.stringify(chooseBox));
   await page.screenshot({ path: SHOTS + '1-start.png' });
   check('A no page errors', page.problems.length === 0, page.problems.join('\n'));
   await context.close();
@@ -581,8 +609,27 @@ const screenShown = (page) => page.evaluate(() => [...document.querySelectorAll(
   await page.click('#reset-sound');
   check('J8 "Reset the sound": all off, 100%, and the sound goes through unchanged', (await text(page, '#volume-value')) === '100%' &&
     (await page.locator('#panel-sound .switch[aria-checked="true"]').count()) === 0 && await page.evaluate(() => liveSound.chain.steps.length === 1));
-  check('J8b the switches stand out (3 to 1): the edge, and the knob off and on', contrast('#8a8a8a', '#1f1f1f') >= 3 && contrast('#b8b8b8', '#121212') >= 3 &&
-    contrast('#121212', '#f2f2f2') >= 3);
+  {
+    // The switch's edge and its knob (off), and the green track and its dark knob (on), from the page's own colors
+    const colors = await appColors(page);
+    check('J8b the switches stand out (3 to 1): the edge, and the knob off and on', contrast(colors.edge, colors.bg) >= 3 && contrast(colors.soft, colors.bg) >= 3 &&
+      contrast(colors.accent, colors.bg) >= 3 && contrast(colors['dark-text'], colors.accent) >= 3);
+    // The switch changes color over a moment (0.15 seconds), so wait for it to settle before reading
+    const trackLook = (id) => page.evaluate((which) => {
+      const look = getComputedStyle(document.querySelector('#' + which + ' .switch-track'));
+      return { fill: look.backgroundColor, edge: look.borderTopColor };
+    }, id);
+    await page.waitForTimeout(400);
+    const off = await trackLook('sound-voice');
+    await page.click('#sound-voice');
+    await page.waitForTimeout(400);
+    const on = await trackLook('sound-voice');
+    await page.click('#sound-voice');
+    await page.waitForTimeout(400);
+    const track = { on: on.fill, off: off.fill, edge: off.edge };
+    check('J8c a switch that\'s on is green; off, it\'s the page\'s color with a gray edge', track.on === asRgb(colors.accent) && track.off === asRgb(colors.bg) &&
+      track.edge === asRgb(colors.edge), JSON.stringify(track));
+  }
 
   // The steps themselves, measured in the page with test tones (the app's own buildSoundSteps)
   const measured = await page.evaluate(async () => {
@@ -1113,12 +1160,22 @@ async function checkTabs(page, label, width) {
   await page.goto(APP);
   await choose(page, clock);
   let facts = await checkTabs(page, '360 wide', 360);
+  const colors = await appColors(page);
   check('M1 they look like buttons: a border all around (gray, or light on the open one)',
-    facts.tabs.every((t) => t.border >= 2 && (t.open || t.edge === 'rgb(138, 138, 138)')),
+    facts.tabs.every((t) => t.border >= 2 && (t.open || t.edge === asRgb(colors.edge))),
     JSON.stringify(facts.tabs.map((t) => [t.border, t.edge])));
   const open = facts.tabs.filter((t) => t.open);
   check('M2 the open tab, Filter, is filled light with dark words, like the chosen look',
-    open.length === 1 && open[0].id === 'tab-filter' && open[0].fill === 'rgb(242, 242, 242)' && open[0].words === 'rgb(18, 18, 18)', JSON.stringify(open));
+    open.length === 1 && open[0].id === 'tab-filter' && open[0].fill === asRgb(colors.light) && open[0].words === asRgb(colors['dark-text']), JSON.stringify(open));
+  // The finished look's rule (December 7, 2026): light means "chosen", green means "go"
+  const rule = await page.evaluate(() => {
+    const fill = (selector) => getComputedStyle(document.querySelector(selector)).backgroundColor;
+    return { chosen: fill('#chips .chip[aria-checked="true"]'), other: fill('#chips .chip:not([aria-checked="true"])'), make: fill('#make'), save: fill('#save'),
+      quiet: fill('#reset-light') };
+  });
+  check('M2b light means "chosen": the chosen look is filled light, the others are dark tiles', rule.chosen === asRgb(colors.light) && rule.other === asRgb(colors.surface), JSON.stringify(rule));
+  check('M2c green means "go": "Make the video" and "Save to phone" are green; a quiet button isn\'t filled', rule.make === asRgb(colors.go) && rule.save === asRgb(colors.go) &&
+    rule.quiet === 'rgba(0, 0, 0, 0)', JSON.stringify(rule));
   check('M2 ...and the others aren\'t filled', facts.tabs.filter((t) => !t.open).every((t) => t.fill === 'rgba(0, 0, 0, 0)'));
   check('M3 the row slides left and right', facts.slides);
   const cut = facts.tabs.filter((t) => t.right < 0 && t.width + t.right >= 20);
@@ -1178,6 +1235,21 @@ async function checkTabs(page, label, width) {
   const make = await page.locator('#make').boundingBox();
   check('G3 at 200% zoom, "Make the video" stays on the screen', make.x >= 0 && make.x + make.width <= 180 && make.y + make.height <= 370, JSON.stringify(make));
   await page.screenshot({ path: SHOTS + '9-zoom-200.png' });
+  // The Text tab at 200% zoom: Top, Middle and Bottom drop to more rows instead of being cut off
+  await page.click('#tab-text');
+  const places = await page.evaluate(() => [...document.querySelectorAll('#text-places .chip')].map((chip) => {
+    const box = chip.getBoundingClientRect();
+    return { left: box.left, right: box.right, fits: chip.scrollWidth <= chip.clientWidth };
+  }));
+  check('G3b at 200% zoom, Top, Middle and Bottom are whole and inside the screen', places.length === 3 && places.every((p) => p.left >= 0 && p.right <= 180 && p.fits) &&
+    await page.evaluate(() => document.documentElement.scrollWidth <= 180), JSON.stringify(places));
+  await page.click('#tab-speed');
+  check('G3c at 200% zoom, the Speed tab fits the width', await page.evaluate(() => document.documentElement.scrollWidth <= 180));
+  const bar = await page.evaluate(() => {
+    const box = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return { top: b.top, bottom: b.bottom, right: b.right, height: b.height }; };
+    return { back: box('look-back'), title: box('look-title') };
+  });
+  check('G3d at 200% zoom, "← Back" and "Edit" sit on one line in the top bar', bar.back.height <= 56 && bar.title.height <= 30 && bar.title.right <= 180, JSON.stringify(bar));
   check('G no page errors (200% zoom)', page.problems.length === 0, page.problems.join('\n'));
   await context.close();
 }
