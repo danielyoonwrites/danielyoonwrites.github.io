@@ -23,7 +23,7 @@
   <!-- The shared look for every page: colors, fonts, spacing.
        Raise the ?v= number on every page whenever style.css changes,
        so phones load the new copy right away instead of a saved old one. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -43,12 +43,71 @@
 
   <!-- The main part of the page. Edit the words here. -->
   <main>
-    <p class="intro">Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent of two toddlers. A&nbsp;millennial Asian Christian writing the things we usually don’t say out loud.</p>
+
+    <!-- The opening words (Dan's own, kept exactly) and two buttons to the two main pages -->
+    <section>
+      <p class="intro">Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent of two toddlers. A&nbsp;millennial Asian Christian writing the things we usually don’t say out loud.</p>
+      <p class="hero-links">
+        <a class="button" href="writing.html">Read my writing</a>
+        <a class="button button-quiet" href="projects.html">See my projects</a>
+      </p>
+    </section>
+
+    <!-- Two short lists, side by side on a computer and one after the other on a phone.
+         Keep each to three rows, so the page stays short on a phone. -->
+    <div class="home-columns">
+
+      <!-- The first three posts from "Start here" on the Writing page. When that list changes, change these too. -->
+      <section class="home-section">
+        <h2 class="label">Start here</h2>
+        <ul class="row-list">
+          <li>
+            <a href="https://thingsdandoes.substack.com/p/relearning-wonder">Relearning wonder</a>
+            <p class="post-date">Most read</p>
+          </li>
+          <li>
+            <a href="https://thingsdandoes.substack.com/p/joy-for-the-overthinker">When an overthinker examines life</a>
+          </li>
+          <li>
+            <a href="https://thingsdandoes.substack.com/p/letting-go-of-the-life-you-love-so">Letting go of the life you love so you can love life</a>
+          </li>
+        </ul>
+        <a class="read-link" href="writing.html">All writing</a>
+      </section>
+
+      <!-- The first three projects on the Projects page, with the same words. When the order or
+           the words change there, change these too. -->
+      <section class="home-section">
+        <h2 class="label">Projects</h2>
+        <ul class="row-list">
+          <li>
+            <a href="https://margin-gold-nu.vercel.app">Shared Bible commentary</a>
+            <p class="post-date">A Bible reader where a church keeps its own notes beside the text.</p>
+          </li>
+          <li>
+            <a href="video-editor/">Video editor</a>
+            <p class="post-date">A phone video editor: Korean-style looks, lighting, clearer sound, text, trim and speed.</p>
+          </li>
+          <li>
+            <a href="living-in-the-word/">Living in the Word</a>
+            <p class="post-date">An AI Bible study helper: questions for any passage, plus a daily reading plan.</p>
+          </li>
+        </ul>
+        <a class="read-link" href="projects.html">All projects</a>
+      </section>
+
+    </div>
+
   </main>
 
-  <!-- Footer: the same on every page -->
+  <!-- Footer: the same on every page. Copy it as is into new pages. -->
   <footer class="site-footer">
-    <p><a href="https://www.instagram.com/theshykoreandad/">Instagram</a></p>
+    <ul class="footer-links">
+      <li><a href="https://thingsdandoes.substack.com">Substack</a></li>
+      <li><a href="https://www.instagram.com/theshykoreandad/">Instagram</a></li>
+      <li><a href="https://github.com/danielyoonwrites">GitHub</a></li>
+      <li><a href="mailto:thingsdanwrites@gmail.com">Email</a></li>
+    </ul>
     <p class="small-print">© 2026 Daniel Yoon</p>
   </footer>
 

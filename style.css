@@ -1,6 +1,12 @@
 /* ============================================================
    Daniel Yoon: shared styles for every page
    Design system: "Moon jar" (matches the Substack)
+
+   How this file is laid out: everything from here down to
+   "Wider screens" is the phone layout, which every screen starts
+   from. "Wider screens", near the end, only rearranges things when
+   there is room: the menu moves beside the name, lists become two
+   columns, and the text gets a little larger.
    ============================================================ */
 
 
@@ -32,11 +38,18 @@ body {
   font-family: "Libre Baskerville", Georgia, serif;
   font-weight: 400;
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased; /* slightly crisper letters on Macs and iPhones */
 }
 
 /* Asks newer browsers to avoid a single word alone on the last line */
-p, h1, h2 {
+p, h1, h2, h3 {
   text-wrap: pretty;
+}
+
+/* Lines of text never get longer than is comfortable to read,
+   even where the page itself is wider (on a computer) */
+p {
+  max-width: 36rem;
 }
 
 /* Never bold, not even headings */
@@ -56,6 +69,11 @@ img {
 .korean {
   font-family: "Nanum Myeongjo", serif;
   font-weight: 800;
+}
+
+/* Text picked with a finger or mouse gets the pale green, not the browser's blue */
+::selection {
+  background: var(--glaze);
 }
 
 
@@ -81,8 +99,9 @@ a:focus-visible {
 
 /* The name is the logo: Regular, never italic, in ink */
 .site-name {
-  font-size: 1.375rem;
+  font-size: 1.5rem;
   font-style: normal;
+  letter-spacing: 0.01em;
   color: var(--ink);
   text-decoration: none;
 }
@@ -97,18 +116,28 @@ nav ul {
   list-style: none;
 }
 
+/* On the narrowest phones (320 pixels wide) the three links sit closer,
+   so "About" stays on the same line as the other two */
+@media (max-width: 343px) {
+  nav ul {
+    gap: 0.75rem;
+  }
+}
+
 nav a {
+  display: inline-block;
+  padding: 0.35rem 0;          /* a little taller, so it's easier to tap */
+  border-bottom: 1px solid transparent;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   text-decoration: none;
 }
 
-/* The page you're on gets a thin underline */
-nav a[aria-current="page"] {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.4em;
+/* The page you're on, and the link under the mouse, get a thin line below */
+nav a[aria-current="page"],
+nav a:hover {
+  border-bottom-color: var(--celadon);
 }
 
 
@@ -143,6 +172,7 @@ h1 a {
   display: inline-block;
   margin: 0.5rem 0 1rem;
   padding: 0.9rem 1.75rem;
+  border: 1px solid var(--celadon);
   background: var(--celadon);
   color: var(--porcelain);
   font-size: 0.75rem;
@@ -150,6 +180,23 @@ h1 a {
   letter-spacing: 0.14em;
   text-decoration: none;
   border-radius: 0;
+}
+
+/* A quieter second button: the same shape with only an outline */
+.button-quiet {
+  background: transparent;
+  color: var(--celadon);
+}
+
+/* Under the mouse, the two kinds of button swap looks */
+.button:hover {
+  background: transparent;
+  color: var(--celadon);
+}
+
+.button-quiet:hover {
+  background: var(--celadon);
+  color: var(--porcelain);
 }
 
 /* Section titles, like "The Shy Korean" */
@@ -189,12 +236,23 @@ h2 a {
   overflow: hidden;
 }
 
-/* "Read on Substack" under each post, in the small label style */
+/* "Read on Substack" under each post, in the small label style, with a small arrow */
 .read-link {
+  display: inline-block;
+  padding: 0.25rem 0;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   text-decoration: none;
+}
+
+.read-link::after {
+  content: " →";
+}
+
+.read-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
 }
 
 /* Post titles inside "Latest posts" look like the ones in "Start here" */
@@ -208,6 +266,12 @@ h3 {
 h3 a {
   color: var(--ink);
   text-decoration: none;
+}
+
+/* Titles that are links turn celadon under the mouse */
+h2 a:hover,
+h3 a:hover {
+  color: var(--celadon);
 }
 
 /* Post dates: small, in stone */
@@ -324,6 +388,10 @@ h3 a {
   content: "−";
 }
 
+.fold summary:hover {
+  color: var(--celadon);
+}
+
 .fold summary:focus-visible {
   outline: 2px solid var(--celadon);
   outline-offset: 3px;
@@ -351,7 +419,7 @@ h3 a {
   margin: 0 0 0.5rem;
 }
 
-/* The opening words on the Home page, a little larger */
+/* The opening words on the Home and Projects pages, a little larger */
 .intro {
   margin: 0;
   font-size: 1.25rem;
@@ -359,9 +427,60 @@ h3 a {
 }
 
 
+/* ---------- Home page ----------
+   The opening words with two buttons, then two short lists:
+   a few pieces of writing and a few projects. */
+
+/* The two buttons under the opening words, side by side */
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.75rem 0 0;
+}
+
+.hero-links .button {
+  margin: 0;
+}
+
+/* Each of the two lists, with a thin line above */
+.home-section {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--glaze);
+}
+
+/* A short list: one title per row, with a small gray line under it */
+.row-list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.row-list li {
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--glaze);
+}
+
+.row-list a {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row-list a:hover {
+  color: var(--celadon);
+}
+
+.row-list .post-date {
+  margin: 0.2rem 0 0;
+}
+
+
 /* ---------- Footer ---------- */
 .site-footer {
-  padding: 1.25rem 0 2.5rem;
+  padding: 1.5rem 0 2.5rem;
   border-top: 1px solid var(--glaze);
 }
 
@@ -369,8 +488,144 @@ h3 a {
   margin: 0 0 0.5rem;
 }
 
+/* The links at the bottom of every page, in a row, in the small label style */
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-links a {
+  display: inline-block;
+  padding: 0.35rem 0;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+}
+
 /* Small print: dates, captions, the copyright line */
 .small-print {
   font-size: 0.8125rem;
   color: var(--stone);
+}
+
+
+/* ============================================================
+   Wider screens (a computer, or a tablet on its side)
+   The sizes here are in "em", which in this one place means
+   16 pixels: 56em is 896 pixels wide.
+   ============================================================ */
+@media (min-width: 56em) {
+
+  /* A wider page, with more room at the edges */
+  body {
+    max-width: 58rem;
+    padding: 0 2.5rem;
+  }
+
+  /* The name on the left, the menu on the right, on one line */
+  .site-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 2.5rem 0 1.5rem;
+  }
+
+  nav ul {
+    gap: 2.25rem;
+    margin: 0;
+  }
+
+  main {
+    padding: 4.5rem 0 5rem;
+  }
+
+  /* The opening words get larger, but their lines stay short */
+  .intro {
+    max-width: 44rem;
+    font-size: 1.5rem;
+    line-height: 1.5;
+  }
+
+  /* Lists of posts and projects: two side by side */
+  .post-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4rem;
+    margin-top: 2.5rem;
+  }
+
+  /* With two columns, each block draws its own line on top, so the lines
+     break at the gap between the columns */
+  .post-list,
+  .tab-panel .post-list {
+    border-top: 0;
+  }
+
+  .post,
+  .tab-panel .post:last-child {
+    border-top: 1px solid var(--glaze);
+    border-bottom: 0;
+  }
+
+  .tab-panel .post-list {
+    margin-top: 0;
+  }
+
+  /* Home: the writing list and the projects list sit side by side */
+  .home-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4rem;
+  }
+
+  .home-section {
+    margin-top: 4.5rem;
+  }
+
+  /* Projects: "How I built it" on the left, its fold-outs on the right */
+  .projects-notes {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    column-gap: 4rem;
+    margin-top: 4.5rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--glaze);
+  }
+
+  .projects-notes .fold-list {
+    border-top: 0;
+  }
+
+  .projects-notes .fold:first-child summary {
+    padding-top: 0;
+  }
+
+  /* About: the words on the left, the links and the email on the right */
+  .about-page {
+    display: grid;
+    grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
+    column-gap: 5rem;
+    align-items: start;
+  }
+
+  .about-page .about-section:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* The newsletter gets more room above it */
+  .newsletter {
+    margin-top: 4.5rem;
+  }
 }

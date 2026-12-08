@@ -23,7 +23,7 @@
   <!-- The shared look for every page: colors, fonts, spacing.
        Raise the ?v= number on every page whenever style.css changes,
        so phones load the new copy right away instead of a saved old one. -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -53,6 +53,18 @@
            To add a project: copy one whole <li class="post"> ... </li> block and change the words,
            then add its note to "How I built it" below. Keep these blocks short. -->
       <ul class="post-list">
+
+        <!-- The shared Bible commentary lives in its own repository and on its own address (Vercel),
+             because it needs a server and a database. "Margin" is its working name there.
+             When what it can do changes, update this line and its note in "How I built it" below. -->
+        <li class="post">
+          <p class="label">Web app · For my church</p>
+          <h2><a href="https://margin-gold-nu.vercel.app">Shared Bible commentary</a></h2>
+          <p class="post-excerpt">A Bible reader where a church keeps its own notes beside the text.</p>
+          <p class="post-date"><em>What I set out to learn:</em> accounts, roles and a real database, so each person sees only the notes meant for them.</p>
+          <p class="post-date">It opens on its own address, under the working name Margin.</p>
+          <a class="read-link" href="https://margin-gold-nu.vercel.app">Open the commentary</a>
+        </li>
 
         <!-- The order is Dan's (November 4, 2026): the most impressive first. Quiet room is off
              this page for now (Dan: "it is not functional"). Under each project's line, a small
@@ -113,10 +125,21 @@
          when tapped (HTML's own <details>, no JavaScript), so this part stays short.
          Each note has four parts: what I wanted, the problem, what I decided, the trade-off. -->
     <section class="projects-notes">
-      <p class="label">Behind the projects</p>
-      <h2>How I built it</h2>
+      <div>
+        <p class="label">Behind the projects</p>
+        <h2>How I built it</h2>
+      </div>
 
+      <div>
       <div class="fold-list">
+
+        <details class="fold">
+          <summary>Shared Bible commentary</summary>
+          <p><em>What I wanted:</em> A way for my church to read the Bible with our own notes beside it: on a verse, a few verses, a whole chapter, or a book’s introduction.</p>
+          <p><em>The problem:</em> Not every note is for everyone. Some are for the whole church, some for one group, like the Korean-speaking or the English-speaking group, and some are only for the person who wrote them.</p>
+          <p><em>What I decided:</em> Three kinds of members: readers, writers, and admins. Each note is for everyone, for chosen groups, or private, and one rule decides who can see it. Notes are tied to a place in the Bible (book, chapter, verses), not to one translation’s wording, so they stay put if the translation changes.</p>
+          <p><em>The trade-off:</em> The text is the Berean Standard Bible, which is free for anyone to use; other translations need a license. And it needs a server and a database, so it’s my first app that isn’t plain files on this website.</p>
+        </details>
 
         <details class="fold">
           <summary>Video editor</summary>
@@ -160,14 +183,20 @@
 
       </div>
 
-      <p class="small-print">The plans and code for all of these are public on <a href="https://github.com/danielyoonwrites/danielyoonwrites.github.io">GitHub</a>.</p>
+      <p class="small-print">The plans and code for these are public on <a href="https://github.com/danielyoonwrites/danielyoonwrites.github.io">GitHub</a>, except the Bible commentary’s, which is private for now.</p>
+      </div>
     </section>
 
   </main>
 
-  <!-- Footer: the same on every page -->
+  <!-- Footer: the same on every page. Copy it as is into new pages. -->
   <footer class="site-footer">
-    <p><a href="https://www.instagram.com/theshykoreandad/">Instagram</a></p>
+    <ul class="footer-links">
+      <li><a href="https://thingsdandoes.substack.com">Substack</a></li>
+      <li><a href="https://www.instagram.com/theshykoreandad/">Instagram</a></li>
+      <li><a href="https://github.com/danielyoonwrites">GitHub</a></li>
+      <li><a href="mailto:thingsdanwrites@gmail.com">Email</a></li>
+    </ul>
     <p class="small-print">© 2026 Daniel Yoon</p>
   </footer>
 
