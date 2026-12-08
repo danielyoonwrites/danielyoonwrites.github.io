@@ -2,12 +2,12 @@
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces.
 
-## In force (November 5, 2026, at the handoff; pull requests 110 to 112, 116, 125, 129, 137 to 140 and 144 to 146; the finished look added December 7, 2026, pull request 153)
+## In force (November 5, 2026, at the handoff; pull requests 110 to 112, 116, 125, 129, 137 to 140 and 144 to 146; the finished look added December 7, 2026, pull request 153; the looks in Safari added December 7, 2026, pull request 154)
 
 Every decision below that still holds, one line each, by date; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
 - November 2, 2026: a simple video editor that does a few things well (a filter, lighting, text, clip order, crop, speed); no music button, nothing copyrighted, no AI (the owner's words). The one exception, AI captions only he can use (planned November 3, server and passcode built November 4), is off for now since November 5, kept ready.
-- November 2, 2026: just for Dan, on his Android phone in Chrome (his "A"); since November 3 it's on the website's Projects page with a link anyone can open, saying it's made for an Android phone in Chrome (his "A"), and it's still built and checked only for his phone.
+- November 2, 2026: just for Dan, on his Android phone in Chrome (his "A"); since November 3 it's on the website's Projects page with a link anyone can open, saying it's made for an Android phone in Chrome (his "A"), and it's still built and checked only for his phone. One addition, December 7, 2026 (his "B: make Safari work"): the looks also show in Safari, where the app draws them itself.
 - November 2, 2026: the name "Video editor," at https://danielyoonwrites.github.io/video-editor (his "A").
 - November 2, 2026: everything happens on the phone; the videos are never uploaded. Mediabunny makes the new video, frame by frame. The one planned exception (the sound of the trimmed clip for Dan's AI captions, only to his own Cloudflare server) is off for now, so the page talks to no server at all.
 - November 2, 2026: Mediabunny's ready-made file saved in the folder; no npm (the website's rule, kept after Dan asked whether it helps).
@@ -222,3 +222,16 @@ Every decision below that still holds, one line each, by date; it's rewritten at
 - The saved checks now read the colors from the page itself (the list at the top of `style.css`) instead of repeating them, so they test what the app really shows; new checks cover the start screen (A7 to A10), the two rules (M2b, M2c), a switch's colors (J8c) and the narrow-screen fixes (G3b to G3d).
 - Not changed: the phone test page (`phone-test.html`, its own styles), the looks themselves, the text drawn on the video, and the captions' kept-ready passcode box (it picks up the new styles; it's still hidden).
 - Not checked yet: the new look on Dan's phone (the pictures are from a test browser on his Mac, at phone sizes).
+
+## December 7, 2026: the looks in Safari (pull request 154)
+- Decision (Dan's "B: make Safari work"): the looks show in Safari too. Where the browser can't paint them, the app draws them itself (`looks.js`), on the playing video and in the new video. This adds to "just for Dan, on his Android phone in Chrome" (November 2, 2026); it doesn't replace it. Chrome on his phone works exactly as before.
+- Why: Dan, December 7, 2026, with a screenshot from his Mac: "i feel like the filters arent working anymore. look, it is on milky but sitll showing black and white." The merged look (pull request 153) hadn't touched the filters. In a Chrome-type browser every look showed after every other one (64 pairs). His screenshot's grays were measured: the darkest parts were nearly black, and Milky lifts them to a soft gray, so Milky wasn't painted at all. His Mac has only Safari, and Safari doesn't paint SVG filters on a playing video (WebKit bug 184601, still open). Black and white is a plain filter Safari does paint, which is why it stayed.
+- Turned down: "A," a plain note in browsers that can't do the looks ("This app is made for Chrome on an Android phone"). Claude recommended A as the smaller job; Dan chose B.
+- How (Claude's choices):
+  - One set of numbers. `looks.js` reads each look from its SVG filter in `index.html`, so a look changed there changes in Safari too. Writing the numbers a second time would have let the two drift apart.
+  - Chrome's way is untouched, and Safari gets its own. Changing how the phone draws the looks would have risked the one place the app is used, for no gain there.
+  - The video keeps its own buttons. The app's picture sits on a canvas under the video, and the video's own picture is moved out of sight. Turned down: the app's own play button, sound button and time bar (new things to design and keep working), and close copies of the looks made from plain filters that Safari can paint (never exact, no glow, and the saved video would still have needed the real thing).
+  - Black and white and the lighting are drawn the same way in Safari, so everything on the picture comes from one place there.
+- Checked: the app's drawing against Chrome's, color by color (section N2: within 8 of 255 and 2.5 on average; measured 6 and under 2); the whole app with Safari stood in for in the test browser (N4 to N13), including Dan's case, Black and white then Milky (N7, N8); and Dan, in Safari on his Mac, on a try-out copy that opened a made-up sunset video and chose Black and white, then Milky: "Yes, in color."
+- Not checked: making and saving a video in Safari (Claude can't run Safari there: installing a Safari-type test browser was refused, and Claude can look at Safari but not click in it; Dan's answer covered the playing video, and he chose not to give Claude access to his screen: "i feel like what we have is good enough without giving access to the computer"); an iPhone.
+- Left as it is: the app's messages that name Chrome ("Chrome can't read this kind of picture…"), which read oddly in Safari, and the Projects page's gray line ("made for an Android phone in Chrome"), still true. Ask Dan before rewording either.
