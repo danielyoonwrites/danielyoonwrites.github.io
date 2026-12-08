@@ -2,7 +2,7 @@
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces.
 
-## In force (November 5, 2026, at the handoff; pull requests 110 to 112, 116, 125, 129, 137 to 140 and 144 to 146; the finished look added December 7, 2026, pull request PRNUM)
+## In force (November 5, 2026, at the handoff; pull requests 110 to 112, 116, 125, 129, 137 to 140 and 144 to 146; the finished look added December 7, 2026, pull request 153)
 
 Every decision below that still holds, one line each, by date; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
@@ -205,7 +205,7 @@ Every decision below that still holds, one line each, by date; it's rewritten at
 - How much shows, the look of the open tab and the no-scroll-bar choice are Claude's, shown to Dan in screenshots; he can change any of it.
 - Replaces: the old tab look (words with a line under the open tab; the tabs filled the row and wrapped onto more rows when zoomed in).
 
-### December 7, 2026: the dark look, finished (pull request PRNUM)
+### December 7, 2026: the dark look, finished (pull request 153)
 - Decision: the app keeps its dark look (November 2) and gets finished, with one rule for each kind of thing:
   - Green means "go": the main button on each screen ("Choose a video," "Make the video," and the pair "Save to phone" and "Share") is the website's celadon green (`#386f61`) with porcelain words. A lighter celadon (`#8fcbb9`) marks small things: a switch that's on, the sliders, the progress bar, and the start screen's label and step numbers.
   - Light means "chosen": the open tab, and the chosen look, speed, place and time, filled light with dark words (as before).
