@@ -14,6 +14,9 @@
   Nothing leaves the phone. Mediabunny (lib/mediabunny.min.js, loaded before this file) reads and
   writes the video files; its guide is at https://mediabunny.dev
 
+  Chrome paints the looks itself. Safari can't, so there looks.js (also loaded before this file) draws
+  them: see "The looks, where the browser can't paint them" below.
+
   The one exception, only for the owner: his AI captions (build step 7; SPEC.md, "AI captions, only
   for the owner"). They're off for now (his "a", the evening of November 4, 2026, Pacific: "just to
   keep this simple"), so the app talks to no server at all. The code stays ready: with CAPTIONS.on
@@ -219,6 +222,75 @@ function lookFilter() {
   if (state.brightness) parts.push('brightness(' + (1 + state.brightness / 100) + ')');
   if (state.contrast) parts.push('contrast(' + (1 + state.contrast / 100) + ')');
   return parts.filter(Boolean).join(' ');
+}
+
+// ---------- The looks, where the browser can't paint them ----------
+// Chrome paints the look (lookFilter(), a CSS filter) on the playing video and on the canvas each frame
+// of the new video is drawn on. Safari does neither for the SVG looks: on a playing video it leaves them
+// off (the owner saw it on his Mac, December 7, 2026: Milky chosen, the picture still black and white),
+// and its canvas has no filters. There, looks.js draws the same looks itself, from the same numbers in
+// index.html: on a canvas right under the playing video (whose own picture is moved out of sight, so
+// its play button and other buttons stay), and on each frame of the new video. Chrome on the owner's
+// phone never takes this path.
+const OWN_LOOKS = Boolean(window.OwnLooks && window.OwnLooks.needed());
+
+// The same look as lookFilter(), as looks.js takes it
+function lookSettings() {
+  const filter = FILTERS.find((f) => f.id === state.filter) || FILTERS[0];
+  return { filter: filter.id, css: filter.css, brightness: state.brightness, contrast: state.contrast };
+}
+
+// The painter for the playing video: made the first time it's needed. If the graphics chip says no,
+// the app goes back to the browser's own filters (which show what they can).
+let previewPainter = null;
+let previewPainterTried = false;
+function ownPreview() {
+  if (!OWN_LOOKS) return null;
+  if (!previewPainterTried) {
+    previewPainterTried = true;
+    try { previewPainter = window.OwnLooks.make(el('look-layer')); } catch (error) { previewPainter = null; }
+    el('look-layer').hidden = !previewPainter;
+    el('preview').parentElement.classList.toggle('own-looks', Boolean(previewPainter));
+  }
+  return previewPainter;
+}
+function stopOwnPreview() {
+  previewPainter = null;
+  el('look-layer').hidden = true;
+  el('preview').parentElement.classList.remove('own-looks');
+  el('preview').style.filter = lookFilter() || 'none';
+}
+
+// Draws the playing video's picture with its look on the canvas under it: again whenever the picture,
+// its size or the look changes (startTextLayer() asks once a frame).
+let lookLayerShows = '';
+function updateLookLayer() {
+  const painter = ownPreview();
+  if (!painter) return;
+  const preview = el('preview');
+  const layer = el('look-layer');
+  if (!state.facts || preview.readyState < 2 || !preview.videoWidth) return;
+  const box = preview.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const stage = preview.parentElement.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  // As sharp as the screen shows it, and never bigger than the video itself
+  const scale = Math.min(1, preview.videoWidth / (box.width * ratio), preview.videoHeight / (box.height * ratio));
+  const width = Math.max(1, Math.round(box.width * ratio * scale));
+  const height = Math.max(1, Math.round(box.height * ratio * scale));
+  const look = lookSettings();
+  const what = [width, height, box.left - stage.left, box.top - stage.top, box.width, box.height, preview.currentTime, JSON.stringify(look)].join('|');
+  if (what === lookLayerShows) return;
+  lookLayerShows = what;
+  layer.style.left = (box.left - stage.left) + 'px';
+  layer.style.top = (box.top - stage.top) + 'px';
+  layer.style.width = box.width + 'px';
+  layer.style.height = box.height + 'px';
+  try {
+    painter.draw(preview, width, height, look);
+  } catch (error) {
+    stopOwnPreview();
+  }
 }
 
 // The soft glow's blur is a share of the picture's width (data-glow in index.html), so the glow looks
@@ -500,7 +572,8 @@ function buildChips() {
 
 // Puts the look on the playing video, and marks the chosen filter and the slider numbers
 function updateLook() {
-  el('preview').style.filter = lookFilter() || 'none';
+  // Where the app draws the looks itself (Safari), updateLookLayer() shows the look; elsewhere the browser does
+  el('preview').style.filter = ownPreview() ? 'none' : lookFilter() || 'none';
   for (const chip of el('chips').children) {
     const chosen = chip.dataset.filter === state.filter;
     chip.setAttribute('aria-checked', String(chosen));
@@ -691,6 +764,7 @@ function startTextLayer() {
   textLayerRunning = true;
   const step = () => {
     if (el('look-screen').hidden) { textLayerRunning = false; return; }
+    updateLookLayer(); // only where the app draws the looks itself (Safari)
     updateTextLayer();
     requestAnimationFrame(step);
   };
@@ -910,6 +984,7 @@ async function makeVideo() {
   goDeeper('making');
 
   const filter = lookFilter();
+  const look = lookSettings();
   const size = fitSize(state.facts.width, state.facts.height);
   const fps = chooseFps(state.facts.fps);
   const start = state.trimStart;
@@ -944,7 +1019,12 @@ async function makeVideo() {
     canvas.width = size.width;
     canvas.height = size.height;
     const context = canvas.getContext('2d');
-    context.filter = filter || 'none';
+    // Where the browser can't put the look on a canvas (Safari), looks.js draws each frame with the look
+    // on a canvas of its own first, and that picture goes on this one
+    const lookCanvas = OWN_LOOKS ? document.createElement('canvas') : null;
+    const painter = lookCanvas ? window.OwnLooks.make(lookCanvas) : null;
+    if (OWN_LOOKS && !painter) throw new Error('This browser\'s graphics chip isn\'t available (WebGL), so the look can\'t be drawn.');
+    if (!painter) context.filter = filter || 'none';
     const pictures = new MB.CanvasSource(canvas, {
       codec: 'avc',
       quality: new MB.Quality({ bitrate: chooseBitrate(size, fps), bitrateMode: 'variable' }),
@@ -978,7 +1058,10 @@ async function makeVideo() {
     let made = 0;
     for await (const frame of frames.canvasesAtTimestamps(moments)) {
       if (state.stopAsked) throw new Stopped();
-      if (frame) context.drawImage(frame.canvas, 0, 0, size.width, size.height);
+      if (frame && painter) {
+        painter.draw(frame.canvas, size.width, size.height, look);
+        context.drawImage(lookCanvas, 0, 0, size.width, size.height);
+      } else if (frame) context.drawImage(frame.canvas, 0, 0, size.width, size.height);
       if (textShowsAt(made / fps)) drawText(context, size.width, size.height, state.text);
       await pictures.add(made / fps, 1 / fps);
       made += 1;
@@ -1393,6 +1476,10 @@ for (const [holder, key] of [['text-places', 'place'], ['text-times', 'time']]) 
 el('reset-text').addEventListener('click', () => { state.text = { ...TEXT_DEFAULTS }; updateText(); });
 el('make').addEventListener('click', makeVideo);
 el('preview').addEventListener('loadedmetadata', fitGlowToPreview);
+// Where the app draws the looks itself: draw again when the video has a new picture to show, also while paused
+for (const moment of ['loadeddata', 'seeked', 'playing', 'timeupdate']) {
+  el('preview').addEventListener(moment, () => { lookLayerShows = ''; });
+}
 window.addEventListener('resize', fitGlowToPreview);
 el('stop').addEventListener('click', stopMaking);
 el('share').addEventListener('click', share);
