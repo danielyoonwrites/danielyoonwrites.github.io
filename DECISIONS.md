@@ -17,7 +17,8 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - October 24, 2026: the Substack's voice, for millennial Asian Christians; pastor work isn't the focus of Home or Writing. Since November 4, 2026, the Projects page sells his work in normal words, never LinkedIn's (Dan's wish), every claim still true.
 - October 24, 2026: Dan's words, exactly, on Home and About; thingsdanwrites@gmail.com for readers.
 - December 7, 2026: Home shows Dan's words, two buttons, then three pieces of writing and three projects (Dan's "A, both").
-- December 7, 2026: a more professional look for readers coming from his resume: on a computer a wider page with two columns; the footer links to Substack, Instagram, GitHub and Email. The Moon jar design is unchanged.
+- December 7, 2026: a more professional look for readers coming from his resume: on a computer a wider page with two columns; the footer links to Substack, GitHub and Email. The Moon jar design is unchanged. Dan after seeing it live: "i like this look a lot more."
+- December 7, 2026: no Instagram anywhere on the website, not in the footer and not on About (Dan's request).
 - October 24, 2026: a celadon Subscribe button, not Substack's form; four hand-picked posts under "Start here."
 - October 24, 2026: Latest posts filled in on GitHub through Jina Reader, before each publish.
 - October 24, 2026: the menu is Writing, Projects, About (no Home link); Projects lists every project first, then "How I built it" as fold-outs. Since November 4, 2026: in Dan's order, most impressive first (Video editor, Living in the Word, Idea board, Fewer spam calls, This website), each with a small "What I set out to learn" line; Quiet room off the page for now.
@@ -244,3 +245,10 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Checked (December 7, 2026, in the browser on Dan's Mac, with the site's fonts loaded): Home, Writing, Projects and About at 320, 360 and 1280 pixels wide; nothing scrolls sideways; every project line shows whole at 320 and 360; each project has its learning line and link; the notes follow the same order; the Writing tabs still switch. The saved check `scripts/check-projects-page.mjs` could not run there (it needs Playwright and `python3`); its `ORDER` was updated for the next session that can. Not checked: a real Android phone.
 - Not done, to ask Dan about later: a small icon for the browser tab (the design says no logo image).
 - Replaces: the footer with only Instagram.
+
+### December 7, 2026: Instagram off the website (pull request PULLNUMBER)
+- Decision: the website no longer links to Dan's Instagram. The footer on every page is Substack, GitHub and Email, and About's "Where to find my writing" lists only The Shy Korean. On phones 320 pixels wide the footer's three links sit closer, so "Email" stays on the same line (the same fix as the menu's). Every page links `style.css?v=4`.
+- Why: Dan, December 7, 2026, after pull request 151 went live: "let's remove the instagram from the website. i like this look a lot more though". He gave no reason; the second half is about the new look (the entry above), which stays.
+- Read as: every link to his Instagram, on all four pages (Claude's reading of "from the website"; shown to him with screenshots in the pull request's chat). Not removed: the video editor's "How I built it" note, which says each new video is checked against Instagram's, TikTok's and YouTube Shorts' upload rules. That is about the app, not a link to his account.
+- Replaces: Instagram in the footer (October 2026, and one of four links since pull request 151) and on About.
+- Revisit if: Dan asks for it back. Don't add it without asking.
