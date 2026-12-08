@@ -219,7 +219,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Turned down: "B", leaving it as it was (nothing could get lost in a move, but every session keeps reading all of it).
 - Revisit if: a session opens a pull request without watching for the merge, or Dan has to say "it merged." Then the flow goes back into `CLAUDE.md`.
 
-### December 7, 2026: the Shared Bible commentary on the Projects page, first (pull request PULLNUMBER)
+### December 7, 2026: the Shared Bible commentary on the Projects page, first (pull request 151)
 - Decision: the Projects page lists the Shared Bible commentary first, before the five projects of November 4, 2026, as "Web app · For my church," with the line "A Bible reader where a church keeps its own notes beside the text.", a "What I set out to learn" line (accounts, roles and a real database, so each person sees only the notes meant for them), a gray line saying it opens on its own address under the working name Margin, and a link to https://margin-gold-nu.vercel.app. Its "How I built it" note comes first too. The small print now says the plans and code are public on GitHub "except the Bible commentary’s, which is private for now."
 - Why: Dan, December 7, 2026: "let's add this app to my website here: https://danielyoonwrites.github.io/projects.html".
 - Where the app lives: not in this repository. It needs a server and a database, so it has its own private repository and runs on Vercel (tools have been allowed since November 24, 2026, above). This page only links to it.
@@ -228,7 +228,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Replaces: for the order, "Video editor, Living in the Word, Idea board, Fewer spam calls, This website" (November 4, 2026) now follows the commentary; and "The plans and code for all of these are public on GitHub."
 - Revisit if: Dan gives the app its real name or moves it in the order; its repository becomes public; its Bible text changes (the note's trade-off names the Berean Standard Bible); what it can do changes (update its line, its learning line and its note together, and Home's copy of the line).
 
-### December 7, 2026: Home shows writing and projects (pull request PULLNUMBER)
+### December 7, 2026: Home shows writing and projects (pull request 151)
 - Decision: under Dan's words (kept exactly) Home has two buttons, "Read my writing" and "See my projects," then two short lists: "Start here," the first three posts from the Writing page's "Start here," and "Projects," the first three projects in Dan's order with the same one line each as on the Projects page. Each list ends with a link to its full page. On a phone the lists follow one another; on a computer they sit side by side.
 - Why: Dan, December 7, 2026: "Let's update the home page because it is too plain, maybe it can go straight to writings." Shown both as screenshots, on a phone and a computer, he chose "A, both" over "B," his words followed straight by the Writing page's tabs.
 - Claude's reason for recommending A: he also said people may come to the site from his resume, and with A they see both his writing and his apps without tapping anything.
@@ -237,7 +237,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Replaces: Home with only his words (pull request 4). Not changed: the words themselves (October 24, 2026), and the menu without a Home link.
 - Revisit if: Home feels long on his phone (three rows per list is the limit), or the lists fall out of step with the Writing and Projects pages.
 
-### December 7, 2026: a more professional look, for readers coming from his resume (pull request PULLNUMBER)
+### December 7, 2026: a more professional look, for readers coming from his resume (pull request 151)
 - Decision: on a computer (896 pixels and wider) the page is wider, the name sits on the left of the header with the menu on the right, posts and projects are in two columns, "How I built it" sits beside its fold-outs, and About's links sit beside its words. On every screen: the menu marks the current page with a thin line, links and buttons change under the mouse, there is a second, outlined button style, "read" links end with an arrow, and the footer has four links (Substack, Instagram, GitHub, Email) instead of Instagram alone. On phones 320 pixels wide the menu's links sit closer, so "About" no longer drops to a second line. Every page links `style.css?v=3`.
 - Why: Dan, December 7, 2026: "Let's make the entire site look a little more professional too if people look at this site on my resume".
 - Kept: the Moon jar design as it is (the five colors, Libre Baskerville never bold, left-aligned, square corners, no logo image, sentence case), phone first, and every page's words except Home's additions above.

@@ -20,7 +20,7 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 150: the rules reassessed at Dan's request (November 24, 2026): tools are allowed (npm, frameworks, build steps), Dan never edits code by hand, one finished piece of work per pull request, and a shorter `CLAUDE.md` with the mechanics of cloud sessions moved to `CLOUD-NOTES.md` (root `DECISIONS.md`).
 
-PULLNUMBER: the website made ready for readers coming from Dan's resume (December 7, 2026, his three requests in one message): the Shared Bible commentary first on the Projects page, with a link to its own address and a "How I built it" note; a new Home (his words, two buttons, three pieces of writing and three projects; his "A, both" over going straight to the writing); and a more professional look (on a computer a wider page with two columns and the menu beside his name; a footer with Substack, Instagram, GitHub and Email; `style.css?v=3`). Checked in the browser on his Mac at 320, 360 and 1280 pixels wide; the saved Projects check has the new order but couldn't run there.
+151: the website made ready for readers coming from Dan's resume (December 7, 2026, his three requests in one message): the Shared Bible commentary first on the Projects page, with a link to its own address and a "How I built it" note; a new Home (his words, two buttons, three pieces of writing and three projects; his "A, both" over going straight to the writing); and a more professional look (on a computer a wider page with two columns and the menu beside his name; a footer with Substack, Instagram, GitHub and Email; `style.css?v=3`). Checked in the browser on his Mac at 320, 360 and 1280 pixels wide; the saved Projects check has the new order but couldn't run there.
 
 ## Session summaries
 
