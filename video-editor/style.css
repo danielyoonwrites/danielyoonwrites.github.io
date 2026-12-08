@@ -3,22 +3,40 @@
    Design: dark, so the video stands out and its brightness is easy
    to judge (the owner's choice "A", November 2, 2026; see SPEC.md,
    "The look"). Phone first: big buttons, one step per screen.
+
+   The finished look (December 7, 2026): one rule for each kind of
+   thing, so the screen reads at a glance.
+   - Green means "go": the main button on each screen ("Save to phone"
+     and "Share" are a pair).
+   - Light means "chosen": the open tab, the chosen look or speed.
+   - Tabs are outlined buttons; choices are filled tiles; small
+     gray capitals name a group ("WHERE", "WHEN").
+   The green is the website's celadon, so the app sits beside it.
    ============================================================ */
 
-/* ---------- Colors ----------
+/* ---------- Colors, sizes and spaces ----------
    Change one here and it changes everywhere. The contrast of each pair is checked in tests/app-test.mjs. */
 :root {
-  --bg: #121212;        /* the page: near-black */
-  --surface: #1f1f1f;   /* the filter buttons */
-  --text: #f2f2f2;      /* words */
-  --soft: #b8b8b8;      /* small words */
-  --line: #3d3d3d;      /* thin lines that only divide things */
-  --edge: #8a8a8a;      /* the edges of buttons you can tap */
-  --light: #f2f2f2;     /* main buttons and the chosen filter: light on dark */
-  --dark-text: #121212; /* words on light buttons */
-  --yes: #7bd88f;       /* ✓ */
+  --bg: #121211;        /* the page: near-black, a touch warm */
+  --surface: #1e1d1b;   /* tiles: the looks, the speeds, the text box */
+  --text: #f1efea;      /* words: the website's porcelain */
+  --soft: #b5b1a9;      /* small words */
+  --line: #2f2e2b;      /* thin lines that only divide things */
+  --edge: #807c74;      /* the edges of things you can tap */
+  --light: #f1efea;     /* "chosen": the open tab, the chosen look */
+  --dark-text: #121211; /* words on light things */
+  --dark-soft: #45423d; /* small words on light things */
+  --go: #386f61;        /* the main button: the website's celadon green */
+  --go-text: #f1efea;   /* words on the main button */
+  --accent: #8fcbb9;    /* a lighter celadon: sliders, switches that are on, the progress bar */
+  --yes: #8fd6a4;       /* ✓ */
   --no: #ff9e8f;        /* ✗, and notes about something to fix */
+  --no-surface: #33181a; /* behind a problem note */
+  --no-text: #ffe1dc;   /* a problem note's words */
   --focus: #ffd166;     /* the ring around whatever the keyboard is on */
+
+  --radius: 10px;       /* corners of buttons and tiles */
+  --column: 36rem;      /* the widest the words and controls get, on a computer */
 }
 
 /* Anything marked "hidden" stays hidden, even if a style below says otherwise */
@@ -26,15 +44,19 @@
 
 * { box-sizing: border-box; }
 
-html { background: var(--bg); }
+html {
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* ---------- Screens: one at a time, each filling the phone's screen ---------- */
@@ -45,13 +67,13 @@ body {
   min-height: 100dvh;
 }
 
+/* The top bar: where you are, and the way back */
 .bar {
   position: sticky;
   top: 0;
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: 4px;
   min-height: 56px;
   padding: 0 8px;
   background: var(--bg);
@@ -60,31 +82,128 @@ body {
 .name {
   margin: 0;
   padding: 0 8px;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
 }
 .back {
   min-width: 48px;
   min-height: 48px;
-  padding: 0 8px;
+  margin-right: 4px;
+  padding: 0 12px 0 8px;
   border: none;
+  border-radius: var(--radius);
   background: none;
-  color: var(--text);
+  color: var(--soft);
   font: inherit;
+  font-size: 15px;
+  white-space: nowrap;
   cursor: pointer;
+}
+/* A thin line between "← Back" and the screen's name */
+.back + .name {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+/* Zoomed far in (a phone at 200%): less room around them, so "← Edit" and "Your video" still fit */
+@media (max-width: 260px) {
+  .back { margin-right: 0; padding: 0 6px; }
+  .back + .name { padding: 0 4px 0 10px; font-size: 16px; }
 }
 
 .content {
   width: 100%;
-  max-width: 36rem;
+  max-width: var(--column);
   margin: 0 auto;
-  padding: 16px;
+  padding: 24px 16px;
 }
 
-h1 { margin: 8px 0; font-size: 26px; line-height: 1.25; }
+h1 {
+  margin: 0 0 12px;
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
 p { margin: 8px 0; }
-.small { color: var(--soft); font-size: 15px; }
-.working-note { color: var(--soft); }
+.small { color: var(--soft); font-size: 14px; line-height: 1.45; }
+
+/* ---------- The start screen ---------- */
+/* A small label in capitals over the title, like the website's */
+.label {
+  margin: 0 0 12px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#start-screen .content { padding-top: 40px; }
+.lead {
+  margin: 0 0 24px;
+  color: var(--soft);
+  font-size: 17px;
+}
+#start-screen .button { margin-top: 0; }
+/* The three steps, under the button */
+.steps {
+  list-style: none;
+  margin: 40px 0 0;
+  padding: 0;
+  counter-reset: step;
+  border-top: 1px solid var(--line);
+}
+.steps li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.steps strong {
+  display: block;
+  font-weight: 600;
+}
+.steps span {
+  display: block;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* "Reading your video…": a small turning ring beside the words */
+.working-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 0;
+  color: var(--soft);
+}
+.working-note::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+@keyframes turn { to { transform: rotate(360deg); } }
+/* For people who've asked their phone for less motion: the ring stays still */
+@media (prefers-reduced-motion: reduce) {
+  .working-note::before { animation: none; }
+}
 
 /* The SVG looks live in index.html but take no room on the page */
 .looks {
@@ -104,7 +223,7 @@ p { margin: 8px 0; }
 video {
   display: block;
   width: 100%;
-  max-width: 36rem;
+  max-width: var(--column);
   max-height: 45vh;
   background: #000000;
 }
@@ -137,7 +256,7 @@ video {
   grid-auto-columns: max(5.5em, calc((100% - 8px) / 3.5));
   gap: 8px;
   width: 100%;
-  max-width: 36rem;
+  max-width: var(--column);
   margin: 0 auto;
   padding: 10px 16px;
   overflow-x: auto;              /* slide the row left and right */
@@ -150,11 +269,11 @@ video {
   min-height: 48px;
   padding: 0 6px;
   border: 2px solid var(--edge);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -169,26 +288,28 @@ video {
 .panel {
   flex: 1;
   width: 100%;
-  max-width: 36rem;
+  max-width: var(--column);
   margin: 0 auto;
-  padding: 16px;
+  padding: 16px 16px 24px;
 }
 
-/* The filters: buttons in rows; the chosen one is light */
+/* ---------- Choices: the looks, the speeds, where and when the text shows ----------
+   Filled tiles in rows; the chosen one is light. */
 .chips {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: 8px;
 }
 .chip {
-  min-height: 48px;
-  padding: 6px 8px;
-  border: 2px solid var(--edge);
-  border-radius: 8px;
+  min-height: 56px;
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 500;
   line-height: 1.25;
   cursor: pointer;
 }
@@ -196,7 +317,7 @@ video {
   border-color: var(--light);
   background: var(--light);
   color: var(--dark-text);
-  font-weight: 700;
+  font-weight: 650;
 }
 /* Each look: its English name, with the Korean word under it */
 .chip .en,
@@ -204,37 +325,46 @@ video {
 .chip .ko {
   margin-top: 2px;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
 }
-.chip[aria-checked="true"] .ko { color: #3d3d3d; }
+.chip[aria-checked="true"] .ko { color: var(--dark-soft); }
 /* Each speed: its number, with words under it ("double speed"); each sound switch: what it does */
 .chip .sub,
 .switch .sub {
   display: block;
   margin-top: 2px;
   color: var(--soft);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 400;
+  line-height: 1.35;
 }
-.chip[aria-checked="true"] .sub { color: #3d3d3d; }
+.chip[aria-checked="true"] .sub { color: var(--dark-soft); }
 
 /* "Your clip: 4.0 seconds" on the Trim and Speed tabs */
 .length {
-  margin: 0 0 8px;
-  font-size: 18px;
+  margin: 0 0 10px;
+  font-size: 17px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-#panel-speed .length { margin-top: 12px; }
-/* The four speeds sit in one row on a phone, and two by two when zoomed in */
-#speeds { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+#panel-speed .length { margin: 20px 0 4px; }
+/* The four speeds sit in one row on a phone (a quarter of the row each, even on a small phone), and
+   two by two when zoomed in */
+#speeds { grid-template-columns: repeat(auto-fill, minmax(max(64px, calc(25% - 6px)), 1fr)); }
+#speeds .en { font-size: 17px; font-variant-numeric: tabular-nums; }
 #panel-trim .buttons .button { margin-top: 0; }
+#panel-trim .buttons + .small { margin: 8px 0 10px; }
 
-/* Text: the line you type, and the names over its choices ("Where", "When") */
+/* Text: the line you type, and the names over its choices ("Where", "When"): small gray capitals */
 .field-name {
   display: block;
-  margin: 12px 0 6px;
+  margin: 20px 0 8px;
+  color: var(--soft);
+  font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 .field-name:first-child { margin-top: 0; }
 .text-input {
@@ -242,87 +372,103 @@ video {
   width: 100%;
   min-height: 48px;
   padding: 8px 12px;
-  border: 2px solid var(--edge);
-  border-radius: 8px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: inherit;
 }
 .text-input::placeholder { color: var(--soft); }
-.text-input + .small { margin: 6px 0 0; }
-/* Top, Middle, Bottom in one row; "First 3 seconds" and "Whole video" in another */
-.chips.three { grid-template-columns: repeat(3, 1fr); }
+.text-input + .small { margin: 8px 0 0; }
+/* Top, Middle, Bottom in one row ("Bottom" drops to a second row when zoomed far in, instead of being
+   cut off); "First 3 seconds" and "Whole video" in another */
+.chips.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5em), 1fr)); }
 .chips.two { grid-template-columns: repeat(2, 1fr); }
-#panel-text .button { margin-top: 16px; }
+.chips.three .chip,
+.chips.two .chip { min-height: 48px; }
+#panel-text .button { margin-top: 24px; }
 
-/* The sound switches: what it does on the left, an on-off switch on the right; the whole row is the button */
+/* ---------- The sound switches ----------
+   What it does on the left, an on-off switch on the right; the whole row is the button. The rows sit
+   in a list, with a thin line between them. */
 .switch {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   width: 100%;
-  min-height: 56px;
-  margin: 0 0 8px;
-  padding: 8px 12px;
-  border: 2px solid var(--edge);
-  border-radius: 8px;
-  background: var(--surface);
+  min-height: 64px;
+  margin: 0;
+  padding: 10px 0;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   font: inherit;
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
 }
+.switch:first-child { padding-top: 0; }
 .switch-name {
   display: block;
   font-weight: 600;
 }
-/* The switch: a rounded track with a round knob; on, it's light with the knob on the right */
+/* The switch: a rounded track with a round knob; on, it's green with the knob on the right */
 .switch-track {
   position: relative;
   flex: 0 0 auto;
-  width: 48px;
-  height: 28px;
+  width: 50px;
+  height: 30px;
   border: 2px solid var(--edge);
-  border-radius: 14px;
+  border-radius: 15px;
   background: var(--bg);
+  transition: background-color 0.15s, border-color 0.15s;
 }
 .switch-track::after {
   content: "";
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--soft);
+  transition: left 0.15s, background-color 0.15s;
 }
-.switch[aria-checked="true"] { border-color: var(--light); }
 .switch[aria-checked="true"] .switch-track {
-  border-color: var(--light);
-  background: var(--light);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .switch[aria-checked="true"] .switch-track::after {
   left: 23px;
   background: var(--dark-text);
 }
-#sound-controls .slider { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .switch-track,
+  .switch-track::after { transition: none; }
+}
+#sound-controls .slider { margin-top: 20px; }
 
-/* The lighting sliders: the name and the number on one line, the slider under them */
+/* ---------- Sliders: the name and the number on one line, the slider under them ---------- */
 .slider {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: center;
+  align-items: baseline;
   margin-bottom: 12px;
 }
-.slider output { font-weight: 600; }
+.slider label { font-weight: 500; }
+.slider output {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
 .slider input {
   grid-column: 1 / -1;
   width: 100%;
   height: 48px;
   margin: 0;
-  accent-color: var(--light);
+  accent-color: var(--accent);
 }
 
 /* The main action stays at the bottom of the screen */
@@ -336,26 +482,28 @@ video {
   border-top: 1px solid var(--line);
 }
 .action > * {
-  max-width: calc(36rem - 32px);
+  max-width: calc(var(--column) - 32px);
   margin-left: auto;
   margin-right: auto;
 }
 
-/* ---------- Buttons: at least 48 by 48 pixels, the full width on a phone ---------- */
+/* ---------- Buttons: at least 48 by 48 pixels, the full width on a phone ----------
+   The main button is green; a quiet button is an outline. */
 .button {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 48px;
+  min-height: 52px;
   margin: 12px 0 0;
   padding: 10px 16px;
-  border: 2px solid var(--light);
-  border-radius: 8px;
-  background: var(--light);
-  color: var(--dark-text);
+  border: 1px solid var(--go);
+  border-radius: var(--radius);
+  background: var(--go);
+  color: var(--go-text);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
@@ -363,10 +511,11 @@ video {
 .action .button { margin: 0 auto; }
 .action .problem { margin: 0 auto 12px; }
 .button.quiet {
+  min-height: 48px;
   border-color: var(--edge);
   background: transparent;
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
 }
 .button:disabled {
   opacity: 0.6;
@@ -385,66 +534,121 @@ video {
    it can't be tapped or tabbed to, so it needs no ring */
 h1[tabindex="-1"]:focus { outline: none; }
 
-progress {
-  width: 100%;
-  height: 16px;
-  margin-top: 24px;
-  accent-color: var(--light);
+/* ---------- Making the video: the number big in the middle, the bar under it ---------- */
+#making-screen .content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding-bottom: 15vh;
 }
+#making-words {
+  order: -1;            /* the number sits over the bar */
+  margin: 0 0 16px;
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin: 0 0 20px;
+  border: none;
+  border-radius: 4px;
+  background: var(--line);
+  accent-color: var(--accent);
+  -webkit-appearance: none;
+  appearance: none;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--accent); }
+#making-screen .button { margin-top: 24px; }
 
 /* ---------- Messages ---------- */
 .problem {
   margin: 16px 0 0;
-  padding: 12px;
-  border-left: 4px solid var(--no);
-  background: #3a1a17;
-  color: #ffe1dc;
+  padding: 12px 14px;
+  border-left: 3px solid var(--no);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--no-surface);
+  color: var(--no-text);
+  font-size: 15px;
 }
 .problem .details {
   display: block;
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 13px;
+  opacity: 0.85;
   overflow-wrap: anywhere;
 }
 
 /* "Meets the upload rules for Instagram, TikTok and YouTube Shorts" */
 .ready {
-  margin-top: 4px;
-  font-size: 18px;
-  font-weight: 700;
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .ready.yes { color: var(--yes); }
 .ready.no { color: var(--no); }
+#done-screen .content { padding-top: 20px; }
+#done-screen .buttons { margin-top: 20px; }
+#done-screen .buttons .button { margin-top: 0; }
 
 /* The owner's captions passcode, on the start screen (only with ?owner in the address; build step 7a) */
 .owner {
   margin-top: 32px;
-  padding-top: 16px;
+  padding-top: 20px;
   border-top: 1px solid var(--line);
 }
 .owner h2 {
   margin: 0 0 4px;
-  font-size: 20px;
+  font-size: 19px;
+  font-weight: 600;
   line-height: 1.3;
 }
+.owner .field-name { margin-top: 16px; }
+.owner .button { margin-top: 12px; }
 .owner .ready {
   margin-top: 12px;
-  font-size: 17px;
+  font-size: 16px;
 }
 /* The "For Claude" line can hold a long web address: it wraps anywhere, so nothing runs off the screen */
 .tech { overflow-wrap: anywhere; }
 
+/* "What was checked": a line that folds open, with a small arrow that turns */
 details {
-  margin: 4px 0 8px;
+  margin: 12px 0 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   min-height: 48px;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 500;
+  list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 4px;
+  border-right: 2px solid var(--soft);
+  border-bottom: 2px solid var(--soft);
+  transform: rotate(45deg);
+}
+details[open] summary::after {
+  margin-bottom: -4px;
+  transform: rotate(-135deg);
 }
 
 /* The lists of checks: a mark (✓ or ✗), then the words */
@@ -452,14 +656,14 @@ summary {
   list-style: none;
   margin: 0 0 8px;
   padding: 0;
+  font-size: 15px;
 }
 .checks li {
   display: flex;
   gap: 10px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
 }
-.checks li:last-child { border-bottom: none; }
 .mark {
   flex: 0 0 1.2em;
   font-weight: 700;
@@ -467,3 +671,9 @@ summary {
 }
 .yes .mark { color: var(--yes); }
 .no .mark { color: var(--no); }
+
+/* ---------- On a computer: a little more room at the top ---------- */
+@media (min-width: 700px) {
+  #start-screen .content { padding-top: 72px; }
+  h1 { font-size: 34px; }
+}

@@ -62,7 +62,17 @@ Built so far (build steps 3 to 6, Claude's design, shown to the owner in screens
 
 ## The look
 
-Dark (the owner's choice "A", November 2, 2026): a near-black page with light words and light buttons, so the video stands out. Claude's reason, given with the options: a bright page around a video can make the video look darker than it really is, which matters when adjusting lighting. The colors are at the top of `style.css`; their contrast is checked in `tests/app-test.mjs` (words at least 4.5 to 1, button edges and the focus ring at least 3 to 1). System fonts, so nothing loads from outside.
+Dark (the owner's choice "A", November 2, 2026): a near-black page with light words, so the video stands out. Claude's reason, given with the options: a bright page around a video can make the video look darker than it really is, which matters when adjusting lighting. The colors are at the top of `style.css`; their contrast is checked in `tests/app-test.mjs`, which reads them from the page (words at least 4.5 to 1, button edges and the focus ring at least 3 to 1). System fonts, so nothing loads from outside.
+
+Finished on December 7, 2026 (the owner asked for it to "look better and more professional" and chose "A: dark, finished" from two mock-ups; `DECISIONS.md`). One rule for each kind of thing, so a screen reads at a glance:
+- Green means "go": the main button on each screen ("Choose a video," "Make the video," and on "Your video" the pair "Save to phone" and "Share"), in the website's celadon green, the app's one tie to the website. A lighter celadon marks small things: a switch that's on, the sliders, the progress bar, the start screen's label and step numbers.
+- Light means "chosen": the open tab, and the chosen look, speed, place and time, filled light with dark words.
+- Tabs are outlined buttons (the owner's request, November 5, 2026); the looks and the other choices are filled tiles with no outline; a quiet button ("Reset the lighting," "Stop") is a thin outline.
+- The sound switches are a list with thin lines between the rows.
+- Small gray capitals name a group: "YOUR TEXT," "WHERE," "WHEN."
+- The start screen: a small label ("Stays on this phone"), the title, one line about what the app does, the button, then three short steps (choose a video, edit it, save or share).
+- "Making the video": the number large in the middle of the screen, over a thin bar. "Reading your video…" has a small turning ring (still, for people who've asked their phone for less motion).
+- The page is a slightly warm near-black (`#121211`) and the words are the website's porcelain (`#f1efea`).
 
 ## The looks (Korean styles)
 

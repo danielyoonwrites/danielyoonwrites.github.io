@@ -15,15 +15,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self'; media-src blob:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
   <title>Video editor</title>
   <meta name="description" content="Make a short video look and sound its best: trim, speed, a filter, lighting and sound, saved on this phone.">
-  <!-- The color of the phone's top bar: the same near-black as the app -->
-  <meta name="theme-color" content="#121212">
+  <!-- The color of the phone's top bar: the same near-black as the app (--bg in style.css) -->
+  <meta name="theme-color" content="#121211">
 
   <!-- Asks search engines not to list it: it's just for the owner -->
   <meta name="robots" content="noindex">
 
-  <!-- The app's look: dark, so the video stands out (the owner's choice, November 2, 2026; see SPEC.md).
+  <!-- The app's look: dark, so the video stands out (the owner's choice, November 2, 2026), finished on
+       December 7, 2026 (his "A": dark, finished; see SPEC.md, "The look").
        Raise the ?v= numbers whenever a file changes, so phones load the new copy. -->
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <!-- Mediabunny, the library that reads and writes video files (see lib/README.md) -->
   <script src="lib/mediabunny.min.js?v=1.65.0" defer></script>
   <script src="app.js?v=9" defer></script>
@@ -125,19 +126,28 @@
     </filter>
   </svg>
 
-  <!-- Screen 1: start -->
+  <!-- Screen 1: start: a small label, the title, one line about what it does, the button, and the
+       three steps that follow (December 7, 2026) -->
   <section class="screen" id="start-screen" aria-labelledby="start-title">
     <header class="bar">
       <span class="name">Video editor</span>
     </header>
     <div class="content">
+      <p class="label">Stays on this phone</p>
       <h1 id="start-title" tabindex="-1">Make a short video look its best</h1>
-      <p>Choose a video from your phone, pick a filter and the lighting, and save the new video. Nothing is uploaded: everything stays on this phone.</p>
+      <p class="lead">Give one video a look, clearer sound and a line of text, then save it. Nothing is uploaded.</p>
       <button type="button" class="button" id="choose">Choose a video</button>
       <!-- The phone's own picker opens from the button above; this box itself stays hidden -->
       <input type="file" id="pick" accept="video/*" hidden>
       <p class="working-note" id="reading" hidden>Reading your video…</p>
       <p class="problem" id="start-problem" role="alert" hidden></p>
+
+      <!-- What happens next, in three short steps -->
+      <ol class="steps">
+        <li><div><strong>Choose a video</strong><span>From this phone. The original is never changed.</span></div></li>
+        <li><div><strong>Edit it</strong><span>A filter, lighting, sound, a line of text, trim and speed.</span></div></li>
+        <li><div><strong>Save or share</strong><span>Made to fit Instagram, TikTok and YouTube Shorts.</span></div></li>
+      </ol>
 
       <!-- Only with ?owner at the end of the address: the owner's passcode for his AI captions
            (build step 7a; SPEC.md, "AI captions, only for the owner"). app.js shows it, but only
