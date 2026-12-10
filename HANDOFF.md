@@ -1,6 +1,6 @@
 # Handoff: where everything stands
 
-Last updated November 2, 2026, at the end of the eleventh session (with pull request 115), Living in the Word's and the website's lines on November 4, 2026, at the end of the thirteenth session (handoff notes, pull request 143), the video editor's lines on November 5, 2026, at its third session's handoff (pull request 147), the church board's lines on November 5, 2026 (pull request 149), and the website's and the Shared Bible commentary's lines on December 7, 2026 (pull requests 151 and 152), and the video editor's lines on December 7, 2026 (pull requests 153 and 154). This is a short index: where each project stands, what's waiting on Dan, and how to start the next session. Keep it under about 80 lines.
+Last updated November 2, 2026, at the end of the eleventh session (with pull request 115), Living in the Word's and the website's lines on November 4, 2026, at the end of the thirteenth session (handoff notes, pull request 143), the video editor's lines on November 5, 2026, at its third session's handoff (pull request 147), the church board's lines on November 5, 2026 (pull request 149), and the website's and the Shared Bible commentary's lines on December 7, 2026 (pull requests 151 and 152), and the video editor's lines on December 7, 2026 (pull requests 153 and 154), and the job search helper's lines on December 10, 2026 (pull request 156). This is a short index: where each project stands, what's waiting on Dan, and how to start the next session. Keep it under about 80 lines.
 
 - How to work with Dan, and the rules for every project: `CLAUDE.md`.
 - Each project: its folder's `PROGRESS.md` (where it stands, the next step), `DECISIONS.md` (choices and their reasons) and `SPEC.md`. The website's decisions are in the root `DECISIONS.md`.
@@ -23,6 +23,7 @@ This repository is public. Keep personal details out of this file.
 - **Photo Filters** (live; choosing a photo merged in pull request 117; build step 3, Warm natural next to the original, in pull request 118): Dan's own looks on his photos, in the browser of his phone and MacBook, with the photos never leaving the device, https://danielyoonwrites.github.io/photo-filters, `photo-filters/PROGRESS.md`.
 - **Family activity finder** (a working name; planned November 5, 2026, after two tests in the chat, in pull request 148; nothing built yet): free and cheap things to do with young kids nearby, from official calendars first and AI search second, with a calendar to plan a day; built to work for anyone, used just by Dan for now. `family-activity-finder/PROGRESS.md`. Keep his city and his kids' ages out of this public repository.
 - **Church board** (a working name; planned November 5, 2026, in pull request 149; nothing built yet): a private board for Dan's church group, to find people to hang out with, share photos and read announcements; invite only, adults only, with phone notifications. `church-board/PROGRESS.md`. Keep the app's real name and the church's name out of this public repository (they're in his Notion notes).
+- **Job search helper** (a working name; a test page built December 10, 2026, in pull request 156): for anyone looking for work, job titles to search for (from the U.S. Department of Labor's O*NET data) and a check for each posting against the person's own limits, with no AI, no accounts and no server; for one or two job seekers Dan knows to try. Not linked from the website and not listed in search engines. https://danielyoonwrites.github.io/job-search-helper, `job-search-helper/PROGRESS.md`. Nothing about any real person's job search goes in this public repository.
 
 
 ## Where things stand (November 4, 2026)
@@ -42,6 +43,7 @@ This repository is public. Keep personal details out of this file.
 7. Family activity finder: read the plan and merge it, pull request 148 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/148, Conversation tab, Merge pull request, Confirm merge), then answer its first open question, the name. Every step is in `family-activity-finder/PROGRESS.md`.
 8. Church board: read the plan and merge it, pull request 149 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/149, Conversation tab, Merge pull request, Confirm merge), then answer its first open question, replies under a post. Every step is in `church-board/PROGRESS.md`.
 9. The website: pull request 151 merged on December 7, 2026 and is live. Next, merge pull request 152, Instagram off the site (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/152, Conversation tab, Merge pull request, Confirm merge), and check that the footer shows Substack, GitHub and Email and that About has no Instagram line. Then, on his phone, https://danielyoonwrites.github.io (his words, two buttons, "Start here" with three posts, "Projects" with three projects) and https://danielyoonwrites.github.io/projects.html (Shared Bible commentary first, and its "Open the commentary" link opens the app). On a computer the lists sit in two columns. Ideas not done: a small icon for the browser tab (ask him first: the design says no logo image).
+10. Job search helper: merge the test page, pull request 156 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/156, Conversation tab, Merge pull request, Confirm merge), then the check on his phone, then send the link to one or two job seekers he knows. Every step is in `job-search-helper/PROGRESS.md`.
 
 
 ## Parked (raise only when it becomes relevant)
@@ -87,5 +89,7 @@ Open https://claude.ai/code, start a new session with this repository, set the e
   > /pickup family activity finder
 - Continue the church board:
   > /pickup church board
+- Continue the job search helper:
+  > /pickup job search helper
 - Something new:
   > Read HANDOFF.md first. Then help me plan [the new thing], plan only.

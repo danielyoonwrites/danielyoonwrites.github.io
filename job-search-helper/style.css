@@ -1,0 +1,432 @@
+/* ============================================================
+   Job search helper: styles
+   Design system: "Moon jar" (same as danielyoonwrites.github.io),
+   with big buttons that are easy to tap
+   ============================================================ */
+
+
+/* ---------- Colors ----------
+   Change a color here and it changes everywhere. */
+:root {
+  --porcelain: #F1EFEA; /* background */
+  --ink: #1E1C1A;       /* main text */
+  --celadon: #386F61;   /* links, buttons, small labels */
+  --stone: #6B655C;     /* hints, small print */
+  --glaze: #DCE6DF;     /* thin divider lines only */
+}
+
+
+/* ---------- The whole page ---------- */
+
+/* 112.5% of the phone's normal text size is 18 pixels for most people.
+   Every "rem" size below is measured from this. */
+html {
+  font-size: 112.5%;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 30em;     /* keeps lines short enough to read comfortably */
+  padding: 0 1.25rem;  /* space at the left and right edges on phones */
+  background: var(--porcelain);
+  color: var(--ink);
+  font-family: "Libre Baskerville", Georgia, serif;
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-wrap: break-word; /* a long link or job title never pushes the page sideways */
+}
+
+/* Anything marked "hidden" stays hidden, even buttons styled to show as blocks */
+[hidden] {
+  display: none !important;
+}
+
+/* Never bold, not even headings */
+h1, h2, h3, label, strong, b, summary, legend {
+  font-weight: 400;
+}
+
+p, h1, h2 {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--celadon);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--celadon);
+  outline-offset: 3px;
+}
+
+/* Headings get focus when a screen opens; no outline for that */
+h1:focus,
+h2:focus {
+  outline: none;
+}
+
+main {
+  padding: 2.5rem 0 1.5rem;
+  min-height: 60vh;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.6rem;
+  line-height: 1.3;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+
+/* ---------- Small words ---------- */
+
+/* Small uppercase label, like "STEP 2 OF 8" */
+.label {
+  margin: 0 0 0.5rem;
+  color: var(--celadon);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* A label that starts a new group further down a screen */
+.label.spaced {
+  margin-top: 1.5rem;
+}
+
+/* Hints and small print */
+.note {
+  color: var(--stone);
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+
+/* The line that says why a question matters */
+.why {
+  color: var(--stone);
+  font-size: 0.9rem;
+}
+
+
+/* ---------- Buttons ---------- */
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* The main button on a screen */
+.primary {
+  display: block;
+  width: 100%;
+  margin: 1.25rem 0 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--celadon);
+  background: var(--celadon);
+  color: var(--porcelain);
+  font-size: 1rem;
+  text-align: center;
+}
+
+/* An answer to tap. Looks like a plain box with a thin celadon edge. */
+.option {
+  display: block;
+  width: 100%;
+  margin: 0 0 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--celadon);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.4;
+}
+
+/* The answer already chosen */
+.option[aria-pressed="true"] {
+  background: var(--celadon);
+  color: var(--porcelain);
+}
+
+/* A quiet text button: Back, Skip, Remove */
+.quiet {
+  display: inline-block;
+  margin: 0.5rem 1.25rem 0.5rem 0;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: var(--celadon);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* A link that looks like a button: the search links */
+a.go {
+  display: inline-block;
+  margin: 0 0.5rem 0.5rem 0;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--celadon);
+  color: var(--celadon);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+
+/* ---------- Home: the rows you tap ---------- */
+
+.rows {
+  margin: 1.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--glaze);
+}
+
+.row {
+  display: block;
+  width: 100%;
+  padding: 0.95rem 1.5rem 0.95rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--glaze);
+  background: none;
+  text-align: left;
+  position: relative;
+}
+
+/* A small arrow at the right edge */
+.row::after {
+  content: "›";
+  position: absolute;
+  right: 0.25rem;
+  top: 0.85rem;
+  color: var(--celadon);
+}
+
+.row-name {
+  display: block;
+}
+
+.row-sub {
+  display: block;
+  color: var(--stone);
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+
+
+/* ---------- Typing: boxes, lists, the job title search ---------- */
+
+label,
+legend {
+  display: block;
+  margin: 0 0 0.4rem;
+  padding: 0;
+}
+
+input[type="text"],
+input[type="url"],
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--stone);
+  border-radius: 0;
+  background: var(--porcelain);
+  color: var(--ink);
+  font: inherit;
+}
+
+textarea {
+  min-height: 9rem;
+  line-height: 1.5;
+}
+
+fieldset {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+/* A tick box with its words beside it */
+.tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  margin: 0 0 0.2rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--glaze);
+}
+
+.tick input {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--celadon);
+}
+
+/* What the search found: one button per job title */
+.matches {
+  margin: -0.5rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.match {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--glaze);
+  background: none;
+  text-align: left;
+  line-height: 1.4;
+}
+
+/* The jobs already picked */
+.picked {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.picked li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--glaze);
+}
+
+.picked .quiet {
+  margin: 0;
+  flex: none;
+}
+
+
+/* ---------- Lists inside a screen ---------- */
+
+/* A plain list of signs to look for */
+.signs {
+  margin: 0 0 1.25rem;
+  padding: 0 0 0 1.1rem;
+}
+
+.signs li {
+  margin: 0 0 0.4rem;
+}
+
+/* Fold-outs: a related job, a checked posting */
+details {
+  border-bottom: 1px solid var(--glaze);
+}
+
+details:first-of-type {
+  border-top: 1px solid var(--glaze);
+}
+
+summary {
+  padding: 0.8rem 1.5rem 0.8rem 0;
+  cursor: pointer;
+  line-height: 1.4;
+  list-style: none;
+  position: relative;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::after {
+  content: "+";
+  position: absolute;
+  right: 0.25rem;
+  top: 0.7rem;
+  color: var(--celadon);
+}
+
+details[open] > summary::after {
+  content: "–";
+}
+
+.fold {
+  padding: 0 0 1rem;
+}
+
+.fold p {
+  margin: 0 0 0.75rem;
+  font-size: 0.92rem;
+}
+
+/* The job titles to search with: tap one to choose it */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.9rem;
+}
+
+.chip {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--celadon);
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--celadon);
+  color: var(--porcelain);
+}
+
+/* The answer at the end of a check */
+.verdict {
+  margin: 0 0 1rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--celadon);
+  border-bottom: 1px solid var(--celadon);
+  font-size: 1.3rem;
+  line-height: 1.35;
+}
+
+
+/* ---------- The small print at the bottom ---------- */
+
+footer {
+  margin: 1rem 0 2.5rem;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--glaze);
+}
+
+footer .note {
+  font-size: 0.75rem;
+}
+
+
+/* ---------- On a computer: a little more room ---------- */
+
+@media (min-width: 56em) {
+  main {
+    padding-top: 4rem;
+  }
+}
