@@ -7,7 +7,7 @@ The website's own pages are plain HTML and CSS, with JavaScript where it helps. 
 
 - At the start of a new session, read `HANDOFF.md`: where each project stands and what's waiting on Dan. How Dan likes to work is below, in "Working with Dan."
 - Before opening a pull request, working around a blocked site, testing a live page, or fixing Notion prompts, read `CLOUD-NOTES.md`.
-- The website's own rules (its pages, publishing and Latest posts, the words already chosen, and its links) are in `.claude/rules/website.md`, and the "Moon jar" design is in `.claude/rules/moon-jar.md`. Claude Code loads them by itself when working on the files they name at the top: the website's pages, and for the design also Fewer spam calls, First step smaller and Quiet room.
+- The website's own rules (its pages, publishing and Latest posts, the words already chosen, and its links) are in `.claude/rules/website.md`, and the "Moon jar" design is in `.claude/rules/moon-jar.md`. Claude Code loads them by itself when working on the files they name at the top: the website's pages, and for the design also Fewer spam calls, First step smaller, Quiet room and Job search helper.
 
 ## Working with Dan
 
@@ -68,6 +68,7 @@ The short version. Every step, and how to work beside other sessions, is in `CLO
 - `photo-filters/` is a little app that puts the owner's own looks on his photos, in the browser of his phone and MacBook (planned November 2026), with its own `CLAUDE.md` and `SPEC.md`.
 - `family-activity-finder/` (a working name) is a little app that finds free and cheap things to do with young kids nearby, from official calendars first and AI search second, with a calendar to plan a day; built to work for anyone and used just by the owner for now (planned November 2026), with its own `CLAUDE.md` and `SPEC.md`. The owner's city and his kids' ages never go in this public repository.
 - `church-board/` (a working name) is a little app for the owner's church group: a private board to find people to hang out with, share photos from those times and read announcements; invite only, adults only, with phone notifications (planned November 2026), with its own `CLAUDE.md` and `SPEC.md`. The app's real name and the church's name never go in this public repository.
+- `job-search-helper/` (a working name) is a little app for anyone looking for work: job titles to search for, and a check for each posting against the person's own limits, with no AI, no accounts and no server; a test page for one or two job seekers the owner knows (started December 2026), with its own `CLAUDE.md` and `SPEC.md`.
 
 ## Privacy
 

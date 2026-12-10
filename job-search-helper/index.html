@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes the page fit phone screens instead of showing a tiny desktop page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- A safety rule for the browser (a "Content-Security-Policy"): this page may only run its own
+       script (app.js), use its own style.css and Google's fonts, and load its own data file.
+       It talks to no server. If you add an outside service, it has to be added here too. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Job search helper</title>
+  <meta name="description" content="Find job titles to search for, and check a posting against your own limits before you apply.">
+
+  <!-- Asks search engines not to list it while it's being tried out. -->
+  <meta name="robots" content="noindex">
+  <!-- Sites you open from here aren't told which page you came from. -->
+  <meta name="referrer" content="no-referrer">
+
+  <!-- Font from Google Fonts: Libre Baskerville, Regular and Italic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;1,400&display=swap">
+
+  <!-- The app's own look: Moon jar colors, big buttons.
+       Raise the ?v= numbers whenever style.css or app.js changes, so phones load the new copy. -->
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="app.js?v=1" defer></script>
+</head>
+<body>
+
+  <!-- app.js draws one screen at a time inside <main>. -->
+  <main id="app">
+    <h1>Job search helper</h1>
+    <p>Loading…</p>
+    <noscript><p class="note">This app needs JavaScript turned on in your browser.</p></noscript>
+  </main>
+
+  <footer>
+    <p class="note">Saved only on this device, in this browser. Nothing you type is sent anywhere. A search link opens that site with the job title in it.</p>
+    <!-- The credit O*NET's license asks for (https://www.onetcenter.org/license_db.html). Keep it. -->
+    <p class="note">This page includes information from the <a href="https://www.onetcenter.org/database.html" target="_blank" rel="noopener">O*NET 31.0 Database</a> by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> license. O*NET® is a trademark of USDOL/ETA. Daniel Yoon has modified all or some of this information. USDOL/ETA has not approved, endorsed, or tested these modifications.</p>
+  </footer>
+
+</body>
+</html>
