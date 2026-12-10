@@ -242,6 +242,22 @@ video {
   top: 0;
   pointer-events: none;
 }
+/* Only where the browser can't paint the looks on a video (Safari): app.js draws the picture with its
+   look on this canvas, exactly where the video is and right under it. The video's own picture is moved
+   out of sight, so what shows is the canvas, with the video's play button and other buttons over it
+   as before. (The order in index.html puts the canvas under the video and the text over both.) */
+#look-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+.stage.own-looks #preview {
+  position: relative;
+  object-fit: none;
+  object-position: -9999px -9999px;
+  background: transparent;
+}
 
 /* ---------- Tabs: Filter, Lighting, Sound, Text, Trim and Speed ----------
    Buttons all the same size, in a row that slides left and right (the owner's request, the morning

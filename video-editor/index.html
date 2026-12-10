@@ -24,10 +24,12 @@
   <!-- The app's look: dark, so the video stands out (the owner's choice, November 2, 2026), finished on
        December 7, 2026 (his "A": dark, finished; see SPEC.md, "The look").
        Raise the ?v= numbers whenever a file changes, so phones load the new copy. -->
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <!-- Mediabunny, the library that reads and writes video files (see lib/README.md) -->
   <script src="lib/mediabunny.min.js?v=1.65.0" defer></script>
-  <script src="app.js?v=9" defer></script>
+  <!-- looks.js draws the looks where the browser can't paint them itself (Safari) -->
+  <script src="looks.js?v=1" defer></script>
+  <script src="app.js?v=10" defer></script>
 </head>
 <body>
 
@@ -184,6 +186,9 @@
       <h1 class="name" id="look-title" tabindex="-1">Edit</h1>
     </header>
     <div class="stage">
+      <!-- Only where the browser can't paint the looks on a video (Safari): app.js draws the picture with
+           its look here, right under the video (app.js, "The looks, where the browser can't paint them") -->
+      <canvas id="look-layer" aria-hidden="true" hidden></canvas>
       <video id="preview" playsinline muted loop controls></video>
       <!-- The text, drawn over the playing video by the same code that draws it on each frame of the new
            video (app.js, "Text"), so what you see is what you get. Taps go through it to the video. -->

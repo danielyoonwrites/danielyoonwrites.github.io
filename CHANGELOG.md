@@ -26,6 +26,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 153: the video editor's dark look, finished (Dan, December 7, 2026: "can you make the video editor app look better and more professional?"; from two mock-ups he chose "A: dark, finished," over the website's light "Moon jar" look): still dark (his choice of November 2); the main button on each screen in the website's celadon green; whatever is chosen filled light; the looks and speeds as filled tiles; the sound switches as a list; small gray capitals over groups; a start screen with a label, one line and three steps; "Making the video" with a large number over a thin bar; three fixes for very narrow screens. Only how it looks and reads: `app.js` isn't touched, and the saved checks now read the colors from the page (`video-editor/`: `style.css`, `index.html`, `tests/app-test.mjs` and its notes).
 
+154: the video editor's looks in Safari (Dan, December 7, 2026, from his Mac: "it is on milky but sitll showing black and white"; he chose "B: make Safari work" over a note saying the app is made for Chrome): Safari doesn't paint SVG filters on a playing video, so there the app draws the eight looks itself (`looks.js`, WebGL, from the same numbers in `index.html`), on the playing video and in the new video; Chrome unchanged; new saved checks, section N. Seen by Dan in Safari on a try-out copy; making a video in Safari not checked.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

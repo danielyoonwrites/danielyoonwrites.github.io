@@ -1275,6 +1275,187 @@ async function checkTabs(page, label, width) {
   await context.close();
 }
 
+// ---------- N. The looks, where the browser can't paint them (Safari) ----------
+// Safari leaves the SVG looks off a playing video and has no filters on a canvas, so there the app draws
+// the looks itself (looks.js). The test browser is Chrome's, so Safari is stood in for: the page is told
+// the browser is Apple's (navigator.vendor), which is what switches app.js over. That checks the app's
+// own drawing, in every step, but not Safari itself: only Safari can show that (PROGRESS.md).
+{
+  // On the owner's phone (Chrome) nothing changes: the browser paints the looks, as sections B and H check
+  const { context, page } = await openPhone();
+  await page.goto(APP);
+  await choose(page, chart);
+  await page.click('.chip[data-filter="milky"]');
+  const usual = await page.evaluate(() => ({
+    there: Boolean(window.OwnLooks), own: OWN_LOOKS, layerHidden: document.getElementById('look-layer').hidden,
+    marked: document.querySelector('.stage').classList.contains('own-looks'), place: getComputedStyle(document.getElementById('preview')).objectPosition,
+  }));
+  check('N1 in Chrome the browser still paints the looks itself', usual.there && !usual.own && usual.layerHidden && !usual.marked &&
+    (await previewFilter(page)) === 'url("#look-milky")', JSON.stringify(usual));
+
+  // Color by color: each look drawn by Chrome (the SVG filter on a canvas, as in the saved video) and by
+  // looks.js, on a picture of strong colors, a gray ramp and soft shapes, with and without the lighting
+  const compared = await page.evaluate(() => {
+    const width = 270;
+    const height = 480;
+    const picture = document.createElement('canvas');
+    picture.width = width;
+    picture.height = height;
+    const p = picture.getContext('2d');
+    const sky = p.createLinearGradient(0, 0, 0, height);
+    sky.addColorStop(0, '#31508c'); sky.addColorStop(0.55, '#f2c6a0'); sky.addColorStop(1, '#1d2b24');
+    p.fillStyle = sky;
+    p.fillRect(0, 0, width, height);
+    const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff', '#000000', '#ffffff', '#804020', '#f2c6a0', '#2b4a7a', '#7fbf3f'];
+    colors.forEach((color, i) => { p.fillStyle = color; p.fillRect((i * width) / colors.length, 40, width / colors.length + 1, 50); });
+    const ramp = p.createLinearGradient(0, 0, width, 0);
+    ramp.addColorStop(0, '#000000'); ramp.addColorStop(1, '#ffffff');
+    p.fillStyle = ramp;
+    p.fillRect(0, 100, width, 40);
+    p.fillStyle = '#fff6d8';
+    p.beginPath(); p.arc(width / 2, 260, 46, 0, 7); p.fill();
+    setGlowFor(width);
+    const own = document.createElement('canvas');
+    const painter = OwnLooks.make(own);
+    const results = {};
+    for (const filter of FILTERS) {
+      let worst = 0;
+      let sum = 0;
+      let count = 0;
+      for (const [brightness, contrast] of [[0, 0], [30, -20], [-25, 40]]) {
+        const parts = [filter.css];
+        if (brightness) parts.push('brightness(' + (1 + brightness / 100) + ')');
+        if (contrast) parts.push('contrast(' + (1 + contrast / 100) + ')');
+        const chrome = document.createElement('canvas');
+        chrome.width = width;
+        chrome.height = height;
+        const c = chrome.getContext('2d', { willReadFrequently: true });
+        c.filter = parts.filter(Boolean).join(' ') || 'none';
+        c.drawImage(picture, 0, 0);
+        painter.draw(picture, width, height, { filter: filter.id, css: filter.css, brightness, contrast });
+        const copy = document.createElement('canvas');
+        copy.width = width;
+        copy.height = height;
+        const o = copy.getContext('2d', { willReadFrequently: true });
+        o.drawImage(own, 0, 0);
+        const a = c.getImageData(0, 0, width, height).data;
+        const b = o.getImageData(0, 0, width, height).data;
+        for (let i = 0; i < a.length; i += 4) {
+          for (let k = 0; k < 3; k += 1) {
+            const apart = Math.abs(a[i + k] - b[i + k]);
+            worst = Math.max(worst, apart);
+            sum += apart;
+            count += 1;
+          }
+        }
+      }
+      results[filter.id] = { worst, mean: Math.round((sum / count) * 100) / 100 };
+    }
+    fitGlowToPreview();
+    return results;
+  });
+  for (const [id, apart] of Object.entries(compared)) {
+    check(`N2 ${id}: the app's own drawing matches Chrome's, color by color (within 8 of 255, 2.5 on average)`, apart.worst <= 8 && apart.mean <= 2.5, JSON.stringify(apart));
+  }
+  const stranger = await page.evaluate(() => {
+    const svg = document.querySelector('svg.looks');
+    const filter = document.createElementNS('http://www.w3.org/2000/svg', 'filter');
+    filter.id = 'look-test-stranger';
+    filter.append(document.createElementNS('http://www.w3.org/2000/svg', 'feTurbulence'));
+    svg.append(filter);
+    try { OwnLooks.planFor({ css: 'url(#look-test-stranger)', brightness: 0, contrast: 0 }); return 'drew it'; } catch (error) { return error.message; } finally { filter.remove(); }
+  });
+  check('N3 a look with a step the app can\'t draw says so, rather than drawing it wrong', /isn't one this app can draw/.test(stranger), stranger);
+  check('N no page errors (Chrome)', page.problems.length === 0, page.problems.join('\n'));
+  await context.close();
+}
+{
+  // Safari, stood in for
+  const { context, page } = await openPhone();
+  await context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'vendor', { get: () => 'Apple Computer, Inc.' }); });
+  await page.goto(APP);
+  await choose(page, chart);
+  const spread = (c) => Math.max(...c) - Math.min(...c);
+  const light = (c) => (c[0] + c[1] + c[2]) / 3;
+  const original = Object.fromEntries(Object.entries(PATCHES).map(([name, patch]) => [name, patchColor(chart, patch)]));
+  const names = ['black', 'gray', 'white', 'skin', 'sky'];
+  const playing = async (name) => {
+    await page.waitForTimeout(400);
+    const shot = VIDEOS + `own-preview-${name}.png`;
+    await page.locator('#preview').screenshot({ path: shot });
+    const box = await page.locator('#preview').evaluate((v) => v.clientWidth);
+    return Object.fromEntries(names.map((patch) => [patch, patchColor(shot, PATCHES[patch], 0, box * 2)]));
+  };
+  const farthest = (a, b) => Math.max(...names.flatMap((name) => a[name].map((v, i) => Math.abs(v - b[name][i]))));
+
+  await page.click('.chip[data-filter="milky"]');
+  const set = await page.evaluate(() => {
+    const preview = document.getElementById('preview').getBoundingClientRect();
+    const layer = document.getElementById('look-layer').getBoundingClientRect();
+    return {
+      own: OWN_LOOKS, layerHidden: document.getElementById('look-layer').hidden, marked: document.querySelector('.stage').classList.contains('own-looks'),
+      place: getComputedStyle(document.getElementById('preview')).objectPosition, controls: document.getElementById('preview').controls,
+      apart: Math.max(Math.abs(preview.left - layer.left), Math.abs(preview.top - layer.top), Math.abs(preview.width - layer.width), Math.abs(preview.height - layer.height)),
+    };
+  });
+  check('N4 in Safari the app draws the looks itself: no browser filter on the video', set.own && !set.layerHidden && set.marked && (await previewFilter(page)) === 'none', JSON.stringify(set));
+  check('N5 its picture sits exactly where the video is, the video\'s own picture is out of sight and its buttons stay', set.apart < 0.6 && /-9999px/.test(set.place) && set.controls, JSON.stringify(set));
+
+  const before = await playing('original-first');
+  await page.click('.chip[data-filter="none"]');
+  const plain = await playing('none');
+  check('N6 Original shows the video as it is', farthest(plain, original) <= 12, JSON.stringify({ plain, original }));
+
+  // The owner's report, December 7, 2026: Black and white, then Milky, and the picture stayed black and white
+  await page.click('.chip[data-filter="bw"]');
+  const gray = await playing('bw');
+  check('N7 Black and white shows', names.every((name) => spread(gray[name]) <= 6) && Math.abs(light(gray.gray) - light(original.gray)) < 14, JSON.stringify(gray));
+  await page.click('.chip[data-filter="milky"]');
+  const milky = await playing('milky');
+  check('N8 then Milky: the picture turns to Milky, in color', milky.black[0] - original.black[0] >= 25 && light(milky.white) >= 228 &&
+    spread(milky.skin) > 12 && spread(milky.skin) < spread(original.skin) - 8, JSON.stringify(milky));
+  check('N8b and it is the same Milky as before Black and white', farthest(milky, before) <= 3, JSON.stringify({ milky, before }));
+
+  // The saved video has the look too, the same as the playing one and the same as Chrome's (section H's file)
+  for (const id of ['milky', 'glow']) {
+    await page.click(`.chip[data-filter="${id}"]`);
+    const shown = await playing(id + '-before-making');
+    await makeVideo(page);
+    check(`N9 ${id}: the video is made`, (await screenShown(page)) === 'done-screen', await text(page, '#look-problem').catch(() => ''));
+    const { where } = await download(page, `own-look-${id}.mp4`);
+    const made = Object.fromEntries(names.map((name) => [name, patchColor(where, PATCHES[name])]));
+    const chromes = Object.fromEntries(names.map((name) => [name, patchColor(VIDEOS + `look-${id}.mp4`, PATCHES[name])]));
+    check(`N10 ${id}: the saved file looks like the playing video (within 12 of 255)`, farthest(shown, made) <= 12, JSON.stringify({ shown, made }));
+    check(`N11 ${id}: the saved file looks like the one Chrome's way makes (within 6 of 255)`, farthest(made, chromes) <= 6, JSON.stringify({ made, chromes }));
+    await page.goBack();
+    await page.waitForSelector('#look-screen:not([hidden])');
+  }
+
+  // The lighting and the text go on as before
+  await page.click('.chip[data-filter="none"]');
+  await page.click('#tab-light');
+  await setSlider(page, 'brightness', 30);
+  const brighter = await playing('brighter');
+  check('N12 the lighting shows on the playing video', light(brighter.gray) > light(original.gray) + 20, JSON.stringify({ brighter: brighter.gray, original: original.gray }));
+  await page.click('#reset-light');
+  await page.click('#tab-text');
+  await page.fill('#text-words', 'Hello there');
+  await page.waitForTimeout(300);
+  const layers = await page.evaluate(() => {
+    const at = (id) => document.getElementById(id).getBoundingClientRect();
+    const layer = document.getElementById('text-layer');
+    const inked = [...layer.getContext('2d').getImageData(0, 0, layer.width, layer.height).data].some((v, i) => i % 4 === 3 && v > 0);
+    return {
+      order: [...document.querySelector('.stage').children].map((e) => e.id).join(','), inked,
+      apart: Math.max(Math.abs(at('text-layer').left - at('preview').left), Math.abs(at('text-layer').width - at('preview').width)),
+    };
+  });
+  check('N13 the text is drawn over the video, and the app\'s picture is under it', layers.order === 'look-layer,preview,text-layer' && layers.inked && layers.apart < 0.6, JSON.stringify(layers));
+  await page.screenshot({ path: SHOTS + '11-safari-stand-in.png' });
+  check('N no page errors (Safari, stood in for)', page.problems.length === 0, page.problems.join('\n'));
+  await context.close();
+}
+
 await browser.close();
 webServer.kill();
 console.log(`Screenshots: ${SHOTS}`);
