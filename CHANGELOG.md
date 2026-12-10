@@ -28,6 +28,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 154: the video editor's looks in Safari (Dan, December 7, 2026, from his Mac: "it is on milky but sitll showing black and white"; he chose "B: make Safari work" over a note saying the app is made for Chrome): Safari doesn't paint SVG filters on a playing video, so there the app draws the eight looks itself (`looks.js`, WebGL, from the same numbers in `index.html`), on the playing video and in the new video; Chrome unchanged; new saved checks, section N. Seen by Dan in Safari on a try-out copy; making a video in Safari not checked.
 
+155: the Shared Bible commentary's entry on the Projects page says what the app learned on December 9, 2026 (Dan: "Yes, prepare it", then "Yes, open it" after seeing two phone screenshots): it opens on the chapter you last read, and Chrome on an Android phone can install it to the home screen; its trade-off adds that it needs the internet. One grey line and two sentences; Home unchanged (root `DECISIONS.md`).
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
