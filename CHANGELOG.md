@@ -30,6 +30,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 155: the Shared Bible commentary's entry on the Projects page says what the app learned on December 9, 2026 (Dan: "Yes, prepare it", then "Yes, open it" after seeing two phone screenshots): it opens on the chapter you last read, and Chrome on an Android phone can install it to the home screen; its trade-off adds that it needs the internet. One grey line and two sentences; Home unchanged (root `DECISIONS.md`).
 
+156: the job search helper's test page (`job-search-helper/`, a working name; Dan, December 10, 2026: "is there a way to program the thought process into the app ... almost like a guideline or a rubric?", then "Both A and B." for what it leads with, "A" for a small test page and "A" for the website): for anyone looking for work, with no AI, no accounts and no server: About you (eight short screens), Jobs to search for (related job titles from the U.S. Department of Labor's O*NET 31.0 Database, built into the app with its credit), Check a posting (up to ten questions that end in apply, maybe or skip) and Your list; a message to paste into an AI chat; everything typed stays in the browser; not linked from the website and not listed in search engines; 138 saved checks; its notes, and its lines in `CLAUDE.md`, `HANDOFF.md` and the Moon jar rule.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
