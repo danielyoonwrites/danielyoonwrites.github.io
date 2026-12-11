@@ -2,7 +2,7 @@
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces.
 
-## In force (December 10, 2026)
+## In force (December 11, 2026)
 
 Every decision below that still holds, one line each; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
@@ -13,6 +13,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - December 10, 2026: it lives on the website, at https://danielyoonwrites.github.io/job-search-helper, not linked from Home or Projects and not listed in search engines (Dan's "A").
 - December 10, 2026: job titles come from the O*NET 31.0 Database's downloadable files, built into the app, with O*NET's credit on the page (Claude's choice, shown to Dan with the page).
 - December 10, 2026: what's on each screen, the questions' wording, the search links for Google, Indeed and LinkedIn, and the working name "Job search helper" (Claude's choices, shown to Dan in screenshots before the pull request).
+- December 11, 2026: the app doesn't search for jobs itself. It writes a second message, "Have an AI chat search for you", that the person pastes into their own AI chat (Dan's "A").
 
 ## Log (oldest first)
 
@@ -51,3 +52,12 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Decision: four rows on Home (About you, Jobs to search for, Check a posting, Your list); one question per screen; five related jobs at a time; three search links per job title (Google, Indeed, LinkedIn); every checked posting kept in a list with its answer; the Moon jar look; the working name "Job search helper". Claude's choices.
 - Why: Dan's rules for apps (one thing per screen, no long lists, short pages on a phone). Keeping skipped postings with their reason means nothing is checked twice.
 - Left out, and why: a pay number (the check asks "is it enough?" and stores nothing about money); a tips page (each question has its own one-line reason, and advice from memory would be unchecked); a built-in interest quiz (My Next Move's free one is linked).
+
+### December 11, 2026: a message that asks an AI chat to search
+- Dan asked whether the helper searches for jobs for the person using it, and: "How can we make it usable for them?" It didn't: it gave job titles and search links, and its one message only checked a posting the person had already found.
+- Decision: the helper writes a second message from the person's own answers. They paste it into an AI chat that can search the web, and the chat looks for openings, opens each one on the employer's own website, runs the same nine checks in the same order, and lists what it couldn't open. Dan's "A", from four choices.
+- Why: it costs nothing to run, holds no one's data, and keeps the December 10 decision (no AI inside the app; a free hand-off). The checks are written once in `app.js` and both messages use them, so they can't drift apart.
+- What it gives up, told to Dan before he chose: the search isn't automatic (the person still pastes a message and reads the answer), and an AI chat can make up a posting. So the message demands the exact address the chat opened for every job, the screen warns about made-up jobs, and it sends the person back to Check a posting.
+- Turned down: a kit each person sets up with their own accounts and a paid AI coding tool (too hard for someone who doesn't code); Dan running searches for people himself (their details would sit in his accounts, and he'd be the go-between each time); search built into the app with a server and an AI key (it costs money for each search; the paid versions were turned down on December 10).
+- Claude's choices inside it, shown to Dan in screenshots: the way in is a quiet button on Jobs to search for; the message offers the first three related occupations for each past job, eight at most, as ideas only; it stops at five passes or twenty postings opened; for in-person work the screen asks for a city or area, because the app only knew the state.
+- Tried once, December 11, 2026: two stand-ins inside Claude's session (not a real chat app) followed the message's rules and made up nothing, and found no job, because the session's network blocks most job sites. After that trial two lines were added: go on to the next posting when one won't open, and say so plainly when most pages won't open. A real chat app is still untested.

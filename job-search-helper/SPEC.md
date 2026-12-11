@@ -24,7 +24,12 @@ Each screen has its own address (the part after `#`), so the phone's Back button
 3. **Check a posting**: the job's title, employer and link, then one question per screen in a fixed order (below). A failing answer stops the check. The result is "Worth applying", "Maybe: check these first" (with each warning) or "Skip this one" (with the reason).
 4. **Your list**: every posting checked, kept or skipped, with its answer and date, so nothing is checked twice. "I applied" records the date. A link checked before is noticed when it's entered again.
 
-Also: "Copy a message for an AI chat instead" builds a message from the person's limits that asks an AI chat to read the posting and run the same check. Dan chose this free hand-off over selling AI checks (his "A", December 10, 2026). "Erase what's saved" clears the browser's copy.
+Also: two messages the person copies into the AI chat they already use. Dan chose this free hand-off over selling AI checks (his "A", December 10, 2026).
+
+- **"Copy a message for an AI chat instead"** (on Check a posting) asks the chat to read one posting and run the same check.
+- **"Or have an AI chat search for you"** (on Jobs to search for; added December 11, 2026, Dan's "A") asks the chat to search for openings. The message carries the work the person wants, the jobs they've had, up to eight related occupations from O*NET (the first three for each past job, as ideas only), their limits and their own words. It tells the chat to open each posting on the employer's own website, run the nine checks in order, stop at five passes or twenty postings opened, never make up a job or a link, and list what it couldn't open. For in-person work the screen asks for a city or area, saved in the browser like the rest, because the app only knows the state. The screen says an AI chat can make up a job, and sends the person back to Check a posting for each job it finds.
+
+"Erase what's saved" clears the browser's copy.
 
 ## The check's questions, in order
 
@@ -47,7 +52,7 @@ Pass moves on, Warn is kept as something to check first, Fail stops the check. T
 
 `data/onet.json` (about 590 KB; about 180 KB when compressed) is built by `data/build-onet.py` from five files of the O*NET 31.0 Database (U.S. Department of Labor, Employment and Training Administration): Occupation Data, Related Occupations, Sample of Reported Titles, Job Zones and Job Zone Reference. It holds 923 occupations (every one that has related occupations), their 20 related occupations each, 8,189 reported job titles, and the Job Zone names and education lines, word for word. To move to a newer O*NET release, download the same five Excel files and run the script again (the steps are at the top of the script), then change the version number in the credit in `index.html` and in `app.js`'s `data/onet.json?v=` link.
 
-What's saved in the browser (`localStorage`, key `job-search-helper`): one JSON object, `{ v: 1, profile, checks, draft }`. Keep `v` and add a step that upgrades old copies if the shape ever changes.
+What's saved in the browser (`localStorage`, key `job-search-helper`): one JSON object, `{ v: 1, profile, checks, draft }`. `profile.city` was added on December 11, 2026; an older saved copy simply has none. Keep `v` and add a step that upgrades old copies if the shape ever changes.
 
 ## The look
 
@@ -57,7 +62,7 @@ Moon jar, like the website: porcelain background, celadon buttons, Libre Baskerv
 
 - Reading a résumé. Rules can't do it reliably; the person picks job titles instead.
 - A match score. It would look exact when it isn't.
-- Job listings inside the app. The person searches on the job sites themselves.
+- Job listings inside the app, and searching done by the app. The person searches on the job sites themselves, or pastes the search message into their own AI chat.
 - A built-in interest quiz. My Next Move's free one is linked instead.
 - A pay number. The check asks "is it enough?" and stores nothing about money.
 - A tips page. Each question carries its own one-line reason instead.
@@ -73,14 +78,16 @@ Moon jar, like the website: porcelain background, celadon buttons, Libre Baskerv
 ## Not verified
 
 - The search addresses for Google, Indeed and LinkedIn were written from memory; those sites couldn't be opened from the session. Dan taps each once on his phone.
-- The message for an AI chat is a general version of one that was tested on three postings; the general version is untested.
+- The message that checks one posting is a general version of one that was tested on three postings; the general version is untested.
+- The search message has not been tried in a real AI chat app (ChatGPT, Gemini, Claude's app or any other), on a phone or a computer. On December 11, 2026 it was given, word for word, to two stand-ins inside Claude's session (Claude Sonnet helpers, with two made-up job seekers). Both answered in the shape the message asks for, made up no job, and listed what they couldn't open. Neither found a job that passed: the session's network blocks most job sites, so the trial shows the rules are followed, not that the message finds jobs.
+- Which free AI chats can search the web. The page names none; the message asks the chat to say so and stop if it can't. Seen in search results only, December 11, 2026: OpenAI's help page says ChatGPT search is available to free users, and Anthropic's help page counts web search toward a free account's daily limits. Nothing was found on the makers' own pages for Gemini or Copilot.
 - The scam signs are Dan's checklist. The Federal Trade Commission's job-scam page (https://consumer.ftc.gov/articles/job-scams) couldn't be opened from the session, so the app doesn't cite it.
 - Whether any job seeker finds it useful. No one has used it yet.
 
 ## Build plan
 
 1. **The test page** (this pull request): the four parts above, saved checks, notes.
-2. **Dan's phone check**, then one or two job seekers he knows try it. Their words (never their names or their postings) decide what changes.
+2. **Dan's phone check**, then one or two job seekers he knows try it. Their words (never their names or their postings) decide what changes. The search message (December 11, 2026) is part of that test: Dan pastes it into a real AI chat first.
 3. After the test, Dan decides: keep going, change it, or stop. Ideas held for then, none decided: a real name; a place on the Projects page; a backup file.
 
 ## Open questions (ask one at a time)

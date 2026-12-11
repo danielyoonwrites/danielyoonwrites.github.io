@@ -6,6 +6,8 @@
         O*NET tables in data/onet.json
      3. Check a posting: yes/no questions in a fixed order that end
         in "Worth applying", "Maybe" or "Skip"
+   Two messages the person can copy into an AI chat they already use:
+   one that checks a posting, one that searches for openings.
    Each screen has its own address (the part after #), so the
    phone's Back button goes to the screen before.
    ============================================================ */
@@ -26,6 +28,7 @@
         past: [],     // jobs you've had: { t: the title you picked, o: its O*NET code }
         want: [],     // work you'd like to move toward, the same shape
         state: '',    // the U.S. state you live in
+        city: '',     // your city or area (only asked for the search message, for in-person work)
         where: '',    // 'remote', 'near' or 'either'
         travel: '',   // 'none', 'little' or 'fine'
         hours: '',    // 'full', 'part' or 'either'
@@ -473,6 +476,7 @@
           titlesShown = titlesShown < 10 ? 10 : related.length;
           titlesScreen();
         }) : null,
+        button('quiet', 'Or have an AI chat search for you', function () { go('search'); }),
         el('p', { class: 'note' }, 'These come from the U.S. Department of Labor’s O*NET® data on related occupations, in its order. It knows where a job often leads, not what you want, so skip any that don’t fit.'),
         el('p', { class: 'note' }, 'Not sure what you want? ', outLink('', 'My Next Move’s free interest quiz', 'https://www.mynextmove.org/explore/ip'), ' (U.S. Department of Labor) suggests careers from 30 questions.'),
         button('primary', 'Check a posting', function () { go('check'); }),
@@ -828,6 +832,41 @@
      The message for an AI chat (the free hand-off)
      ============================================================ */
 
+  /* Your limits, one line each, the way both messages state them. */
+  function limitLines(forSearch) {
+    var p = saved.profile;
+    var city = p.city.trim();
+    var lines = [];
+    lines.push('- I live in ' + (p.state || '[my state]') + '.' + (forSearch && city && p.where !== 'remote' ? ' My city or area: ' + city + '.' : ''));
+    if (p.where === 'remote') lines.push('- Where: remote only.');
+    if (p.where === 'near') lines.push('- Where: in person, close to where I live.');
+    if (p.where === 'either') lines.push('- Where: remote, or in person close to where I live.');
+    if (forSearch && p.where !== 'remote' && !city) lines.push('- I haven\'t told you my city. Ask me for it before you search.');
+    if (p.travel === 'none') lines.push('- Travel: none.');
+    if (p.travel === 'little') lines.push('- Travel: close to none. One or two short trips a year at most.');
+    if (p.hours === 'full') lines.push('- Hours: full-time.');
+    if (p.hours === 'part') lines.push('- Hours: part-time.');
+    if (p.cant.length) lines.push('- Times I can\'t work: ' + p.cant.join(', ') + '.');
+    lines.push('- Pay: a wage or salary paid by the employer. Not commission only, and not money I would have to raise myself.');
+    return lines;
+  }
+
+  /* The checks, in the checklist's order. Both messages use the same ones. */
+  function checkSteps() {
+    return [
+      'Open today? Open the posting on the employer\'s own website or its own application system, not a job board\'s copy. Tell me the address you opened and whether the job is still open.',
+      'Scam signs. Any one of these is a Fail: it asks me to pay for anything; the job reached me by text, WhatsApp or Telegram; they send a check and ask me to buy things or send money on; no company is named; a contact email address doesn\'t match the employer; it wants my Social Security number or bank details before a real offer.',
+      'Ghost-job signs. Don\'t fail the job for these; warn me and keep going: it has been posted for months; it is a "pool", "continuous" or "ongoing" posting; it gives no pay and only vague duties.',
+      'Does it hire people who live in my state? Many remote jobs list the states they hire in.',
+      'Place: does it fit my "Where" limit?',
+      'Travel.',
+      'Hours and days. If the posting only says "occasionally" or "as needed", don\'t fail it: pass it and warn me.',
+      'Requirements: list each thing the posting calls required, and say whether what I told you above covers it. A required license, language or number of years in a specific field that I don\'t have is a Fail. Don\'t stretch my experience to make it fit. If what I told you doesn\'t settle a requirement, write "Ask me".',
+      'Pay.'
+    ];
+  }
+
+  /* The message that asks an AI chat to check one posting. */
   function buildMessage() {
     var p = saved.profile;
     var d = saved.draft || {};
@@ -840,16 +879,7 @@
     lines.push('If you can\'t open the link, say so and stop. I\'ll paste the posting\'s text instead.');
     lines.push('');
     lines.push('MY LIMITS');
-    lines.push('- I live in ' + (p.state || '[my state]') + '.');
-    if (p.where === 'remote') lines.push('- Where: remote only.');
-    if (p.where === 'near') lines.push('- Where: in person, close to where I live.');
-    if (p.where === 'either') lines.push('- Where: remote, or in person close to where I live.');
-    if (p.travel === 'none') lines.push('- Travel: none.');
-    if (p.travel === 'little') lines.push('- Travel: close to none. One or two short trips a year at most.');
-    if (p.hours === 'full') lines.push('- Hours: full-time.');
-    if (p.hours === 'part') lines.push('- Hours: part-time.');
-    if (p.cant.length) lines.push('- Times I can\'t work: ' + p.cant.join(', ') + '.');
-    lines.push('- Pay: a wage or salary paid by the employer. Not commission only, and not money I would have to raise myself.');
+    lines = lines.concat(limitLines(false));
     lines.push('');
     if (p.past.length) {
       lines.push('JOBS I\'VE HAD');
@@ -862,15 +892,7 @@
       lines.push('');
     }
     lines.push('HOW TO CHECK, in this order. Stop at the first Fail and tell me.');
-    lines.push('1. Open today? Open the posting on the employer\'s own website or its own application system, not a job board\'s copy. Tell me the address you opened and whether the job is still open.');
-    lines.push('2. Scam signs. Any one of these is a Fail: it asks me to pay for anything; the job reached me by text, WhatsApp or Telegram; they send a check and ask me to buy things or send money on; no company is named; a contact email address doesn\'t match the employer; it wants my Social Security number or bank details before a real offer.');
-    lines.push('3. Ghost-job signs. Don\'t fail the job for these; warn me and keep going: it has been posted for months; it is a "pool", "continuous" or "ongoing" posting; it gives no pay and only vague duties.');
-    lines.push('4. Does it hire people who live in my state? Many remote jobs list the states they hire in.');
-    lines.push('5. Place: does it fit my "Where" limit?');
-    lines.push('6. Travel.');
-    lines.push('7. Hours and days. If the posting only says "occasionally" or "as needed", don\'t fail it: pass it and warn me.');
-    lines.push('8. Requirements: list each thing the posting calls required, and say whether what I told you above covers it. A required license, language or number of years in a specific field that I don\'t have is a Fail. Don\'t stretch my experience to make it fit. If what I told you doesn\'t settle a requirement, write "Ask me".');
-    lines.push('9. Pay.');
+    checkSteps().forEach(function (step, i) { lines.push((i + 1) + '. ' + step); });
     lines.push('');
     lines.push('RULES');
     lines.push('- Use only what the posting and the employer\'s own pages say. Put the posting\'s own words in quotation marks.');
@@ -886,6 +908,98 @@
     return lines.join('\n');
   }
 
+  /* Related work for the search message: the first three related occupations for each
+     past job, in O*NET's order, eight at most. Needs the O*NET tables to be loaded. */
+  function relatedIdeas() {
+    var p = saved.profile;
+    var mine = {};
+    p.past.concat(p.want).forEach(function (j) { mine[j.o] = true; });
+    var out = [];
+    p.past.forEach(function (job) {
+      var index = onet.byCode[job.o];
+      if (index === undefined) return;
+      var taken = 0;
+      onet.rel[index].forEach(function (r) {
+        var occ = onet.occ[r];
+        if (taken >= 3 || out.length >= 8 || mine[occ[0]] || out.indexOf(occ[1]) !== -1) return;
+        out.push(occ[1]);
+        taken++;
+      });
+    });
+    return out;
+  }
+
+  /* The message that asks an AI chat to search for openings. `ideas` is the related
+     work to offer it (empty when the O*NET tables didn't load). */
+  function buildSearchMessage(ideas) {
+    var p = saved.profile;
+    var lines = [];
+    lines.push('Search for job openings for me. Be strict and honest: I would rather hear "I couldn\'t check this" than a guess.');
+    lines.push('If you can\'t search the web and open pages in this chat, say so now and stop.');
+    lines.push('');
+    lines.push('WHAT I\'M LOOKING FOR');
+    if (p.want.length) {
+      lines.push('Work I\'d like to move toward:');
+      p.want.forEach(function (j) { lines.push('- ' + j.t); });
+    }
+    if (p.past.length) {
+      lines.push('Jobs I\'ve had:');
+      p.past.forEach(function (j) { lines.push('- ' + j.t); });
+    }
+    if (ideas.length) {
+      lines.push('Related work, from the U.S. Department of Labor\'s O*NET data. These are only ideas: use the ones that fit what I\'ve told you, and skip the rest.');
+      ideas.forEach(function (name) { lines.push('- ' + name); });
+    }
+    if (!p.want.length && !p.past.length) lines.push('[Tell the chat what work you want.]');
+    lines.push('Search in the order above. Employers use many names for the same work, so try other titles for it too.');
+    lines.push('');
+    lines.push('MY LIMITS');
+    lines = lines.concat(limitLines(true));
+    lines.push('');
+    if (p.claims.trim()) {
+      lines.push('WHAT I CAN HONESTLY CLAIM');
+      lines.push(p.claims.trim());
+      lines.push('');
+    }
+    lines.push('HOW TO SEARCH');
+    lines.push('1. Look for openings that are open now. A job board is only a lead: the employer\'s own careers page or its own application system is where a job counts.');
+    lines.push('2. Open each posting there. If you can\'t open it there, put it under "Couldn\'t open" with its link, say nothing else about it, and go on to the next one.');
+    lines.push('3. Check each posting you opened, in this order, and drop it at the first Fail:');
+    checkSteps().forEach(function (step, i) { lines.push('   ' + 'abcdefghi'.charAt(i) + '. ' + step); });
+    lines.push('4. Stop when five jobs have passed, or when you have opened twenty postings, whichever comes first. If most pages won\'t open for you, tell me so plainly.');
+    lines.push('');
+    lines.push('RULES');
+    lines.push('- Never make up a job, an employer or a link. For every job, give the exact address you opened.');
+    lines.push('- Use only what the posting and the employer\'s own pages say. Put the posting\'s own words in quotation marks.');
+    lines.push('- If the posting doesn\'t say, write "Not stated". Never guess.');
+    lines.push('- Mark your own opinions "(my judgment)".');
+    lines.push('- Don\'t apply for me, and don\'t write a cover letter or anything I didn\'t ask for.');
+    lines.push('');
+    lines.push('ANSWER IN THIS SHAPE');
+    lines.push('1. Jobs that passed, best first, five at most. For each: the title, the employer, the address you opened, the pay, hours and place in the posting\'s own words, one sentence on why it fits, any warnings, and what I should check myself.');
+    lines.push('2. Close calls you dropped: each with the one fact that decided it.');
+    lines.push('3. Couldn\'t open: leads you found but couldn\'t open on the employer\'s own site, with their links.');
+    lines.push('4. A count: how many postings you opened, how many passed, how many you dropped.');
+    lines.push('If nothing passed, say so. Don\'t fill the list with jobs that failed.');
+    return lines.join('\n');
+  }
+
+  /* A read-only box holding a message, and the button that copies it.
+     `getText` is asked at the moment of the tap, so the box can change first. */
+  function copyButton(area, status, getText) {
+    return button('primary', 'Copy the message', function () {
+      function done() { status.textContent = 'Copied. Paste it into your AI chat.'; }
+      function byHand() {
+        area.focus();
+        area.select();
+        try { document.execCommand('copy') ? done() : (status.textContent = 'Select the words in the box and copy them.'); }
+        catch (e) { status.textContent = 'Select the words in the box and copy them.'; }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(getText()).then(done, byHand);
+      else byHand();
+    });
+  }
+
   function messageScreen() {
     var text = buildMessage();
     var area = el('textarea', { id: 'msg', readonly: true });
@@ -896,23 +1010,65 @@
       el('h2', null, 'A message for an AI chat'),
       el('p', null, 'Copy this and paste it into the AI chat you already use. It asks the chat to read the posting and check it against your limits.'),
       el('p', { class: 'why' }, 'An AI chat can be wrong. Open the posting yourself before you apply.'),
-      button('primary', 'Copy the message', function () {
-        function done() { status.textContent = 'Copied. Paste it into your AI chat.'; }
-        function byHand() {
-          area.focus();
-          area.select();
-          try { document.execCommand('copy') ? done() : (status.textContent = 'Select the words in the box and copy them.'); }
-          catch (e) { status.textContent = 'Select the words in the box and copy them.'; }
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, byHand);
-        else byHand();
-      }),
+      copyButton(area, status, function () { return text; }),
       status,
       el('label', { for: 'msg' }, 'The message'),
       area,
       backButton(),
       homeButton()
     ]);
+  }
+
+  /* The search message's screen. In-person work needs a city, so it asks for one here. */
+  function searchMessageScreen() {
+    var p = saved.profile;
+    if (!p.past.length && !p.want.length) {
+      show([
+        el('h2', null, 'Have an AI chat search for you'),
+        el('p', null, 'Add a job you’ve had first, so the message can say what to search for.'),
+        button('primary', 'Add a past job', function () { go('about/1'); }),
+        homeButton()
+      ]);
+      return;
+    }
+
+    function draw(ideas) {
+      var area = el('textarea', { id: 'msg', readonly: true });
+      area.value = buildSearchMessage(ideas);
+      var status = el('p', { class: 'note', role: 'status' });
+      var city = null;
+      if (p.where !== 'remote') {
+        city = el('input', {
+          type: 'text', id: 'city', autocomplete: 'off',
+          oninput: function () {
+            p.city = city.value;
+            save();
+            area.value = buildSearchMessage(ideas);
+            status.textContent = '';
+          }
+        });
+        city.value = p.city;
+      }
+      show([
+        el('p', { class: 'label' }, 'Jobs to search for'),
+        el('h2', null, 'Have an AI chat search for you'),
+        el('p', null, 'Copy this and paste it into an AI chat that can search the web. It asks the chat to find openings, open each one on the employer’s own website, and check it against your limits.'),
+        el('p', { class: 'why' }, 'An AI chat can be wrong, and it can make up a job. Open every link it gives you. If a link doesn’t show the job on the employer’s own website, drop that job.'),
+        city ? el('label', { for: 'city' }, 'Your city or area, for in-person work') : null,
+        city,
+        copyButton(area, status, function () { return area.value; }),
+        status,
+        el('label', { for: 'msg' }, 'The message'),
+        area,
+        el('p', { class: 'note' }, 'When the chat answers, run “Check a posting” here on each job before you apply.'),
+        button('quiet', 'Check a posting', function () { go('check'); }),
+        backButton(),
+        homeButton()
+      ]);
+    }
+
+    show([el('h2', null, 'Have an AI chat search for you'), el('p', null, 'Loading…')]);
+    loadOnet().then(function () { draw(relatedIdeas()); }, function () { draw([]); });
   }
 
 
@@ -1006,6 +1162,8 @@
       resultScreen(arg);
     } else if (name === 'message') {
       messageScreen();
+    } else if (name === 'search') {
+      searchMessageScreen();
     } else if (name === 'list') {
       listScreen();
     } else if (name === 'erase') {

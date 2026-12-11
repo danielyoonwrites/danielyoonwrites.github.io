@@ -200,19 +200,60 @@ async function run(width, height, label) {
   await noSideScroll('message');
   await shot('13-message');
 
+  // The message that asks an AI chat to search for openings
+  await page.goto(URL0 + '#/titles');
+  await page.waitForSelector('details');
+  await tap('Or have an AI chat search for you');
+  await page.waitForSelector('#msg');
+  let find = await page.locator('#msg').inputValue();
+  ok(/^Search for job openings for me\./.test(find) && /If you can't search the web and open pages in this chat, say so now and stop\./.test(find), `${label}: the search message says what it asks, and to stop if the chat can't search`);
+  ok(/Jobs I've had:\n- Cashier\n- Pastor\n/.test(find) && !/Work I'd like to move toward/.test(find), `${label}: the search message lists their past jobs, and no wanted work when none was given`);
+  ok(/O\*NET data\..*\n(- .+\n){6}Search in the order above/.test(find) && /- Directors, Religious Activities and Education\n/.test(find), `${label}: the search message offers three related jobs for each past job, in O*NET's order`);
+  ok(/I live in California\.\n/.test(find) && /Where: remote only\./.test(find) && /Travel: none\./.test(find) && /Hours: part-time\./.test(find) && /Times I can't work: Sundays, Overnight\./.test(find) && /Five years at a grocery store/.test(find), `${label}: the search message carries their limits and words`);
+  ok(/   a\. Open today\?/.test(find) && /   i\. Pay\.\n4\. Stop when five jobs have passed/.test(find) && /Never make up a job, an employer or a link/.test(find) && /Couldn't open: leads you found/.test(find), `${label}: the search message has the nine checks, a stopping point and the rule against made-up jobs`);
+  ok(await page.locator('#city').count() === 0, `${label}: remote only is not asked for a city`);
+  ok(/can make up a job/.test(await text()), `${label}: the search screen warns that a chat can make up a job`);
+  await tap('Copy the message');
+  ok(/Copied|Select the words/.test(await page.locator('[role=status]').innerText()), `${label}: Copy the message answers`);
+  await noSideScroll('search message');
+  await shot('14-search-message');
+
+  // In-person work: the search screen asks for a city, keeps it, and puts it in the message
+  await page.goto(URL0 + '#/about/4');
+  await tap('In person, close to home');
+  await page.goto(URL0 + '#/search');
+  await page.waitForSelector('#city');
+  ok(/I haven't told you my city\. Ask me for it before you search\./.test(await page.locator('#msg').inputValue()), `${label}: with no city, the message tells the chat to ask for one`);
+  await page.fill('#city', 'Springfield');
+  find = await page.locator('#msg').inputValue();
+  ok(/I live in California\. My city or area: Springfield\.\n- Where: in person, close to where I live\./.test(find) && !/Ask me for it/.test(find), `${label}: the city goes into the message as it's typed`);
+  await shot('15-search-message-city');
+  await page.reload();
+  await page.waitForSelector('#city');
+  ok(await page.locator('#city').inputValue() === 'Springfield', `${label}: the city is kept after a reload`);
+  await page.goto(URL0 + '#/check');
+  await page.fill('#c-title', 'Tutor');
+  await page.fill('#c-employer', 'School');
+  await tap('Copy a message for an AI chat instead');
+  ok(!/Springfield/.test(await page.locator('#msg').inputValue()), `${label}: the message that checks one posting leaves the city out`);
+  await page.goto(URL0 + '#/about/4');
+  await tap('Remote only');
+
   // Home after use, saved across a reload
   await page.goto(URL0);
   await page.reload();
   await page.waitForSelector('.rows');
   t = await text();
   ok(/Cashier, Pastor\. California, remote only, part-time\./.test(t) && /2 kept, 1 skipped/.test(t), `${label}: home sums up what's saved after a reload`);
-  await shot('14-home-used');
+  await shot('16-home-used');
 
   // Erase
   await tap('Erase what’s saved');
   await tap('Erase everything');
   await page.waitForSelector('.rows');
   ok(/Add a past job first/.test(await text()) && await page.evaluate(() => localStorage.getItem('job-search-helper') === null), `${label}: erase clears everything`);
+  await page.goto(URL0 + '#/search');
+  ok(/Add a job you’ve had first/.test(await text()), `${label}: with no jobs saved, the search screen asks for one first`);
 
   // Nothing but this folder was asked for, apart from the fonts (blocked here)
   ok(await page.evaluate(() => !document.querySelector('[style]')), `${label}: no inline styles (the page's safety rule would block them)`);
