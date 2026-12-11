@@ -8,7 +8,7 @@ A little app for anyone looking for work (a working name): job titles to search 
   - **Jobs to search for:** related job titles from the U.S. Department of Labor's O*NET 31.0 data, five at a time, each with what the work is, the preparation it needs, the titles employers use, and search links for Google, Indeed and LinkedIn.
   - **Check a posting:** up to ten questions, one per screen, worded with the person's own limits. It stops at the first fail and ends in "Worth applying", "Maybe: check these first" or "Skip this one".
   - **Your list:** every posting checked, with its answer. Also "Copy a message for an AI chat instead" and "Erase what's saved".
-- In progress, this pull request: **"Or have an AI chat search for you"**, a button on Jobs to search for (Dan's "A", December 11, 2026). It writes a message from the person's answers that asks an AI chat to search for openings, open each on the employer's own website, run the nine checks, and list what it couldn't open. For in-person work the screen asks for a city or area.
+- In progress, pull request 157: **"Or have an AI chat search for you"**, a button on Jobs to search for (Dan's "A", December 11, 2026). It writes a message from the person's answers that asks an AI chat to search for openings, open each on the employer's own website, run the nine checks, and list what it couldn't open. For in-person work the screen asks for a city or area.
 - Checked in Chromium: 180 saved checks pass, at 320, 360 and 1280 pixels wide. Claude looked at the screenshots.
 - Tried once: the search message, word for word, with two stand-ins inside Claude's session and two made-up job seekers. Both followed the rules and made up no job. Neither found a job, because the session's network blocks most job sites.
 - Not checked: the search message in a real AI chat app; the Google, Indeed and LinkedIn links (those sites can't be opened from Claude's session); My Next Move's interest quiz link; the message that checks one posting, in a real chat app; Safari; a real phone; any real job seeker.
@@ -18,7 +18,7 @@ A little app for anyone looking for work (a working name): job titles to search 
 Build step 2 (`SPEC.md`, "Build plan"): Dan's phone check, then one or two job seekers he knows try it. Their words, never their names or their postings, decide what changes.
 
 ## Waiting on Dan
-1. Merge the search message's pull request (its link is in `HANDOFF.md`'s changelog line once GitHub gives the number): Conversation tab, Merge pull request, Confirm merge. Publishing takes a minute or two.
+1. Merge pull request 157: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/157, Conversation tab, Merge pull request, Confirm merge. Publishing takes a minute or two.
 2. The check on the phone (Chrome):
    1. Open Chrome and go to https://danielyoonwrites.github.io/job-search-helper
    2. Tap "1. About you". Type a job you've had, tap the closest match, then tap "Continue" and answer the other seven screens.
