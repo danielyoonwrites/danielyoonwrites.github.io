@@ -206,6 +206,25 @@ h2 {
   margin-top: 1.5rem;
 }
 
+/* "No invite? See example studies": a link on a line of its own, centered under the sign-in
+   screen's first words. In ink and underlined, so it's easy to see, with some height to tap. */
+.text-link {
+  display: block;
+  width: 100%;
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 /* "Type a passage first": gentle, in italic, never red */
 .gentle-error {
   margin: 0.5rem 0 0;
@@ -1253,6 +1272,17 @@ footer p {
 #home .row-text,
 #home .row-status {
   grid-column: 2;
+}
+
+/* The fourth row, "See an example," shows only to visitors who can't use the AI helper.
+   The third row keeps its own bottom line, so the list ends with a line either way, and
+   the fourth doesn't draw a second line on top of it. */
+#home .row[data-action="saved"] {
+  border-bottom: 1px solid var(--line);
+}
+
+#home .row[data-action="examples"] {
+  border-top: none;
 }
 
 /* "Signed in as ...", centered at the bottom */

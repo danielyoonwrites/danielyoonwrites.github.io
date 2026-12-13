@@ -33,8 +33,8 @@
 
   <!-- The app's own look: "Paper and ink" (see SPEC.md).
        Raise the ?v= numbers whenever style.css or app.js changes, so phones load the new copy. -->
-  <link rel="stylesheet" href="style.css?v=25">
-  <script src="app.js?v=43" defer></script>
+  <link rel="stylesheet" href="style.css?v=26">
+  <script src="app.js?v=44" defer></script>
 </head>
 <body>
 
@@ -72,6 +72,15 @@
         <span class="row-title">Saved studies</span>
         <!-- app.js fills this in, like "3 studies saved on this phone." -->
         <span class="row-text saved-count"></span>
+      </button>
+      <!-- Only on a phone that can't use the AI helper (not signed in, no passcode), and only if
+           there are examples (EXAMPLES at the top of app.js): sets the AI helper wrote, to open
+           without an invite. app.js shows it and fills in how many, like "Three studies the AI
+           helper wrote. Open one without signing in." -->
+      <button type="button" class="row" data-action="examples" hidden>
+        <span class="row-number" aria-hidden="true">04</span>
+        <span class="row-title">See an example</span>
+        <span class="row-text examples-count"></span>
       </button>
 
       <!-- Who's signed in on this phone, with Sign out; or Sign in (sign-up step S3).
@@ -258,6 +267,20 @@
       <p class="note install-tip">Tip: add the app to your home screen from the start screen, and it opens even without reception.</p>
     </section>
 
+    <!-- Example studies: sets the AI helper wrote earlier (EXAMPLES at the top of app.js), for
+         visitors without an invite. Opening one never asks the AI. app.js fills in the list. -->
+    <section class="screen" id="examples">
+      <header class="top-bar">
+        <button type="button" class="back" data-action="back">Back</button>
+        <span class="wordmark">Living in the Word</span>
+      </header>
+      <p class="label">AI helper</p>
+      <h2 tabindex="-1">Example studies</h2>
+      <p class="study-tip">Sets of questions the AI helper wrote. Tap one to open it.</p>
+      <ul class="saved-list example-list" role="list"></ul>
+      <p class="note">Written by AI, and shown as it wrote them. To get questions for your own passage, sign in: the AI helper is invite only for now.</p>
+    </section>
+
     <!-- Install help: the steps for this phone, iPhone or Android (the owner's choice, October 29,
          2026). app.js shows the right ones ("Install help"). The menu names come from search
          results (October 29, 2026). -->
@@ -392,6 +415,10 @@
         <p class="label">AI helper</p>
         <h2 tabindex="-1">Sign in</h2>
         <p class="sign-in-text">Type your email address, and you’ll get a code by email.</p>
+        <!-- For visitors without an invite: the example studies. It sits above the box, so it
+             still shows when the phone's keyboard opens (under the box, the keyboard covered
+             it). Hidden if there are no examples (app.js, "Example studies"). -->
+        <button type="button" class="text-link" data-action="examples-instead" hidden>No invite? See example studies</button>
         <label class="field-label" for="sign-in-email">Email address</label>
         <input id="sign-in-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false">
         <p class="hint">The AI helper is invite only for now.</p>

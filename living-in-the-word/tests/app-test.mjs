@@ -878,6 +878,185 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
   await context.close();
 }
 
+// ---- EX. Example studies (December 2026): a few sets the AI helper wrote earlier, for visitors
+// without an invite. "See an example" shows on the start screen only while the phone can't ask
+// the AI (not signed in, no passcode), "No invite? See example studies" shows on the sign-in
+// screen above the email box, and opening an example never asks the server. Most checks put
+// two stand-in examples into the page (EXAMPLES in app.js is a list, and the page lets a check
+// change what's in it), so they don't depend on the real examples' words. EX0 checks the real
+// ones: their shape, and that the server knows each passage.
+{
+  const STAND_INS = [
+    { passage: 'Psalm 23', written: '2026-12-14', note: 'A stand-in note for the leader.', questions: ['Stand-in one?', 'Stand-in two?', 'Stand-in three?', 'Stand-in four?', 'Stand-in five?'] },
+    { passage: 'Luke 15:11-32', written: '2026-12-01', note: '', questions: ['Second, one?', 'Second, two?', 'Second, three?'] },
+  ];
+  const useExamples = (page, list) => page.evaluate((list) => { EXAMPLES.splice(0, EXAMPLES.length, ...list); updateAccount(); }, list);
+  const onScreen = (page) => page.evaluate(() => [...document.querySelectorAll('.question-list textarea')].map((box) => box.value));
+  const backList = (page) => page.evaluate(() => visited.join(' > '));
+  const inStep = (page) => page.evaluate(() => steps === visited.length);
+  const CHECK_IT = 'Written by AI, which can make mistakes. Check what it says against your Bible, and change anything before you use it.';
+  const ROW = '#home [data-action="examples"]';
+  const LINK = '#sign-in [data-action="examples-instead"]';
+
+  // EX0. The real examples, as the app ships them
+  {
+    const { context, page, errors } = await newPhone();
+    await page.goto(APP);
+    const real = await page.evaluate(() => EXAMPLES);
+    check('EX0: at most 5 examples (no long lists)', real.length <= 5, String(real.length));
+    check('EX0: each passage only once', new Set(real.map((example) => example.passage)).size === real.length);
+    for (const example of real) {
+      const name = String(example.passage);
+      check('EX0: ' + name + ' has 3 to 5 questions, none empty', Array.isArray(example.questions) && example.questions.length >= 3 && example.questions.length <= 5
+        && example.questions.every((question) => typeof question === 'string' && question.trim() === question && question.length > 10), JSON.stringify(example.questions));
+      check('EX0: ' + name + ' has its note for the leader', typeof example.note === 'string' && example.note.trim() === example.note && example.note.length > 40, String(example.note));
+      check('EX0: ' + name + ' says the day it was written', /^20\d\d-\d\d-\d\d$/.test(example.written) && !Number.isNaN(Date.parse(example.written)), String(example.written));
+      check('EX0: ' + name + ' is written the way the app writes passages', (await page.evaluate((typed) => tidyPassage(typed), name)) === name);
+      // Asking for the Bible text never reaches the AI and isn't counted; only a real passage gets past the server's check
+      const answer = await call(worker, env, { passage: name, want: 'text', passcode: 'quiet river morning' }, { ip: '198.51.100.90' });
+      check('EX0: the server knows ' + name + ' as a Bible passage', answer.body.error !== 'unknown-passage' && answer.status !== 400, JSON.stringify(answer));
+    }
+    check('EX0: the start screen\'s row shows only if there are examples', (await visible(page, ROW)) === (real.length > 0));
+    check('EX0: no errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // EX1 to EX6. A visitor: not signed in, no passcode
+  {
+    const { context, page, errors } = await newPhone();
+    await page.goto(APP);
+    const before = requests;
+
+    // EX1. With no examples, nothing about them shows
+    await useExamples(page, []);
+    check('EX1: no examples, no row on the start screen', !(await visible(page, ROW)));
+    await page.click('[data-action="sign-in"]');
+    check('EX1: no examples, no link on the sign-in screen', (await active(page)) === 'sign-in' && !(await visible(page, LINK)));
+    await page.click('#sign-in .back');
+
+    // EX2. With examples, the row shows and says how many
+    await useExamples(page, STAND_INS);
+    check('EX2: the row shows on the start screen', await visible(page, ROW));
+    check('EX2: it says how many', (await text(page, ROW + ' .row-text')) === 'Two studies the AI helper wrote. Open one without signing in.', await text(page, ROW + ' .row-text'));
+    check('EX2: the row before it keeps one line under it, not two', await page.evaluate(() => {
+      const saved = getComputedStyle(document.querySelector('#home [data-action="saved"]'));
+      const row = getComputedStyle(document.querySelector('#home [data-action="examples"]'));
+      return saved.borderBottomWidth === '1px' && row.borderTopWidth === '0px' && row.borderBottomWidth === '1px';
+    }));
+    await page.screenshot({ path: SHOTS + 'ex-1-start-screen.png', fullPage: true });
+    await noSideScroll(page, 'the start screen with the examples row');
+
+    // EX3. The list
+    await page.click(ROW);
+    check('EX3: the row opens the list of examples', (await active(page)) === 'examples', await active(page));
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.example-list .row')].map((row) => row.innerText.replace(/\s*\n\s*/g, ' | ')));
+    check('EX3: one row for each, with its passage and what it has', JSON.stringify(rows) === JSON.stringify(['Psalm 23 | 5 questions, with a note for the leader.', 'Luke 15:11-32 | 3 questions.']), JSON.stringify(rows));
+    await page.screenshot({ path: SHOTS + 'ex-2-list.png', fullPage: true });
+    await noSideScroll(page, 'the list of examples');
+
+    // EX4. Opening one: its questions and note, the line that says it's an example, and no request
+    await page.click('.example-list .row >> nth=0');
+    check('EX4: an example opens on the questions screen', (await active(page)) === 'questions', await active(page));
+    check('EX4: with its passage as the title', (await text(page, '#questions .passage-name')) === 'Psalm 23');
+    check('EX4: its questions, word for word', JSON.stringify(await onScreen(page)) === JSON.stringify(STAND_INS[0].questions), JSON.stringify(await onScreen(page)));
+    check('EX4: its note for the leader, open', (await visible(page, '#questions .leader-note-text')) && (await text(page, '#questions .leader-note-text')) === STAND_INS[0].note
+      && await page.evaluate(() => document.querySelector('#questions .leader-note').open));
+    check('EX4: the line says it\'s an example, the day, and to check it', (await text(page, '.suggest-status')) === 'An example from December 14, 2026. ' + CHECK_IT, await text(page, '.suggest-status'));
+    check('EX4: nothing looks like it\'s being written', !(await page.evaluate(() => document.getElementById('questions').classList.contains('writing'))));
+    await page.screenshot({ path: SHOTS + 'ex-3-example.png' });
+
+    // It can be saved like any study, note and all
+    await page.click('[data-action="save"]');
+    const kept = ((await saved(page)).studies || [])[0] || {};
+    check('EX4: Save keeps the example on this phone', kept.passage === 'Psalm 23' && JSON.stringify(kept.questions) === JSON.stringify(STAND_INS[0].questions) && kept.note === STAND_INS[0].note, JSON.stringify(kept));
+
+    // Back, with the button and with the phone's back gesture
+    await page.click('#questions .back');
+    check('EX4: Back goes to the list', (await active(page)) === 'examples', await active(page));
+    await page.click('.example-list .row >> nth=1');
+    check('EX4: the second example has no note, so no "For the leader"', (await text(page, '#questions .passage-name')) === 'Luke 15:11-32' && !(await visible(page, '#questions .leader-note'))
+      && JSON.stringify(await onScreen(page)) === JSON.stringify(STAND_INS[1].questions));
+    check('EX4: its line has its own day', (await text(page, '.suggest-status')).startsWith('An example from December 1, 2026. '), await text(page, '.suggest-status'));
+    await page.goBack();
+    await page.waitForTimeout(300);
+    check('EX4: the back gesture goes to the list', (await active(page)) === 'examples', await active(page));
+    await page.goBack();
+    await page.waitForTimeout(300);
+    check('EX4: and then to the start screen', (await active(page)) === 'home', await active(page));
+
+    // EX5. From the sign-in screen: type a passage, "Go deeper with AI," and the link is there
+    await page.click('[data-action="study"]');
+    await page.fill('#passage-text', 'John 3:16-21');
+    await page.click('#passage button[type="submit"]');
+    await page.waitForFunction(() => document.querySelector('.screen.active').id === 'sign-in');
+    check('EX5: the sign-in screen has the link', await visible(page, LINK));
+    check('EX5: its words', (await text(page, LINK)) === 'No invite? See example studies', await text(page, LINK));
+    const link = await page.locator(LINK).boundingBox();
+    const box = await page.locator('#sign-in-email').boundingBox();
+    check('EX5: the link is above the email box, and in the top 400 pixels (so a phone\'s keyboard doesn\'t cover it)', link.y + link.height <= box.y && link.y + link.height <= 400, JSON.stringify({ link, box }));
+    check('EX5: the link is tall enough to tap (at least 40 pixels)', link.height >= 40, String(link.height));
+    await page.screenshot({ path: SHOTS + 'ex-4-sign-in.png' });
+    await noSideScroll(page, 'the sign-in screen with the link');
+
+    // The link opens the list. Back from it skips the sign-in screen, to the general questions
+    await page.click(LINK);
+    check('EX5: the link opens the list', (await active(page)) === 'examples', await active(page));
+    check('EX5: Back from it would skip the sign-in screen', (await backList(page)) === 'home > passage > questions', await backList(page));
+    await page.click('#examples .back');
+    check('EX5: Back goes to the typed passage\'s general questions', (await active(page)) === 'questions' && (await text(page, '#questions .passage-name')) === 'John 3:16-21', await active(page));
+
+    // Again, opening an example this time: the questions screen isn't in the Back list twice
+    await page.click('[data-action="suggest"]');
+    await page.waitForFunction(() => document.querySelector('.screen.active').id === 'sign-in');
+    await page.click(LINK);
+    await page.click('.example-list .row >> nth=0');
+    check('EX5: the example opens', (await active(page)) === 'questions' && (await text(page, '#questions .passage-name')) === 'Psalm 23');
+    check('EX5: Back goes to the list, then to "Which passage?"', (await backList(page)) === 'home > passage > examples', await backList(page));
+    await page.waitForTimeout(100);
+    check('EX5: the back gesture is in step with the Back list', await inStep(page));
+    await page.goBack();
+    await page.waitForTimeout(300);
+    check('EX5: the back gesture goes to the list', (await active(page)) === 'examples', await active(page));
+    await page.goBack();
+    await page.waitForTimeout(300);
+    check('EX5: then to "Which passage?", not to the questions again', (await active(page)) === 'passage', await active(page));
+    await page.goBack();
+    await page.waitForTimeout(300);
+    check('EX5: then to the start screen', (await active(page)) === 'home' && await inStep(page), await active(page));
+
+    // EX6. None of it asked the server for anything
+    check('EX6: nothing was sent to the server', requests === before, String(requests - before));
+    check('EX6: no errors', errors.length === 0, errors.join(' | '));
+
+    // On the narrowest phone, nothing scrolls sideways
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.click(ROW);
+    await noSideScroll(page, 'the list of examples at 320 wide');
+    await page.click('.example-list .row >> nth=0');
+    await noSideScroll(page, 'an example at 320 wide');
+    await context.close();
+  }
+
+  // EX7. A phone that can ask the AI doesn't get the row: signed in, or with the passcode
+  {
+    const { context, page, errors } = await newPhone();
+    // (its own invited person, so signing out here doesn't end a sign-in other checks use)
+    await call(worker, env, { action: 'invite', email: 'examples@example.com', name: 'Examples' }, { key: ownerKey3 });
+    const key = (await signIn(worker, env, 'examples@example.com', '198.51.100.91')).body.session;
+    await signedInAs(page, key, 'examples@example.com', false);
+    await useExamples(page, STAND_INS);
+    check('EX7: signed in, the row stays hidden', !(await visible(page, ROW)));
+    await page.click('[data-action="sign-out"]');
+    check('EX7: after Sign out, it shows', await visible(page, ROW));
+    await page.evaluate(() => localStorage.setItem('living-in-the-word', JSON.stringify({ version: 1, passcode: 'quiet river morning' })));
+    await page.goto(APP);
+    await useExamples(page, STAND_INS);
+    check('EX7: with the passcode, the row stays hidden', !(await visible(page, ROW)));
+    check('EX7: no errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+}
+
 // ---- SW. The offline helper (sw.js), which the checks above turn off. A small stand-in website
 // on port 8766 serves two made-up versions of the app, ignores the ?v= part of an address the way
 // GitHub Pages does, and can be slowed down or cut off. The new script doesn't fit the old page
@@ -1032,8 +1211,8 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
 // ?v= number in index.html, then put the new number and the fingerprint this check prints in KNOWN.
 {
   const KNOWN = {
-    'app.js?v=43': '3c5381d4596eda5c',
-    'style.css?v=25': 'a79e0238a9c905fd',
+    'app.js?v=44': '903197f72674c2c1',
+    'style.css?v=26': 'd9e4d464bda77f83',
   };
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const file of ['app.js', 'style.css']) {

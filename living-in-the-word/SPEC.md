@@ -15,6 +15,7 @@ Sections (read only the ones the task needs):
 - Typed passage names (October 28, 2026)
 - The "check it" line (October 29, 2026)
 - Install help (October 29, 2026)
+- Example studies (December 13, 2026)
 - Choose from the Bible (October 26, 2026)
 - Words on the start screen (the owner's, October 26, 2026; use them exactly)
 - The look: "Paper and ink" (October 26, 2026)
@@ -177,6 +178,16 @@ Store plan step 2 (pull request 87, the owner's choice). At the bottom of the st
 - No KakaoTalk step: the owner, October 29, 2026, "Android and iPhone is fine." A link opened inside KakaoTalk shows the Android or iPhone steps, whose first step opens the page in Chrome or Safari.
 - The Saved studies tip now says: "Tip: add the app to your home screen from the start screen, and it opens even without reception."
 
+## Example studies (December 13, 2026)
+
+For visitors without an invite, like someone who opens the app from the owner's resume (his words: "there needs to be a way for strangers who see the resume to be able to try it out"). The first of two steps; the second is a few free tries with the AI (`PROGRESS.md`, "Next step").
+
+- What they are: a few real sets the app's own AI helper wrote (no more than 5), copied word for word into `EXAMPLES` at the top of `app.js` after the owner read each one, with the day it was written. Never written or changed by hand.
+- Where they show: "See an example" is a fourth row on the start screen, only on a phone that can't ask the AI (not signed in and no passcode). "No invite? See example studies" is a link on the sign-in screen, above the email box, so the phone's keyboard doesn't cover it. Both open "Example studies," a short list with one row for each ("Psalm 23," "5 questions, with a note for the leader.").
+- Opening one: the questions screen, like a saved study: its questions to read or change, "For the leader" open, Save, Share and Copy. The line above the questions says "An example from December 14, 2026." (its own day), then the "check it" words. Nothing is sent to the server, so it costs nothing and works without reception.
+- Back: from the list, Back skips the sign-in screen; an opened example replaces the earlier questions screen in the Back list.
+- With no examples in the list, the row and the link stay hidden.
+
 ## Choose from the Bible (October 26, 2026)
 
 The owner asked for a way to pick the passage instead of always typing it (pull request 66).
@@ -304,6 +315,7 @@ Other options looked at the same day: the NIV is free to show through API.Bible'
 6d. A passage picker (the owner's request): Old or New Testament, then the books, then the chapters, then the whole chapter or a range of verses; the typing box stays. Built October 26, 2026 (pull request 66; see "Choose from the Bible"), with the verse numbers following the NASB, ESV and NIV (the owner asked during the build). Check: tap "Prepare for a Bible study," then "Choose from the Bible": New Testament, John, 3, tap 16 then 21, and "Go deeper with AI." Also open Matthew 17: verse 21 is lighter, with a note.
 6b. Reading plan: set a plan, see today's reading and questions, mark it done, and come back the next day (the owner chose to put it right after saving, October 25, 2026). Moved up and built October 25, 2026, at the owner's request (pull request 43): a start screen ("Prepare a study" or "Today's reading"); choose a book, 1 to 3 chapters a day and a start date; "Reading 3 of 28: Matthew 3" with three Swedish-method questions; "Done for today"; "Read the next one now"; missed days wait; saved on the phone. AI questions for each reading came next (AI-PLAN.md, step E); since October 26, 2026, the AI writes 4 and there are no styles to choose. Check: set a plan for a book you're reading and use it for a few days. Since October 31, 2026 (pull request 96), the next reading's questions are written ahead (step 8 of "How it works").
 6f. Phones and app stores (the owner's request, October 28, 2026; double-checked the same day): `STORE-PLAN.md`. Step 1, the back gesture, built and checked on the owner's phone October 28, 2026 (pull request 80; see "The back gesture"). Step 2, install help, built October 29, 2026 (pull request 87; see "Install help"). Step 4, the "check it" line, built October 29, 2026 (pull request 86; see "The "check it" line"). Free steps first (the back gesture, install help, a tidier app description with screenshots, a "check it" line, a privacy page, a backup for saved studies, "Delete my account," "Report this question," a review account), then maybe Google Play's internal testing, then maybe Apple. Check: read the plan.
+6g. Strangers can try the app (the owner's request, December 13, 2026; his choice "Both, examples first"). (1) Example studies, pull request NNN: see "Example studies." Check: in a Chrome Incognito tab, open the app, tap "See an example," open one; then tap "Prepare for a Bible study," type a passage, tap "Go deeper with AI," and on "Sign in" tap "No invite? See example studies." (2) A few free tries with the AI for visitors, 2 sets a day each and 20 a day for all of them together: not built yet (`PROGRESS.md`, "Next step").
 7. A page that prints cleanly.
 
 ## Open questions (ask one at a time)

@@ -19,6 +19,20 @@ const GENERAL_QUESTIONS = [
 ];
 
 
+// ---------- Example studies ----------
+// For visitors without an invite (the AI helper is invite only): a few sets the app's own AI
+// helper wrote earlier, to open from the start screen or the sign-in screen. Opening one never
+// asks the AI and sends nothing anywhere (see "Example studies" further down).
+// Each entry is a real set, copied here word for word from the app after the owner read it
+// (he reviews everything before it's shared), with the day it was written. Never write one by
+// hand: the screen says "shown as it wrote them."
+// With no entries, the start screen's row and the sign-in screen's link stay hidden.
+// To change one, replace its whole entry:
+//   { passage: 'Psalm 23', written: '2026-12-14', note: 'The note for the leader.', questions: ['...', '...', '...'] },
+const EXAMPLES = [
+];
+
+
 // ---------- What's being worked on (only while the page is open) ----------
 let passage = '';        // the passage typed, like "John 4:1-26"
 let questions = [];      // the questions on screen, with any edits
@@ -909,6 +923,7 @@ function updateAccount(message = '') {
   document.querySelector('[data-action="sign-in"]').hidden = Boolean(session) || !SERVER_URL;
   document.querySelector('[data-action="people"]').hidden = !mayOpenPeople();
   document.querySelector('[data-action="sign-out"]').hidden = !session;
+  updateExamples();   // "See an example" shows only while this phone can't ask the AI
 }
 
 // Sends a sign-in message to the server (never with the session key or the passcode)
@@ -1367,6 +1382,91 @@ function showSavedList() {
   document.querySelector('.no-saved').hidden = studies.length > 0;
   show('saved');
 }
+
+
+// ---------- Example studies ----------
+// The sets in EXAMPLES (at the top), for visitors without an invite: "See an example" on the
+// start screen and "No invite? See example studies" on the sign-in screen open a short list,
+// and each one opens on the questions screen like a saved study, to read, change, save or
+// share. The AI is never asked, so it costs nothing and works without reception.
+
+// The start screen's row shows only on a phone that can't ask the AI helper (not signed in and
+// no passcode); the sign-in screen's link shows to anyone there. Neither shows without examples.
+function updateExamples() {
+  const count = EXAMPLES.length;
+  document.querySelector('[data-action="examples"]').hidden = !count || canAsk();
+  document.querySelector('[data-action="examples-instead"]').hidden = !count;
+  const studies = ['', 'One study', 'Two studies', 'Three studies', 'Four studies', 'Five studies'][count] || count + ' studies';
+  fill('.examples-count', studies + ' the AI helper wrote. Open ' + (count === 1 ? 'it' : 'one') + ' without signing in.');
+}
+
+// A date like 2026-12-14 shown as "December 14, 2026"
+function longDate(isoDate) {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+// The "Example studies" screen: one row per example
+function showExamples() {
+  const list = document.querySelector('.example-list');
+  list.textContent = '';
+  EXAMPLES.forEach((example) => {
+    const item = document.createElement('li');
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'row';
+    const title = document.createElement('span');
+    title.className = 'row-title';
+    title.textContent = example.passage;
+    const text = document.createElement('span');
+    text.className = 'row-text';
+    const count = example.questions.length;
+    text.textContent = (count === 1 ? '1 question' : count + ' questions') +
+      (example.note ? ', with a note for the leader.' : '.');
+    row.append(title, text);
+    row.addEventListener('click', () => openExample(example));
+    item.append(row);
+    list.append(item);
+  });
+  show('examples');
+}
+
+// Opens an example's questions, like a saved study. The line above them says it's an example,
+// the day it was written, and the same "check it" words as any set the AI writes.
+function openExample(example) {
+  showNotFound(false);
+  stopAsking();   // if the AI is still writing for another passage, its answer is ignored
+
+  passage = example.passage;
+  questions = example.questions.slice();
+  leaderNote = example.note || '';
+  openLeaderNote();
+  edited = false;
+  questionsFor = passage;
+  fill('.passage-name', passage);
+  setShareStatus('');
+  setStatus('An example from ' + longDate(example.written) + '. ' + CHECK_IT.study);
+  document.querySelector('.test-cost').hidden = true;
+  showPassageText('questions', passage);
+  show('questions');
+  // Coming by way of the sign-in screen, the questions screen is already in the Back list
+  // (with the general questions for the passage that was typed). It shows this example now,
+  // so Back goes to the list of examples and then past it, without stopping here twice.
+  visited = visited.filter((id) => id !== 'questions');
+  showQuestions();
+}
+
+Object.assign(actions, {
+  // "See an example" on the start screen
+  examples: showExamples,
+
+  // "No invite? See example studies" on the sign-in screen. Back from the list then skips
+  // the sign-in screen, to wherever signing in was asked for.
+  'examples-instead'() {
+    showExamples();
+    visited.pop();
+  },
+});
 
 
 
