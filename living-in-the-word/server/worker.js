@@ -303,11 +303,21 @@ const DAILY_LIMIT_EACH = 20;       // sets of questions for each person signed i
 const DAILY_LIMIT_ALL = 60;        // sets of questions for everyone together
 const WRONG_LIMIT = 10;            // wrong passcodes or sign-in codes from each internet connection
 
+// Visitors without an invite (the owner's choice, December 13, 2026: "there needs to be a way
+// for strangers who see the resume to be able to try it out"). A request with no sign-in and
+// no passcode gets a few free sets a day. They're counted apart from everyone's 60 above, so
+// visitors can never use up the group's day, and the most they can cost in a day is 20 sets
+// (about 85 cents at November 2026's 4.19 cents a set). Everything else is the same as for
+// anyone: only Bible passages reach the AI, and only from the app's own address.
+// The app's words say "2" too (index.html and app.js): change them together.
+const GUEST_LIMIT_EACH = 2;        // free sets a day for each visitor's internet connection
+const GUEST_LIMIT_ALL = 20;        // free sets a day for all visitors together
+
 // The counts are kept in a small Cloudflare database (D1), connected to this Worker under
 // the name DB (see AI-PLAN.md). One row a day for everyone, and for each person or connection:
 //   day "2026-10-26", who "everyone", "person:dan@example.com", "questions:9f2c...",
-//   "wrong:9f2c...", "codes:4b1e..." (an address, scrambled), "invites:dan@example.com", "code-asks:9f2c..."
-//   or "emails", count 7
+//   "wrong:9f2c...", "codes:4b1e..." (an address, scrambled), "invites:dan@example.com", "code-asks:9f2c...",
+//   "emails", "guest:9f2c..." (one visitor's connection) or "guests" (all visitors), count 7
 // Each connection gets a scrambled code instead of its internet address, so the address
 // itself is never kept. Days before yesterday are deleted.
 
@@ -701,7 +711,7 @@ async function emailInvite(env, email, name) {
 async function listPeople(env, owner) {
   const [people, usage] = await env.DB.batch([
     env.DB.prepare('SELECT email, name, invited, active FROM people'),
-    env.DB.prepare("SELECT who, count FROM usage WHERE day = ? AND (who = 'everyone' OR who LIKE 'person:%')")
+    env.DB.prepare("SELECT who, count FROM usage WHERE day = ? AND (who = 'everyone' OR who = 'guests' OR who LIKE 'person:%')")
       .bind(dayInPacific()),
   ]);
   const used = {};
@@ -720,6 +730,11 @@ async function listPeople(env, owner) {
     everyone: used.everyone || 0,
     each: DAILY_LIMIT_EACH,
     all: DAILY_LIMIT_ALL,
+    // Visitors without an invite: today's free sets (never more than the limit, though the
+    // count itself can run a little past it when requests arrive together), and their limits
+    guests: Math.min(used.guests || 0, GUEST_LIMIT_ALL),
+    guestEach: GUEST_LIMIT_EACH,
+    guestAll: GUEST_LIMIT_ALL,
   };
 }
 
@@ -813,6 +828,7 @@ export default {
     if (!env.DB) return reply({ error: 'not-set-up' }, 503, cors);
     const day = dayInPacific();
     let mine;   // the name of the daily count for this person, or for this connection
+    let guest = false;   // true for a visitor without an invite: no sign-in and no passcode
     try {
       await makeTables(env);
 
@@ -825,11 +841,16 @@ export default {
       if (OWNER_ACTIONS.includes(input.action)) return await ownerPage(input, request, env, cors);
 
       // Who's asking is checked before anything costs money: someone signed in on this
-      // phone, or a phone with the passcode
+      // phone, a phone with the passcode, or a visitor without an invite
       const person = await signedInPerson(request, env);
       if (person === SIGNED_OUT) return reply({ error: 'signed-out' }, 401, cors);
       if (person) {
         mine = 'person:' + person;
+      } else if (typeof input.passcode !== 'string' || input.passcode === '') {
+        // No sign-in and no passcode: a visitor, with a few free sets a day (see "Daily limits").
+        // A passcode that was typed is still checked below, and a wrong one is still counted.
+        guest = true;
+        mine = 'guest:' + await connectionCode(request, env, day);
       } else {
         const code = await connectionCode(request, env, day);
         const wrong = 'wrong:' + code;
@@ -865,8 +886,11 @@ export default {
       return reply(notAPassage, 400, cors);
     }
 
-    // The app asks for the passage itself separately, so it can show while the AI writes
+    // The app asks for the passage itself separately, so it can show while the AI writes.
+    // Not for visitors: their free sets are questions only, and the app shows them the
+    // esv.org link instead, as it does whenever the text can't come.
     if (input.want === 'text') {
+      if (guest) return reply({ error: 'text-unavailable' }, 502, cors);
       let text;
       try {
         text = await getEsvText(env.ESV_API_KEY, passage);
@@ -877,29 +901,38 @@ export default {
     }
 
     // Today's limits, before the AI is asked. A set is counted even if the AI then fails.
+    // A visitor has their own small limits and their own shared count ("guests"), apart from
+    // everyone's: visitors can't use up the group's 60, and the group can't use up theirs.
+    const eachLimit = guest ? GUEST_LIMIT_EACH : DAILY_LIMIT_EACH;
+    const allLimit = guest ? GUEST_LIMIT_ALL : DAILY_LIMIT_ALL;
+    const together = guest ? 'guests' : 'everyone';
+    const full = guest ? 'guest-limit' : 'daily-limit';
     let after;
     try {
-      const counts = await readCounts(env, day, [mine, 'everyone']);
-      if (counts[mine] >= DAILY_LIMIT_EACH || counts.everyone >= DAILY_LIMIT_ALL) {
-        return reply({ error: 'daily-limit' }, 429, cors);
+      const counts = await readCounts(env, day, [mine, together]);
+      if (counts[mine] >= eachLimit || counts[together] >= allLimit) {
+        return reply({ error: full }, 429, cors);
       }
-      // Everyone's count goes up only within this person's own 20 (see addOne)
-      after = await addOne(env, day, [mine, 'everyone'], DAILY_LIMIT_EACH);
+      // The shared count goes up only within this person's own limit (see addOne)
+      after = await addOne(env, day, [mine, together], eachLimit);
     } catch (error) {
       return reply({ error: 'ai-unavailable' }, 503, cors);
     }
     // Requests that arrived together are checked again with their own numbers
-    if (after[mine] > DAILY_LIMIT_EACH || after.everyone > DAILY_LIMIT_ALL) {
-      return reply({ error: 'daily-limit' }, 429, cors);
+    if (after[mine] > eachLimit || after[together] > allLimit) {
+      return reply({ error: full }, 429, cors);
     }
+    // A visitor is told how many free sets are left today: their own, or fewer when all
+    // visitors' sets are nearly used up. Said with a problem too, since the set was counted.
+    const freeLeft = guest ? { freeLeft: Math.max(0, Math.min(eachLimit - after[mine], allLimit - after[together])) } : {};
 
     let answer;
     try {
       answer = await askClaude(env.ANTHROPIC_API_KEY, passage, pattern);
     } catch (error) {
-      return reply({ error: 'ai-unavailable' }, 502, cors);
+      return reply({ error: 'ai-unavailable', ...freeLeft }, 502, cors);
     }
-    return reply(answer, answer.error ? 502 : 200, cors);
+    return reply({ ...answer, ...freeLeft }, answer.error ? 502 : 200, cors);
   },
 };
 

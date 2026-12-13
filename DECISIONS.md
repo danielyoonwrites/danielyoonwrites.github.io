@@ -25,7 +25,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - December 7, 2026: the Shared Bible commentary is on the Projects page, first, before those five, as "Web app · For my church," with a link to its own address (it lives outside this repository, under the working name Margin); its code is private for now.
 - November 3, 2026: the video editor is on the Projects page as a web app in progress, with a link and a gray line saying it's made for an Android phone in Chrome (Dan's "A"); its line says only what it does today.
 - November 2, 2026: Idea board is on the Projects page as a web app in progress, with a link, before its polish step (Dan's wish); its line says only what it does today.
-- November 4, 2026: Living in the Word is on the Projects page (second since November 4, in Dan's order), as "Web app · For my small group," with a link (Dan's wish); its line says only what it does today, and its note says the AI is invite only for now.
+- November 4, 2026: Living in the Word is on the Projects page (second since November 4, in Dan's order), as "Web app · For my small group," with a link (Dan's wish); its line says only what it does today. Since December 13, 2026 (pull request 158) a small line says "Try it without signing in: 2 free sets of questions a day.", and its note says signing in is by invite.
 - October 24, 2026: version numbers on the stylesheet and script links, raised on every change.
 
 **The notes and handoffs**
@@ -260,3 +260,11 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Turned down: "An Android phone can add it to the home screen." as its own sentence on the grey line. It ran to four lines on a phone 320 pixels wide; the rule is three.
 - Checked by hand in the browser pane at 320, 360 and 1280 pixels wide (the checking script can't run on Dan's Mac): each line whole and no more than three lines in this entry, nothing scrolling sideways, six projects and six notes in Dan's order, each with its link.
 - Revisit if: the install is tested on an iPhone (then "Android" can widen); the app gains offline reading (the trade-off line goes); Dan gives the app its real name.
+
+### December 13, 2026: Living in the Word's entry says anyone can try it without signing in (pull request 158)
+- Decision: on the Projects page, under "What I set out to learn," the app's entry gains a small line: "Try it without signing in: 2 free sets of questions a day." Its "How I built it" trade-off now reads: "The AI costs money, so signing in is by invite, for my small group. Anyone else gets 2 free sets of questions a day without signing in, with a daily limit for all visitors together, so the cost stays small. After that the app gives general questions, and the reading plan works for everyone." The label stays "Web app · For my small group."
+- Why: Dan, December 13, 2026: "Make sure people can try it out without signing in for the sake of the resume reviewers". The app changed in the same pull request (`living-in-the-word/DECISIONS.md`, December 13), and this page says only what works today.
+- Replaces: the note's "for now it's invite only" (November 4, 2026, pull requests 136 and 142).
+- True only while the app's AI key works: the pull request's phone check shows it. If the key has run out, replace it before sending the resume (`living-in-the-word/PROGRESS.md`, "Waiting on Dan," item 7).
+- Checked: `node scripts/check-projects-page.mjs` ends "44 passed, 0 failed" (each line whole at 320 and 360 pixels wide).
+- Revisit if: the free sets' numbers change, sign-ups open, or the example studies go in (then the line can say so).

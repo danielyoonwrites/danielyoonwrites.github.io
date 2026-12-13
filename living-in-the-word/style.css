@@ -206,6 +206,47 @@ h2 {
   margin-top: 1.5rem;
 }
 
+/* For a visitor whose free sets for today are used up: "Have an invite? Sign in" and "See
+   example studies", under the status that says so on the questions screen and the reading
+   screen. They start at the left, like the words above them, and sit close under them. */
+.guest-links .text-link {
+  margin: 0;
+  text-align: left;
+}
+
+#questions .guest-links {
+  margin: -1rem 0 1.25rem;   /* the status above keeps 1.25rem under it for the list */
+}
+
+#today .guest-links {
+  margin: 0.25rem 0 0;
+}
+
+/* How many free sets a visitor has left today: close under "Write new questions", the button
+   that uses one, and starting at the left like the button's words */
+#questions .guest-note {
+  margin-top: 0.25rem;
+}
+
+/* "No invite? See example studies": a link on a line of its own, centered under the sign-in
+   screen's first words. In ink and underlined, so it's easy to see, with some height to tap. */
+.text-link {
+  display: block;
+  width: 100%;
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 /* "Type a passage first": gentle, in italic, never red */
 .gentle-error {
   margin: 0.5rem 0 0;
@@ -1226,6 +1267,97 @@ footer p {
   font-style: italic;
 }
 
+/* ---------- The demo note (only for a visitor without an invite) ----------
+   Between the title and the choices: a soft shaded box like "For the leader", with a small
+   capital "DEMO VERSION", one line that says what a visitor gets, and a + that opens what's
+   limited. Closed until tapped, so the choices stay near the top. */
+#home .demo {
+  margin: -1.25rem 0 2rem;   /* closer to the title than the choices are without it */
+  padding: 0 1.1rem;
+  background: var(--soft);
+}
+
+/* The row you tap: the label and the line on the left, the + on the right */
+.demo summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.75rem;
+  align-items: center;
+  padding: 0.85rem 0 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.demo summary::-webkit-details-marker {
+  display: none;
+}
+
+.demo summary::after {
+  content: "+" / "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-family: var(--sans);
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.demo[open] summary::after {
+  content: "−" / "";
+}
+
+.demo summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.demo-tag {
+  grid-column: 1;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.demo-line {
+  grid-column: 1;
+  margin-top: 0.3rem;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* "See what's limited": underlined like a link, and gone once the note is open */
+.demo-more {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  white-space: nowrap;
+}
+
+.demo[open] .demo-more {
+  display: none;
+}
+
+/* What's limited: a sentence, three short points, a sentence */
+.demo-text {
+  padding: 0 0 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.demo-text p {
+  margin: 0.75rem 0 0;
+}
+
+.demo-text ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.demo-text li {
+  margin-top: 0.3rem;
+}
+
 /* The three choices, like a table of contents: the number in its own column */
 #home .row {
   display: grid;
@@ -1253,6 +1385,17 @@ footer p {
 #home .row-text,
 #home .row-status {
   grid-column: 2;
+}
+
+/* The fourth row, "See an example," shows only to visitors who can't use the AI helper.
+   The third row keeps its own bottom line, so the list ends with a line either way, and
+   the fourth doesn't draw a second line on top of it. */
+#home .row[data-action="saved"] {
+  border-bottom: 1px solid var(--line);
+}
+
+#home .row[data-action="examples"] {
+  border-top: none;
 }
 
 /* "Signed in as ...", centered at the bottom */
