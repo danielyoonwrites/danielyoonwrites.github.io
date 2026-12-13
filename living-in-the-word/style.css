@@ -206,6 +206,28 @@ h2 {
   margin-top: 1.5rem;
 }
 
+/* For a visitor whose free sets for today are used up: "Have an invite? Sign in" and "See
+   example studies", under the status that says so on the questions screen and the reading
+   screen. They start at the left, like the words above them, and sit close under them. */
+.guest-links .text-link {
+  margin: 0;
+  text-align: left;
+}
+
+#questions .guest-links {
+  margin: -1rem 0 1.25rem;   /* the status above keeps 1.25rem under it for the list */
+}
+
+#today .guest-links {
+  margin: 0.25rem 0 0;
+}
+
+/* How many free sets a visitor has left today: close under "Write new questions", the button
+   that uses one, and starting at the left like the button's words */
+#questions .guest-note {
+  margin-top: 0.25rem;
+}
+
 /* "No invite? See example studies": a link on a line of its own, centered under the sign-in
    screen's first words. In ink and underlined, so it's easy to see, with some height to tap. */
 .text-link {

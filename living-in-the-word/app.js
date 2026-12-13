@@ -53,6 +53,7 @@ function show(id) {
     updatePlanStatus();   // the start screen always shows where the plan is,
     updateAccount();      // and who's signed in
   }
+  if (id === 'passage') updateGuestTip();   // "No sign-in needed", only for a visitor
   screens.forEach((screen) => screen.classList.toggle('active', screen.id === id));
   window.scrollTo(0, 0);
 
@@ -318,16 +319,12 @@ function startStudy(text) {
   if (!(asking && samePassage(askingFor, passage))) writeQuestions();
 }
 
-// Asks the AI helper for questions (signing in first, if this phone isn't signed in
-// and doesn't have the passcode)
+// Asks the AI helper for questions. A phone that isn't signed in and has no passcode asks
+// too, as a visitor: the server gives each visitor a few free sets a day (see "Visitors
+// without an invite"). Until December 13, 2026 it was sent to the sign-in screen instead.
 function writeQuestions() {
   if (!SERVER_URL) {
     useGeneralQuestions();
-    return;
-  }
-  if (!canAsk()) {
-    if (!questions.length) useGeneralQuestions();   // what's there if the leader goes Back
-    startSignIn(requestSuggestions);
     return;
   }
   requestSuggestions();
@@ -537,18 +534,71 @@ function showTestLine(result, waited, fromAhead) {
 // November 2, 2026, the owner's choice)
 const MODEL_NAMES = { 'claude-opus-5-5': 'Opus 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5' };
 
-// True if this phone can ask the AI helper: it's signed in, or it has the passcode
+// True if this phone asks the AI helper as someone invited: it's signed in, or it has the
+// passcode. False for a visitor, who can still ask, a few times a day (see "Visitors without
+// an invite"), but for whom nothing is asked without a tap: no questions written ahead, and
+// no Bible text.
 function canAsk() {
   return Boolean(session || passcode);
 }
 
 // Sends a message to the AI helper, with this phone's session key if it's signed in
-// (in a header, never in the address), or else with the passcode
+// (in a header, never in the address), or else with the passcode. With neither, the
+// message goes as it is, and the server counts it as a visitor's.
 function askServer(message, signal) {
   const headers = { 'content-type': 'application/json' };
   if (session) headers.authorization = 'Bearer ' + session;
-  else message = { ...message, passcode };
+  else if (passcode) message = { ...message, passcode };
   return fetch(SERVER_URL, { method: 'POST', headers, body: JSON.stringify(message), signal });
+}
+
+
+// ---------- Visitors without an invite ----------
+// The owner asked (December 13, 2026): "Make sure people can try it out without signing in",
+// for people who open the app from his resume. A phone that isn't signed in and has no
+// passcode can ask the AI helper for a few sets of questions a day. The server does the
+// counting (GUEST_LIMIT_EACH for each visitor's internet connection and GUEST_LIMIT_ALL for
+// all visitors together, in server/worker.js) and says how many are left with each answer
+// (freeLeft). This phone never decides by itself that a visitor's sets are used up: it
+// always asks, and the server's "guest-limit" answer costs nothing.
+
+// How many free sets a visitor gets a day, for the app's words. Keep it the same as
+// GUEST_LIMIT_EACH in server/worker.js (the saved checks compare the two).
+const FREE_SETS = 2;
+fill('.free-sets', String(FREE_SETS));
+
+// What a visitor reads when today's free sets are used up (theirs, or all visitors')
+const GUEST_FULL = 'Today’s free sets of questions are used up';
+
+// The visitor's words on the questions screen ('questions') or the reading screen ('today').
+// text: how many free sets are left, like "1 free set of questions left today." ('' hides it).
+// withLinks: the ways to go on when the sets are used up, "Have an invite? Sign in" and, on
+// the questions screen, "See example studies" if there are any. Never both at once: the line
+// comes with an answer, the links with a refusal.
+function setGuestNote(screenId, text, withLinks = false) {
+  const screen = document.getElementById(screenId);
+  const note = screen.querySelector('.guest-note');
+  note.textContent = text;
+  note.hidden = !text;
+  screen.querySelector('.guest-links').hidden = !withLinks;
+  const examples = screen.querySelector('[data-action="guest-examples"]');
+  if (examples) examples.hidden = !EXAMPLES.length;
+}
+
+// The words for how many free sets are left today
+function freeLeftWords(left) {
+  if (left <= 0) return 'That was today’s last free set of questions. More tomorrow.';
+  return left === 1 ? '1 free set of questions left today.' : left + ' free sets of questions left today.';
+}
+
+// After an answer that says how many free sets are left (only a visitor's does): the line
+function showFreeLeft(screenId, result) {
+  if (typeof result.freeLeft === 'number') setGuestNote(screenId, freeLeftWords(result.freeLeft));
+}
+
+// The passage screen's line for visitors: "No sign-in needed. You get 2 free sets of questions a day."
+function updateGuestTip() {
+  document.querySelector('.guest-tip').hidden = !SERVER_URL || canAsk();
 }
 
 // What's saved on this phone, as one piece of JSON:
@@ -650,10 +700,12 @@ const CHECK_IT = {
   reading: 'Written by AI, which can make mistakes. Check what it says against your Bible.',
 };
 
+// Also clears the visitor's line and links: they belong to the answer before
 function setStatus(text) {
   const status = document.querySelector('.suggest-status');
   status.textContent = text;
   status.hidden = !text;
+  setGuestNote('questions', '');
 }
 
 // Kind words for each problem the AI helper can report
@@ -697,6 +749,7 @@ async function requestSuggestions() {
 
   // Remember what was asked, in case the leader moves on while waiting
   const forPassage = passage;
+  const asVisitor = !canAsk();   // not signed in and no passcode: one of the day's free sets
 
   let result = null;
   let fromAhead = false;
@@ -734,10 +787,26 @@ async function requestSuggestions() {
   }
 
   if (result.error === 'wrong-passcode') {
-    savePasscode('');
     setStatus('');
     if (!questions.length) useGeneralQuestions();
+    if (asVisitor) {
+      // No passcode was sent, so this is an older copy of the server, from before visitors'
+      // free sets (the app and the server update a minute or two apart): sign in, as before
+      startSignIn(requestSuggestions);
+      return;
+    }
+    savePasscode('');
     askPasscode(true, requestSuggestions);
+    return;
+  }
+  // A visitor's free sets for today are used up (their own, or all visitors' together): the
+  // general questions, or the ones already on screen, with the ways to go on
+  if (result.error === 'guest-limit') {
+    const kept = questions.length > 0;
+    if (kept) showQuestions();
+    else useGeneralQuestions();
+    setStatus(GUEST_FULL + (kept ? ', so these questions stay as they are.' : ', so these are general questions.') + ' More tomorrow.');
+    setGuestNote('questions', '', true);
     return;
   }
   // This phone's sign-in ran out (after about 90 days) or was turned off: sign in again
@@ -759,6 +828,7 @@ async function requestSuggestions() {
     if (!questions.length) useGeneralQuestions();
     else showQuestions();
     setStatus(PROBLEMS[result.error] || PROBLEMS.other);
+    showFreeLeft('questions', result);   // a visitor's set is counted even when the AI couldn't answer
     return;
   }
 
@@ -767,6 +837,7 @@ async function requestSuggestions() {
   openLeaderNote();
   edited = false;
   setStatus(CHECK_IT.study);
+  showFreeLeft('questions', result);
   showQuestions();
 
   showTestLine(result, waited, fromAhead);
@@ -879,6 +950,8 @@ function finishSignIn() {
   const then = afterSignIn;
   signInFrom = null;
   afterSignIn = () => {};
+  setGuestNote('questions', '');   // no longer a visitor
+  setGuestNote('today', '');
   show(from.screen);
   visited = from.visited;
   then();
@@ -918,12 +991,15 @@ function forgetSignIn() {
 // people" for the owner), or Sign in. message replaces it for now, like "Signed out."
 function updateAccount(message = '') {
   const status = document.querySelector('.account-status');
-  status.textContent = message || (session ? 'Signed in as ' + signedInAs + '.' : '');
+  const visitor = SERVER_URL && !canAsk();
+  const free = 'No sign-in needed to try it: ' + FREE_SETS + ' free sets of questions a day.';
+  status.textContent = message || (session ? 'Signed in as ' + signedInAs + '.' : visitor ? free : '');
   status.hidden = !status.textContent;
   document.querySelector('[data-action="sign-in"]').hidden = Boolean(session) || !SERVER_URL;
   document.querySelector('[data-action="people"]').hidden = !mayOpenPeople();
   document.querySelector('[data-action="sign-out"]').hidden = !session;
-  updateExamples();   // "See an example" shows only while this phone can't ask the AI
+  updateExamples();   // "See an example" shows only for a visitor
+  updateGuestTip();
 }
 
 // Sends a sign-in message to the server (never with the session key or the passcode)
@@ -1173,6 +1249,14 @@ function showPeople(result) {
   fill('.limit-all', String(result.all));
   fill('.used-you', String(result.you));
   fill('.used-all', String(result.everyone));
+  // Visitors without an invite (an older copy of the server doesn't say)
+  const knows = typeof result.guests === 'number';
+  document.querySelector('.guest-use').hidden = !knows;
+  if (knows) {
+    fill('.guest-each', String(result.guestEach));
+    fill('.guest-all', String(result.guestAll));
+    fill('.guest-used', String(result.guests));
+  }
   document.querySelector('.people-limits').hidden = false;
 }
 
@@ -1772,10 +1856,12 @@ function showReflect(questions, note, byAI) {
   check.hidden = !byAI;
 }
 
+// Also clears the visitor's line and link: they belong to the answer before
 function setReadingStatus(text) {
   const status = document.querySelector('.reading-status');
   status.textContent = text;
   status.hidden = !text;
+  setGuestNote('today', '');
 }
 
 function writingText(name) {
@@ -1791,6 +1877,7 @@ async function fetchReadingQuestions(n) {
   const plan = readSaved().plan;
   const name = readingName(plan, n);
   const key = questionsKey(n);
+  const asVisitor = !canAsk();   // not signed in and no passcode: one of the day's free sets
   if (shownReading === n) {
     document.querySelector('.reading-ai').hidden = true;
     setReadingStatus(writingText(name));
@@ -1822,6 +1909,25 @@ async function fetchReadingQuestions(n) {
   if (!now || now.book !== plan.book || now.perDay !== plan.perDay || now.start !== plan.start) return;
   const onScreen = shownReading === n && document.getElementById('today').classList.contains('active');
 
+  if (result.error === 'wrong-passcode' && asVisitor) {
+    // No passcode was sent, so this is an older copy of the server, from before visitors'
+    // free sets: sign in, as before
+    if (onScreen) {
+      document.querySelector('.reading-ai').hidden = false;
+      startSignIn(() => fetchReadingQuestions(n));
+    }
+    return;
+  }
+  // A visitor's free sets for today are used up: the general questions stay, with the
+  // sign-in link. The button stays too: it works again tomorrow.
+  if (result.error === 'guest-limit') {
+    if (onScreen) {
+      setReadingStatus(GUEST_FULL + '. More tomorrow.');
+      setGuestNote('today', '', true);
+      document.querySelector('.reading-ai').hidden = false;
+    }
+    return;
+  }
   if (result.error === 'wrong-passcode' || result.error === 'signed-out') {
     if (result.error === 'signed-out') forgetSignIn();
     else savePasscode('');
@@ -1836,6 +1942,7 @@ async function fetchReadingQuestions(n) {
     if (result.error !== 'offline') readingFailed.add(n);
     if (onScreen) {
       setReadingStatus(PROBLEMS[result.error] || PROBLEMS.other);
+      showFreeLeft('today', result);   // a visitor's set is counted even when the AI couldn't answer
       if (result.error !== 'offline') document.querySelector('.reading-ai').hidden = false;
     }
     return;
@@ -1847,6 +1954,7 @@ async function fetchReadingQuestions(n) {
   if (onScreen) {
     showReflect(result.questions, result.leaderNote || '', true);
     setReadingStatus('');
+    showFreeLeft('today', result);
   }
   prepareAhead();   // then the next reading's, quietly
 }
@@ -1938,16 +2046,31 @@ Object.assign(actions, {
     visited = ['home'];
   },
 
-  // "Questions for this reading": asks the AI (signing in first, if this phone can't ask yet)
+  // "Questions for this reading": asks the AI. For a visitor (not signed in, no passcode)
+  // this tap uses one of the day's free sets; nothing is asked for them without it.
   'reading-ai'() {
     readingFailed.delete(shownReading);   // asked for on purpose: try again
-    const reading = shownReading;
-    if (canAsk()) {
-      fetchReadingQuestions(reading);
+    fetchReadingQuestions(shownReading);
+  },
+
+  // "Have an invite? Sign in", under "used up" on the questions screen and the reading
+  // screen. Once signed in, the AI writes what the visitor was refused: this passage's
+  // questions (unless they've changed the ones on screen since: "Write new questions" asks
+  // first), or this reading's (unless it has them by now).
+  'guest-sign-in'() {
+    if (document.getElementById('today').classList.contains('active')) {
+      const reading = shownReading;
+      startSignIn(() => {
+        const plan = readSaved().plan;
+        if (plan && !(plan.questions && plan.questions[questionsKey(reading)])) fetchReadingQuestions(reading);
+      });
       return;
     }
-    startSignIn(() => fetchReadingQuestions(reading));
+    startSignIn(() => { if (!edited) requestSuggestions(); });
   },
+
+  // "See example studies", under "used up" on the questions screen
+  'guest-examples': showExamples,
 
   'end-plan'() {
     if (!window.confirm('End this plan? Where you are in it will be cleared.')) return;

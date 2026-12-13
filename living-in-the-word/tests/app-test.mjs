@@ -615,14 +615,18 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
   check('Y: no errors', errors.length === 0, errors.join(' | '));
   await context.close();
 
-  // Y8. A phone that isn't signed in asks for nothing ahead
+  // Y8. A phone that isn't signed in (a visitor, with a free set: section G) asks for the
+  // passage it typed, and for nothing ahead
   {
     const before = asked.length;
+    phoneIp = '203.0.113.61';   // a connection of its own, so its free set isn't one of section G's
     const { context, page } = await newPhone();
     await page.goto(APP);
     await typePassage(page, 'Philippians 1');
+    await questionsShow(page);
     await new Promise((r) => setTimeout(r, 500));
-    check('Y8: not signed in: nothing asked for', asked.length === before && !(await saved(page)).ahead, JSON.stringify(asked.slice(before)));
+    check('Y8: not signed in: only the typed passage asked for, nothing ahead', JSON.stringify(asked.slice(before)) === JSON.stringify(['Philippians 1|study']) && !(await saved(page)).ahead, JSON.stringify(asked.slice(before)));
+    phoneIp = '203.0.113.9';
     await context.close();
   }
 
@@ -879,9 +883,10 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
 }
 
 // ---- EX. Example studies (December 2026): a few sets the AI helper wrote earlier, for visitors
-// without an invite. "See an example" shows on the start screen only while the phone can't ask
-// the AI (not signed in, no passcode), "No invite? See example studies" shows on the sign-in
-// screen above the email box, and opening an example never asks the server. Most checks put
+// without an invite. "See an example" shows on the start screen only for a visitor (not signed
+// in, no passcode), "No invite? See example studies" shows on the sign-in screen above the
+// email box, and opening an example never asks the server. (The link to them under "Today's
+// free sets are used up" is checked in section G.) Most checks put
 // two stand-in examples into the page (EXAMPLES in app.js is a list, and the page lets a check
 // change what's in it), so they don't depend on the real examples' words. EX0 checks the real
 // ones: their shape, and that the server knows each passage.
@@ -984,13 +989,12 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
     await page.waitForTimeout(300);
     check('EX4: and then to the start screen', (await active(page)) === 'home', await active(page));
 
-    // EX5. From the sign-in screen: type a passage, "Go deeper with AI," and the link is there
-    await page.click('[data-action="study"]');
-    await page.fill('#passage-text', 'John 3:16-21');
-    await page.click('#passage button[type="submit"]');
-    await page.waitForFunction(() => document.querySelector('.screen.active').id === 'sign-in');
-    check('EX5: the sign-in screen has the link', await visible(page, LINK));
+    // EX5. On the sign-in screen (from the start screen's "Sign in"), the link is there
+    await page.click('[data-action="sign-in"]');
+    check('EX5: the sign-in screen has the link', (await active(page)) === 'sign-in' && await visible(page, LINK));
     check('EX5: its words', (await text(page, LINK)) === 'No invite? See example studies', await text(page, LINK));
+    check('EX5: the screen says signing in is by invite, and what there is without one',
+      (await text(page, '#sign-in .hint')) === 'Signing in is by invite for now. Without one, you still get 2 free sets of questions a day.', await text(page, '#sign-in .hint'));
     const link = await page.locator(LINK).boundingBox();
     const box = await page.locator('#sign-in-email').boundingBox();
     check('EX5: the link is above the email box, and in the top 400 pixels (so a phone\'s keyboard doesn\'t cover it)', link.y + link.height <= box.y && link.y + link.height <= 400, JSON.stringify({ link, box }));
@@ -998,28 +1002,18 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
     await page.screenshot({ path: SHOTS + 'ex-4-sign-in.png' });
     await noSideScroll(page, 'the sign-in screen with the link');
 
-    // The link opens the list. Back from it skips the sign-in screen, to the general questions
+    // The link opens the list. Back from it skips the sign-in screen, to the start screen
     await page.click(LINK);
     check('EX5: the link opens the list', (await active(page)) === 'examples', await active(page));
-    check('EX5: Back from it would skip the sign-in screen', (await backList(page)) === 'home > passage > questions', await backList(page));
-    await page.click('#examples .back');
-    check('EX5: Back goes to the typed passage\'s general questions', (await active(page)) === 'questions' && (await text(page, '#questions .passage-name')) === 'John 3:16-21', await active(page));
-
-    // Again, opening an example this time: the questions screen isn't in the Back list twice
-    await page.click('[data-action="suggest"]');
-    await page.waitForFunction(() => document.querySelector('.screen.active').id === 'sign-in');
-    await page.click(LINK);
+    check('EX5: Back from it would skip the sign-in screen', (await backList(page)) === 'home', await backList(page));
     await page.click('.example-list .row >> nth=0');
     check('EX5: the example opens', (await active(page)) === 'questions' && (await text(page, '#questions .passage-name')) === 'Psalm 23');
-    check('EX5: Back goes to the list, then to "Which passage?"', (await backList(page)) === 'home > passage > examples', await backList(page));
+    check('EX5: Back goes to the list, then to the start screen', (await backList(page)) === 'home > examples', await backList(page));
     await page.waitForTimeout(100);
     check('EX5: the back gesture is in step with the Back list', await inStep(page));
     await page.goBack();
     await page.waitForTimeout(300);
     check('EX5: the back gesture goes to the list', (await active(page)) === 'examples', await active(page));
-    await page.goBack();
-    await page.waitForTimeout(300);
-    check('EX5: then to "Which passage?", not to the questions again', (await active(page)) === 'passage', await active(page));
     await page.goBack();
     await page.waitForTimeout(300);
     check('EX5: then to the start screen', (await active(page)) === 'home' && await inStep(page), await active(page));
@@ -1055,6 +1049,379 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
     check('EX7: no errors', errors.length === 0, errors.join(' | '));
     await context.close();
   }
+}
+
+// ---- G. Visitors without an invite (December 13, 2026; the owner: "Make sure people can try it
+// out without signing in"). A phone that isn't signed in and has no passcode gets the AI's
+// questions for a typed passage with no sign-in screen: 2 sets a day for its connection, counted
+// by the server (server-test.mjs, section 27). The app says how many are left, and when they're
+// used up it shows the general questions with "Have an invite? Sign in" and the example studies.
+// The line that says how many are left sits under "Write new questions" (the button that uses
+// one); the links show only with a refusal, under the status that says why.
+// In the reading plan, only a tap on "Questions for this reading" uses a free set.
+{
+  const CHECK_IT = 'Written by AI, which can make mistakes. Check what it says against your Bible, and change anything before you use it.';
+  const AI_QUESTIONS = ['What stands out?', 'What does it show about God?', 'How will you respond?'];   // the stand-in AI's
+  const FULL = 'Today’s free sets of questions are used up';
+  const STAND_INS = [{ passage: 'Psalm 23', written: '2026-12-14', note: 'A stand-in note for the leader.', questions: ['Stand-in one?', 'Stand-in two?', 'Stand-in three?'] }];
+  const useExamples = (page, list) => page.evaluate((list) => { EXAMPLES.splice(0, EXAMPLES.length, ...list); updateAccount(); }, list);
+  const onScreen = (page) => page.evaluate(() => [...document.querySelectorAll('.question-list textarea')].map((box) => box.value));
+  const backList = (page) => page.evaluate(() => visited.join(' > '));
+  const inStep = (page) => page.evaluate(() => steps === visited.length);
+  const settled = (page) => page.waitForFunction(() => document.querySelector('.screen.active').id === 'questions'
+    && document.querySelectorAll('.question-list textarea').length > 0 && !document.getElementById('questions').classList.contains('writing'));
+  const typePassage = async (page, typed) => {
+    const now = await active(page);
+    if (now === 'home') await page.click('[data-action="study"]');
+    else if (now !== 'passage') await page.click('#questions .back');
+    await page.fill('#passage-text', typed);
+    await page.click('#passage button[type="submit"]');
+  };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const NOTE = '#questions .guest-note';
+  const SIGN_IN = '#questions [data-action="guest-sign-in"]';
+  const EXAMPLES_LINK = '#questions [data-action="guest-examples"]';
+  const { mail } = await import('./server-test.mjs');
+  // Signs in on the sign-in screen with a code from the stand-in email
+  const signInWithCode = async (page, email) => {
+    await page.fill('#sign-in-email', email);
+    await page.click('#sign-in [type="submit"]');
+    await page.waitForFunction(() => document.querySelector('#sign-in-code').classList.contains('active'));
+    await page.fill('#sign-in-code-text', mail[mail.length - 1].subject.slice(0, 6));
+    await page.click('#sign-in-code [type="submit"]');
+    await page.waitForFunction(() => !document.querySelector('#sign-in-code').classList.contains('active'));
+  };
+
+  // G0. The app's number is the server's
+  {
+    const serverCode = readFileSync(new URL('../server/worker.js', import.meta.url), 'utf8');
+    const each = Number((/const GUEST_LIMIT_EACH = (\d+);/.exec(serverCode) || [])[1]);
+    const { context, page } = await newPhone();
+    await page.goto(APP);
+    const app = await page.evaluate(() => ({ free: FREE_SETS, spans: [...document.querySelectorAll('.free-sets')].map((span) => span.textContent) }));
+    check('G0: the app\'s free sets a day are the server\'s (' + each + ')', each > 0 && app.free === each, JSON.stringify(app));
+    check('G0: every place the page says the number says that one', app.spans.length === 3 && app.spans.every((words) => words === String(each)), JSON.stringify(app.spans));
+    await context.close();
+  }
+
+  // G1 to G6. A visitor on a connection of its own
+  {
+    phoneIp = '203.0.113.70';
+    const { context, page, errors } = await newPhone();
+    const sent = [];   // what this phone sent to the server
+    page.on('request', (request) => { if (request.url() === WORKER && request.method() === 'POST') sent.push({ body: JSON.parse(request.postData() || '{}'), authorization: request.headers().authorization || '' }); });
+    await page.goto(APP);
+
+    // G1. Before asking: the start screen and the passage screen say no sign-in is needed
+    check('G1: the start screen says no sign-in is needed', (await text(page, '.account-status')) === 'No sign-in needed to try it: 2 free sets of questions a day.', await text(page, '.account-status'));
+    check('G1: "Sign in" is still there for invited people', await visible(page, '#home [data-action="sign-in"]'));
+    await page.screenshot({ path: SHOTS + 'g-1-start-screen.png', fullPage: true });
+    await page.locator('.account-status').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: SHOTS + 'g-1b-start-screen-as-on-a-phone.png' });
+    await noSideScroll(page, 'the start screen for a visitor');
+    await page.click('[data-action="study"]');
+    check('G1: so does the passage screen', (await visible(page, '.guest-tip')) && (await text(page, '.guest-tip')) === 'No sign-in needed. You get 2 free sets of questions a day.', await text(page, '.guest-tip'));
+    await page.screenshot({ path: SHOTS + 'g-2-passage.png', fullPage: true });
+    await noSideScroll(page, 'the passage screen for a visitor');
+
+    // G2. The first set: the AI's questions, with no sign-in screen
+    const before = asked.length;
+    const screens = [];   // every screen that shows on the way
+    await page.exposeFunction('sawScreen', (id) => { screens.push(id); });
+    await page.evaluate(() => new MutationObserver(() => window.sawScreen(document.querySelector('.screen.active').id))
+      .observe(document.querySelector('main') || document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }));
+    holdAnswer('John 3:16-21');
+    await page.fill('#passage-text', 'john 3:16-21');
+    await page.click('#passage button[type="submit"]');
+    await waitUntil(() => asked.length > before);
+    check('G2: while it writes, the questions screen says so', (await active(page)) === 'questions' && (await text(page, '.suggest-status')) === 'Writing questions for John 3:16-21. This can take up to a minute.'
+      && await page.evaluate(() => document.getElementById('questions').classList.contains('writing')), await text(page, '.suggest-status'));
+    release();
+    hold = null;
+    await settled(page);
+    check('G2: a visitor gets the AI\'s questions', same(await onScreen(page), AI_QUESTIONS), JSON.stringify(await onScreen(page)));
+    check('G2: and its note for the leader', (await text(page, '#questions .leader-note-text')) === 'A short note.');
+    check('G2: the sign-in screen never showed', !screens.includes('sign-in') && !screens.includes('passcode'), JSON.stringify(screens));
+    check('G2: the "check it" line shows', (await text(page, '.suggest-status')) === CHECK_IT, await text(page, '.suggest-status'));
+    check('G2: and how many free sets are left', (await visible(page, NOTE)) && (await text(page, NOTE)) === '1 free set of questions left today.', await text(page, NOTE));
+    check('G2: no links yet', !(await visible(page, SIGN_IN)) && !(await visible(page, EXAMPLES_LINK)));
+    check('G2: one request, for the typed passage, and nothing ahead', same(asked.slice(before), ['John 3:16-21|study']), JSON.stringify(asked.slice(before)));
+    check('G2: sent with no sign-in and no passcode, only the passage and its kind', sent.length === 1 && sent[0].authorization === '' && same(sent[0].body, { passage: 'John 3:16-21', method: 'study' }), JSON.stringify(sent));
+    check('G2: nothing about the visitor is kept on the phone', Object.keys(await saved(page)).every((name) => name === 'version'), JSON.stringify(await saved(page)));
+    await page.screenshot({ path: SHOTS + 'g-3-first-set.png' });
+    await page.locator(NOTE).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: SHOTS + 'g-3b-first-set-the-line.png' });
+    await noSideScroll(page, 'a visitor\'s first set');
+
+    // G3. The second set (a whole chapter: still nothing written ahead), and the links
+    await useExamples(page, STAND_INS);
+    await typePassage(page, 'Philippians 1');
+    await settled(page);
+    await new Promise((r) => setTimeout(r, 400));
+    check('G3: the second set', same(await onScreen(page), AI_QUESTIONS) && (await text(page, '.passage-name')) === 'Philippians 1');
+    check('G3: it says that was the last one', (await text(page, NOTE)) === 'That was today’s last free set of questions. More tomorrow.', await text(page, NOTE));
+    check('G3: the line sits right under "Write new questions"', await page.evaluate(() => {
+      const button = document.querySelector('[data-action="suggest"]').getBoundingClientRect();
+      const note = document.querySelector('#questions .guest-note').getBoundingClientRect();
+      return note.top >= button.bottom && note.top - button.bottom < 40;
+    }));
+    check('G3: no links with an answer', !(await visible(page, SIGN_IN)) && !(await visible(page, EXAMPLES_LINK)));
+    check('G3: nothing written ahead for a visitor', same(asked.slice(before), ['John 3:16-21|study', 'Philippians 1|study']) && !(await saved(page)).ahead, JSON.stringify(asked.slice(before)));
+    await page.locator(NOTE).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: SHOTS + 'g-4-last-set.png' });
+    await noSideScroll(page, 'a visitor\'s last set');
+
+    // G4. "Write new questions" past the limit: the questions on screen stay, and it says why
+    const aiBefore = ai.calls;
+    await page.click('[data-action="suggest"]');
+    await page.waitForFunction((full) => document.querySelector('.suggest-status').textContent.startsWith(full), FULL);
+    check('G4: used up: the AI\'s questions stay as they are', same(await onScreen(page), AI_QUESTIONS) && (await text(page, '.suggest-status')) === FULL + ', so these questions stay as they are. More tomorrow.', await text(page, '.suggest-status'));
+    check('G4: the note for the leader stays too', (await text(page, '#questions .leader-note-text')) === 'A short note.');
+    check('G4: with the ways to go on, and no "last one" line', (await visible(page, SIGN_IN)) && (await text(page, SIGN_IN)) === 'Have an invite? Sign in'
+      && (await visible(page, EXAMPLES_LINK)) && (await text(page, EXAMPLES_LINK)) === 'See example studies' && !(await visible(page, NOTE)));
+    const links = await page.evaluate(() => [...document.querySelectorAll('#questions .guest-links .text-link')].map((link) => Math.round(link.getBoundingClientRect().height)));
+    check('G4: each link is tall enough to tap (at least 40 pixels)', links.length === 2 && links.every((height) => height >= 40), JSON.stringify(links));
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: SHOTS + 'g-4b-refused-with-questions.png' });
+    check('G4: the AI wasn\'t asked', ai.calls === aiBefore, String(ai.calls - aiBefore));
+    const button = await page.evaluate(() => { const b = document.querySelector('[data-action="suggest"]'); return { words: b.textContent, disabled: b.disabled }; });
+    check('G4: the button works again (not stuck on "Writing questions…")', button.words === 'Write new questions' && !button.disabled, JSON.stringify(button));
+
+    // G5. A new passage past the limit: the general questions, and it says why
+    await typePassage(page, 'Psalm 1');
+    await page.waitForFunction((full) => document.querySelector('.suggest-status').textContent.startsWith(full), FULL);
+    const general = await page.evaluate(() => GENERAL_QUESTIONS);
+    check('G5: used up: the general questions', same(await onScreen(page), general) && (await text(page, '.passage-name')) === 'Psalm 1', JSON.stringify(await onScreen(page)));
+    check('G5: it says why, and when there are more', (await text(page, '.suggest-status')) === FULL + ', so these are general questions. More tomorrow.', await text(page, '.suggest-status'));
+    check('G5: with both links', (await visible(page, SIGN_IN)) && (await visible(page, EXAMPLES_LINK)));
+    check('G5: no note for the leader with the general questions', !(await visible(page, '#questions .leader-note')));
+    check('G5: the sign-in screen still never showed', !screens.includes('sign-in'), JSON.stringify(screens));
+    await page.screenshot({ path: SHOTS + 'g-5-used-up.png' });
+    await noSideScroll(page, 'a visitor\'s sets used up');
+
+    // G6. "See example studies": the list, and Back comes back; an example opened from it
+    // doesn't put the questions screen in the Back list twice
+    await page.click(EXAMPLES_LINK);
+    check('G6: the link opens the list of examples', (await active(page)) === 'examples' && (await backList(page)) === 'home > passage > questions', await backList(page));
+    await page.click('#examples .back');
+    check('G6: Back returns to the passage, as it was', (await active(page)) === 'questions' && (await text(page, '.passage-name')) === 'Psalm 1' && await visible(page, SIGN_IN));
+    await page.click(EXAMPLES_LINK);
+    await page.click('.example-list .row >> nth=0');
+    check('G6: an example opens, without the visitor\'s links', (await text(page, '.passage-name')) === 'Psalm 23' && same(await onScreen(page), STAND_INS[0].questions)
+      && !(await visible(page, SIGN_IN)) && !(await visible(page, EXAMPLES_LINK)) && !(await visible(page, NOTE)));
+    check('G6: Back goes to the list, then to "Which passage?"', (await backList(page)) === 'home > passage > examples', await backList(page));
+    await page.waitForTimeout(100);
+    check('G6: the back gesture is in step with the Back list', await inStep(page));
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    check('G6: two back gestures reach "Which passage?"', (await active(page)) === 'passage' && await inStep(page), await active(page));
+
+    // With no examples, only the sign-in link shows
+    await useExamples(page, []);
+    await page.fill('#passage-text', 'Psalm 2');
+    await page.click('#passage button[type="submit"]');
+    await page.waitForFunction((full) => document.querySelector('.suggest-status').textContent.startsWith(full), FULL);
+    check('G6: with no examples, only "Have an invite? Sign in"', (await visible(page, SIGN_IN)) && !(await visible(page, EXAMPLES_LINK)));
+    await page.screenshot({ path: SHOTS + 'g-5b-used-up-no-examples.png' });
+
+    // On the narrowest phone, nothing scrolls sideways
+    await page.setViewportSize({ width: 320, height: 640 });
+    await useExamples(page, STAND_INS);
+    await page.click('[data-action="suggest"]');
+    await page.waitForFunction((full) => document.querySelector('.suggest-status').textContent.startsWith(full), FULL);
+    check('G6: at 320 wide, both links show', (await visible(page, SIGN_IN)) && (await visible(page, EXAMPLES_LINK)));
+    await noSideScroll(page, 'a visitor\'s sets used up at 320 wide');
+    check('G1 to G6: no errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // G7. "Have an invite? Sign in" after being refused: once signed in, this passage's questions are written
+  {
+    phoneIp = '203.0.113.71';
+    await call(worker, env, { action: 'invite', email: 'visitor.one@example.com', name: 'Visitor One' }, { key: ownerKey3 });
+    const guestsUsed = env.DB.raw.prepare("SELECT count FROM usage WHERE who = 'guests'").get().count;
+    env.DB.raw.prepare("UPDATE usage SET count = 20 WHERE who = 'guests'").run();   // all visitors' sets used up
+    const { context, page, errors } = await newPhone();
+    await page.goto(APP);
+    await typePassage(page, 'Mark 4');
+    await page.waitForFunction((full) => document.querySelector('.suggest-status').textContent.startsWith(full), FULL);
+    check('G7: all visitors\' sets used up: a new visitor gets the general questions', same(await onScreen(page), await page.evaluate(() => GENERAL_QUESTIONS)));
+    const before = asked.length;
+    await page.click(SIGN_IN);
+    check('G7: the link opens the sign-in screen', (await active(page)) === 'sign-in');
+    await signInWithCode(page, 'visitor.one@example.com');
+    await settled(page);
+    await page.waitForFunction(() => document.querySelector('.question-list textarea').value === 'What stands out?');
+    check('G7: signed in, back on the passage with the AI\'s questions', (await text(page, '.passage-name')) === 'Mark 4' && same(await onScreen(page), AI_QUESTIONS) && (await text(page, '.suggest-status')) === CHECK_IT, await text(page, '.suggest-status'));
+    check('G7: no visitor\'s line or links once signed in', !(await visible(page, NOTE)) && !(await visible(page, SIGN_IN)) && !(await visible(page, EXAMPLES_LINK)));
+    check('G7: asked once, as the person signed in', asked.slice(before).filter((item) => item === 'Mark 4|study').length === 1, JSON.stringify(asked.slice(before)));
+    check('G7: Back goes to "Which passage?", not the sign-in screens', (await backList(page)) === 'home > passage', await backList(page));
+    await page.click('#questions .back');
+    check('G7: the passage screen no longer says "No sign-in needed"', !(await visible(page, '.guest-tip')));
+    await page.click('#passage .back');
+    check('G7: the start screen says who\'s signed in', (await text(page, '.account-status')) === 'Signed in as visitor.one@example.com.', await text(page, '.account-status'));
+    check('G7: no errors', errors.length === 0, errors.join(' | '));
+    env.DB.raw.prepare("UPDATE usage SET count = ? WHERE who = 'guests'").run(guestsUsed);   // as it was, for the checks below
+    await context.close();
+  }
+
+  // G8. Signing in from the start screen after the day's last free set: the questions on screen
+  // stay as they are, and the visitor's line goes
+  {
+    phoneIp = '203.0.113.72';
+    await call(worker, env, { action: 'invite', email: 'visitor.two@example.com', name: 'Visitor Two' }, { key: ownerKey3 });
+    const { context, page, errors } = await newPhone();
+    await page.goto(APP);
+    await typePassage(page, 'Mark 5:1-20');
+    await settled(page);
+    await page.click('[data-action="suggest"]');
+    await page.waitForFunction(() => document.querySelector('#questions .guest-note').textContent.startsWith('That was'));
+    await page.fill('.question-list textarea >> nth=0', 'My own first question?');
+    const before = asked.length;
+    await page.click('#questions .back');
+    await page.click('#passage .back');
+    await page.click('#home [data-action="sign-in"]');
+    await signInWithCode(page, 'visitor.two@example.com');
+    check('G8: signed in from the start screen', (await active(page)) === 'home' && (await text(page, '.account-status')) === 'Signed in as visitor.two@example.com.', await text(page, '.account-status'));
+    await typePassage(page, 'Mark 5:1-20');
+    await new Promise((r) => setTimeout(r, 400));
+    check('G8: the same passage opens with its questions as they were, changes and all', (await active(page)) === 'questions' && (await onScreen(page))[0] === 'My own first question?', JSON.stringify(await onScreen(page)));
+    check('G8: nothing new was asked for', same(asked.slice(before), []), JSON.stringify(asked.slice(before)));
+    check('G8: the visitor\'s line and links are gone', !(await visible(page, NOTE)) && !(await visible(page, SIGN_IN)));
+    check('G8: no errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // G9. The reading plan: nothing is asked until the visitor taps "Questions for this reading"
+  {
+    phoneIp = '203.0.113.73';
+    const { context, page, errors } = await newPhone();
+    const times = (passage) => asked.filter((item) => item === passage + '|personal').length;
+    const READ_NOTE = '#today .guest-note';
+    const READ_SIGN_IN = '#today [data-action="guest-sign-in"]';
+    await page.goto(APP);
+    const before = asked.length;
+    await page.click('[data-action="reading"]');
+    await page.selectOption('#plan-book', 'Colossians');
+    await page.click('#plan-setup button[type="submit"]');
+    await new Promise((r) => setTimeout(r, 400));
+    check('G9: opening a reading asks for nothing', asked.length === before && await visible(page, '[data-action="reading-ai"]'), JSON.stringify(asked.slice(before)));
+    await page.click('[data-action="reading-ai"]');
+    await page.waitForFunction(() => !document.querySelector('.reading-check').hidden);
+    await new Promise((r) => setTimeout(r, 400));
+    check('G9: one tap: the AI\'s questions for this reading', (await page.locator('.reflect-list li').allInnerTexts()).join('|') === AI_QUESTIONS.join('|') && !(await visible(page, '[data-action="reading-ai"]')));
+    check('G9: it says how many free sets are left', (await text(page, READ_NOTE)) === '1 free set of questions left today.' && !(await visible(page, READ_SIGN_IN)), await text(page, READ_NOTE));
+    check('G9: asked once, and nothing for the next reading', same(asked.slice(before), ['Colossians 1|personal']), JSON.stringify(asked.slice(before)));
+    await page.screenshot({ path: SHOTS + 'g-6-reading.png', fullPage: true });
+
+    // The next reading: again only on a tap, and that's the last one
+    await page.click('[data-action="done-reading"]');
+    await page.click('[data-action="read-ahead"]');
+    await new Promise((r) => setTimeout(r, 400));
+    check('G9: the next reading waits for a tap too', (await text(page, '.reading-name')) === 'Colossians 2' && times('Colossians 2') === 0 && await visible(page, '[data-action="reading-ai"]'));
+    check('G9: and doesn\'t carry the line from the reading before', !(await visible(page, READ_NOTE)));
+    await page.click('[data-action="reading-ai"]');
+    await page.waitForFunction(() => !document.querySelector('.reading-check').hidden);
+    check('G9: the second set says it was the last', (await text(page, READ_NOTE)) === 'That was today’s last free set of questions. More tomorrow.' && !(await visible(page, READ_SIGN_IN)), await text(page, READ_NOTE));
+
+    // The third reading: used up
+    await page.click('[data-action="done-reading"]');
+    await page.click('[data-action="read-ahead"]');
+    await page.click('[data-action="reading-ai"]');
+    await page.waitForFunction((full) => document.querySelector('.reading-status').textContent.startsWith(full), FULL);
+    const general = await page.evaluate(() => READING_QUESTIONS);
+    check('G9: used up: the general questions stay, and it says why', (await page.locator('.reflect-list li').allInnerTexts()).join('|') === general.join('|') && (await text(page, '.reading-status')) === FULL + '. More tomorrow.', await text(page, '.reading-status'));
+    check('G9: with the sign-in link, and the button for tomorrow', (await visible(page, READ_SIGN_IN)) && !(await visible(page, READ_NOTE)) && await visible(page, '[data-action="reading-ai"]'));
+    check('G9: nothing looks like it\'s being written', !(await page.evaluate(() => document.getElementById('today').classList.contains('writing'))));
+    await page.screenshot({ path: SHOTS + 'g-7-reading-used-up.png', fullPage: true });
+    await noSideScroll(page, 'a reading with the visitor\'s sets used up');
+
+    // Signing in from there writes this reading's questions
+    await call(worker, env, { action: 'invite', email: 'visitor.three@example.com', name: 'Visitor Three' }, { key: ownerKey3 });
+    await page.click(READ_SIGN_IN);
+    await signInWithCode(page, 'visitor.three@example.com');
+    await page.waitForFunction(() => document.querySelector('.screen.active').id === 'today' && !document.querySelector('.reading-check').hidden);
+    check('G9: signed in from the reading: its questions are written', (await text(page, '.reading-name')) === 'Colossians 3' && (await page.locator('.reflect-list li').allInnerTexts()).join('|') === AI_QUESTIONS.join('|')
+      && !(await visible(page, READ_NOTE)) && !(await visible(page, READ_SIGN_IN)));
+    check('G9: no errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // G10. The AI can't answer a visitor: the usual words, and the set still counted
+  {
+    phoneIp = '203.0.113.74';
+    const { context, page, errors } = await newPhone();
+    await page.goto(APP);
+    ai.fail = { status: 529, body: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } } };
+    await typePassage(page, 'Mark 6');
+    await page.waitForFunction(() => document.querySelector('.suggest-status').textContent.startsWith('The AI is busy'));
+    ai.fail = null;
+    check('G10: busy: the general questions and the usual words', same(await onScreen(page), await page.evaluate(() => GENERAL_QUESTIONS)) && (await text(page, '.suggest-status')) === 'The AI is busy right now, so these are general questions. Try again in a minute.');
+    check('G10: and what\'s left, since the try was counted', (await text(page, NOTE)) === '1 free set of questions left today.' && !(await visible(page, SIGN_IN)), await text(page, NOTE));
+    check('G10: no errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // G11. An older copy of the server (before visitors' free sets) answers a visitor
+  // "wrong-passcode": the app falls back to the sign-in screen, as before, and never to the passcode box
+  {
+    phoneIp = '203.0.113.75';
+    const { context, page, errors } = await newPhone();
+    await context.route(WORKER, (route) => {
+      const cors = { 'access-control-allow-origin': 'http://127.0.0.1:8765', 'access-control-allow-headers': 'content-type, authorization', 'access-control-allow-methods': 'POST, OPTIONS' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      return route.fulfill({ status: 401, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ error: 'wrong-passcode' }) });
+    });
+    await page.goto(APP);
+    await typePassage(page, 'Mark 7');
+    await page.waitForFunction(() => document.querySelector('.screen.active').id !== 'questions' || !document.getElementById('questions').classList.contains('writing'));
+    await new Promise((r) => setTimeout(r, 300));
+    check('G11: an older server: the sign-in screen, as before', (await active(page)) === 'sign-in', await active(page));
+    await page.click('#sign-in .back');
+    check('G11: with the general questions behind it', (await active(page)) === 'questions' && same(await onScreen(page), await page.evaluate(() => GENERAL_QUESTIONS)));
+    await page.click('#questions .back');
+    await page.click('#passage .back');
+    await page.click('[data-action="reading"]');
+    await page.selectOption('#plan-book', 'Titus');
+    await page.click('#plan-setup button[type="submit"]');
+    await page.click('[data-action="reading-ai"]');
+    await page.waitForFunction(() => document.querySelector('.screen.active').id === 'sign-in');
+    check('G11: an older server: the reading\'s button opens the sign-in screen, as before', (await active(page)) === 'sign-in');
+    check('G11: no errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+
+  // G12. Someone invited doesn't see the visitor's words: with the passcode, or signed in. And the
+  // owner's page says what visitors used today.
+  {
+    phoneIp = '203.0.113.76';
+    const { context, page, errors } = await newPhone();
+    await page.goto(APP);
+    await page.evaluate(() => localStorage.setItem('living-in-the-word', JSON.stringify({ version: 1, passcode: 'quiet river morning' })));
+    await page.goto(APP);
+    check('G12: with the passcode, the start screen doesn\'t say "No sign-in needed"', !(await visible(page, '.account-status')));
+    await typePassage(page, 'Mark 8:1-10');
+    await settled(page);
+    check('G12: with the passcode, the questions come with no visitor\'s line', same(await onScreen(page), AI_QUESTIONS) && !(await visible(page, NOTE)) && !(await visible(page, SIGN_IN)));
+    await page.click('#questions .back');
+    check('G12: with the passcode, the passage screen doesn\'t say it either', !(await visible(page, '.guest-tip')));
+
+    const usedToday = Math.min(20, env.DB.raw.prepare("SELECT count FROM usage WHERE who = 'guests'").get().count);
+    await signedInAs(page, ownerKey3, 'owner@example.com', true);
+    check('G12: signed in, the start screen says who', (await text(page, '.account-status')) === 'Signed in as owner@example.com.');
+    await page.click('[data-action="people"]');
+    await page.waitForFunction(() => !document.querySelector('.people-limits').hidden);
+    check('G12: the owner\'s page says what visitors used today', (await visible(page, '.guest-use'))
+      && (await text(page, '.guest-use')) === 'Visitors without an invite each get 2 free sets a day, up to 20 for all of them together, counted apart from the numbers above. Today they’ve used ' + usedToday + ' of 20.', await text(page, '.guest-use'));
+    check('G12: (and some were used in the checks above)', usedToday >= 5, String(usedToday));
+    await page.screenshot({ path: SHOTS + 'g-8-owners-page.png', fullPage: true });
+    await noSideScroll(page, 'the owner\'s page with the visitors\' line');
+    check('G12: no errors', errors.length === 0, errors.join(' | '));
+    await context.close();
+  }
+  phoneIp = '203.0.113.9';
 }
 
 // ---- SW. The offline helper (sw.js), which the checks above turn off. A small stand-in website
@@ -1211,8 +1578,8 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
 // ?v= number in index.html, then put the new number and the fingerprint this check prints in KNOWN.
 {
   const KNOWN = {
-    'app.js?v=44': '903197f72674c2c1',
-    'style.css?v=26': 'd9e4d464bda77f83',
+    'app.js?v=45': 'bc5f625d75a4cdce',
+    'style.css?v=27': 'b89f01931f3ab083',
   };
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const file of ['app.js', 'style.css']) {

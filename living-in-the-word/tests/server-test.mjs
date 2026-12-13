@@ -499,6 +499,143 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const ownerSet7 = await call(worker7, env7, { passage: 'Ruth 3', method: 'study' }, { key: owner7 });
   check('the owner (never on the list) still gets a set', ownerSet7.status === 200 && ownerSet7.body.questions.length === 3, JSON.stringify(ownerSet7));
 
+  // 27. Visitors without an invite (December 13, 2026): a request with no sign-in and no passcode
+  // gets 2 free sets a day for its connection, and all visitors together get 20, counted apart
+  // from everyone's 60. Everything else stays as it was: only Bible passages, only the app's own
+  // address, a typed wrong passcode still refused, and the owner's page still needs the owner.
+  const worker8 = await freshWorker();
+  const env8 = makeEnv();
+  env8.ESV_API_KEY = 'esv-test';   // so a visitor's request for the Bible text would reach Crossway if it were let through
+  const guest = (passage, ip, more = {}) => call(worker8, env8, { passage, method: 'study', ...more }, { ip });
+  const guestCounts8 = () => Object.fromEntries(env8.DB.raw.prepare("SELECT who, count FROM usage WHERE who = 'guests' OR who = 'everyone'").all().map((row) => [row.who, row.count]));
+  let asked8 = ai.calls;
+  const trips8 = env8.DB.trips();
+  const first8 = await guest('John 3:16-21', '203.0.113.50');
+  check('visitor: a set with no sign-in and no passcode', first8.status === 200 && first8.body.questions.length === 3 && first8.body.knownPassage === true, JSON.stringify(first8));
+  check('visitor: the answer says 1 free set is left today', first8.body.freeLeft === 1, JSON.stringify(first8.body));
+  check('visitor: the first set makes 3 trips to the database (the tables, today\'s counts, adding one)', env8.DB.trips() - trips8 === 3, (env8.DB.trips() - trips8) + ' trips');
+  check('visitor: only the passage reaches the AI', ai.last.messages.length === 1 && ai.last.messages[0].content === 'Passage: John 3:16-21', JSON.stringify(ai.last.messages));
+  const second8 = await guest('Psalm 23', '203.0.113.50', { passcode: '' });   // an empty passcode is no passcode
+  check('visitor: a second set, and none left', second8.status === 200 && second8.body.freeLeft === 0, JSON.stringify(second8.body));
+  check('visitor: the AI was asked twice', ai.calls - asked8 === 2, String(ai.calls - asked8));
+  asked8 = ai.calls;
+  const third8 = await guest('Psalm 1', '203.0.113.50');
+  check('visitor: a third set is refused (guest-limit)', third8.status === 429 && third8.body.error === 'guest-limit', JSON.stringify(third8));
+  check('visitor: the AI isn\'t asked past the limit', ai.calls === asked8, String(ai.calls - asked8));
+  const plan8 = await guest('Psalm 2', '203.0.113.50', { method: 'personal' });
+  check('visitor: the reading plan\'s questions count in the same 2', plan8.status === 429 && plan8.body.error === 'guest-limit', JSON.stringify(plan8));
+  const other8 = await guest('Luke 15:11-32', '203.0.113.51', { method: 'personal' });
+  check('visitor: another visitor still gets a set (the reading plan\'s kind)', other8.status === 200 && other8.body.freeLeft === 1, JSON.stringify(other8));
+  check('visitor: counted as visitors, never as everyone', guestCounts8().guests === 3 && guestCounts8().everyone === undefined, JSON.stringify(guestCounts8()));
+
+  // What stays closed to a visitor
+  asked8 = ai.calls;
+  const before8 = guestCounts8().guests;
+  const notBible8 = await guest('Write me a poem about cats', '203.0.113.52');
+  check('visitor: not a Bible passage is turned away before the AI', notBible8.status === 400 && notBible8.body.knownPassage === false && ai.calls === asked8, JSON.stringify(notBible8));
+  const tooLong8 = await guest('John 3 ' + 'x'.repeat(80), '203.0.113.52');
+  check('visitor: a passage over 80 characters is refused', tooLong8.status === 400 && tooLong8.body.error === 'bad-request', JSON.stringify(tooLong8));
+  const elsewhere8 = await call(worker8, env8, { passage: 'John 1', method: 'study' }, { ip: '203.0.113.52', origin: 'https://evil.example' });
+  check('visitor: another website is refused', elsewhere8.status === 403 && elsewhere8.body.error === 'not-allowed', JSON.stringify(elsewhere8));
+  const noOrigin8 = await worker8.fetch(new Request('https://living-in-the-word.example.workers.dev/', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'CF-Connecting-IP': '203.0.113.52' }, body: JSON.stringify({ passage: 'John 1', method: 'study' }),
+  }), env8);
+  check('visitor: a request from no website at all is refused', noOrigin8.status === 403, String(noOrigin8.status));
+  const realFetch = globalThis.fetch;
+  let outside8 = 0;
+  globalThis.fetch = async (url, init) => { outside8 += 1; return realFetch(url, init); };
+  const text8 = await guest('John 3:16-21', '203.0.113.52', { want: 'text' });
+  globalThis.fetch = realFetch;
+  check('visitor: the Bible text isn\'t part of the free sets, and Crossway isn\'t asked', text8.status === 502 && text8.body.error === 'text-unavailable' && outside8 === 0, JSON.stringify(text8) + ' fetches: ' + outside8);
+  for (const action of ['people', 'invite', 'turn-off', 'turn-on']) {
+    const tried = await call(worker8, env8, { action, email: 'mallory@example.com', name: 'M' }, { ip: '203.0.113.52' });
+    check('visitor: the owner\'s page stays closed: ' + action, tried.status === 401 && tried.body.error === 'signed-out', JSON.stringify(tried));
+  }
+  const wrong8 = await guest('John 1', '203.0.113.52', { passcode: 'nope' });
+  check('visitor: a wrong passcode that was typed is still refused, with no free set', wrong8.status === 401 && wrong8.body.error === 'wrong-passcode' && wrong8.body.freeLeft === undefined, JSON.stringify(wrong8));
+  const wrongRow8 = env8.DB.raw.prepare("SELECT count FROM usage WHERE who LIKE 'wrong:%'").get();
+  check('visitor: and that wrong passcode is counted', Boolean(wrongRow8) && wrongRow8.count === 1, JSON.stringify(wrongRow8));
+  const badKey8 = await call(worker8, env8, { passage: 'John 1', method: 'study' }, { key: 'a'.repeat(64), ip: '203.0.113.52' });
+  check('visitor: a made-up sign-in key is signed out, not treated as a visitor', badKey8.status === 401 && badKey8.body.error === 'signed-out', JSON.stringify(badKey8));
+  check('visitor: none of those used a free set or asked the AI', guestCounts8().guests === before8 && ai.calls === asked8, JSON.stringify(guestCounts8()));
+
+  // A set is counted even if the AI then fails, and the answer still says what's left
+  ai.fail = { status: 500, body: JSON.stringify({ type: 'error', error: { type: 'api_error', message: 'Internal server error' } }) };
+  const failed8 = await guest('John 2', '203.0.113.53');
+  ai.fail = null;
+  check('visitor: an AI problem is told as one, with what\'s left', failed8.status === 502 && failed8.body.error === 'ai-unavailable' && failed8.body.freeLeft === 1, JSON.stringify(failed8));
+
+  // Invited people and the passcode are as before: their own counts, and no "free sets left"
+  const owner8 = (await signIn(worker8, env8, 'owner@example.com', '198.51.100.130')).body.session;
+  const ownerSet8 = await call(worker8, env8, { passage: 'Mark 4', method: 'study' }, { key: owner8, ip: '203.0.113.50' });
+  check('visitor limit: someone signed in on the same connection still gets a set', ownerSet8.status === 200 && ownerSet8.body.freeLeft === undefined, JSON.stringify(ownerSet8.body));
+  const passcodeSet8 = await call(worker8, env8, { passage: 'Mark 5', method: 'study', passcode: env8.PASSCODE }, { ip: '203.0.113.50' });
+  check('visitor limit: the passcode on the same connection still gets a set', passcodeSet8.status === 200 && passcodeSet8.body.freeLeft === undefined, JSON.stringify(passcodeSet8.body));
+  const page8 = await call(worker8, env8, { action: 'people' }, { key: owner8 });
+  check('the owner\'s page says how many free sets visitors used today, and their limits', page8.body.guests === 4 && page8.body.guestEach === 2 && page8.body.guestAll === 20 && page8.body.everyone === 2, JSON.stringify(page8.body));
+
+  // All visitors together: 20 a day. 4 are used; 7 more visitors use 2 each (18), one uses 1 (19).
+  for (let i = 0; i < 7; i += 1) {
+    await guest('Psalm ' + (10 + i), '192.0.2.' + (10 + i));
+    await guest('Psalm ' + (30 + i), '192.0.2.' + (10 + i));
+  }
+  const nineteenth8 = await guest('Psalm 50', '192.0.2.30');
+  check('all visitors: the 19th set', nineteenth8.status === 200 && nineteenth8.body.freeLeft === 1 && guestCounts8().guests === 19, JSON.stringify(nineteenth8.body) + JSON.stringify(guestCounts8()));
+  const twentieth8 = await guest('Psalm 51', '192.0.2.31');
+  check('all visitors: the 20th set says none are left, though it was this visitor\'s first', twentieth8.status === 200 && twentieth8.body.freeLeft === 0, JSON.stringify(twentieth8.body));
+  asked8 = ai.calls;
+  const twentyFirst8 = await guest('Psalm 52', '192.0.2.32');
+  check('all visitors: a new visitor after 20 is refused', twentyFirst8.status === 429 && twentyFirst8.body.error === 'guest-limit', JSON.stringify(twentyFirst8));
+  const leftover8 = await guest('Psalm 53', '192.0.2.30');
+  check('all visitors: so is one who had a set left', leftover8.status === 429 && leftover8.body.error === 'guest-limit' && ai.calls === asked8, JSON.stringify(leftover8));
+  const ownerAfter8 = await call(worker8, env8, { passage: 'Mark 6', method: 'study' }, { key: owner8 });
+  check('all visitors used up: someone signed in still gets a set', ownerAfter8.status === 200, JSON.stringify(ownerAfter8));
+  const passcodeAfter8 = await call(worker8, env8, { passage: 'Mark 7', method: 'study', passcode: env8.PASSCODE }, { ip: '192.0.2.40' });
+  check('all visitors used up: the passcode still gets a set', passcodeAfter8.status === 200, JSON.stringify(passcodeAfter8));
+
+  // The other way round: with everyone's 60 used up, a visitor still gets their free set
+  const worker9 = await freshWorker();
+  const env9 = makeEnv();
+  const owner9 = (await signIn(worker9, env9, 'owner@example.com', '198.51.100.140')).body.session;
+  await call(worker9, env9, { passage: 'Mark 8', method: 'study' }, { key: owner9 });
+  env9.DB.raw.prepare("UPDATE usage SET count = 60 WHERE who = 'everyone'").run();
+  const full9 = await call(worker9, env9, { passage: 'Mark 9', method: 'study', passcode: env9.PASSCODE }, { ip: '192.0.2.50' });
+  check('everyone\'s 60 used up: the passcode is refused (daily-limit)', full9.status === 429 && full9.body.error === 'daily-limit', JSON.stringify(full9));
+  const guest9 = await call(worker9, env9, { passage: 'Mark 10', method: 'study' }, { ip: '192.0.2.51' });
+  check('everyone\'s 60 used up: a visitor still gets a free set', guest9.status === 200 && guest9.body.freeLeft === 1, JSON.stringify(guest9.body));
+
+  // Sent all at the same moment: one visitor gets 2, never more
+  const asked9 = ai.calls;
+  const release9 = env9.DB.hold();
+  const burst9 = Promise.all(Array.from({ length: 30 }, () => call(worker9, env9, { passage: 'Mark 11', method: 'study' }, { ip: '192.0.2.60' })));
+  for (let i = 0; i < 500 && env9.DB.waiting() < 30; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  check('30 at once from one visitor: all 30 read their counts before any adds one', env9.DB.waiting() === 30, 'waiting: ' + env9.DB.waiting());
+  release9();
+  const answers9 = await burst9;
+  const written9 = answers9.filter((answer) => answer.status === 200).length;
+  check('30 at once from one visitor: 2 sets written, and the AI asked twice', written9 === 2 && ai.calls - asked9 === 2, written9 + ' written, ' + (ai.calls - asked9) + ' asked');
+  check('30 at once from one visitor: the other 28 are refused', answers9.filter((answer) => answer.status === 429 && answer.body.error === 'guest-limit').length === 28);
+  const guests9 = env9.DB.raw.prepare("SELECT count FROM usage WHERE who = 'guests'").get().count;
+  check('30 at once from one visitor: all visitors together count only those 2 (3 with the set before)', guests9 === 3, 'guests: ' + guests9);
+
+  // Sent all at the same moment from 30 different visitors: 20 sets at most
+  const worker10 = await freshWorker();
+  const env10 = makeEnv();
+  await call(worker10, env10, { action: 'sign-out' });   // makes the tables first
+  const asked10 = ai.calls;
+  const release10 = env10.DB.hold();
+  const burst10 = Promise.all(Array.from({ length: 30 }, (unused, i) => call(worker10, env10, { passage: 'Mark 12', method: 'study' }, { ip: '192.0.2.' + (100 + i) })));
+  for (let i = 0; i < 500 && env10.DB.waiting() < 30; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
+  release10();
+  const answers10 = await burst10;
+  const written10 = answers10.filter((answer) => answer.status === 200).length;
+  check('30 visitors at once: 20 sets written, and the AI asked 20 times', written10 === 20 && ai.calls - asked10 === 20, written10 + ' written, ' + (ai.calls - asked10) + ' asked');
+  check('30 visitors at once: the other 10 are refused', answers10.filter((answer) => answer.status === 429 && answer.body.error === 'guest-limit').length === 10);
+  check('30 visitors at once: none is told a number below zero', answers10.every((answer) => answer.status !== 200 || (answer.body.freeLeft >= 0 && answer.body.freeLeft <= 1)), JSON.stringify(answers10.map((answer) => answer.body.freeLeft)));
+  const owner10 = (await signIn(worker10, env10, 'owner@example.com', '198.51.100.150')).body.session;
+  const page10 = await call(worker10, env10, { action: 'people' }, { key: owner10 });
+  check('30 visitors at once: the owner\'s page says 20, not 30', page10.body.guests === 20, JSON.stringify(page10.body));
+
   console.log(passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 }

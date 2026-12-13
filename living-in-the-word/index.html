@@ -33,8 +33,8 @@
 
   <!-- The app's own look: "Paper and ink" (see SPEC.md).
        Raise the ?v= numbers whenever style.css or app.js changes, so phones load the new copy. -->
-  <link rel="stylesheet" href="style.css?v=26">
-  <script src="app.js?v=44" defer></script>
+  <link rel="stylesheet" href="style.css?v=27">
+  <script src="app.js?v=45" defer></script>
 </head>
 <body>
 
@@ -84,7 +84,9 @@
       </button>
 
       <!-- Who's signed in on this phone, with Sign out; or Sign in (sign-up step S3).
-           app.js fills it in, like "Signed in as dan@example.com." -->
+           app.js fills it in, like "Signed in as dan@example.com." For a visitor (not signed
+           in, no passcode) it says no sign-in is needed: "No sign-in needed to try it: 2 free
+           sets of questions a day." -->
       <div class="account">
         <p class="note account-status" hidden></p>
         <button type="button" class="quiet" data-action="sign-in" hidden>Sign in</button>
@@ -124,6 +126,9 @@
       </form>
       <!-- Says plainly what the button does: the AI writes new questions every time -->
       <p class="note">The AI helper writes 3 to 5 new study questions just for this passage. It can take up to a minute. You can change any of them before you share. Only the passage name is sent.</p>
+      <!-- Only for a visitor (not signed in, no passcode): app.js shows it and fills in the number
+           (FREE_SETS in app.js, the same as GUEST_LIMIT_EACH in server/worker.js) -->
+      <p class="note guest-tip" hidden>No sign-in needed. You get <span class="free-sets">2</span> free sets of questions a day.</p>
     </section>
 
     <!-- Choose from the Bible (the passage picker): Old or New Testament, then the book,
@@ -211,6 +216,13 @@
       <p class="esv-only" hidden><a class="esv-link" href="https://www.esv.org/" target="_blank" rel="noopener">Read it on esv.org</a></p>
 
       <p class="note suggest-status" role="status" hidden></p>
+      <!-- Only for a visitor without an invite whose free sets for today are used up (app.js,
+           "Visitors without an invite"), under the status that says so: the ways to go on.
+           The example studies show only if there are any. -->
+      <div class="guest-links" hidden>
+        <button type="button" class="text-link" data-action="guest-sign-in">Have an invite? Sign in</button>
+        <button type="button" class="text-link" data-action="guest-examples" hidden>See example studies</button>
+      </div>
       <!-- Shown only when the passage isn't recognized (style.css, "not-found"): back to the box to fix it -->
       <button type="button" class="primary change-passage" data-action="back">Change the passage</button>
       <!-- Only on the test link (add ?test to the address): what each answer cost -->
@@ -233,6 +245,9 @@
 
       <button type="button" class="outline" data-action="add">Add a question</button>
       <button type="button" class="quiet suggest" data-action="suggest">Write new questions</button>
+      <!-- Only for a visitor without an invite: how many free sets are left today, like
+           "1 free set of questions left today." Here, because the button above uses one. -->
+      <p class="hint guest-note" hidden></p>
 
       <!-- Save keeps the questions on this phone (see "Saved studies" in SPEC.md). Share or Copy
            sends the passage and questions as plain text; the note for the leader is never included.
@@ -278,7 +293,7 @@
       <h2 tabindex="-1">Example studies</h2>
       <p class="study-tip">Sets of questions the AI helper wrote. Tap one to open it.</p>
       <ul class="saved-list example-list" role="list"></ul>
-      <p class="note">Written by AI, and shown as it wrote them. To get questions for your own passage, sign in: the AI helper is invite only for now.</p>
+      <p class="note">Written by AI, and shown as it wrote them. You can also get questions for your own passage: <span class="free-sets">2</span> free sets a day, no sign-in needed.</p>
     </section>
 
     <!-- Install help: the steps for this phone, iPhone or Android (the owner's choice, October 29,
@@ -382,8 +397,14 @@
       <div class="writing-placeholder" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
       <ol class="reflect-list" role="list"></ol>
       <p class="note reading-status" role="status" hidden></p>
-      <!-- Shown when the AI helper is set up but this phone isn't signed in (and has no passcode),
-           or its questions couldn't be written -->
+      <!-- Only for a visitor without an invite (app.js, "Visitors without an invite"): how many
+           free sets are left today, or, when they're used up, the sign-in link -->
+      <p class="note guest-note" hidden></p>
+      <div class="guest-links" hidden>
+        <button type="button" class="text-link" data-action="guest-sign-in">Have an invite? Sign in</button>
+      </div>
+      <!-- Shown when the AI helper is set up but this phone isn't signed in (and has no passcode):
+           a visitor's tap uses one of the day's free sets. Also when its questions couldn't be written. -->
       <button type="button" class="quiet reading-ai" data-action="reading-ai" hidden>Questions for this reading</button>
 
       <button type="button" class="primary" data-action="done-reading">Done for today</button>
@@ -421,7 +442,7 @@
         <button type="button" class="text-link" data-action="examples-instead" hidden>No invite? See example studies</button>
         <label class="field-label" for="sign-in-email">Email address</label>
         <input id="sign-in-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false">
-        <p class="hint">The AI helper is invite only for now.</p>
+        <p class="hint">Signing in is by invite for now. Without one, you still get <span class="free-sets">2</span> free sets of questions a day.</p>
         <p class="gentle-error sign-in-message" hidden></p>
         <button type="submit" class="primary">Email me a code</button>
       </form>
@@ -491,6 +512,8 @@
         <p class="label">Daily AI limits</p>
         <p class="note">To keep the AI’s cost safe, each person can write up to <span class="limit-each"></span> sets of questions a day, and everyone together up to <span class="limit-all"></span>. A set is one Bible study, one reading-plan day, or one tap of “Write new questions.” The counts start over at midnight Pacific time.</p>
         <p class="note">Today you’ve used <span class="used-you"></span> of your <span class="limit-each"></span>. Everyone together has used <span class="used-all"></span> of <span class="limit-all"></span>, counting phones that use the passcode.</p>
+        <!-- Visitors without an invite (since December 13, 2026). Hidden until the server says. -->
+        <p class="note guest-use" hidden>Visitors without an invite each get <span class="guest-each"></span> free sets a day, up to <span class="guest-all"></span> for all of them together, counted apart from the numbers above. Today they’ve used <span class="guest-used"></span> of <span class="guest-all"></span>.</p>
       </div>
       <ul class="people-list" role="list"></ul>
       <p class="note no-people" hidden>No one invited yet.</p>
