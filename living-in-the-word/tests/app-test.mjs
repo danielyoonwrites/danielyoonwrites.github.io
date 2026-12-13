@@ -1100,7 +1100,7 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
     await page.goto(APP);
     const app = await page.evaluate(() => ({ free: FREE_SETS, spans: [...document.querySelectorAll('.free-sets')].map((span) => span.textContent) }));
     check('G0: the app\'s free sets a day are the server\'s (' + each + ')', each > 0 && app.free === each, JSON.stringify(app));
-    check('G0: every place the page says the number says that one', app.spans.length === 3 && app.spans.every((words) => words === String(each)), JSON.stringify(app.spans));
+    check('G0: every place the page says the number says that one', app.spans.length === 5 && app.spans.every((words) => words === String(each)), JSON.stringify(app.spans));
     await context.close();
   }
 
@@ -1112,15 +1112,53 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
     page.on('request', (request) => { if (request.url() === WORKER && request.method() === 'POST') sent.push({ body: JSON.parse(request.postData() || '{}'), authorization: request.headers().authorization || '' }); });
     await page.goto(APP);
 
-    // G1. Before asking: the start screen and the passage screen say no sign-in is needed
-    check('G1: the start screen says no sign-in is needed', (await text(page, '.account-status')) === 'No sign-in needed to try it: 2 free sets of questions a day.', await text(page, '.account-status'));
+    // G1. Before asking: the start screen says this is the demo version and what's limited in
+    // it (the owner asked, December 13, 2026), and the passage screen says it's the demo too
+    const demo = () => page.evaluate(() => {
+      const note = document.querySelector('.demo');
+      // Only what a person can see: checkVisibility() is false inside a closed fold-out, and
+      // innerText leaves out what's hidden ("See what's limited", once the note is open)
+      const words = (selector) => [...note.querySelectorAll(selector)].filter((item) => item.checkVisibility()).map((item) => item.textContent.replace(/\s+/g, ' ').trim());
+      return {
+        shows: note.checkVisibility(), open: note.open,
+        tag: words('.demo-tag')[0], line: note.querySelector('.demo-line').innerText.replace(/\s+/g, ' ').trim(), more: words('.demo-more').length,
+        text: words('.demo-text p'), limits: words('.demo-text li'),
+        bottom: note.getBoundingClientRect().bottom, top: note.getBoundingClientRect().top,
+        title: document.querySelector('.home-title').getBoundingClientRect().bottom,
+        firstChoice: document.querySelector('[data-action="study"]').getBoundingClientRect().top,
+        firstChoiceTitle: document.querySelector('[data-action="study"] .row-title').getBoundingClientRect().bottom,
+        tap: note.querySelector('summary').getBoundingClientRect().height,
+      };
+    });
+    let note = await demo();
+    check('G1: the start screen says "Demo version" and what a visitor gets', note.shows && note.tag === 'Demo version' && note.line === 'No sign-in needed. You get 2 free sets of AI questions a day. See what’s limited', JSON.stringify(note));
+    check('G1: the demo note sits between the title and the choices', note.top >= note.title && note.bottom <= note.firstChoice, JSON.stringify(note));
+    check('G1: it starts closed, so the first choice still shows without scrolling', !note.open && note.text.length === 0 && note.limits.length === 0 && note.firstChoiceTitle < 740, JSON.stringify(note));
+    check('G1: its row is big enough to tap', note.tap >= 44, String(note.tap));
+    check('G1: the bottom of the start screen doesn\'t say it a second time', !(await visible(page, '.account-status')));
     check('G1: "Sign in" is still there for invited people', await visible(page, '#home [data-action="sign-in"]'));
     await page.screenshot({ path: SHOTS + 'g-1-start-screen.png', fullPage: true });
-    await page.locator('.account-status').scrollIntoViewIfNeeded();
     await page.screenshot({ path: SHOTS + 'g-1b-start-screen-as-on-a-phone.png' });
     await noSideScroll(page, 'the start screen for a visitor');
+    await page.click('.demo summary');
+    note = await demo();
+    check('G1: a tap opens what\'s limited', note.open && same(note.limits, [
+      'After your 2 sets, you get general questions that fit any passage, until tomorrow.',
+      'All visitors share one daily limit, so the free sets can run out sooner.',
+      'Signing in is by invite for now.',
+    ]), JSON.stringify(note.limits));
+    check('G1: with why, and what isn\'t limited', same(note.text, [
+      'The AI costs money for each set of questions, so the demo has limits:',
+      'Everything else is open to you: the reading plan, changing and sharing the questions, and saved studies.',
+    ]), JSON.stringify(note.text));
+    check('G1: open, it no longer says "See what\'s limited"', note.more === 0 && note.line === 'No sign-in needed. You get 2 free sets of AI questions a day.', note.line);
+    await page.screenshot({ path: SHOTS + 'g-1c-demo-note-open.png', fullPage: true });
+    await noSideScroll(page, 'the start screen with the demo note open');
+    await page.click('.demo summary');
+    note = await demo();
+    check('G1: another tap closes it', !note.open && note.limits.length === 0 && note.more === 1, JSON.stringify(note));
     await page.click('[data-action="study"]');
-    check('G1: so does the passage screen', (await visible(page, '.guest-tip')) && (await text(page, '.guest-tip')) === 'No sign-in needed. You get 2 free sets of questions a day.', await text(page, '.guest-tip'));
+    check('G1: the passage screen says it\'s the demo too', (await visible(page, '.guest-tip')) && (await text(page, '.guest-tip')) === 'Demo version: no sign-in needed. You get 2 free sets of questions a day.', await text(page, '.guest-tip'));
     await page.screenshot({ path: SHOTS + 'g-2-passage.png', fullPage: true });
     await noSideScroll(page, 'the passage screen for a visitor');
 
@@ -1259,9 +1297,12 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
     check('G7: asked once, as the person signed in', asked.slice(before).filter((item) => item === 'Mark 4|study').length === 1, JSON.stringify(asked.slice(before)));
     check('G7: Back goes to "Which passage?", not the sign-in screens', (await backList(page)) === 'home > passage', await backList(page));
     await page.click('#questions .back');
-    check('G7: the passage screen no longer says "No sign-in needed"', !(await visible(page, '.guest-tip')));
+    check('G7: the passage screen no longer says "Demo version"', !(await visible(page, '.guest-tip')));
     await page.click('#passage .back');
     check('G7: the start screen says who\'s signed in', (await text(page, '.account-status')) === 'Signed in as visitor.one@example.com.', await text(page, '.account-status'));
+    check('G7: and no longer says "Demo version"', !(await visible(page, '.demo')));
+    await page.click('#home [data-action="sign-out"]');
+    check('G7: signed out, it\'s the demo version again', (await visible(page, '.demo')) && (await text(page, '.account-status')).startsWith('Signed out.'), await text(page, '.account-status'));
     check('G7: no errors', errors.length === 0, errors.join(' | '));
     env.DB.raw.prepare("UPDATE usage SET count = ? WHERE who = 'guests'").run(guestsUsed);   // as it was, for the checks below
     await context.close();
@@ -1401,7 +1442,7 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
     await page.goto(APP);
     await page.evaluate(() => localStorage.setItem('living-in-the-word', JSON.stringify({ version: 1, passcode: 'quiet river morning' })));
     await page.goto(APP);
-    check('G12: with the passcode, the start screen doesn\'t say "No sign-in needed"', !(await visible(page, '.account-status')));
+    check('G12: with the passcode, the start screen doesn\'t say "Demo version"', !(await visible(page, '.demo')) && !(await visible(page, '.account-status')));
     await typePassage(page, 'Mark 8:1-10');
     await settled(page);
     check('G12: with the passcode, the questions come with no visitor\'s line', same(await onScreen(page), AI_QUESTIONS) && !(await visible(page, NOTE)) && !(await visible(page, SIGN_IN)));
@@ -1410,7 +1451,7 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
 
     const usedToday = Math.min(20, env.DB.raw.prepare("SELECT count FROM usage WHERE who = 'guests'").get().count);
     await signedInAs(page, ownerKey3, 'owner@example.com', true);
-    check('G12: signed in, the start screen says who', (await text(page, '.account-status')) === 'Signed in as owner@example.com.');
+    check('G12: signed in, the start screen says who, and not "Demo version"', (await text(page, '.account-status')) === 'Signed in as owner@example.com.' && !(await visible(page, '.demo')));
     await page.click('[data-action="people"]');
     await page.waitForFunction(() => !document.querySelector('.people-limits').hidden);
     check('G12: the owner\'s page says what visitors used today', (await visible(page, '.guest-use'))
@@ -1578,8 +1619,8 @@ const holdAnswer = (passage) => { hold = { passage, waiting: new Promise((resolv
 // ?v= number in index.html, then put the new number and the fingerprint this check prints in KNOWN.
 {
   const KNOWN = {
-    'app.js?v=45': 'bc5f625d75a4cdce',
-    'style.css?v=27': 'b89f01931f3ab083',
+    'app.js?v=46': '3a846b9ce7c989b5',
+    'style.css?v=28': 'c2146641988ffa36',
   };
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const file of ['app.js', 'style.css']) {

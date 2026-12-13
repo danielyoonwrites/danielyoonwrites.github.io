@@ -1267,6 +1267,97 @@ footer p {
   font-style: italic;
 }
 
+/* ---------- The demo note (only for a visitor without an invite) ----------
+   Between the title and the choices: a soft shaded box like "For the leader", with a small
+   capital "DEMO VERSION", one line that says what a visitor gets, and a + that opens what's
+   limited. Closed until tapped, so the choices stay near the top. */
+#home .demo {
+  margin: -1.25rem 0 2rem;   /* closer to the title than the choices are without it */
+  padding: 0 1.1rem;
+  background: var(--soft);
+}
+
+/* The row you tap: the label and the line on the left, the + on the right */
+.demo summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 0.75rem;
+  align-items: center;
+  padding: 0.85rem 0 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.demo summary::-webkit-details-marker {
+  display: none;
+}
+
+.demo summary::after {
+  content: "+" / "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  font-family: var(--sans);
+  font-size: 1.25rem;
+  color: var(--muted);
+}
+
+.demo[open] summary::after {
+  content: "−" / "";
+}
+
+.demo summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.demo-tag {
+  grid-column: 1;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.demo-line {
+  grid-column: 1;
+  margin-top: 0.3rem;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* "See what's limited": underlined like a link, and gone once the note is open */
+.demo-more {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  white-space: nowrap;
+}
+
+.demo[open] .demo-more {
+  display: none;
+}
+
+/* What's limited: a sentence, three short points, a sentence */
+.demo-text {
+  padding: 0 0 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.demo-text p {
+  margin: 0.75rem 0 0;
+}
+
+.demo-text ul {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.demo-text li {
+  margin-top: 0.3rem;
+}
+
 /* The three choices, like a table of contents: the number in its own column */
 #home .row {
   display: grid;

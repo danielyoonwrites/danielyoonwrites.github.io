@@ -33,8 +33,8 @@
 
   <!-- The app's own look: "Paper and ink" (see SPEC.md).
        Raise the ?v= numbers whenever style.css or app.js changes, so phones load the new copy. -->
-  <link rel="stylesheet" href="style.css?v=27">
-  <script src="app.js?v=45" defer></script>
+  <link rel="stylesheet" href="style.css?v=28">
+  <script src="app.js?v=46" defer></script>
 </head>
 <body>
 
@@ -53,6 +53,29 @@
         <h1 tabindex="-1">Living in<br>the <span class="italic">Word</span></h1>
         <p class="intro">Prepare questions for your small group, or keep a daily reading plan.</p>
       </div>
+
+      <!-- Only for a visitor (not signed in, no passcode): says this is the demo version, and
+           what's limited in it (the owner asked, December 13, 2026: "let them know they are
+           using a demo version and what the limitations are"). It sits above the choices so
+           it's read before anything is asked for, and it's a fold-out, closed until tapped,
+           so the choices stay near the top. app.js shows it and fills in the number
+           (FREE_SETS in app.js, the same as GUEST_LIMIT_EACH in server/worker.js). Say only
+           what's true of a visitor today: SPEC.md, "Visitors without an invite". -->
+      <details class="demo" hidden>
+        <summary>
+          <span class="demo-tag">Demo version</span>
+          <span class="demo-line">No sign-in needed. You get <span class="free-sets">2</span> free sets of AI questions a day. <span class="demo-more">See what’s limited</span></span>
+        </summary>
+        <div class="demo-text">
+          <p>The AI costs money for each set of questions, so the demo has limits:</p>
+          <ul>
+            <li>After your <span class="free-sets">2</span> sets, you get general questions that fit any passage, until tomorrow.</li>
+            <li>All visitors share one daily limit, so the free sets can run out sooner.</li>
+            <li>Signing in is by invite for now.</li>
+          </ul>
+          <p>Everything else is open to you: the reading plan, changing and sharing the questions, and saved studies.</p>
+        </div>
+      </details>
 
       <!-- The two choices, as big rows you can tap anywhere. The owner's words (October 26, 2026). -->
       <button type="button" class="row" data-action="study">
@@ -84,9 +107,9 @@
       </button>
 
       <!-- Who's signed in on this phone, with Sign out; or Sign in (sign-up step S3).
-           app.js fills it in, like "Signed in as dan@example.com." For a visitor (not signed
-           in, no passcode) it says no sign-in is needed: "No sign-in needed to try it: 2 free
-           sets of questions a day." -->
+           app.js fills it in, like "Signed in as dan@example.com." A visitor (not signed in,
+           no passcode) sees only "Sign in" here: the demo note at the top of this screen
+           says no sign-in is needed. -->
       <div class="account">
         <p class="note account-status" hidden></p>
         <button type="button" class="quiet" data-action="sign-in" hidden>Sign in</button>
@@ -128,7 +151,7 @@
       <p class="note">The AI helper writes 3 to 5 new study questions just for this passage. It can take up to a minute. You can change any of them before you share. Only the passage name is sent.</p>
       <!-- Only for a visitor (not signed in, no passcode): app.js shows it and fills in the number
            (FREE_SETS in app.js, the same as GUEST_LIMIT_EACH in server/worker.js) -->
-      <p class="note guest-tip" hidden>No sign-in needed. You get <span class="free-sets">2</span> free sets of questions a day.</p>
+      <p class="note guest-tip" hidden>Demo version: no sign-in needed. You get <span class="free-sets">2</span> free sets of questions a day.</p>
     </section>
 
     <!-- Choose from the Bible (the passage picker): Old or New Testament, then the book,

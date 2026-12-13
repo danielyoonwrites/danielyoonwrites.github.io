@@ -53,7 +53,7 @@ function show(id) {
     updatePlanStatus();   // the start screen always shows where the plan is,
     updateAccount();      // and who's signed in
   }
-  if (id === 'passage') updateGuestTip();   // "No sign-in needed", only for a visitor
+  if (id === 'passage') updateGuestTip();   // "Demo version: no sign-in needed", only for a visitor
   screens.forEach((screen) => screen.classList.toggle('active', screen.id === id));
   window.scrollTo(0, 0);
 
@@ -596,9 +596,14 @@ function showFreeLeft(screenId, result) {
   if (typeof result.freeLeft === 'number') setGuestNote(screenId, freeLeftWords(result.freeLeft));
 }
 
-// The passage screen's line for visitors: "No sign-in needed. You get 2 free sets of questions a day."
+// What tells a visitor this is the demo version, before anything is asked for: the start
+// screen's note ("Demo version", a fold-out that lists what's limited; its words are in
+// index.html) and the passage screen's line ("Demo version: no sign-in needed. You get 2 free
+// sets of questions a day."). Neither shows to someone signed in or with the passcode.
 function updateGuestTip() {
-  document.querySelector('.guest-tip').hidden = !SERVER_URL || canAsk();
+  const visitor = Boolean(SERVER_URL) && !canAsk();
+  document.querySelector('.demo').hidden = !visitor;
+  document.querySelector('.guest-tip').hidden = !visitor;
 }
 
 // What's saved on this phone, as one piece of JSON:
@@ -991,15 +996,14 @@ function forgetSignIn() {
 // people" for the owner), or Sign in. message replaces it for now, like "Signed out."
 function updateAccount(message = '') {
   const status = document.querySelector('.account-status');
-  const visitor = SERVER_URL && !canAsk();
-  const free = 'No sign-in needed to try it: ' + FREE_SETS + ' free sets of questions a day.';
-  status.textContent = message || (session ? 'Signed in as ' + signedInAs + '.' : visitor ? free : '');
+  // A visitor reads "No sign-in needed" in the demo note at the top of the screen, not here
+  status.textContent = message || (session ? 'Signed in as ' + signedInAs + '.' : '');
   status.hidden = !status.textContent;
   document.querySelector('[data-action="sign-in"]').hidden = Boolean(session) || !SERVER_URL;
   document.querySelector('[data-action="people"]').hidden = !mayOpenPeople();
   document.querySelector('[data-action="sign-out"]').hidden = !session;
   updateExamples();   // "See an example" shows only for a visitor
-  updateGuestTip();
+  updateGuestTip();   // and so does the demo note
 }
 
 // Sends a sign-in message to the server (never with the session key or the passcode)
