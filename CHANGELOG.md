@@ -38,6 +38,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 159: David and Goliath, a little sling game for young kids (`david-and-goliath/`, a working name; Dan, December 15, 2026: "is it possible to make a simple game, similar to angry birds mechanic, maybe we can change it a little if that is copyrighted, but for David and Goliath, trying to take down Goliath with a stone", then "Drag and let go", "Young kids" and "a" for a hidden page): pull back anywhere and let go, with dots that show the stone's path and David's sling whirling; a head hit makes Goliath fall on his face; five levels, five stones a level, five more after five misses, no "you lose" screen; its own look drawn in code; sounds made by the browser; physics by Matter.js 0.20.0 (MIT), copied into `vendor/`; not linked from the website and not listed in search engines; 12 saved checks of the levels and 46 in the browser; a check for games like it found several, seen only in search results; its notes, and its lines in `CLAUDE.md` and `HANDOFF.md`.
 
+160: the Shared Bible commentary's "How I built it" note on the Projects page says what the app learned on December 15, 2026 (Dan: "Yes, draft it", then "Yes, open it" after seeing two phone screenshots): you choose a note's verses by tapping or by holding one and dragging, and can change them while writing; new members land on a short guide; and, as a trade-off, the phone's usual copy menu is off on the Bible text, with a Copy link in its place. Three sentences; the list at the top and Home unchanged (root `DECISIONS.md`).
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
