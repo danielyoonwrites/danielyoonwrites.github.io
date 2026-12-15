@@ -69,6 +69,7 @@ The short version. Every step, and how to work beside other sessions, is in `CLO
 - `family-activity-finder/` (a working name) is a little app that finds free and cheap things to do with young kids nearby, from official calendars first and AI search second, with a calendar to plan a day; built to work for anyone and used just by the owner for now (planned November 2026), with its own `CLAUDE.md` and `SPEC.md`. The owner's city and his kids' ages never go in this public repository.
 - `church-board/` (a working name) is a little app for the owner's church group: a private board to find people to hang out with, share photos from those times and read announcements; invite only, adults only, with phone notifications (planned November 2026), with its own `CLAUDE.md` and `SPEC.md`. The app's real name and the church's name never go in this public repository.
 - `job-search-helper/` (a working name) is a little app for anyone looking for work: job titles to search for, and a check for each posting against the person's own limits, with no AI, no accounts and no server; a test page for one or two job seekers the owner knows (started December 2026), with its own `CLAUDE.md` and `SPEC.md`.
+- `david-and-goliath/` (a working name) is a little game for young kids: pull back David's sling, let go, and hit Goliath on the head; five levels, no "you lose" screen, its own look; a hidden page for the owner's family for now (started December 15, 2026), with its own `CLAUDE.md` and `SPEC.md`.
 
 ## Privacy
 

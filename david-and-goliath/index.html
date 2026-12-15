@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Fits the phone's screen. (The game area itself ignores pinch-zoom, in style.css, so aiming works.) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- A safety rule for the browser (a "Content-Security-Policy"): this page may only run its own
+       scripts and use its own style.css. It talks to no server and loads nothing from other sites. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>David and Goliath</title>
+  <meta name="description" content="A little game for young kids: pull back David's sling, let go, and hit Goliath on the head.">
+  <!-- Asks search engines not to list it while the family tries it out. -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#BFE3F2">
+
+  <!-- Raise the ?v= numbers whenever a file changes, so phones load the new copy. -->
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="vendor/matter.min.js?v=0.20.0" defer></script>
+  <script src="sim.js?v=1" defer></script>
+  <script src="game.js?v=1" defer></script>
+</head>
+<body>
+
+  <!-- The game is drawn here by game.js. -->
+  <canvas id="game" aria-label="The game: drag back and let go to throw a stone at Goliath"></canvas>
+
+  <!-- Buttons at the top right while playing -->
+  <div class="hud" id="hud" hidden>
+    <button type="button" class="round" id="restart" aria-label="Start this level again">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" /><path d="M5 4v5h5" /></svg>
+    </button>
+    <button type="button" class="round" id="sound" aria-label="Sound is on. Tap to turn it off" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="speaker" d="M4 9h4l5-4v14l-5-4H4z" /><path class="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /><path class="off" d="M16 9l5 6M21 9l-5 6" /></svg>
+    </button>
+  </div>
+
+  <!-- A short note that fades by itself, like "Five more stones" -->
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+  <!-- The first screen -->
+  <section class="screen" id="start" hidden>
+    <div class="card">
+      <h1>David and Goliath</h1>
+      <p>Pull back, let go, and hit Goliath on the head.</p>
+      <!-- Shown only when the phone is upright (style.css) -->
+      <p class="small tip">Turn your phone sideways for a bigger picture.</p>
+      <button type="button" class="big" id="play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" /></svg>
+        Play
+      </button>
+    </div>
+  </section>
+
+  <!-- After each level -->
+  <section class="screen" id="done" hidden>
+    <div class="card">
+      <h2>Goliath fell down.</h2>
+      <button type="button" class="big" id="next">
+        Next
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- After the last level -->
+  <section class="screen" id="end" hidden>
+    <div class="card">
+      <h2>David won with a sling and a stone.</h2>
+      <p class="small">1 Samuel 17</p>
+      <button type="button" class="big" id="again">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7" /><path d="M5 4v5h5" /></svg>
+        Play again
+      </button>
+    </div>
+  </section>
+
+  <noscript><p class="noscript">This game needs JavaScript turned on in your browser.</p></noscript>
+</body>
+</html>
