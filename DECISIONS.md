@@ -269,7 +269,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Checked: `node scripts/check-projects-page.mjs` ends "44 passed, 0 failed" (each line whole at 320 and 360 pixels wide).
 - Revisit if: the free sets' numbers change, sign-ups open, or the example studies go in (then the line can say so).
 
-### December 15, 2026: the commentary's note says how verses are chosen and that a guide greets new members
+### December 15, 2026: the commentary's note says how verses are chosen and that a guide greets new members (pull request 160)
 - Decision: on the Projects page, the Shared Bible commentary's "How I built it" note gains three sentences. Under "What I decided": "To choose the verses for a note, you tap them, or hold one and drag, and you can still change them while you write. New members land on a short guide called “How it works.”" Under "The trade-off": "And because holding a verse selects it, the phone’s usual copy menu is off on the Bible text; a Copy link stands in for it." The project's lines in the list at the top and on Home are unchanged.
 - Why: all of it went live in the app on December 15, 2026 (Dan's requests there that day, and his "Yes, go live"); he tried holding a verse and dragging on his own Android phone ("Yes, it works"). The entry of December 7, 2026 says to update this page when what the app can do changes. Asked whether to draft this update, he said "Yes, draft it".
 - Claude's choices: which of the day's changes to mention (how verses are chosen, the guide, and the copy menu as a trade-off; not the reworded first page or sign-up pages) and every word. Nothing was added to the grey line in the list: it is already three lines on a phone 320 pixels wide, and the rule is three.
