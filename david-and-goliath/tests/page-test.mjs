@@ -27,15 +27,23 @@ const browser = await chromium.launch();
 
 // Find a throw that wins this level, worked out with the game's own sums, and the finger pull
 // (in screen pixels) that makes it. Throws near the middle of a winning patch are picked first.
-async function findWinningPull(page) {
-  return page.evaluate(() => {
+// Where Goliath walks or jumps, the stone leaves a little after this moment (the finger takes
+// time to pull), so the throw must win whenever it leaves, from `soon` to `late` steps from now.
+async function findWinningPull(page, soon = 0, late = 0) {
+  return page.evaluate(([soon, late]) => {
     const { Sim, game, fullPull, aimVelocity } = window.__dg;
-    const wins = (vx, vy) => {
+    const moving = !!(Sim.LEVELS[game.levelIndex].goliath.walk || Sim.LEVELS[game.levelIndex].goliath.jump);
+    const offsets = [];
+    if (moving) { for (let o = soon; o <= late; o += 5) offsets.push(o); } else offsets.push(0);
+    const winsAt = (vx, vy, offset) => {
       const s = Sim.create(game.levelIndex);
+      const startAt = moving ? game.stepCount + offset : 0;
+      for (let k = 0; k < startAt; k++) Sim.step(s);
       Sim.launch(s, vx, vy);
       for (let k = 0; k < 500; k++) { Sim.step(s); if (s.status === 'won') return true; if (s.status === 'ready') return false; }
       return false;
     };
+    const wins = (vx, vy) => offsets.every((o) => winsAt(vx, vy, o));
     const fp = fullPull();
     const found = [];
     for (let ang = 10; ang <= 70; ang += 2) {
@@ -52,8 +60,11 @@ async function findWinningPull(page) {
     const set = new Set(found.map(key));
     const safe = found.filter((f) => set.has(`${f.ang}/${Math.round((f.p + 0.04) * 100)}`) && set.has(`${f.ang}/${Math.round((f.p - 0.04) * 100)}`));
     return (safe.length ? safe : found)[0] || null;
-  });
+  }, [soon, late]);
 }
+
+// Where Goliath is drawn now (his feet)
+const goliathAt = (page) => page.evaluate(() => window.__dg.Sim.goliathPose(window.__dg.game));
 
 // A real touch on the screen (not a mouse), through Chrome's own touch events.
 async function touchDrag(page, cdp, x0, y0, dx, dy) {
@@ -173,16 +184,41 @@ async function run(device, label) {
   ok((await page.getAttribute('#sound', 'aria-pressed')) === 'false', `${label}: sound stays off after reloading`);
   await page.click('#sound');
 
-  // The last level ends with "David won with a sling and a stone."
-  await page.goto(URL0 + '#level-5');
+  // Level 6: Goliath walks back and forth, and a finger can still hit him
+  await page.goto(URL0 + '#level-6');
   await page.waitForTimeout(600);
-  await shot('06-level5');
-  const pull5 = await findWinningPull(page);
-  ok(!!pull5, `${label}: a winning throw exists on level 5`);
-  if (pull5) await touchDrag(page, cdp, vp.width * 0.6, vp.height * 0.45, pull5.dx, pull5.dy);
-  await page.waitForSelector('#end:not([hidden])', { timeout: 10000 }).catch(() => {});
+  const a = await goliathAt(page);
+  await page.waitForTimeout(1500);
+  const b = await goliathAt(page);
+  ok(Math.abs(b.x - a.x) > 10, `${label}: on level 6 Goliath walks (moved ${Math.abs(b.x - a.x).toFixed(0)} units in 1.5 seconds)`);
+  await shot('06-level6');
+  const pull6 = await findWinningPull(page, 10, 90);
+  ok(!!pull6, `${label}: a throw exists on level 6 that wins whenever the finger lets go`);
+  if (pull6) await touchDrag(page, cdp, vp.width * 0.6, vp.height * 0.45, pull6.dx, pull6.dy);
+  await page.waitForFunction(() => window.__dg.game.status === 'won', null, { timeout: 8000 }).catch(() => {});
+  ok((await state()).status === 'won', `${label}: a finger's throw hits the walking Goliath`);
+
+  // Level 7: he jumps
+  await page.goto(URL0 + '#level-7');
+  await page.waitForTimeout(300);
+  let highest = 0;
+  for (let i = 0; i < 30; i++) {
+    const p = await goliathAt(page);
+    highest = Math.max(highest, p.ground - p.y);
+    await page.waitForTimeout(100);
+  }
+  ok(highest > 30, `${label}: on level 7 Goliath jumps (${highest.toFixed(0)} units up)`);
+
+  // The last level (10) ends with "David won with a sling and a stone."
+  await page.goto(URL0 + '#level-10');
+  await page.waitForTimeout(600);
+  await shot('07-level10');
+  const pull10 = await findWinningPull(page, 10, 90);
+  ok(!!pull10, `${label}: a throw exists on level 10 that wins whenever the finger lets go`);
+  if (pull10) await touchDrag(page, cdp, vp.width * 0.6, vp.height * 0.45, pull10.dx, pull10.dy);
+  await page.waitForSelector('#end:not([hidden])', { timeout: 12000 }).catch(() => {});
   ok(await visible('#end') && /David won with a sling and a stone/.test(await page.locator('#end').innerText()), `${label}: the last level ends with the story's line`);
-  await shot('07-end');
+  await shot('08-end');
   await page.click('#again');
   await page.waitForTimeout(300);
   ok((await state()).level === 1 && !(await visible('#end')), `${label}: Play again starts at level 1`);

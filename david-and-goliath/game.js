@@ -28,6 +28,7 @@
     pebble: '#A9A39A', stone: '#8E8A85', stoneLight: '#C9C5BF',
     clay: '#C8703F', clayDark: '#9E5229', clayLight: '#E39A63',
     wood: '#B7834A', woodDark: '#7E5428', earth: '#C9A66B', earthDark: '#A88650',
+    rock: '#B3ACA1', rockDark: '#857E74', rockLight: '#D3CDC3',
     skin: '#C98E62', skinDark: '#A8704A', hair: '#3B2A1E', tunic: '#E39B3B', tunicDark: '#B8752A',
     belt: '#7A4E26', bag: '#8A5A2B', strap: '#6B4423',
     gSkin: '#D29A6C', bronze: '#C08B3E', bronzeDark: '#8A5F24', bronzeLight: '#E2B567',
@@ -37,7 +38,7 @@
 
   // ---- The camera: which part of the world fits on the screen ----
   // This box always shows, whatever the phone's shape. Extra room becomes sky above and sand below.
-  const BOX = { x0: 88, x1: 862, y0: -500, y1: 70 }; // from just behind David to just past Goliath's spear
+  const BOX = { x0: 88, x1: 880, y0: -500, y1: 70 }; // from just behind David to just past Goliath's spear
   const TOP_ROOM = 64; // room at the top of the screen for the stones and the buttons
   const view = { w: 0, h: 0, dpr: 1, scale: 1, ox: 0, oy: 0 };
 
@@ -134,6 +135,10 @@
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
         this.tone('triangle', f, f, this.gain(0.16, 0.01, 0.35, t + i * 0.12), 0.4, t + i * 0.12);
       });
+    },
+    stomp() {
+      if (!this.ready()) return;
+      this.tone('sine', 120, 60, this.gain(0.22, 0.005, 0.18), 0.2);
     },
     pop() {
       if (!this.ready()) return;
@@ -298,10 +303,14 @@
         Sound.clang();
         armorHits += 1;
         if (armorHits <= 2) {
-          floaters.push({ text: 'Aim for his head', x: game.goliath.x, y: game.goliath.base - 400, born: clock });
+          const p = Sim.goliathPose(game);
+          floaters.push({ text: 'Aim for his head', x: p.x, y: p.ground - 400, born: clock });
         }
       } else if (ev.type === 'won') {
         Sound.bonk();
+      } else if (ev.type === 'landed') {
+        Sound.stomp();
+        puff();
       } else if (ev.type === 'refill') {
         Sound.pop();
         toast('Five more stones');
@@ -324,13 +333,26 @@
     }
   }
 
+  // A cloud of dust where Goliath falls
   function dust() {
-    const g = game.goliath;
+    const p = Sim.goliathPose(game);
     for (let i = 0; i < 18; i++) {
       const along = -60 - Math.random() * 380;
       particles.push({
-        x: g.x + along, y: g.base - 4, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2.5,
+        x: p.x + along, y: p.ground - 4, vx: (Math.random() - 0.5) * 3, vy: -1 - Math.random() * 2.5,
         r: 14 + Math.random() * 18, life: 0, max: 700 + Math.random() * 500,
+      });
+    }
+  }
+  // A little puff at his feet when he lands from a jump
+  function puff() {
+    const p = Sim.goliathPose(game);
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1;
+      particles.push({
+        x: p.x + side * (30 + Math.random() * 30), y: p.ground - 4,
+        vx: side * (1 + Math.random() * 1.5), vy: -0.5 - Math.random(),
+        r: 8 + Math.random() * 8, life: 0, max: 400 + Math.random() * 300,
       });
     }
   }
@@ -502,6 +524,7 @@
     ctx.translate(b.position.x, b.position.y);
     ctx.rotate(b.angle);
     if (t.type === 'jar') drawJar();
+    else if (t.type === 'block') drawBlock(t.w, t.h);
     else drawWood(t.w, t.h);
     ctx.restore();
   }
@@ -526,6 +549,32 @@
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = '#FFFFFF';
     ellipse(-10, -4, 5, 9);
+    ctx.globalAlpha = 1;
+  }
+
+  // A block of stone wall that doesn't move: rows of stones with a light top
+  function drawBlock(w, h) {
+    ctx.fillStyle = C.rock;
+    ctx.strokeStyle = C.rockDark;
+    ctx.lineWidth = 2.5;
+    roundRect(-w / 2, -h / 2, w, h, 6);
+    ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const rows = Math.max(1, Math.round(h / 38));
+    const rowH = h / rows;
+    for (let r = 1; r < rows; r++) {
+      const y = -h / 2 + r * rowH;
+      ctx.moveTo(-w / 2 + 3, y); ctx.lineTo(w / 2 - 3, y);
+    }
+    for (let r = 0; r < rows; r++) {
+      const y0 = -h / 2 + r * rowH, x = r % 2 ? w / 6 : -w / 6;
+      ctx.moveTo(x, y0 + 3); ctx.lineTo(x, y0 + rowH - 3);
+    }
+    ctx.stroke();
+    ctx.fillStyle = C.rockLight;
+    ctx.globalAlpha = 0.6;
+    roundRect(-w / 2 + 5, -h / 2 + 4, w - 10, 6, 3); ctx.fill();
     ctx.globalAlpha = 1;
   }
 
@@ -636,17 +685,31 @@
   // ---- Goliath ----
   // Drawn from the point between his feet, facing left toward David. When hit, he wobbles,
   // drops his spear, and falls forward onto his face (1 Samuel 17:49).
+  // On some levels he walks back and forth or jumps: Sim.goliathPose says where he is now.
 
   function drawGoliath() {
-    const g = game.goliath;
-    const fall = Sim.fallAmount(game);
+    const g = Sim.goliathPose(game);
+    const fall = g.fall;
     const hit = game.status === 'won';
     const breathe = hit ? 0 : Math.sin(clock / 600) * 2;
     const wobble = hit && fall === 0 ? Math.sin(clock / 40) * 0.03 : 0;
+    const air = g.ground - g.y; // how high he is off the ground, in a jump
+    // While he walks, his feet take turns lifting
+    const stride = g.walking && air < 1 ? Math.sin(game.stepCount / 7) : 0;
+    const liftFront = Math.max(0, stride) * 10, liftBack = Math.max(0, -stride) * 10;
+
+    // His shadow on the ground, smaller while he's up in the air
+    if (fall < 1) {
+      const k = Math.max(0.45, 1 - air / 160);
+      ctx.globalAlpha = 0.24 * k;
+      ctx.fillStyle = C.ink;
+      ellipse(g.x, g.ground - 2, 70 * k, 10 * k);
+      ctx.globalAlpha = 1;
+    }
 
     // The spear, held upright at his back; it falls the other way when he's hit
     ctx.save();
-    ctx.translate(g.x + 52, g.base);
+    ctx.translate(g.x + 52, g.y);
     ctx.rotate(fall * 1.45);
     ctx.fillStyle = C.spear;
     ctx.fillRect(-4.5, -430, 9, 430);
@@ -655,20 +718,20 @@
     ctx.restore();
 
     ctx.save();
-    ctx.translate(g.x - 60, g.base);        // he tips over the front of his feet
+    ctx.translate(g.x - 60, g.y);           // he tips over the front of his feet
     ctx.rotate(-fall * Math.PI / 2 + wobble);
     ctx.translate(60, 0);
 
-    // Legs, with bronze guards on the shins
+    // Legs, with bronze guards on the shins (the front leg is the one nearer David, on the left)
     ctx.fillStyle = C.gSkin;
-    ctx.fillRect(4, -125, 26, 122);
-    ctx.fillRect(-32, -125, 26, 122);
+    ctx.fillRect(4, -125, 26, 122 - liftBack);
+    ctx.fillRect(-32, -125, 26, 122 - liftFront);
     ctx.fillStyle = C.bronze;
-    roundRect(2, -84, 30, 74, 6); ctx.fill();
-    roundRect(-34, -84, 30, 74, 6); ctx.fill();
+    roundRect(2, -84 - liftBack, 30, 74, 6); ctx.fill();
+    roundRect(-34, -84 - liftFront, 30, 74, 6); ctx.fill();
     ctx.fillStyle = C.belt;
-    roundRect(-40, -8, 34, 8, 3); ctx.fill();
-    roundRect(0, -8, 34, 8, 3); ctx.fill();
+    roundRect(-40, -8 - liftFront, 34, 8, 3); ctx.fill();
+    roundRect(0, -8 - liftBack, 34, 8, 3); ctx.fill();
 
     // Skirt
     ctx.fillStyle = C.cloth;
@@ -756,7 +819,7 @@
 
     // Little stars circling his head while he wobbles
     if (hit && fall < 0.3) {
-      const headX = g.x + Sim.GOLIATH.headDX, headY = g.base + Sim.GOLIATH.headDY - 50;
+      const headX = g.x + Sim.GOLIATH.headDX, headY = g.y + Sim.GOLIATH.headDY - 50;
       ctx.fillStyle = '#F5C542';
       for (let i = 0; i < 3; i++) {
         const a = clock / 180 + (i * Math.PI * 2) / 3;
@@ -789,7 +852,7 @@
     if (!aim || game.status !== 'ready') return;
     const v = aimVelocity(aim);
     if (v.power < 0.12) return;
-    drawDots(Sim.predict(v.x, v.y, 66), 1);
+    drawDots(Sim.predict(v.x, v.y, 66, game), 1);
   }
   function drawDots(points, alpha) {
     for (let i = 2; i < points.length; i += 4) {
@@ -877,7 +940,7 @@
       const v = aimVelocity(fake);
       ctx.save();
       ctx.setTransform(view.dpr * view.scale, 0, 0, view.dpr * view.scale, view.dpr * view.ox, view.dpr * view.oy);
-      drawDots(Sim.predict(v.x, v.y, 66), 0.55 * alpha);
+      drawDots(Sim.predict(v.x, v.y, 66, game), 0.55 * alpha);
       ctx.restore();
     }
 

@@ -11,7 +11,9 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - December 15, 2026: for young kids, about 4 to 8: big targets, simple levels, no "you lose" screen (Dan's "Young kids").
 - December 15, 2026: a hidden page on the website, https://danielyoonwrites.github.io/david-and-goliath, not linked from Home or Projects and not listed in search engines (Dan's "a").
 - December 15, 2026: the gentle ending: Goliath falls on his face and the game stops there (Claude's choice, shown to Dan with the pull request).
-- December 15, 2026: five levels, five stones a level, a generous circle for the head, the aiming dots, Matter.js for the physics, the look, the words, the sounds, and the working name "David and Goliath" (Claude's choices, shown to Dan in screenshots with the pull request).
+- December 15, 2026: five stones a level, a generous circle for the head, the aiming dots, Matter.js for the physics, the look, the words, the sounds, and the working name "David and Goliath" (Claude's choices, shown to Dan in screenshots with pull request 159). The five levels became ten (next line).
+- December 15, 2026: ten levels: five more where Goliath walks or jumps, and piles that are really in the way on every level but the first, levels 2 to 5 reworked too (Dan's request, and his "Rework levels 2 to 5").
+- December 15, 2026: how the obstacles work: piles about as high as Goliath's head, checked to block at least a fifth of winning throws; a jar about one and a half times as heavy as the stone; stone walls that don't move; dots that stop at a pile; slow walking and jumping; jars that pass in front of a moving Goliath; jars held still while nothing moves (Claude's choices, shown to Dan in screenshots with the pull request).
 
 ## Log (oldest first)
 
@@ -49,3 +51,23 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Its own look, not Moon jar: bright enough for kids, drawn in code with no image files. Words kept few and short for a grown-up to read aloud, with no exclamation marks, in the website's voice.
 - Sounds made by the browser (no files), on by default, with a button to turn them off.
 - The working name "David and Goliath" and the folder name `david-and-goliath/`.
+
+### December 15, 2026: more levels, with a Goliath who moves and piles that are in the way
+- Dan asked, after playing the first version: "Maybe add a few more levels with Goliath jumping up and down or moving back and forth, the jars in front don't do much of an obstacle".
+- Claude's finding: he was right. The stone leaves the sling above David's head and climbs toward Goliath's head, so a pile shorter than about 175 units could never be in its way, and the jars were lighter than the stone, so it shoved through. A check with the piles taken out showed the same number of winning throws on most levels.
+- Claude asked whether to rework levels 2 to 5 too. Dan's answer: "Rework levels 2 to 5".
+- Decision: ten levels. Levels 2 to 5 rebuilt with piles that are in the way; levels 6 to 10 new, with Goliath walking back and forth, jumping, or both, each behind a pile. Still for young kids: the big head circle, the dots and five stones a level stay, and every level can be won with one stone.
+- Turned down: leaving levels 2 to 5 as they were and making only the new levels harder.
+- This replaces the five levels in "Claude's choices, shown with the first version" (the five stones a level stay).
+
+### December 15, 2026: how the obstacles work (Claude's choices, shown with the pull request)
+- Piles about as high as Goliath's head, standing close in front of him, so the easy straight throw hits them; a child throws higher, or knocks jars off first. The saved check makes each pile block at least a fifth of the throws that would win with nothing there (today 31% to 50%), so they can't quietly stop mattering again.
+- Weights: the stone made twice as heavy, so a jar is about one and a half times the stone. A pile stops a stone, but a hard throw near the top of a stack knocks jars flying (about three jars on level 2). With the jars three times the stone, the first try, a hard throw moved almost nothing.
+- Level 2 is one stack of six jars, not two columns: two columns blocked as well, but a stone couldn't knock them over.
+- Gray stone walls that don't move (levels 3, 7 and 10), so some obstacles must be thrown over, not knocked down.
+- The aiming dots stop where the stone would first hit something, so a child sees when a pile is in the way.
+- Goliath moves slowly: he walks 45 to 60 units each way and back every 7 or 8 seconds, and jumps 55 to 70 units high every 2.5 to 2.8 seconds, with a shadow, a puff and a soft stomp. The saved check tries each moving level at six moments, and each must have ways to win.
+- A moving Goliath doesn't bump jars and wood (they pass in front of him): a check found he could shove a fallen jar into a pile.
+- Jars and wood are held exactly still while nothing is moving and no stone flies, and every throw wakes them. The physics library's piles slid apart a few units over half a minute, and trembled after a hit, which a child would see while aiming. The library's own "sleeping" left a jar asleep in mid-air in a check, so the game uses its own rule, and the saved check makes sure no held jar is in mid-air.
+- A stone that has come down rolls to a stop quickly, so the next stone is ready in about two seconds instead of up to seven.
+
