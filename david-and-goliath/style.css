@@ -1,0 +1,192 @@
+/* David and Goliath: the look of the buttons and screens around the game.
+   The game itself (sky, hills, David, Goliath, jars) is drawn in game.js. */
+
+:root {
+  --ink: #2B2420;        /* text */
+  --card: #FFF8EC;       /* the cards on the screens, a warm cream */
+  --clay: #C8703F;       /* the main buttons: the color of the clay jars */
+  --clay-dark: #9E5229;
+  --shadow: rgba(43, 36, 32, 0.25);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  /* Stops Chrome's pull-to-refresh and the page bouncing while a finger aims */
+  overscroll-behavior: none;
+  background: #BFE3F2;
+  color: var(--ink);
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  /* The finger aims instead of scrolling or zooming */
+  touch-action: none;
+}
+
+/* ---- Buttons at the top right ---- */
+
+.hud {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  gap: 10px;
+}
+.hud[hidden] { display: none; }
+
+.round {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 248, 236, 0.85);
+  box-shadow: 0 2px 6px var(--shadow);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.round svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.round .speaker { fill: var(--ink); }
+#sound .off { display: none; }
+#sound[aria-pressed="false"] .waves { display: none; }
+#sound[aria-pressed="false"] .off { display: inline; }
+
+/* ---- The screens (start, after a level, the end) ---- */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(43, 36, 32, 0.28);
+}
+.screen[hidden] { display: none; }
+
+.card {
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: 0 8px 30px var(--shadow);
+  padding: 28px 24px 24px;
+  width: min(100%, 360px);
+  text-align: center;
+}
+
+h1, h2 {
+  margin: 0 0 10px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+h1 { font-size: 30px; }
+h2 { font-size: 24px; }
+
+.card p {
+  margin: 0 0 22px;
+  font-size: 19px;
+  line-height: 1.45;
+}
+.card p.small {
+  font-size: 15px;
+  opacity: 0.75;
+}
+.card p.tip { margin-top: -12px; }
+@media (orientation: landscape) {
+  .card p.tip { display: none; }
+}
+
+.big {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 190px;
+  min-height: 64px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 32px;
+  background: var(--clay);
+  box-shadow: 0 5px 0 var(--clay-dark);
+  color: #FFF8EC;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.big:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--clay-dark);
+}
+.big svg {
+  width: 28px;
+  height: 28px;
+  fill: #FFF8EC;
+  stroke: #FFF8EC;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#next svg, #again svg { fill: none; }
+
+button:focus-visible {
+  outline: 3px solid #2B6CB0;
+  outline-offset: 3px;
+}
+
+/* ---- The short note that fades ---- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  top: 30%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 12px 22px;
+  border-radius: 24px;
+  background: rgba(255, 248, 236, 0.95);
+  box-shadow: 0 4px 14px var(--shadow);
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.toast.show { opacity: 1; }
+
+.noscript {
+  position: fixed;
+  inset: auto 16px 40% 16px;
+  padding: 16px;
+  background: var(--card);
+  border-radius: 16px;
+  font-size: 18px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: none; }
+}
