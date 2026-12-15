@@ -40,6 +40,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 160: the Shared Bible commentary's "How I built it" note on the Projects page says what the app learned on December 15, 2026 (Dan: "Yes, draft it", then "Yes, open it" after seeing two phone screenshots): you choose a note's verses by tapping or by holding one and dragging, and can change them while writing; new members land on a short guide; and, as a trade-off, the phone's usual copy menu is off on the Bible text, with a Copy link in its place. Three sentences; the list at the top and Home unchanged (root `DECISIONS.md`).
 
+161: David and Goliath, ten levels (Dan, December 15, 2026: "Maybe add a few more levels with Goliath jumping up and down or moving back and forth, the jars in front don't do much of an obstacle", then "Rework levels 2 to 5"): levels 2 to 5 rebuilt and levels 6 to 10 new, where Goliath walks, jumps or both; piles about as high as his head, checked to block 31% to 50% of the throws that would win with nothing there; aiming dots that stop at a pile; a heavier stone that knocks jars off a stack; gray stone walls; jars held still while a child aims (the game's own rule, since the physics library's sleeping left a jar in mid-air); a moving Goliath that jars pass in front of; a landed stone that rolls to a stop; 55 saved checks of the levels and 54 in the browser; its notes.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

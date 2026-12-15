@@ -15,6 +15,6 @@ A little game for young kids (a working name; started December 15, 2026): pull b
 - `sim.js` has the levels, the physics and what counts as a hit, with no drawing; `game.js` draws and reads the finger. Keep them apart, so the levels check runs in Node.
 - Matter.js 0.20.0 is copied into `vendor/` with its license file. To update it: `npm pack matter-js@<version>` in a scratch folder, copy `build/matter.min.js` and `LICENSE`, change the `?v=` on its script line in `index.html`, and run both checks.
 - The page has a Content-Security-Policy near the top of `index.html`: it may only use its own files. No inline scripts or `style="..."` attributes.
-- Run both saved checks after any change (`PROGRESS.md`, "How to run and check it"); each must end "0 failed". After changing a level, every level must still be winnable with one stone.
+- Run both saved checks after any change (`PROGRESS.md`, "How to run and check it"); each must end "0 failed". After changing a level, every level must still be winnable with one stone, and its pile must still be in the way (Dan found the first version's jars weren't; `DECISIONS.md`).
 - Raise the `?v=` number on the links in `index.html` whenever `style.css`, `sim.js` or `game.js` changes.
 - This repository is public. Never put the owner's kids' names, faces or schools here, in text, images or file names, and no screenshots or recordings of real people playing.
