@@ -50,7 +50,7 @@ Nothing comes from Angry Birds: no birds or pigs, no Y-shaped slingshot (David h
 
 ## Build plan
 
-1. The first version: five levels, upright and sideways, with its saved checks (this folder's first pull request).
+1. The first version: five levels, upright and sideways, with its saved checks (pull request 159).
 2. Dan's phone check, then his kids play. What they do and say, never their names or faces, decides what changes.
 
 ## Open questions

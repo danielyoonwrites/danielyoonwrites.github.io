@@ -1,9 +1,9 @@
 # David and Goliath: progress (updated December 15, 2026)
 
-A little game for young kids (a working name): pull back David's sling, let go, and hit Goliath on the head. Five levels, five stones a level, no "you lose" screen. It will be at https://danielyoonwrites.github.io/david-and-goliath once its first pull request merges (not linked from the website, not listed in search engines). Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
+A little game for young kids (a working name): pull back David's sling, let go, and hit Goliath on the head. Five levels, five stones a level, no "you lose" screen. It will be at https://danielyoonwrites.github.io/david-and-goliath once pull request 159 merges (not linked from the website, not listed in search engines). Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
 
 ## Where things stand
-- Built: build step 1, the first version, in this folder's first pull request (open, December 15, 2026).
+- Built: build step 1, the first version, in pull request 159 (open, December 15, 2026).
   - Aim by pulling back anywhere and letting go, with dots that show where the stone will go; David's sling whirls while you pull.
   - Five levels: Goliath alone, three jars, a pile of six jars, Goliath on a hill, a wooden stand with jars.
   - A head hit makes Goliath wobble and fall on his face; a hit on his armor bounces off, with "Aim for his head".
@@ -17,7 +17,7 @@ A little game for young kids (a working name): pull back David's sling, let go, 
 Build step 2 (`SPEC.md`, "Build plan"): Dan's phone check, then his kids play. What they do and say decides what changes. Their names and faces never go in this public repository.
 
 ## Waiting on Dan
-1. Merge the first pull request: Conversation tab, Merge pull request, Confirm merge. Publishing takes a minute or two.
+1. Merge pull request 159: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/159, Conversation tab, Merge pull request, Confirm merge. Publishing takes a minute or two.
 2. The check on the phone (Chrome):
    1. Open Chrome and go to https://danielyoonwrites.github.io/david-and-goliath
    2. The first screen says "David and Goliath". Tap "Play".
