@@ -56,7 +56,7 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 - Decision: delayed by Dan. When resumed: a language choice on the first screen, one page per language, phone menu words taken from Apple, Google and Samsung's own Korean and Spanish help pages, and a native speaker reviews each version before it's shared.
 - Why: not recorded.
 
-### December 16, 2026: a new look for older eyes, look B (pull request number added after it opens)
+### December 16, 2026: a new look for older eyes, look B (pull request 162)
 - Decision: Dan asked: "for the fewer spam calls web app, can you make it looks more impressive? I know it is for senior citizens, but maybe make it more appropriate for them, easier to read, something visually more appealing and clear so that when a recruiter sees it, it looks more impressive". Claude built one new layout and showed it in two looks, side by side with today's page; he chose "Look B low vision font" (the evening of December 16, 2026, Pacific). The details are in `SPEC.md` ("Design"):
   - Both looks: a progress bar under "Question 1 of 3" and "Step 2 of 5" (normal letters, not small capitals); numbered lines in each step; a big "Call 1-888-382-1222" button; codes to dial or text in a box; "Back" as an outlined button; darker green and gray so all text reaches 7:1 contrast; on a computer, a panel of your answers and steps beside a framed card; a last screen with a check mark, the list of your steps and "Print my steps"; print styles that print only your steps and the sources.
   - Look B only: Atkinson Hyperlegible Next for everything people read and tap (the title and headings stay in Libre Baskerville), and bold for the words people will see on their phone and for the main buttons.
