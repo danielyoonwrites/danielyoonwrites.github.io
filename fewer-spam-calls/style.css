@@ -19,7 +19,7 @@
   --line: #8C867C;       /* outlines of "Back", "Start over" and the card: 3:1, enough to see (WCAG) */
 
   /* Titles in the website's font; everything people read and tap in a font
-     made by the Braille Institute for readers with low vision. */
+     made for readers with low vision (the Braille Institute's free font). */
   --font-title: "Libre Baskerville", Georgia, serif;
   --font-read: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", Verdana, Arial, sans-serif;
   --bold: 700;           /* for the words to look for on the phone, and the buttons */

@@ -18,13 +18,14 @@ Changed October 24, 2026, after the owner read the first version: a full checkli
   - What kind of phone do you have? iPhone, Samsung Galaxy, another Android phone (like a Pixel), or I'm not sure (with a hint: an apple logo on the back means iPhone)
   - Which phone company do you pay? T-Mobile, Verizon, AT&T, or another company / not sure (hint: it's on your phone bill)
   - Do you live in California? Yes or no
-- Then only the matching steps, one per screen: "Step 1 of 4," a few short lines, a big "Done, next step" button and a "Back" button.
-- Then "You're all set," with "Start over."
+- Then only the matching steps, one per screen: "Step 1 of 4" with a bar that fills as you go, a few short numbered lines, a big "Done, next step" button and a "Back" button.
+- Then "You're all set," with a check mark, the list of your steps, "Print my steps" (prints only your steps and the sources) and "Start over."
+- On a computer (900 pixels and wider), a panel on the left shows your answers and your steps, with a check mark by each one done; the current screen sits in a framed card on the right, with the answer choices in two columns.
 - Every step is trimmed to the essentials. Calling the Do Not Call number comes first, since it's easier than signing up online.
 - Nothing is saved or sent anywhere. The page never asks for a phone number. No tracking.
 - Nothing below the buttons while answering or stepping through. The sources (a fold-out "Where this comes from," with the "last checked" date) and "Made by Daniel Yoon" appear only on the last screen.
-- Buttons match the website (changed October 24, 2026, after the owner found the first buttons ugly): answers look like the Writing page's "Start here" list, with thin lines and a small arrow; "Done, next step" looks like the website's Subscribe button; "Back" is a small gray label.
-- File links end in `?v=2` so phones load new copies right away. GitHub Pages lets browsers keep files for 10 minutes (`cache-control: max-age=600`, checked October 24, 2026). Raise the number whenever `style.css` or `guide.js` changes.
+- Buttons (since December 16, 2026; the October 24 version matched the website): answers are big outlined buttons with an arrow; "Done, next step" and "Print my steps" are solid green, in normal letters, not small capitals; "Back" and "Start over" are outlined buttons, easy to find.
+- File links end in `?v=4` so phones load new copies right away. GitHub Pages lets browsers keep files for 10 minutes (`cache-control: max-age=600`, checked October 24, 2026). Raise the number whenever `style.css` or `guide.js` changes.
 - Without JavaScript, every step shows on one page.
 
 ## The steps
@@ -64,11 +65,17 @@ Facts rechecked October 24, 2026 by opening each official page from GitHub (thro
 
 ## Design
 
-Same Moon jar design as the website (see `.claude/rules/moon-jar.md`; it was in the website's `CLAUDE.md` until October 28, 2026), with these changes for older readers:
-- Body text 20px instead of 18px.
-- Buttons and choices at least 48px tall, easy to tap.
-- Steps numbered, with one short instruction per line.
-- Print styles: hide the choices, keep the steps and sources.
+Since December 16, 2026 (Dan's "Look B low vision font," the evening of December 16, Pacific, from two looks shown side by side; `DECISIONS.md`): its own look for older eyes, built on the website's Moon jar design (`.claude/rules/moon-jar.md`).
+
+- Kept from Moon jar: the porcelain background (never pure white), ink for main text, Libre Baskerville Regular for the title and headings, square corners, sentence case, no emoji, no exclamation marks, no images.
+- Fonts: Atkinson Hyperlegible Next (Google Fonts, Regular and Bold) for everything people read and tap. Its project's README on GitHub says the family was "developed specifically to increase legibility for readers with low vision," and that Next is "an improvement of the typeface Atkinson Hyperlegible" (https://github.com/googlefonts/atkinson-hyperlegible-next, opened December 17, 2026). The first version's README says it is named after the Braille Institute's founder and that "The Braille Institute has made this free for anyone to use" (https://github.com/googlefonts/atkinson-hyperlegible).
+- Bold: the words people will see on their phone's screen ("Settings," "Call Filter"), marked in the page as `<b class="ui">`, and the main buttons.
+- Colors: every piece of text reaches 7:1 contrast, WCAG's stricter level (AAA, success criterion 1.4.6), checked by script on every screen on December 17, 2026. WCAG's explanation says 7:1 was chosen for vision loss of about 20/80, and 4.5:1 for 20/40, "commonly reported as typical visual acuity of elders at roughly age 80" (https://raw.githubusercontent.com/w3c/wcag/main/understanding/20/contrast-enhanced.html). So text and buttons use a darker green, `#295548` (7.35:1 on porcelain), and a darker gray, `#4F4B45` (7.54:1). The website's celadon `#386F61` stays for lines and the progress bar; glaze `#DCE6DF` for dividers and the empty part of the bar; the outlines of "Back," "Start over" and the card are `#8C867C` (3.14:1, above the 3:1 WCAG asks of outlines that show a control).
+- Sizes: text 20px (125% of the phone's setting, so it grows if someone has set bigger text); headings about 29px; answer choices 22px, about 72 pixels tall; every button at least 44 pixels tall, WCAG's stricter target size (2.5.5, https://raw.githubusercontent.com/w3c/wcag/main/guidelines/sc/21/target-size-enhanced.html).
+- Steps: numbered lines, each number in a small green square; codes to dial or text (#662#, 7726) bigger, in a box; the Do Not Call number as a big "Call 1-888-382-1222" button; notes under a step set off by a green line on the left, not italic.
+- Progress: "Question 1 of 3" or "Step 2 of 5" in bold green, with a bar of square pieces (done, current, still to come). Hidden on the last screen and without JavaScript.
+- Print styles: "Print my steps" prints the title, only this person's steps (numbers outlined, since printers usually skip background colors) and the sources, opened.
+- Without JavaScript: every step on one page, no buttons, no progress bar.
 
 ## Not in this version
 
@@ -83,3 +90,4 @@ Same Moon jar design as the website (see `.claude/rules/moon-jar.md`; it was in 
 2. The page with the full checklist, sources and "last checked" date, no choices yet. Check: read it on a phone; tap every link. (Built October 24, 2026; parts for one phone, carrier or state are already tagged so step 3 can hide them.)
 3. Questions first, then one step at a time (replaced the optional choices; built October 24, 2026). Check: go through it on a phone with your own answers, then with "I'm not sure."
 4. Final pass: recheck every fact, and check the iPhone steps on a real iPhone. Check: follow the steps for your own phone and carrier. (Facts rechecked October 24, 2026; Samsung still to confirm.)
+5. A new look for older eyes (Dan's request, December 16, 2026, so it reads more easily and looks better to a recruiter; his "Look B low vision font"): the design above. No fact changed; three lines changed only in form: the Do Not Call line now reads "From this phone, call this number and follow the steps:" above a "Call 1-888-382-1222" button, and "Silence" (iPhone) and "See caller ID & spam" and "Filter spam calls" (Android) lost their quotation marks when they became bold. Check: go through it on a phone and a computer, and try "Print my steps" on the computer. (Built December 17, 2026. The facts weren't rechecked: the official pages were blocked from that session.)
