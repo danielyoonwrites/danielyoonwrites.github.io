@@ -7,7 +7,7 @@ The website's own pages are plain HTML and CSS, with JavaScript where it helps. 
 
 - At the start of a new session, read `HANDOFF.md`: where each project stands and what's waiting on Dan. How Dan likes to work is below, in "Working with Dan."
 - Before opening a pull request, working around a blocked site, testing a live page, or fixing Notion prompts, read `CLOUD-NOTES.md`.
-- The website's own rules (its pages, publishing and Latest posts, the words already chosen, and its links) are in `.claude/rules/website.md`, and the "Moon jar" design is in `.claude/rules/moon-jar.md`. Claude Code loads them by itself when working on the files they name at the top: the website's pages, and for the design also Fewer spam calls, First step smaller, Quiet room and Job search helper.
+- The website's own rules (its pages, publishing and Latest posts, the words already chosen, and its links) are in `.claude/rules/website.md`, the website's design, "Celadon night" (since December 19, 2026), is in `.claude/rules/celadon-night.md`, and the "Moon jar" design that Fewer spam calls, First step smaller, Quiet room and Job search helper still use is in `.claude/rules/moon-jar.md`. Claude Code loads each by itself when working on the files it names at the top.
 
 ## Working with Dan
 
