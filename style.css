@@ -1,44 +1,64 @@
 /* ============================================================
-   Daniel Yoon: shared styles for every page
-   Design system: "Moon jar" (matches the Substack)
+   Daniel Yoon: shared styles for the website's own pages
+   (Home, Writing, Projects, About). The apps in their own folders
+   have their own stylesheets and don't use this file.
 
-   How this file is laid out: everything from here down to
-   "Wider screens" is the phone layout, which every screen starts
-   from. "Wider screens", near the end, only rearranges things when
-   there is room: the menu moves beside the name, lists become two
-   columns, and the text gets a little larger.
+   Design: "Celadon night" (December 2026). It replaces "Moon jar."
+   - A deep celadon band at the top of every page and in the footer,
+     white and warm paper below, and one celadon accent.
+   - Fraunces (a soft serif) for names and headings, Inter for reading
+     text, Nanum Myeongjo for any Korean.
+   - Rounded cards with real screenshots of the apps.
+
+   How this file is laid out: everything down to "Wider screens" is the
+   phone layout, which every screen starts from. The two "Wider screens"
+   blocks near the end only rearrange things when there is room.
    ============================================================ */
 
 
-/* ---------- Colors ----------
+/* ---------- Colors and shared sizes ----------
    Change a color here and it changes everywhere. */
 :root {
-  --porcelain: #F1EFEA; /* background of every page */
-  --ink: #1E1C1A;       /* main text */
-  --celadon: #386F61;   /* links, buttons, small labels */
-  --stone: #6B655C;     /* dates, captions, small print */
-  --glaze: #DCE6DF;     /* thin divider lines only */
+  --night: #10302A;      /* the deep celadon band at the top and in the footer */
+  --night-2: #1A453D;    /* a lighter step of it, for highlights inside the band */
+  --on-night: #F1EFEA;   /* text on the band */
+  --on-night-2: #B9CEC6; /* quieter text on the band */
+  --mint: #9FD8C0;       /* links, buttons and small accents on the band */
+  --paper: #F6F4EE;      /* the warm background of most sections */
+  --card: #FFFFFF;       /* cards and white sections */
+  --ink: #17211E;        /* main text */
+  --muted: #56615C;      /* secondary text: dates, captions, small print */
+  --celadon: #1E6B57;    /* links and buttons on light backgrounds */
+  --tint: #E4EFE9;       /* pale celadon behind screenshots and tags */
+  --line: #E2E0D8;       /* thin lines and card edges */
+
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(16, 48, 42, 0.06), 0 8px 24px rgba(16, 48, 42, 0.08);
 }
 
 
 /* ---------- The whole page ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
 
-/* 112.5% of the phone's normal text size is 18 pixels for most people.
-   Every "rem" size below is measured from this. */
 html {
-  font-size: 112.5%;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  margin: 0 auto;
-  max-width: 36em;     /* keeps lines short enough to read comfortably */
-  padding: 0 1.25rem;  /* space at the left and right edges on phones */
-  background: var(--porcelain);
+  margin: 0;
+  background: var(--paper);
   color: var(--ink);
-  font-family: "Libre Baskerville", Georgia, serif;
-  font-weight: 400;
+  font-family: var(--sans);
+  font-size: 17px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased; /* slightly crisper letters on Macs and iPhones */
+  overflow-x: clip;                    /* nothing ever scrolls sideways on a phone */
 }
 
 /* Asks newer browsers to avoid a single word alone on the last line */
@@ -46,23 +66,16 @@ p, h1, h2, h3 {
   text-wrap: pretty;
 }
 
-/* Lines of text never get longer than is comfortable to read,
-   even where the page itself is wider (on a computer) */
-p {
-  max-width: 36rem;
+h1, h2, h3 {
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
-/* Never bold, not even headings */
-h1, h2, h3, h4, strong, b {
-  font-weight: 400;
-}
-
-/* Images fill the column and keep square corners */
 img {
   display: block;
   max-width: 100%;
   height: auto;
-  border-radius: 0;
 }
 
 /* Korean text: wrap it like <span class="korean">윤</span> */
@@ -71,178 +84,79 @@ img {
   font-weight: 800;
 }
 
-/* Text picked with a finger or mouse gets the pale green, not the browser's blue */
 ::selection {
-  background: var(--glaze);
+  background: var(--tint);
+}
+
+/* The page's content never gets wider than this, with room at the edges */
+.wrap {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
 }
 
 
-/* ---------- Links ---------- */
+/* ---------- Links and buttons ---------- */
 a {
   color: var(--celadon);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 
-/* A clear outline when someone moves through links with a keyboard */
-a:focus-visible {
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--celadon);
   outline-offset: 3px;
+  border-radius: 6px;
 }
 
-
-/* ---------- Header ---------- */
-.site-header {
-  padding: 2rem 0 1.25rem;
-  border-bottom: 1px solid var(--glaze);
+.band a:focus-visible,
+.site-footer a:focus-visible,
+.newsletter a:focus-visible {
+  outline-color: var(--mint);
 }
 
-/* The name is the logo: Regular, never italic, in ink */
-.site-name {
-  font-size: 1.5rem;
-  font-style: normal;
-  letter-spacing: 0.01em;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-/* The menu uses the "small label" style */
-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* On the narrowest phones (320 pixels wide) the three links sit closer,
-   so "About" stays on the same line as the other two */
-@media (max-width: 343px) {
-  nav ul {
-    gap: 0.75rem;
-  }
-}
-
-nav a {
-  display: inline-block;
-  padding: 0.35rem 0;          /* a little taller, so it's easier to tap */
-  border-bottom: 1px solid transparent;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  text-decoration: none;
-}
-
-/* The page you're on, and the link under the mouse, get a thin line below */
-nav a[aria-current="page"],
-nav a:hover {
-  border-bottom-color: var(--celadon);
-}
-
-
-/* ---------- Main part of the page ---------- */
-main {
-  padding: 3rem 0;
-}
-
-/* Page and section titles */
-h1 {
-  margin: 0 0 1rem;
-  font-size: 1.75rem;
-  line-height: 1.3;
-}
-
-h1 a {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-/* Small labels above titles, like "Newsletter" */
-.label {
-  margin: 0 0 0.5rem;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--celadon);
-}
-
-/* Buttons, like Subscribe: celadon block, square corners, small label text */
 .button {
-  display: inline-block;
-  margin: 0.5rem 0 1rem;
-  padding: 0.9rem 1.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;           /* easy to tap */
+  padding: 0.7rem 1.4rem;
   border: 1px solid var(--celadon);
+  border-radius: 999px;
   background: var(--celadon);
-  color: var(--porcelain);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  color: #FFFFFF;
+  font-size: 0.95rem;
+  font-weight: 600;
   text-decoration: none;
-  border-radius: 0;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
-/* A quieter second button: the same shape with only an outline */
+.button:hover {
+  background: #17594A;
+  border-color: #17594A;
+}
+
+/* A quieter second button: an outline only */
 .button-quiet {
   background: transparent;
   color: var(--celadon);
 }
 
-/* Under the mouse, the two kinds of button swap looks */
-.button:hover {
-  background: transparent;
+.button-quiet:hover {
+  background: var(--tint);
+  border-color: var(--celadon);
   color: var(--celadon);
 }
 
-.button-quiet:hover {
-  background: var(--celadon);
-  color: var(--porcelain);
-}
-
-/* Section titles, like "The Shy Korean" */
-h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.375rem;
-  line-height: 1.35;
-}
-
-h2 a {
-  color: var(--ink);
-  text-decoration: none;
-}
-
-/* Featured posts: one post per block, thin lines between */
-.post-list {
-  margin: 1.5rem 0 1.5rem;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--glaze);
-}
-
-.post {
-  padding: 1.75rem 0;
-  border-bottom: 1px solid var(--glaze);
-}
-
-/* Opening lines of a post, in italic. They stop after 3 lines with "…",
-   so a list of posts stays short on a phone. */
-.post-excerpt {
-  margin: 0 0 0.75rem;
-  font-style: italic;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-}
-
-/* "Read on Substack" under each post, in the small label style, with a small arrow */
+/* "Read on Substack," "Open the commentary" and the like, with a small arrow */
 .read-link {
   display: inline-block;
-  padding: 0.25rem 0;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  padding: 0.3rem 0;
+  font-size: 0.92rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -252,98 +166,478 @@ h2 a {
 
 .read-link:hover {
   text-decoration: underline;
-  text-underline-offset: 0.4em;
 }
 
-/* Post titles inside "Latest posts" look like the ones in "Start here" */
-h3 {
+/* Small labels above titles, like "Web app · For my church" */
+.label {
+  margin: 0 0 0.5rem;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--celadon);
+}
+
+
+/* ---------- The deep band at the top of every page ---------- */
+.band {
+  background: var(--night);
+  color: var(--on-night);
+}
+
+.band a,
+.band .label {
+  color: var(--mint);
+}
+
+/* Header: the same on every page, inside the band */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(241, 239, 234, 0.12);
+}
+
+/* The name is the only mark: no logo image. It goes to Home. */
+.band .site-name {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--on-night);
+  text-decoration: none;
+}
+
+nav ul {
+  display: flex;
+  gap: 0.15rem;
+  margin: 0 -0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.band nav a {
+  display: inline-block;
+  padding: 0.55rem 0.75rem;     /* a tall, easy target */
+  border-radius: 999px;
+  color: var(--on-night);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* The page you're on, and the link under the mouse, get a soft pill */
+.band nav a[aria-current="page"],
+.band nav a:hover {
+  background: var(--night-2);
+  color: #FFFFFF;
+}
+
+/* On the narrowest phones (320 pixels wide) the name and the links sit closer */
+@media (max-width: 359px) {
+  .band .site-name {
+    font-size: 1.2rem;
+  }
+
+  .band nav a {
+    padding: 0.55rem 0.45rem;
+    font-size: 0.9rem;
+  }
+
+  nav ul {
+    margin-right: -0.45rem;
+  }
+}
+
+/* A page's own title area, under the header (Writing, Projects, About) */
+.page-head {
+  padding-top: 2.25rem;
+  padding-bottom: 2.75rem;
+}
+
+.page-head h1 {
   margin: 0 0 0.75rem;
-  font-size: 1.375rem;
-  font-weight: 400;
-  line-height: 1.35;
+  font-size: clamp(2.2rem, 8vw, 3.4rem);
+  line-height: 1.05;
 }
 
-h3 a {
+/* The opening words under a page's title */
+.intro {
+  margin: 0;
+  max-width: 38rem;
+  font-size: 1.12rem;
+  line-height: 1.6;
+  color: var(--on-night-2);
+}
+
+
+/* ---------- Home: the opening ---------- */
+.hero {
+  display: grid;
+  gap: 2.25rem;
+  padding-top: 2.25rem;
+  padding-bottom: 3rem;
+}
+
+.hero-kicker {
+  margin: 0 0 0.9rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--mint);
+}
+
+.hero h1 {
+  margin: 0 0 1.1rem;
+  font-size: clamp(2.75rem, 12vw, 4.75rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+/* Dan's own words, kept exactly */
+.hero .intro {
+  color: var(--on-night);
+  font-family: var(--serif);
+  font-size: clamp(1.2rem, 4.8vw, 1.5rem);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+}
+
+/* Buttons on the band: mint, so they stand out on the dark green */
+.band .button,
+.newsletter .button {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--night);
+}
+
+.band .button:hover,
+.newsletter .button:hover {
+  background: #BDE6D4;
+  border-color: #BDE6D4;
+}
+
+.band .button-quiet {
+  background: transparent;
+  border-color: rgba(241, 239, 234, 0.4);
+  color: var(--on-night);
+}
+
+.band .button-quiet:hover {
+  background: var(--night-2);
+  border-color: rgba(241, 239, 234, 0.6);
+  color: #FFFFFF;
+}
+
+/* The picture: three of the apps on phone screens, fanned out.
+   Each screen is a real screenshot (images/projects/). */
+.phones {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  height: 300px;
+  margin: 0 auto;
+}
+
+.phone {
+  position: absolute;
+  top: 0;
+  width: 44%;
+  aspect-ratio: 500 / 760;
+  overflow: hidden;
+  border: 6px solid #071814;
+  border-radius: 26px;
+  background: #071814;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.35);
+}
+
+.phone img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 20px;
+}
+
+.phone:nth-child(1) { left: 0;   top: 30px; transform: rotate(-6deg); }
+.phone:nth-child(2) { left: 28%; top: 0;    z-index: 2; }
+.phone:nth-child(3) { right: 0;  top: 30px; transform: rotate(6deg); }
+
+
+/* ---------- Sections below the band ---------- */
+.section {
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+
+.section-white {
+  background: var(--card);
+}
+
+/* A section's title on the left and its "see all" link on the right */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: clamp(1.75rem, 6vw, 2.35rem);
+  line-height: 1.1;
+}
+
+.section-note {
+  margin: 0.5rem 0 0;
+  max-width: 38rem;
+  color: var(--muted);
+}
+
+
+/* ---------- Cards: projects and posts ----------
+   The Projects and Writing pages keep their lists as
+   <ul class="post-list"> with one <li class="post"> per item, so the
+   saved check (scripts/check-projects-page.mjs) and the Latest posts
+   script (scripts/latest-posts.js) still find and fill them. */
+.post-list,
+.card-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post,
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1.25rem 1.1rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+/* A card with a screenshot on top: the picture takes the full width,
+   and the words sit in .card-body below it */
+.has-shot {
+  padding: 0;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.25rem 1.25rem 1.1rem;
+}
+
+/* The screenshot area: the top of the app, on pale celadon */
+.shot {
+  display: block;
+  aspect-ratio: 5 / 2;          /* short on a phone, so the page stays short */
+  overflow: hidden;
+  background: var(--tint);
+  border-bottom: 1px solid var(--line);
+}
+
+.shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* "This website" has no screenshot: its address, set large, stands in */
+.shot-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: var(--night);
+  color: var(--mint);
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.post h2,
+.post h3,
+.card h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+
+.post h2 a,
+.post h3 a,
+.card h3 a {
   color: var(--ink);
   text-decoration: none;
 }
 
-/* Titles that are links turn celadon under the mouse */
-h2 a:hover,
-h3 a:hover {
+.post h2 a:hover,
+.post h3 a:hover,
+.card h3 a:hover {
   color: var(--celadon);
 }
 
-/* Post dates: small, in stone */
+/* A project's one line, or a post's opening lines. They stop after 3 lines
+   with "…", so lists stay short on a phone. */
+.post-excerpt {
+  margin: 0 0 0.75rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* Posts' opening lines read as quotes from the writing */
+.posts .post-excerpt {
+  font-family: var(--serif);
+  font-style: italic;
+  color: #2B3532;
+}
+
+/* Small gray lines: dates, "What I set out to learn," and the like */
 .post-date {
-  margin: 0 0 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--stone);
+  margin: 0 0 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
-/* "How I built it" on Projects: some space above. The project list's
-   last line already separates it, so it needs no line of its own. */
-.projects-notes {
-  margin-top: 2.5rem;
+.post-date em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-/* The newsletter: a thin line above */
+/* Keeps a card's link at the bottom, so links line up across a row */
+.post > .read-link,
+.card-body > .read-link {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+/* A small pale tag, like "Most read" */
+.tag {
+  align-self: flex-start;
+  margin: 0 0 0.6rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--celadon);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+
+/* ---------- What the projects are built with ---------- */
+.tools-block {
+  margin-top: 2.25rem;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tools li {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.92rem;
+}
+
+
+/* ---------- Newsletter ---------- */
 .newsletter {
-  margin-top: 3rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--glaze);
+  margin-top: 2rem;
+  padding: 1.75rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--night);
+  color: var(--on-night);
 }
 
-/* ---------- Tabs ----------
-   One part of a page at a time, so readers don't scroll far (see tabs.js).
-   Without JavaScript the tab buttons stay hidden and every part shows. */
+.newsletter .label {
+  color: var(--mint);
+}
+
+.newsletter h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+}
+
+.newsletter h2 a {
+  color: var(--on-night);
+  text-decoration: none;
+}
+
+.newsletter p {
+  margin: 0 0 0.75rem;
+  color: var(--on-night-2);
+}
+
+.newsletter .newsletter-action {
+  margin: 1rem 0 0;
+}
+
+
+/* ---------- Tabs (Writing page) ----------
+   One list at a time, so readers don't scroll far (see tabs.js).
+   Without JavaScript the tab buttons stay hidden and every list shows. */
 .tab-list {
   display: none;              /* tabs.js shows it by adding "tabs-ready" */
-  flex-wrap: wrap;
-  gap: 0 1.5rem;
-  margin: 0 0 0.5rem;
-  border-bottom: 1px solid var(--glaze);
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 1.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: #E9E7DF;
 }
 
 .tabs-ready .tab-list {
   display: flex;
 }
 
-/* Each tab looks like a small label; the open one is celadon and underlined */
 .tab-list button {
-  margin: 0 0 -1px;           /* the underline sits on the thin line */
-  padding: 0.9rem 0;          /* tall enough to tap easily */
-  background: none;
+  min-height: 44px;
+  padding: 0.5rem 1.15rem;
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--stone);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
   font-family: inherit;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .tab-list button[aria-selected="true"] {
+  background: var(--card);
   color: var(--celadon);
-  border-bottom-color: var(--celadon);
-}
-
-.tab-list button:focus-visible {
-  outline: 2px solid var(--celadon);
-  outline-offset: 3px;
-}
-
-/* Inside a tab, the list needs no line on top (the tabs already have one) */
-.tab-panel .post-list {
-  margin-top: 0;
-  border-top: 0;
-}
-
-/* ...and no line under the last post (the newsletter below has its own) */
-.tab-panel .post:last-child {
-  border-bottom: 0;
+  box-shadow: 0 1px 3px rgba(16, 48, 42, 0.14);
 }
 
 /* A part's own title shows only when there are no tabs (the tab already names it) */
@@ -351,37 +645,69 @@ h3 a:hover {
   display: none;
 }
 
-/* ---------- Fold-outs ----------
-   A name you tap to open or close a short note, like "How I built it" on Projects.
-   It's HTML's own <details> and <summary>, so it works without JavaScript. */
+.panel-title {
+  margin: 0 0 1rem;
+  font-size: 1.5rem;
+}
+
+.tab-panel + .tab-panel {
+  margin-top: 2.5rem;
+}
+
+.tabs-ready .tab-panel + .tab-panel {
+  margin-top: 0;
+}
+
+.panel-more {
+  margin: 1.25rem 0 0;
+}
+
+
+/* ---------- Fold-outs ("How I built it" on Projects) ----------
+   HTML's own <details> and <summary>, so they work without JavaScript. */
 .fold-list {
-  border-top: 1px solid var(--glaze);
+  display: grid;
+  gap: 0.75rem;
 }
 
 .fold {
-  border-bottom: 1px solid var(--glaze);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
 }
 
 .fold summary {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 1rem;
-  padding: 1.1rem 0;          /* tall enough to tap easily */
-  font-size: 1.375rem;
-  line-height: 1.35;
+  min-height: 56px;            /* tall enough to tap easily */
+  padding: 0.9rem 1.25rem;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 500;
   cursor: pointer;
-  list-style: none;           /* hides the browser's own small triangle */
+  list-style: none;            /* hides the browser's own small triangle */
 }
 
 .fold summary::-webkit-details-marker {
-  display: none;              /* the same, for Safari */
+  display: none;               /* the same, for Safari */
 }
 
 /* A celadon + when closed, − when open */
 .fold summary::after {
   content: "+";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tint);
   color: var(--celadon);
+  font-family: var(--sans);
+  font-size: 1.1rem;
+  line-height: 1;
 }
 
 .fold[open] summary::after {
@@ -392,23 +718,68 @@ h3 a:hover {
   color: var(--celadon);
 }
 
-.fold summary:focus-visible {
-  outline: 2px solid var(--celadon);
-  outline-offset: 3px;
+.fold p {
+  max-width: 44rem;
+  margin: 0 1.25rem 0.9rem;
 }
 
 .fold p:last-child {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
-/* About page: sections with a thin line above */
-.about-section {
-  margin-top: 2.5rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--glaze);
+.fold p em {
+  font-style: normal;
+  font-weight: 600;
 }
 
-/* A simple list of links, no bullets */
+.notes-head h2 {
+  margin: 0 0 0.4rem;
+  font-size: clamp(1.75rem, 6vw, 2.35rem);
+  line-height: 1.1;
+}
+
+.notes-head p {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+
+.projects-notes .small-print {
+  margin: 1.25rem 0 0;
+}
+
+
+/* ---------- About ---------- */
+.about-text p {
+  max-width: 38rem;
+  margin: 0 0 1.25rem;
+  font-size: 1.1rem;
+  line-height: 1.75;
+}
+
+.about-side {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  margin-top: 1rem;
+}
+
+.side-card {
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.side-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.3rem;
+}
+
+.side-card p {
+  margin: 0 0 0.5rem;
+}
+
 .link-list {
   margin: 0;
   padding: 0;
@@ -416,224 +787,178 @@ h3 a:hover {
 }
 
 .link-list li {
-  margin: 0 0 0.5rem;
-}
-
-/* The opening words on the Home and Projects pages, a little larger */
-.intro {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.55;
+  margin: 0 0 0.4rem;
 }
 
 
-/* ---------- Home page ----------
-   The opening words with two buttons, then two short lists:
-   a few pieces of writing and a few projects. */
+/* ---------- Footer: the same on every page ---------- */
+.site-footer {
+  padding-top: 2.25rem;
+  padding-bottom: 2.25rem;
+  background: var(--night);
+  color: var(--on-night-2);
+}
 
-/* The two buttons under the opening words, side by side */
-.hero-links {
+.footer-inner {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 1.75rem 0 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
 }
 
-.hero-links .button {
+.footer-name {
   margin: 0;
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  color: var(--on-night);
 }
 
-/* Each of the two lists, with a thin line above */
-.home-section {
-  margin-top: 3rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--glaze);
-}
-
-/* A short list: one title per row, with a small gray line under it */
-.row-list {
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.row-list li {
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--glaze);
-}
-
-.row-list a {
-  font-size: 1.125rem;
-  line-height: 1.4;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.row-list a:hover {
-  color: var(--celadon);
-}
-
-.row-list .post-date {
-  margin: 0.2rem 0 0;
-}
-
-
-/* ---------- Footer ---------- */
-.site-footer {
-  padding: 1.5rem 0 2.5rem;
-  border-top: 1px solid var(--glaze);
-}
-
-.site-footer p {
-  margin: 0 0 0.5rem;
-}
-
-/* The links at the bottom of every page, in a row, in the small label style */
 .footer-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin: 0 0 0.75rem;
+  gap: 0.15rem;
+  margin: 0 0 0 -0.75rem;
   padding: 0;
   list-style: none;
-}
-
-/* On the narrowest phones (320 pixels wide) the three links sit closer,
-   so "Email" stays on the same line as the other two */
-@media (max-width: 343px) {
-  .footer-links {
-    column-gap: 0.75rem;
-  }
 }
 
 .footer-links a {
   display: inline-block;
-  padding: 0.35rem 0;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.14em;
+  padding: 0.55rem 0.75rem;
+  border-radius: 999px;
+  color: var(--on-night);
+  font-size: 0.95rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
 .footer-links a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.4em;
+  background: var(--night-2);
 }
 
-/* Small print: dates, captions, the copyright line */
 .small-print {
-  font-size: 0.8125rem;
-  color: var(--stone);
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.site-footer .small-print {
+  width: 100%;
+  margin: 0;
+  color: var(--on-night-2);
 }
 
 
 /* ============================================================
-   Wider screens (a computer, or a tablet on its side)
-   The sizes here are in "em", which in this one place means
-   16 pixels: 56em is 896 pixels wide.
+   Wider screens: a large phone on its side and up (640 pixels)
    ============================================================ */
-@media (min-width: 56em) {
-
-  /* A wider page, with more room at the edges */
-  body {
-    max-width: 58rem;
-    padding: 0 2.5rem;
+@media (min-width: 640px) {
+  .wrap {
+    padding: 0 2rem;
   }
 
-  /* The name on the left, the menu on the right, on one line */
-  .site-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 2.5rem 0 1.5rem;
-  }
-
-  nav ul {
-    gap: 2.25rem;
-    margin: 0;
-  }
-
-  main {
-    padding: 4.5rem 0 5rem;
-  }
-
-  /* The opening words get larger, but their lines stay short */
-  .intro {
-    max-width: 44rem;
-    font-size: 1.5rem;
-    line-height: 1.5;
-  }
-
-  /* Lists of posts and projects: two side by side */
+  .card-list,
   .post-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 4rem;
-    margin-top: 2.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* With two columns, each block draws its own line on top, so the lines
-     break at the gap between the columns */
-  .post-list,
-  .tab-panel .post-list {
-    border-top: 0;
+  /* Taller screenshots once there's room beside them */
+  .shot {
+    aspect-ratio: 16 / 10;
   }
 
-  .post,
-  .tab-panel .post:last-child {
-    border-top: 1px solid var(--glaze);
-    border-bottom: 0;
+  .phones {
+    height: 400px;
   }
 
-  .tab-panel .post-list {
-    margin-top: 0;
+  .footer-links {
+    margin-left: 0;
+  }
+}
+
+
+/* ============================================================
+   A computer, or a tablet on its side (960 pixels and wider)
+   ============================================================ */
+@media (min-width: 960px) {
+  .site-header {
+    padding-top: 1.4rem;
+    padding-bottom: 1.4rem;
   }
 
-  /* Home: the writing list and the projects list sit side by side */
-  .home-columns {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 4rem;
+  /* Home: the words on the left, the phones on the right */
+  .hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: center;
+    gap: 3rem;
+    padding-top: 4rem;
+    padding-bottom: 5rem;
   }
 
-  .home-section {
-    margin-top: 4.5rem;
+  .phones {
+    height: 470px;
+    max-width: 460px;
+  }
+
+  .section {
+    padding-top: 4.5rem;
+    padding-bottom: 4.5rem;
+  }
+
+  /* Home's three projects and three posts sit in a row of three */
+  .card-list.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .page-head {
+    padding-top: 3.25rem;
+    padding-bottom: 4rem;
   }
 
   /* Projects: "How I built it" on the left, its fold-outs on the right */
   .projects-notes {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
-    column-gap: 4rem;
-    margin-top: 4.5rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--glaze);
-  }
-
-  .projects-notes .fold-list {
-    border-top: 0;
-  }
-
-  .projects-notes .fold:first-child summary {
-    padding-top: 0;
-  }
-
-  /* About: the words on the left, the links and the email on the right */
-  .about-page {
-    display: grid;
-    grid-template-columns: minmax(0, 36rem) minmax(0, 1fr);
-    column-gap: 5rem;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: 3rem;
     align-items: start;
   }
 
-  .about-page .about-section:first-child {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
+  /* About: the words on the left, the links and the email on the right */
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    gap: 4rem;
+    align-items: start;
   }
 
-  /* The newsletter gets more room above it */
+  .about-side {
+    margin-top: 0;
+  }
+
+  /* The newsletter: words on the left, the button on the right */
   .newsletter {
-    margin-top: 4.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 2rem;
+    padding: 2.25rem 2.5rem;
+  }
+
+  .newsletter > * {
+    grid-column: 1;
+  }
+
+  .newsletter .newsletter-action {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin: 0;
+  }
+}
+
+
+/* Anyone who has asked their phone or computer for less motion gets none */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }
