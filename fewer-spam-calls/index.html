@@ -21,14 +21,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Libre+Baskerville&display=swap">
 
-  <!-- The guide's own look. The "?v=4" makes phones load the newest copy.
+  <!-- The guide's own look. The "?v=5" makes phones load the newest copy.
        Raise the number whenever style.css or guide.js changes. -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 
   <!-- Marks the page as "JavaScript on", so it shows one screen at a time.
        Without JavaScript, every step shows on one page instead. -->
   <script>document.documentElement.classList.add('js');</script>
-  <script src="guide.js?v=4" defer></script>
+  <script src="guide.js?v=5" defer></script>
 </head>
 <body>
 
@@ -57,7 +57,7 @@
       <ol class="journey-list" id="journey-answers">
         <li data-for="phone"><span class="journey-name">Your phone</span> <span class="journey-value"></span></li>
         <li data-for="carrier"><span class="journey-name">Your phone company</span> <span class="journey-value"></span></li>
-        <li data-for="state"><span class="journey-name">California</span> <span class="journey-value"></span></li>
+        <li data-for="state"><span class="journey-name">Your state</span> <span class="journey-value"></span></li>
       </ol>
       <p class="journey-label">Your steps</p>
       <ol class="journey-list" id="journey-steps">
@@ -93,12 +93,71 @@
         <button class="back" data-back>Back</button>
       </section>
 
+      <!-- Question 3: a drop-down, not 51 buttons. Phones open it as a big list to scroll. -->
       <section class="screen" id="question-state" data-screen>
-        <h2 tabindex="-1">Do you live in California?</h2>
-        <div class="choices">
-          <button class="choice" data-question="state" data-answer="california">Yes</button>
-          <button class="choice" data-question="state" data-answer="other">No</button>
+        <h2 tabindex="-1">Which state do you live in?</h2>
+        <label class="pick-label" for="state-pick">Your state</label>
+        <div class="pick">
+          <select id="state-pick">
+            <option value="">Choose your state</option>
+            <option value="al">Alabama</option>
+            <option value="ak">Alaska</option>
+            <option value="az">Arizona</option>
+            <option value="ar">Arkansas</option>
+            <option value="ca">California</option>
+            <option value="co">Colorado</option>
+            <option value="ct">Connecticut</option>
+            <option value="de">Delaware</option>
+            <option value="dc">District of Columbia</option>
+            <option value="fl">Florida</option>
+            <option value="ga">Georgia</option>
+            <option value="hi">Hawaii</option>
+            <option value="id">Idaho</option>
+            <option value="il">Illinois</option>
+            <option value="in">Indiana</option>
+            <option value="ia">Iowa</option>
+            <option value="ks">Kansas</option>
+            <option value="ky">Kentucky</option>
+            <option value="la">Louisiana</option>
+            <option value="me">Maine</option>
+            <option value="md">Maryland</option>
+            <option value="ma">Massachusetts</option>
+            <option value="mi">Michigan</option>
+            <option value="mn">Minnesota</option>
+            <option value="ms">Mississippi</option>
+            <option value="mo">Missouri</option>
+            <option value="mt">Montana</option>
+            <option value="ne">Nebraska</option>
+            <option value="nv">Nevada</option>
+            <option value="nh">New Hampshire</option>
+            <option value="nj">New Jersey</option>
+            <option value="nm">New Mexico</option>
+            <option value="ny">New York</option>
+            <option value="nc">North Carolina</option>
+            <option value="nd">North Dakota</option>
+            <option value="oh">Ohio</option>
+            <option value="ok">Oklahoma</option>
+            <option value="or">Oregon</option>
+            <option value="pa">Pennsylvania</option>
+            <option value="ri">Rhode Island</option>
+            <option value="sc">South Carolina</option>
+            <option value="sd">South Dakota</option>
+            <option value="tn">Tennessee</option>
+            <option value="tx">Texas</option>
+            <option value="ut">Utah</option>
+            <option value="vt">Vermont</option>
+            <option value="va">Virginia</option>
+            <option value="wa">Washington</option>
+            <option value="wv">West Virginia</option>
+            <option value="wi">Wisconsin</option>
+            <option value="wy">Wyoming</option>
+            <option value="elsewhere">Somewhere else, or I’d rather not say</option>
+          </select>
         </div>
+        <!-- Shows only if "Next" is tapped before a state is chosen -->
+        <p class="pick-missing" id="state-missing" role="alert" hidden>Choose your state from the list first.</p>
+        <button class="next" data-state-next>Next</button>
+        <p class="hint">States offer different help. Some keep their own free Do Not Call list, apart from the national one. California has a free tool that asks companies that sell personal information to delete yours. If your state has its own help, we’ll add a step for it.</p>
         <button class="back" data-back>Back</button>
       </section>
 
@@ -126,7 +185,7 @@
         <ol class="do">
           <li>Open your <b class="ui">Phone</b> app.</li>
           <li>Dial <strong class="code">#662#</strong> and press call.</li>
-          <li>That’s it. You can also turn on Scam Block in the free T-Life app.</li>
+          <li>That’s it. It works on prepaid plans too.</li>
         </ol>
       </section>
 
@@ -136,9 +195,9 @@
           <li>Open the <b class="ui">Verizon Protect</b> app.</li>
           <li>Tap <b class="ui">Services</b>, then <b class="ui">Call Filter</b>, then <b class="ui">Manage</b>.</li>
           <li>Tap <b class="ui">Spam &amp; category filters</b>.</li>
-          <li>Turn on the <b class="ui">Spam filter</b> switch.</li>
+          <li>Turn on the <b class="ui">Spam filter</b> switch. Then choose which risk level to block.</li>
         </ol>
-        <p class="aside">Phone can’t use that app? Use the My Verizon app instead.</p>
+        <p class="aside">Phone can’t use that app? If you’re not on a prepaid plan, use the My Verizon app instead.</p>
       </section>
 
       <section class="screen step" data-screen data-step data-carrier="att">
@@ -158,13 +217,14 @@
         </ol>
       </section>
 
-      <!-- iPhone steps follow Apple's guide for iOS 26; check them on iOS 27 (SPEC.md build step 4). -->
+      <!-- iPhone steps follow Apple's guide for iOS 27 (opened December 19, 2026). The same screen has a separate
+           "Unknown Callers" switch, so this step says "unknown numbers," as Apple's heading does. -->
       <section class="screen step" data-screen data-step data-phone="iphone">
         <h2 tabindex="-1">Quiet unknown callers on your iPhone</h2>
         <ol class="do">
           <li>First, save your doctor, pharmacy and family as contacts, so they still ring.</li>
           <li>Open <b class="ui">Settings</b>. Tap <b class="ui">Apps</b>, then <b class="ui">Phone</b>.</li>
-          <li>Find unknown callers and choose <b class="ui">Silence</b>. Their calls go to voicemail.</li>
+          <li>Find the choices for unknown numbers and choose <b class="ui">Silence</b>. Their calls go to voicemail.</li>
         </ol>
       </section>
 
@@ -173,8 +233,8 @@
         <ol class="do">
           <li>Open the <b class="ui">Phone</b> app.</li>
           <li>Tap the three dots, then <b class="ui">Settings</b>.</li>
-          <li>Tap <b class="ui">Caller ID and spam protection</b>, and turn it on.</li>
-          <li>Turn on <b class="ui">Block spam and scam calls</b>.</li>
+          <li>Tap <b class="ui">Caller ID and spam protection</b>, and turn it on. Tap <b class="ui">Agree</b>.</li>
+          <li>Turn on <b class="ui">Block spam and scam calls</b>. Then tap <b class="ui">Block all spam and scam calls</b>.</li>
         </ol>
       </section>
 
@@ -186,18 +246,149 @@
           <li>Tap <b class="ui">Caller ID and spam</b>.</li>
           <li>Turn on <b class="ui">See caller ID &amp; spam</b> and <b class="ui">Filter spam calls</b>.</li>
         </ol>
-        <p class="aside">Newer Pixel phones block spam through Call Screen instead, in the same Settings.</p>
+        <p class="aside">No <b class="ui">Filter spam calls</b> switch? Your phone blocks spam through Call Screen instead. In the same Settings, tap <b class="ui">Spam and Call Screen</b> or <b class="ui">Call Screen</b>.</p>
       </section>
 
-      <section class="screen step" data-screen data-step data-state="california">
+      <section class="screen step" data-screen data-step data-state="ca">
         <h2 tabindex="-1">Use California’s free DROP tool</h2>
         <ol class="do">
           <li>One request asks over 600 companies that sell personal information to delete yours.</li>
           <li>Go to <a href="https://privacy.ca.gov/drop/">privacy.ca.gov/drop</a>.</li>
           <li>It checks that you live in California, then asks for things like your name, date of birth and email. Add your phone number too.</li>
-          <li>Write down the 8-digit DROP ID it gives you, and keep it private.</li>
+          <li>Write down the DROP ID it gives you (8 to 10 letters and numbers), and keep it private.</li>
         </ol>
         <p class="aside">Helping a parent? You can send a request for them, with their permission.</p>
+      </section>
+
+      <!-- ============ Your state's own Do Not Call list ============
+           Ten states keep their own free list, apart from the national one (research
+           December 17, 2026; each state's facts from its official page, December 19, 2026).
+           One shows for people who chose that state. In alphabetical order. -->
+
+      <!-- Colorado: Public Utilities Commission and its sign-up site, opened December 19, 2026. -->
+      <section class="screen step" data-screen data-step data-state="co">
+        <h2 tabindex="-1">Join Colorado’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Colorado keeps its own list. It’s free.</li>
+          <li>Sign up by phone:
+            <a class="call" href="tel:18003097041">Call <span class="nowrap">1-800-309-7041</span></a></li>
+          <li>Or sign up on <a href="https://www.coloradonocall.com/default.aspx">the state’s sign-up page</a>.</li>
+          <li>Colorado also copies Colorado numbers from the national list, but it still suggests signing up for both.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
+      </section>
+
+      <!-- Florida: Department of Agriculture and Consumer Services, opened December 19, 2026. No phone sign-up is listed; the number is the department’s help line. -->
+      <section class="screen step" data-screen data-step data-state="fl">
+        <h2 tabindex="-1">Join Florida’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Florida keeps its own list, apart from the national one. It’s free.</li>
+          <li>Sign up on <a href="https://consumercompliance.fdacs.gov/Do-Not-Call/">the state’s sign-up page</a>.</li>
+          <li>Your number stays on the list. There’s no end date.</li>
+          <li>Need help? Call the department at <a href="tel:18004357352" class="nowrap">1-800-435-7352</a>.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
+      </section>
+
+      <!-- Indiana: Attorney General, opened December 19, 2026. Its current page doesn’t say whether it’s free, so the step doesn’t either. -->
+      <section class="screen step" data-screen data-step data-state="in">
+        <h2 tabindex="-1">Join Indiana’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Indiana keeps its own list, apart from the national one.</li>
+          <li>Sign up by phone:
+            <a class="call" href="tel:18888349969">Call <span class="nowrap">1-888-834-9969</span></a></li>
+          <li>Or sign up on <a href="https://www.indonotcall.org/registrations/new">the state’s sign-up page</a>.</li>
+          <li>If you move or get a new number, update your sign-up.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
+      </section>
+
+      <!-- Louisiana: Public Service Commission, opened December 19, 2026. Its FAQ gives 1-800-256-2397 to sign up; its program page gives 1-877-676-0773. The 800 number shows on both. -->
+      <section class="screen step" data-screen data-step data-state="la">
+        <h2 tabindex="-1">Join Louisiana’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Louisiana keeps its own list, apart from the national one. It’s free.</li>
+          <li>Sign up by phone:
+            <a class="call" href="tel:18002562397">Call <span class="nowrap">1-800-256-2397</span></a></li>
+          <li>Or sign up on <a href="https://lpsc.louisiana.gov/DNCForm">the state’s sign-up page</a>.</li>
+          <li>It can take 30 to 120 days for your number to get on the list. It stays on for 5 years.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
+      </section>
+
+      <!-- Massachusetts: Office of Consumer Affairs and Business Regulation, opened December 19, 2026. -->
+      <section class="screen step" data-screen data-step data-state="ma">
+        <h2 tabindex="-1">Join Massachusetts’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Massachusetts keeps its own list, apart from the national one. It’s free for numbers with a Massachusetts area code.</li>
+          <li>Sign up on <a href="https://donotcall.mass.gov/">the state’s sign-up page</a>. You only sign up once.</li>
+          <li>Sales calls can take up to 31 days to stop.</li>
+          <li>Need help? Call <a href="tel:6179738787" class="nowrap">617-973-8787</a> on Monday, Wednesday or Friday, 9 to 3.</li>
+        </ol>
+        <p class="aside">Only you can sign up. A call or email offering to sign you up is a scam.</p>
+      </section>
+
+      <!-- Missouri: Attorney General, opened December 19, 2026. -->
+      <section class="screen step" data-screen data-step data-state="mo">
+        <h2 tabindex="-1">Join Missouri’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Missouri keeps its own list, apart from the national one. It’s free.</li>
+          <li>Sign up by phone:
+            <a class="call" href="tel:18662899633">Call <span class="nowrap">1-866-289-9633</span></a></li>
+          <li>Or sign up on <a href="https://app.ago.mo.gov/app/NoCallRegistration">the state’s sign-up page</a>.</li>
+          <li>It doesn’t expire, as long as your number and address stay the same.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
+      </section>
+
+      <!-- Oklahoma: Attorney General, opened December 19, 2026. The sign-up page is the one the Attorney General’s page links to. -->
+      <section class="screen step" data-screen data-step data-state="ok">
+        <h2 tabindex="-1">Join Oklahoma’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Oklahoma keeps its own list, apart from the national one. It’s free.</li>
+          <li>Sign up by phone:
+            <a class="call" href="tel:4055213921">Call <span class="nowrap">405-521-3921</span></a></li>
+          <li>Or sign up on <a href="https://oag-dnc-registry.powerappsportals.us/">the state’s sign-up page</a>.</li>
+          <li>It asks for your name, address, county and email.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
+      </section>
+
+      <!-- Pennsylvania: Attorney General, opened December 19, 2026. -->
+      <section class="screen step" data-screen data-step data-state="pa">
+        <h2 tabindex="-1">Join Pennsylvania’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Pennsylvania keeps its own list, apart from the national one. It’s free.</li>
+          <li>Sign up by phone:
+            <a class="call" href="tel:18887773406">Call <span class="nowrap">1-888-777-3406</span></a></li>
+          <li>Or sign up on <a href="https://www.attorneygeneral.gov/for-the-public/do-not-call-list/">the state’s sign-up page</a>.</li>
+          <li>It can take up to 120 days for your number to get on the list. Then it stays on for good.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
+      </section>
+
+      <!-- Tennessee: Public Utility Commission, opened December 19, 2026. No phone sign-up is listed. -->
+      <section class="screen step" data-screen data-step data-state="tn">
+        <h2 tabindex="-1">Join Tennessee’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Tennessee keeps its own list, apart from the national one. It’s free, and it covers sales texts too.</li>
+          <li>Sign up on <a href="https://www.tn.gov/tpuc/tennessee-do-not-call-program/csd-online-do-not-call-registration-form.html">the state’s sign-up page</a>.</li>
+          <li>It starts 30 days after the end of the month you sign up.</li>
+          <li>Your number stays on until you ask to take it off, or the number is disconnected.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
+      </section>
+
+      <!-- Texas: Public Utility Commission and its Texas No Call site, opened December 19, 2026. Sign-up is online or by mail; the number is for sign-up questions. -->
+      <section class="screen step" data-screen data-step data-state="tx">
+        <h2 tabindex="-1">Join Texas’s own Do Not Call list</h2>
+        <ol class="do">
+          <li>Texas keeps its own list, apart from the national one. It’s free, and it covers sales texts too.</li>
+          <li>Sign up on <a href="https://www.texasnocall.com/">the state’s sign-up page</a>.</li>
+          <li>Your number stays on the list for 3 years. Then you can renew it online for free.</li>
+          <li>Need help? Call <a href="tel:18883090600" class="nowrap">1-888-309-0600</a>.</li>
+        </ol>
+        <p class="aside">It won’t stop every call, so keep going.</p>
       </section>
 
       <section class="screen step" data-screen data-step>
@@ -239,13 +430,14 @@
 
         <!-- Where every fact comes from. Update these when the facts are checked again. -->
         <details class="sources">
-          <summary>Where this comes from (last checked October 24, 2026)</summary>
+          <summary>Where this comes from (last checked December 19, 2026)</summary>
           <ul>
-            <li><a href="https://consumer.ftc.gov/articles/national-do-not-call-registry-faqs">FTC: National Do Not Call Registry FAQs</a></li>
-            <li><a href="https://consumer.ftc.gov/articles/how-block-unwanted-calls">FTC: How to block unwanted calls</a></li>
-            <li><a href="https://consumer.ftc.gov/articles/how-recognize-and-report-spam-text-messages">FTC: How to recognize and report spam text messages</a></li>
-            <li><a href="https://www.fcc.gov/call-blocking">FCC: Call blocking tools and resources</a></li>
-            <li><a href="https://consumer.ftc.gov/articles/robocalls">FTC: Robocalls</a></li>
+            <li><a href="https://www.donotcall.gov/">FTC: DoNotCall.gov</a></li>
+            <li><a href="https://consumer.ftc.gov/articles/national-do-not-call-registry-faqs">FTC: National Do Not Call Registry FAQs</a> (last opened October 24, 2026)</li>
+            <li><a href="https://consumer.ftc.gov/articles/how-block-unwanted-calls">FTC: How to block unwanted calls</a> (last opened October 24, 2026)</li>
+            <li><a href="https://consumer.ftc.gov/articles/how-recognize-and-report-spam-text-messages">FTC: How to recognize and report spam text messages</a> (last opened October 24, 2026)</li>
+            <li><a href="https://www.fcc.gov/call-blocking">FCC: Call blocking tools and resources</a> (last opened October 24, 2026)</li>
+            <li><a href="https://consumer.ftc.gov/articles/robocalls">FTC: Robocalls</a> (last opened October 24, 2026)</li>
             <li><a href="https://www.t-mobile.com/support/plans-features/block-unwanted-calls">T-Mobile: Block unwanted calls</a></li>
             <li><a href="https://www.t-mobile.com/support/plans-features/help-with-scams-spam-and-fraud">T-Mobile: Help with scams and spam</a></li>
             <li><a href="https://www.verizon.com/support/knowledge-base-217615/">Verizon: Enable spam filter</a></li>
@@ -253,10 +445,24 @@
             <li><a href="https://www.att.com/support/article/wireless/KM1147710/">AT&amp;T: Use the ActiveArmor app</a></li>
             <li><a href="https://support.apple.com/guide/iphone/screen-and-block-calls-iphe4b3f7823/ios">Apple: Screen and block calls on iPhone</a></li>
             <li><a href="https://support.google.com/phoneapp/answer/3459196">Google: Use caller ID and spam protection</a></li>
+            <li><a href="https://support.google.com/phoneapp/answer/9118387">Google: Screen your calls before you answer them</a></li>
             <li><a href="https://www.samsung.com/us/support/answer/ANS10003438/">Samsung: Block spam calls with Smart Call</a></li>
-            <li><a href="https://privacy.ca.gov/drop/">California: Delete Request and Opt-out Platform (DROP)</a></li>
-            <li><a href="https://privacy.ca.gov/drop/help-with-drop/">California: Help with DROP</a></li>
-            <li><a href="https://consumer.drop.privacy.ca.gov/">California: DROP sign-up and terms</a></li>
+            <li data-state="ca"><a href="https://privacy.ca.gov/drop/">California: Delete Request and Opt-out Platform (DROP)</a> (last opened October 24, 2026)</li>
+            <li data-state="ca"><a href="https://privacy.ca.gov/drop/help-with-drop/">California: Help with DROP</a> (last opened October 24, 2026)</li>
+            <li data-state="ca"><a href="https://consumer.drop.privacy.ca.gov/dropstatus">California: Check DROP status</a></li>
+            <li data-state="ca"><a href="https://consumer.drop.privacy.ca.gov/">California: DROP sign-up and terms</a></li>
+            <li data-state="co"><a href="https://puc.colorado.gov/coloradonocall">Colorado: Colorado No-Call List</a></li>
+            <li data-state="co"><a href="https://www.coloradonocall.com/Public/FAQ.aspx">Colorado: No-Call questions</a></li>
+            <li data-state="fl"><a href="https://www.fdacs.gov/Consumer-Resources/Florida-Do-Not-Call">Florida: Florida Do Not Call</a></li>
+            <li data-state="in"><a href="https://www.in.gov/attorneygeneral/consumers/dataprivacy-complaints/telephone-privacy">Indiana: Do Not Call, robocall and spam text complaints</a></li>
+            <li data-state="la"><a href="https://lpsc.louisiana.gov/DNC_ConsumerFAQ">Louisiana: Do Not Call questions for consumers</a></li>
+            <li data-state="ma"><a href="https://www.mass.gov/info-details/do-not-call-registry-for-consumers-and-businesses">Massachusetts: Do Not Call Registry</a></li>
+            <li data-state="mo"><a href="https://ago.mo.gov/get-help/no-call/">Missouri: No-Call</a></li>
+            <li data-state="mo"><a href="https://ago.mo.gov/get-help/no-call/no-call-faqs/">Missouri: No-Call questions</a></li>
+            <li data-state="ok"><a href="https://oklahoma.gov/oag/resources/telemarketer-restriction-act.html">Oklahoma: Telemarketer Restriction Act Consumer Registry</a></li>
+            <li data-state="pa"><a href="https://www.attorneygeneral.gov/for-the-public/do-not-call-list/frequently-asked-questions/">Pennsylvania: Do Not Call questions</a></li>
+            <li data-state="tn"><a href="https://www.tn.gov/tpuc/tennessee-do-not-call-program/csd-tn-do-not-call-consumer-faqs.html">Tennessee: Do Not Call/Text questions</a></li>
+            <li data-state="tx"><a href="https://www.texasnocall.com/">Texas: Texas No Call Lists</a></li>
           </ul>
         </details>
 

@@ -270,6 +270,69 @@ a.call {
 }
 
 
+/* ---------- The state question: a drop-down ----------
+   Phones open it as their own big list to scroll, so the screen stays short. */
+
+.pick-label {
+  display: block;
+  margin: 0 0 0.4rem;
+  color: var(--green);
+  font-size: 0.9rem;
+  font-weight: var(--bold);
+}
+
+/* Looks like the answer buttons: a big box with a green outline,
+   with a down arrow on the right instead of the phone's small one */
+.pick {
+  position: relative;
+}
+
+.pick select {
+  display: block;
+  width: 100%;
+  min-height: 3.6rem;          /* about 72 pixels tall */
+  margin: 0;
+  padding: 0.8rem 3rem 0.8rem 1.1rem;
+  border: 2px solid var(--green);
+  border-radius: 0;
+  background: var(--porcelain);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.pick select:focus-visible {
+  outline: 3px solid var(--celadon);
+  outline-offset: 3px;
+}
+
+/* The down arrow, drawn with two borders, like the check marks */
+.pick::after {
+  content: "";
+  position: absolute;
+  right: 1.3rem;
+  top: 50%;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-right: 3px solid var(--green);
+  border-bottom: 3px solid var(--green);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;        /* taps go through to the drop-down */
+}
+
+/* "Choose your state from the list first." */
+.pick-missing {
+  margin: 0.9rem 0 0;
+  padding: 0.15rem 0 0.15rem 0.9rem;
+  border-left: 4px solid var(--green);
+  font-weight: var(--bold);
+}
+
+
 /* ---------- Buttons ---------- */
 
 /* Shared: easy to tap, square corners, the page's own font */
@@ -458,7 +521,9 @@ button {
 /* ---------- Without JavaScript ----------
    The buttons can't do anything, so hide them; every step shows instead. */
 html:not(.js) button,
-html:not(.js) .recap {
+html:not(.js) .recap,
+html:not(.js) .pick-label,
+html:not(.js) .pick {
   display: none;
 }
 

@@ -1,9 +1,10 @@
 // Fewer spam calls: shows one screen at a time.
-// First three questions, then only the steps that match the answers, then "You're all set."
+// First three questions (phone, phone company, state), then only the steps that match
+// the answers, then "You're all set."
 // Nothing is saved or sent anywhere. The answers are forgotten when the page closes.
 
 (function () {
-  var answers = {};   // for example { phone: 'iphone', carrier: 'verizon', state: 'california' }
+  var answers = {};   // for example { phone: 'iphone', carrier: 'verizon', state: 'ca' }
   var answerWords = {}; // the button's words for each answer, for the panel on a computer
   var history = [];   // screens visited, so Back can go to the one before
   var steps = [];     // the steps that match the answers, in order
@@ -20,6 +21,9 @@
   var journeyAnswers = document.getElementById('journey-answers');
   var journeySteps = document.getElementById('journey-steps');
   var recapList = document.getElementById('recap-list');
+  var statePick = document.getElementById('state-pick');
+  var stateMissing = document.getElementById('state-missing');
+  var stateSources = Array.prototype.slice.call(document.querySelectorAll('.sources li[data-state]'));
 
   // A step's title, from its heading
   function titleOf(step) {
@@ -101,6 +105,10 @@
   // in the panel on a computer and on the last screen.
   function chooseSteps() {
     steps = allSteps.filter(matches);
+    // The sources list shows only this person's state, out of the states with their own step
+    stateSources.forEach(function (source) {
+      source.hidden = source.getAttribute('data-state') !== answers.state;
+    });
     allSteps.forEach(function (step) {
       // "matched" marks the steps that "Print my steps" prints
       step.classList.toggle('matched', steps.indexOf(step) !== -1);
@@ -124,21 +132,32 @@
     show(steps[index]);
   }
 
-  // Answer buttons
+  // Answer buttons (questions 1 and 2): save the answer, go to the next question
   document.querySelectorAll('[data-question]').forEach(function (button) {
     button.addEventListener('click', function () {
       var name = button.getAttribute('data-question');
       answers[name] = button.getAttribute('data-answer');
       answerWords[name] = button.textContent;
       var screen = button.closest('[data-screen]');
-      var next = questionOrder.indexOf(screen.id) + 1;
-      if (next < questionOrder.length) {
-        show(document.getElementById(questionOrder[next]));
-      } else {
-        chooseSteps();
-        showStep(0);
-      }
+      show(document.getElementById(questionOrder[questionOrder.indexOf(screen.id) + 1]));
     });
+  });
+
+  // Question 3: the state drop-down, then "Next". Choosing a state doesn't move on
+  // by itself, so nobody is carried off while still scrolling the list.
+  statePick.addEventListener('change', function () {
+    stateMissing.hidden = true;
+  });
+  document.querySelector('[data-state-next]').addEventListener('click', function () {
+    if (!statePick.value) {
+      stateMissing.hidden = false;
+      statePick.focus();
+      return;
+    }
+    answers.state = statePick.value;
+    answerWords.state = statePick.options[statePick.selectedIndex].textContent;
+    chooseSteps();
+    showStep(0);
   });
 
   // "Done, next step"
@@ -183,6 +202,8 @@
     steps = [];
     journeySteps.innerHTML = '<li class="journey-later">These show after the three questions.</li>';
     allSteps.forEach(function (step) { step.classList.remove('matched'); });
+    statePick.value = '';
+    stateMissing.hidden = true;
     show(document.getElementById('question-phone'), false);
   });
 
