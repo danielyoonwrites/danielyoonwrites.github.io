@@ -265,11 +265,6 @@ p { margin: 8px 0; }
   line-height: 1.45;
 }
 
-/* On a computer: the six looks in one row */
-@media (min-width: 640px) {
-  .strip-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
-
 /* "Reading your video…": a small turning ring beside the words */
 .working-note {
   display: flex;
