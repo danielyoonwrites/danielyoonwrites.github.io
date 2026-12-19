@@ -198,7 +198,6 @@ summary:focus-visible {
   gap: 0.25rem 1rem;
   padding-top: 1rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid rgba(241, 239, 234, 0.12);
 }
 
 /* The name is the only mark: no logo image. It goes to Home. */
@@ -351,7 +350,7 @@ nav ul {
   position: absolute;
   top: 0;
   width: 44%;
-  aspect-ratio: 500 / 760;
+  aspect-ratio: 484 / 760;
   overflow: hidden;
   border: 6px solid #071814;
   border-radius: 26px;
