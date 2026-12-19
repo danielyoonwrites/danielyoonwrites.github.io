@@ -152,6 +152,11 @@ const screenShown = (page) => page.evaluate(() => [...document.querySelectorAll(
     .includes('A filter, lighting, sound, a line of text, trim and speed.')));
   const chooseBox = await page.locator('#choose').boundingBox();
   check('A10 "Choose a video" shows without scrolling', chooseBox.y + chooseBox.height <= 740, JSON.stringify(chooseBox));
+  // The picture of the looks on the start screen (December 19, 2026): six tiles, each with the app's own look
+  const tiles = await page.evaluate(() => [...document.querySelectorAll('#start-screen .look-tile .scene')].map((scene) => getComputedStyle(scene).filter));
+  check('A11 six look tiles, five with the app\'s own SVG looks', tiles.length === 6 && tiles[0] === 'none' &&
+    ['milky', 'peach', 'glow', 'cafe', 'film'].every((id, i) => tiles[i + 1].includes('#look-' + id)), JSON.stringify(tiles));
+  check('A12 the picture is hidden from screen readers', await page.evaluate(() => document.querySelector('#start-screen .look-strip').getAttribute('aria-hidden') === 'true'));
   await page.screenshot({ path: SHOTS + '1-start.png' });
   check('A no page errors', page.problems.length === 0, page.problems.join('\n'));
   await context.close();
