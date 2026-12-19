@@ -129,7 +129,22 @@ h1 {
 p { margin: 8px 0; }
 .small { color: var(--soft); font-size: 14px; line-height: 1.45; }
 
-/* ---------- The start screen ---------- */
+/* ---------- The start screen ----------
+   Made more striking on December 19, 2026 (Dan: "making my video editor a little more impressive
+   looking," since it's on the website's front page): a soft green glow behind the top, a larger
+   title, a picture of the looks, and numbered steps. Nothing here changes how the app works. */
+#start-screen {
+  background:
+    radial-gradient(120% 55% at 50% -8%, rgba(56, 111, 97, 0.38), rgba(56, 111, 97, 0) 65%),
+    var(--bg);
+}
+#start-screen .bar {
+  background: rgba(18, 18, 17, 0.72);
+  border-bottom-color: rgba(241, 239, 234, 0.06);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
 /* A small label in capitals over the title, like the website's */
 .label {
   margin: 0 0 12px;
@@ -139,17 +154,81 @@ p { margin: 8px 0; }
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-#start-screen .content { padding-top: 40px; }
+#start-screen .content { padding-top: 36px; }
+#start-screen h1 {
+  font-size: clamp(30px, 8.6vw, 40px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
 .lead {
   margin: 0 0 24px;
   color: var(--soft);
   font-size: 17px;
 }
-#start-screen .button { margin-top: 0; }
-/* The three steps, under the button */
+#start-screen .button {
+  margin-top: 0;
+  box-shadow: 0 10px 30px rgba(56, 111, 97, 0.45);
+}
+
+/* The picture of the looks: one made-up scene (a sunset over water, drawn with gradients)
+   shown in six looks. Each tile gets the same SVG look as the video, so it's honest. */
+.look-strip {
+  margin: 32px 0 0;
+}
+.strip-name {
+  margin: 0 0 10px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+.strip-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.look-tile {
+  min-width: 0;
+}
+.look-tile > span {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.look-tile .ko {
+  color: var(--text);
+  font-weight: 600;
+}
+.scene {
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(241, 239, 234, 0.08);
+  background:
+    /* the water, with the sun's light on it */
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 62%, #2f5d6e 62%, #20435a 100%),
+    /* the sun */
+    radial-gradient(circle at 50% 60%, #fff4d6 0 9%, #ffd08a 10%, rgba(255, 176, 120, 0) 30%),
+    /* far hills */
+    radial-gradient(120% 40% at 20% 66%, #5b4a63 0 48%, rgba(0, 0, 0, 0) 50%),
+    radial-gradient(110% 36% at 85% 66%, #6c5466 0 48%, rgba(0, 0, 0, 0) 50%),
+    /* the sky */
+    linear-gradient(180deg, #6f8fc7 0%, #c99bb6 38%, #f3a77f 58%, #f6c38c 62%);
+}
+.look-milky .scene { filter: url(#look-milky); }
+.look-peach .scene { filter: url(#look-peach); }
+.look-glow  .scene { filter: url(#look-glow); }
+.look-cafe  .scene { filter: url(#look-cafe); }
+.look-film  .scene { filter: url(#look-film); }
+
+/* The three steps, under the picture, each with its number in a small circle */
 .steps {
   list-style: none;
-  margin: 40px 0 0;
+  margin: 32px 0 0;
   padding: 0;
   counter-reset: step;
   border-top: 1px solid var(--line);
@@ -164,10 +243,15 @@ p { margin: 8px 0; }
 }
 .steps li::before {
   content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(143, 203, 185, 0.14);
   color: var(--accent);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 24px;
+  font-size: 13px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .steps strong {
@@ -179,6 +263,11 @@ p { margin: 8px 0; }
   color: var(--soft);
   font-size: 14px;
   line-height: 1.45;
+}
+
+/* On a computer: the six looks in one row */
+@media (min-width: 640px) {
+  .strip-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 /* "Reading your video…": a small turning ring beside the words */

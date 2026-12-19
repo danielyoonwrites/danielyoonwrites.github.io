@@ -24,7 +24,7 @@
   <!-- The app's look: dark, so the video stands out (the owner's choice, November 2, 2026), finished on
        December 7, 2026 (his "A": dark, finished; see SPEC.md, "The look").
        Raise the ?v= numbers whenever a file changes, so phones load the new copy. -->
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <!-- Mediabunny, the library that reads and writes video files (see lib/README.md) -->
   <script src="lib/mediabunny.min.js?v=1.65.0" defer></script>
   <!-- looks.js draws the looks where the browser can't paint them itself (Safari) -->
@@ -128,8 +128,8 @@
     </filter>
   </svg>
 
-  <!-- Screen 1: start: a small label, the title, one line about what it does, the button, and the
-       three steps that follow (December 7, 2026) -->
+  <!-- Screen 1: start: a small label, the title, one line about what it does, the button, a picture of
+       the looks (December 19, 2026), and the three steps that follow (December 7, 2026) -->
   <section class="screen" id="start-screen" aria-labelledby="start-title">
     <header class="bar">
       <span class="name">Video editor</span>
@@ -143,6 +143,21 @@
       <input type="file" id="pick" accept="video/*" hidden>
       <p class="working-note" id="reading" hidden>Reading your video…</p>
       <p class="problem" id="start-problem" role="alert" hidden></p>
+
+      <!-- A picture of what the app does (December 19, 2026): one made-up scene, drawn in CSS, shown
+           in six of the looks. Each tile uses the very same SVG look as the video (style.css,
+           ".look-strip"), so this is what the looks really do. It's only a picture: screen readers skip it. -->
+      <div class="look-strip" aria-hidden="true">
+        <p class="strip-name">Korean looks, made on this phone</p>
+        <div class="strip-tiles">
+          <div class="look-tile"><div class="scene"></div><span>Original</span></div>
+          <div class="look-tile look-milky"><div class="scene"></div><span><span class="ko" lang="ko">우유빛</span> Milky</span></div>
+          <div class="look-tile look-peach"><div class="scene"></div><span><span class="ko" lang="ko">복숭아</span> Peach</span></div>
+          <div class="look-tile look-glow"><div class="scene"></div><span><span class="ko" lang="ko">뽀샤시</span> Soft glow</span></div>
+          <div class="look-tile look-cafe"><div class="scene"></div><span><span class="ko" lang="ko">카페</span> Café</span></div>
+          <div class="look-tile look-film"><div class="scene"></div><span><span class="ko" lang="ko">필름</span> Film</span></div>
+        </div>
+      </div>
 
       <!-- What happens next, in three short steps -->
       <ol class="steps">
