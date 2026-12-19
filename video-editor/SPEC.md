@@ -70,7 +70,7 @@ Finished on December 7, 2026 (the owner asked for it to "look better and more pr
 - Tabs are outlined buttons (the owner's request, November 5, 2026); the looks and the other choices are filled tiles with no outline; a quiet button ("Reset the lighting," "Stop") is a thin outline.
 - The sound switches are a list with thin lines between the rows.
 - Small gray capitals name a group: "YOUR TEXT," "WHERE," "WHEN."
-- The start screen: a small label ("Stays on this phone"), the title, one line about what the app does, the button, then three short steps (choose a video, edit it, save or share).
+- The start screen: a small label ("Stays on this phone"), the title, one line about what the app does, the button, then three short steps (choose a video, edit it, save or share). Since December 19, 2026 (Dan: "making my video editor a little more impressive looking," since it's on the website's front page): a soft green glow behind the top, a larger title, a glow under the button, a picture of the looks between the button and the steps ("Korean looks, made on this phone": one made-up sunset drawn in CSS, shown as Original, Milky, Peach, Soft glow, Café and Film, three to a row, each tile with the app's own SVG look, so it shows what the looks really do; hidden from screen readers), and the steps' numbers in small circles.
 - "Making the video": the number large in the middle of the screen, over a thin bar. "Reading your video…" has a small turning ring (still, for people who've asked their phone for less motion).
 - The page is a slightly warm near-black (`#121211`) and the words are the website's porcelain (`#f1efea`).
 
