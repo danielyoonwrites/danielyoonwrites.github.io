@@ -15,7 +15,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - December 19, 2026: the "Celadon night" design for the website's own pages (`.claude/rules/celadon-night.md`): a deep celadon band, Fraunces and Inter, rounded cards with real app screenshots, "See my projects" first on Home. It replaces "Moon jar" there (October 24, 2026), which the apps keep. Waiting on Dan's review in pull request 164.
 - October 24, 2026: never show the kids' faces, names or schools.
 - October 24, 2026: the Substack's voice, for millennial Asian Christians; pastor work isn't the focus of Home or Writing. Since November 4, 2026, the Projects page sells his work in normal words, never LinkedIn's (Dan's wish), every claim still true.
-- October 24, 2026: Dan's words, exactly, on Home and About; thingsdanwrites@gmail.com for readers.
+- October 24, 2026: Dan's words, exactly, on Home and About; thingsdanwrites@gmail.com for readers. Home's words changed December 19, 2026, to his "Option 2" (below).
 - December 7, 2026: Home shows Dan's words, two buttons, then three pieces of writing and three projects (Dan's "A, both").
 - December 7, 2026: a more professional look for readers coming from his resume: on a computer a wider page with two columns; the footer links to Substack, GitHub and Email. The Moon jar design is unchanged. Dan after seeing it live: "i like this look a lot more."
 - December 7, 2026: no Instagram anywhere on the website, not in the footer and not on About (Dan's request).
@@ -286,3 +286,8 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Checked (December 19, 2026): the four pages in a cloud browser at 1280 and 500 pixels wide from the branch, with the site's fonts and screenshots loading. Not checked: 320 and 360 pixels (that browser can't be made narrower than 500, and this session's Playwright has no browser to run `scripts/check-projects-page.mjs`), a real Android phone, Safari.
 - Revisit if: Dan wants parts of the Substack look back, a different first button, or the browser-tab icon (still open: the design says no logo image).
 
+### December 19, 2026: a new intro on Home that says he builds apps too
+- Decision: Home's opening words are now Dan's own: "Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent of two toddlers. I write the things Asians usually don’t say out loud, especially about mental health. And I build apps with AI to help with little things in my everyday life." The page's description for search engines and shared links is a short form: "Korean American dad. I write the things Asians usually don’t say out loud, especially about mental health, and I build apps with AI."
+- Why: Dan, December 19, 2026, quoting the old words: "Maybe less focused on just Christian and writer stuff, since I am also an APP builder." Shown three options, he first answered "Option 2," then wrote his own and said "Maybe something more like this." His words are used as he wrote them; only the apostrophe was changed to the curly one the site uses.
+- Turned down: Claude's three options (option 2 was "… I write the things we usually don’t say out loud, and I build apps with AI, each one a step harder than the last.").
+- Replaces: "A millennial Asian Christian writing the things we usually don’t say out loud." (October 24, 2026). The About page's words are unchanged.
