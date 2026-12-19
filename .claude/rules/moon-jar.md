@@ -8,7 +8,7 @@ paths:
 
 # The "Moon jar" design
 
-Since December 19, 2026 (pull request "a fresh design for recruiters"), the website's own pages (Home, Writing, Projects, About) no longer use Moon jar: they use "Celadon night," in `celadon-night.md` next to this file (Dan, December 19, 2026: "we can do a fresh design, I just want it to look visually impressive so that when people see it they can trust the work that I do"). The apps below keep Moon jar; each has its own stylesheet, so the website's new look doesn't change them.
+Since December 19, 2026 (pull request 164), the website's own pages (Home, Writing, Projects, About) no longer use Moon jar: they use "Celadon night," in `celadon-night.md` next to this file (Dan, December 19, 2026: "we can do a fresh design, I just want it to look visually impressive so that when people see it they can trust the work that I do"). The apps below keep Moon jar; each has its own stylesheet, so the website's new look doesn't change them.
 
 Moved from `CLAUDE.md` on October 28, 2026, so that it loads only when Claude works on the website's pages or on the apps that use this look (Fewer spam calls, First step smaller, Quiet room and, since December 10, 2026, Job search helper). Living in the Word has its own look, "Paper and ink" (`living-in-the-word/SPEC.md`).
 
