@@ -234,19 +234,28 @@ nav ul {
   color: #FFFFFF;
 }
 
-/* On the narrowest phones (320 pixels wide) the name and the links sit closer */
-@media (max-width: 359px) {
-  .band .site-name {
-    font-size: 1.2rem;
-  }
-
-  .band nav a {
-    padding: 0.55rem 0.45rem;
-    font-size: 0.9rem;
+/* On most phones the menu sits on its own line under the name,
+   lined up with the name's left edge */
+@media (max-width: 519px) {
+  .site-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
   }
 
   nav ul {
-    margin-right: -0.45rem;
+    margin: 0 0 0 -0.75rem;
+  }
+}
+
+/* On the narrowest phones (320 pixels wide) the three links sit closer */
+@media (max-width: 359px) {
+  .band nav a {
+    padding: 0.55rem 0.5rem;
+  }
+
+  nav ul {
+    margin-left: -0.5rem;
   }
 }
 
@@ -341,8 +350,8 @@ nav ul {
 .phones {
   position: relative;
   width: 100%;
-  max-width: 420px;
-  height: 300px;
+  max-width: 360px;
+  aspect-ratio: 1 / 0.84;       /* tall enough for the tilted phones, on every screen */
   margin: 0 auto;
 }
 
@@ -366,9 +375,9 @@ nav ul {
   border-radius: 20px;
 }
 
-.phone:nth-child(1) { left: 0;   top: 30px; transform: rotate(-6deg); }
-.phone:nth-child(2) { left: 28%; top: 0;    z-index: 2; }
-.phone:nth-child(3) { right: 0;  top: 30px; transform: rotate(6deg); }
+.phone:nth-child(1) { left: 1%;  top: 8%; transform: rotate(-6deg); }
+.phone:nth-child(2) { left: 28%; top: 0;  z-index: 2; }
+.phone:nth-child(3) { right: 1%; top: 8%; transform: rotate(6deg); }
 
 
 /* ---------- Sections below the band ---------- */
@@ -876,7 +885,7 @@ nav ul {
   }
 
   .phones {
-    height: 400px;
+    max-width: 420px;
   }
 
   .footer-links {
@@ -904,8 +913,7 @@ nav ul {
   }
 
   .phones {
-    height: 470px;
-    max-width: 460px;
+    max-width: 470px;
   }
 
   .section {
