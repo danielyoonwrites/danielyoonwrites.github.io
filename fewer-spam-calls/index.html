@@ -21,14 +21,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Libre+Baskerville&display=swap">
 
-  <!-- The guide's own look. The "?v=4" makes phones load the newest copy.
+  <!-- The guide's own look. The "?v=5" makes phones load the newest copy.
        Raise the number whenever style.css or guide.js changes. -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 
   <!-- Marks the page as "JavaScript on", so it shows one screen at a time.
        Without JavaScript, every step shows on one page instead. -->
   <script>document.documentElement.classList.add('js');</script>
-  <script src="guide.js?v=4" defer></script>
+  <script src="guide.js?v=5" defer></script>
 </head>
 <body>
 
@@ -57,7 +57,7 @@
       <ol class="journey-list" id="journey-answers">
         <li data-for="phone"><span class="journey-name">Your phone</span> <span class="journey-value"></span></li>
         <li data-for="carrier"><span class="journey-name">Your phone company</span> <span class="journey-value"></span></li>
-        <li data-for="state"><span class="journey-name">California</span> <span class="journey-value"></span></li>
+        <li data-for="state"><span class="journey-name">Your state</span> <span class="journey-value"></span></li>
       </ol>
       <p class="journey-label">Your steps</p>
       <ol class="journey-list" id="journey-steps">
@@ -93,12 +93,71 @@
         <button class="back" data-back>Back</button>
       </section>
 
+      <!-- Question 3: a drop-down, not 51 buttons. Phones open it as a big list to scroll. -->
       <section class="screen" id="question-state" data-screen>
-        <h2 tabindex="-1">Do you live in California?</h2>
-        <div class="choices">
-          <button class="choice" data-question="state" data-answer="california">Yes</button>
-          <button class="choice" data-question="state" data-answer="other">No</button>
+        <h2 tabindex="-1">Which state do you live in?</h2>
+        <label class="pick-label" for="state-pick">Your state</label>
+        <div class="pick">
+          <select id="state-pick">
+            <option value="">Choose your state</option>
+            <option value="al">Alabama</option>
+            <option value="ak">Alaska</option>
+            <option value="az">Arizona</option>
+            <option value="ar">Arkansas</option>
+            <option value="ca">California</option>
+            <option value="co">Colorado</option>
+            <option value="ct">Connecticut</option>
+            <option value="de">Delaware</option>
+            <option value="dc">District of Columbia</option>
+            <option value="fl">Florida</option>
+            <option value="ga">Georgia</option>
+            <option value="hi">Hawaii</option>
+            <option value="id">Idaho</option>
+            <option value="il">Illinois</option>
+            <option value="in">Indiana</option>
+            <option value="ia">Iowa</option>
+            <option value="ks">Kansas</option>
+            <option value="ky">Kentucky</option>
+            <option value="la">Louisiana</option>
+            <option value="me">Maine</option>
+            <option value="md">Maryland</option>
+            <option value="ma">Massachusetts</option>
+            <option value="mi">Michigan</option>
+            <option value="mn">Minnesota</option>
+            <option value="ms">Mississippi</option>
+            <option value="mo">Missouri</option>
+            <option value="mt">Montana</option>
+            <option value="ne">Nebraska</option>
+            <option value="nv">Nevada</option>
+            <option value="nh">New Hampshire</option>
+            <option value="nj">New Jersey</option>
+            <option value="nm">New Mexico</option>
+            <option value="ny">New York</option>
+            <option value="nc">North Carolina</option>
+            <option value="nd">North Dakota</option>
+            <option value="oh">Ohio</option>
+            <option value="ok">Oklahoma</option>
+            <option value="or">Oregon</option>
+            <option value="pa">Pennsylvania</option>
+            <option value="ri">Rhode Island</option>
+            <option value="sc">South Carolina</option>
+            <option value="sd">South Dakota</option>
+            <option value="tn">Tennessee</option>
+            <option value="tx">Texas</option>
+            <option value="ut">Utah</option>
+            <option value="vt">Vermont</option>
+            <option value="va">Virginia</option>
+            <option value="wa">Washington</option>
+            <option value="wv">West Virginia</option>
+            <option value="wi">Wisconsin</option>
+            <option value="wy">Wyoming</option>
+            <option value="elsewhere">Somewhere else, or I’d rather not say</option>
+          </select>
         </div>
+        <!-- Shows only if "Next" is tapped before a state is chosen -->
+        <p class="pick-missing" id="state-missing" role="alert" hidden>Choose your state from the list first.</p>
+        <button class="next" data-state-next>Next</button>
+        <p class="hint">States offer different help. Some keep their own free Do Not Call list, apart from the national one. California has a free tool that asks companies that sell personal information to delete yours. If your state has its own help, we’ll add a step for it.</p>
         <button class="back" data-back>Back</button>
       </section>
 
@@ -189,7 +248,7 @@
         <p class="aside">Newer Pixel phones block spam through Call Screen instead, in the same Settings.</p>
       </section>
 
-      <section class="screen step" data-screen data-step data-state="california">
+      <section class="screen step" data-screen data-step data-state="ca">
         <h2 tabindex="-1">Use California’s free DROP tool</h2>
         <ol class="do">
           <li>One request asks over 600 companies that sell personal information to delete yours.</li>
@@ -254,9 +313,9 @@
             <li><a href="https://support.apple.com/guide/iphone/screen-and-block-calls-iphe4b3f7823/ios">Apple: Screen and block calls on iPhone</a></li>
             <li><a href="https://support.google.com/phoneapp/answer/3459196">Google: Use caller ID and spam protection</a></li>
             <li><a href="https://www.samsung.com/us/support/answer/ANS10003438/">Samsung: Block spam calls with Smart Call</a></li>
-            <li><a href="https://privacy.ca.gov/drop/">California: Delete Request and Opt-out Platform (DROP)</a></li>
-            <li><a href="https://privacy.ca.gov/drop/help-with-drop/">California: Help with DROP</a></li>
-            <li><a href="https://consumer.drop.privacy.ca.gov/">California: DROP sign-up and terms</a></li>
+            <li data-state="ca"><a href="https://privacy.ca.gov/drop/">California: Delete Request and Opt-out Platform (DROP)</a></li>
+            <li data-state="ca"><a href="https://privacy.ca.gov/drop/help-with-drop/">California: Help with DROP</a></li>
+            <li data-state="ca"><a href="https://consumer.drop.privacy.ca.gov/">California: DROP sign-up and terms</a></li>
           </ul>
         </details>
 
