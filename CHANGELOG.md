@@ -48,7 +48,7 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 164: The website, a fresh design for recruiters, "Celadon night" (Dan, December 19, 2026: "we can do a fresh design, I just want it to look visually impressive so that when people see it they can trust the work that I do"): a deep celadon band, Fraunces and Inter, cards with real app screenshots, "See my projects" first on Home; Moon jar stays for the apps. Merged December 19, 2026.
 
-165: Home, a new intro that says Dan builds apps too (Dan, December 19, 2026: "Maybe less focused on just Christian and writer stuff, since I am also an APP builder"; he chose "Option 2" of three). Open.
+165: Home, a new intro that says Dan builds apps too (Dan, December 19, 2026: "Maybe less focused on just Christian and writer stuff, since I am also an APP builder"; then wrote his own words, used as he wrote them). Open.
 
 ## Session summaries
 

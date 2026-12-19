@@ -42,7 +42,7 @@ Each pattern in `paths` at the top starts with `/`, which means "at the top of t
 - Pastor work is not the focus of the Home or Writing pages. The About page can say more (a short paragraph). Never word it so it sounds like just a job.
 
 Words already chosen (use them exactly)
-- Home (since December 19, 2026, Dan's "Option 2"): "Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent of two toddlers. I write the things we usually don’t say out loud, and I build apps with AI, each one a step harder than the last." The page's description for search engines and shared links is the short form: "Korean American dad. I write the things we usually don’t say out loud, and I build apps with AI." Before: "… A millennial Asian Christian writing the things we usually don’t say out loud." (October 24, 2026).
+- Home (since December 19, 2026, Dan's own wording): "Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent of two toddlers. I write the things Asians usually don’t say out loud, especially about mental health. And I build apps with AI to help with little things in my everyday life." The page's description for search engines and shared links is a short form: "Korean American dad. I write the things Asians usually don’t say out loud, especially about mental health, and I build apps with AI." Before: "… A millennial Asian Christian writing the things we usually don’t say out loud." (October 24, 2026).
 - About: the three paragraphs in `about.html`, written by the owner.
 - Email for readers: thingsdanwrites@gmail.com (his writing email).
 
