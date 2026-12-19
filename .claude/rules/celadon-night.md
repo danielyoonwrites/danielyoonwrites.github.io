@@ -1,0 +1,36 @@
+---
+paths:
+  - "/*.html"
+  - "/style.css"
+  - "/tabs.js"
+---
+
+# The "Celadon night" design (the website's own pages)
+
+Since December 19, 2026, for Home, Writing, Projects and About (`style.css`). It replaces "Moon jar" there (Dan, December 19, 2026: a fresh design, "visually impressive so that when people see it they can trust the work that I do," with recruiters in mind). The apps in their own folders keep their own looks. `young-adults-and-ai.html` has its own inline styles and isn't part of it.
+
+Colors (the top of `style.css`)
+- night `#10302A`: the deep celadon band at the top of every page and the footer. It carries the Moon jar's celadon forward, darker.
+- mint `#9FD8C0`: buttons, links and small accents on the band.
+- paper `#F6F4EE` and white: the sections below the band, alternating.
+- ink `#17211E`: main text. muted `#56615C`: dates, captions, small print.
+- celadon `#1E6B57`: links and buttons on light backgrounds. tint `#E4EFE9`: behind screenshots and tags. line `#E2E0D8`: card edges.
+
+Type
+- Fraunces (Google Fonts, weights 400 and 500) for the name, titles and headings. Inter (400, 500, 600) for reading text, labels and buttons. Nanum Myeongjo ExtraBold only for Korean words (the Projects page loads it).
+- Labels are in sentence case, in Inter, celadon or mint; no tracked capitals.
+
+Layout
+- Every page opens with the dark band: the header (the name on the left, Writing, Projects, About on the right; on phones under 520 pixels the menu sits under the name), then the page's title. Home's band holds the opening: a short line ("Writer · I build apps with AI · Southern California"), the name, Dan's words exactly, two buttons ("See my projects" first, then "Read my writing"), and three real app screenshots in phone frames.
+- Below the band: cards with rounded corners (16 pixels) and a soft shadow. Project cards show the top of the app's first screen, framed, on pale celadon; the picture is never stretched past its real size. "This website" shows its address instead of a screenshot.
+- Rows of three projects on a computer (960 pixels and wider), two from 640, one on a phone. The Writing page's posts are two across from 640.
+- The footer is the same dark band: the name, Substack, GitHub, Email, and the copyright line.
+- No logo image: "Daniel Yoon" is the only mark (a browser-tab icon is still an open question for Dan).
+- Pages stay short on a phone: screenshots are short (5 by 2) there, tabs and fold-outs stay.
+
+Screenshots
+- In `images/projects/` as WebP, 484 by 760 pixels, taken December 19, 2026 from the live apps at 500 pixels wide (the browser's scroll bar cropped off). Idea board's shows a sample board with two typed notes ("Weekend plans"). Never put the kids' faces, names or schools in one.
+- When an app's first screen changes a lot, take a new one, the same size.
+
+Words
+- Sentence case. No exclamation marks. No emoji.

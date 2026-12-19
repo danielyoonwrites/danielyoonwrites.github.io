@@ -14,100 +14,166 @@
   <meta property="og:url" content="https://danielyoonwrites.github.io/">
   <meta property="og:type" content="website">
 
-  <!-- Fonts from Google Fonts: Libre Baskerville (Regular and Italic) for English,
-       Nanum Myeongjo ExtraBold for any Korean -->
+  <!-- Fonts from Google Fonts: Fraunces for names and headings, Inter for reading text -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;1,400&family=Nanum+Myeongjo:wght@800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap">
 
   <!-- The shared look for every page: colors, fonts, spacing.
        Raise the ?v= number on every page whenever style.css changes,
        so phones load the new copy right away instead of a saved old one. -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
+  <!-- The color of the phone's top bar in Chrome on Android -->
+  <meta name="theme-color" content="#10302A">
 </head>
 <body>
 
-  <!-- Header: the same on every page. Copy it as is into new pages. -->
-  <header class="site-header">
-    <a class="site-name" href="index.html">Daniel Yoon</a>
-    <nav>
-      <ul>
-        <!-- aria-current="page" marks the page you’re on. Move it to the matching link on each page.
-             There is no Home link: the name "Daniel Yoon" above goes to Home. -->
-        <li><a href="writing.html">Writing</a></li>
-        <li><a href="projects.html">Projects</a></li>
-        <li><a href="about.html">About</a></li>
-      </ul>
-    </nav>
-  </header>
+  <!-- The deep green band: the header, then the opening -->
+  <div class="band">
 
-  <!-- The main part of the page. Edit the words here. -->
+    <!-- Header: the same on every page. Copy it as is into new pages. -->
+    <header class="site-header wrap">
+      <a class="site-name" href="index.html">Daniel Yoon</a>
+      <nav>
+        <ul>
+          <!-- aria-current="page" marks the page you’re on. Move it to the matching link on each page.
+               There is no Home link: the name "Daniel Yoon" goes to Home. -->
+          <li><a href="writing.html">Writing</a></li>
+          <li><a href="projects.html">Projects</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <!-- The opening: who he is (Dan's own words, kept exactly), two buttons, and a picture
+         of three of his apps on phone screens -->
+    <section class="hero wrap">
+      <div>
+        <p class="hero-kicker">Writer · I build apps with AI · Southern California</p>
+        <h1>Daniel Yoon</h1>
+        <p class="intro">Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent of two toddlers. A&nbsp;millennial Asian Christian writing the things we usually don’t say out loud.</p>
+        <p class="hero-links">
+          <a class="button" href="projects.html">See my projects</a>
+          <a class="button button-quiet" href="writing.html">Read my writing</a>
+        </p>
+      </div>
+
+      <!-- Real screenshots of three of the apps (images/projects/). When an app's
+           first screen changes a lot, take a new screenshot. -->
+      <div class="phones" aria-hidden="true">
+        <div class="phone"><img src="images/projects/living-in-the-word.webp" width="484" height="760" alt=""></div>
+        <div class="phone"><img src="images/projects/commentary.webp" width="484" height="760" alt=""></div>
+        <div class="phone"><img src="images/projects/fewer-spam-calls.webp" width="484" height="760" alt=""></div>
+      </div>
+    </section>
+  </div>
+
   <main>
 
-    <!-- The opening words (Dan's own, kept exactly) and two buttons to the two main pages -->
-    <section>
-      <p class="intro">Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent of two toddlers. A&nbsp;millennial Asian Christian writing the things we usually don’t say out loud.</p>
-      <p class="hero-links">
-        <a class="button" href="writing.html">Read my writing</a>
-        <a class="button button-quiet" href="projects.html">See my projects</a>
-      </p>
+    <!-- The first three projects on the Projects page, with the same words. When the order or
+         the words change there, change these too. -->
+    <section class="section section-white">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Projects</h2>
+            <p class="section-note">I build apps with AI, each one a step harder than the last. I decide what each one does, what it leaves out, and who it’s for.</p>
+          </div>
+          <a class="read-link" href="projects.html">All projects</a>
+        </div>
+
+        <ul class="card-list three">
+          <li class="card has-shot">
+            <a class="shot" href="https://margin-gold-nu.vercel.app" tabindex="-1" aria-hidden="true"><img src="images/projects/commentary.webp" width="484" height="760" alt="" loading="lazy"></a>
+            <div class="card-body">
+              <p class="label">Web app · For my church</p>
+              <h3><a href="https://margin-gold-nu.vercel.app">Shared Bible commentary</a></h3>
+              <p class="post-excerpt">A Bible reader where a church keeps its own notes beside the text.</p>
+              <a class="read-link" href="https://margin-gold-nu.vercel.app">Open the commentary</a>
+            </div>
+          </li>
+          <li class="card has-shot">
+            <a class="shot" href="video-editor/" tabindex="-1" aria-hidden="true"><img src="images/projects/video-editor.webp" width="484" height="760" alt="" loading="lazy"></a>
+            <div class="card-body">
+              <p class="label">Web app · In progress</p>
+              <h3><a href="video-editor/">Video editor</a></h3>
+              <p class="post-excerpt">A phone video editor: Korean-style looks, lighting, clearer sound, text, trim and speed.</p>
+              <a class="read-link" href="video-editor/">Open the video editor</a>
+            </div>
+          </li>
+          <li class="card has-shot">
+            <a class="shot" href="living-in-the-word/" tabindex="-1" aria-hidden="true"><img src="images/projects/living-in-the-word.webp" width="484" height="760" alt="" loading="lazy"></a>
+            <div class="card-body">
+              <p class="label">Web app · For my small group</p>
+              <h3><a href="living-in-the-word/">Living in the Word</a></h3>
+              <p class="post-excerpt">An AI Bible study helper: questions for any passage, plus a daily reading plan.</p>
+              <a class="read-link" href="living-in-the-word/">Open Living in the Word</a>
+            </div>
+          </li>
+        </ul>
+
+        <!-- What the projects are built with. Every item is used in one of the projects
+             (checked in the code, December 19, 2026): add one only when a project really uses it. -->
+        <div class="tools-block">
+          <p class="label">What these are built with</p>
+          <ul class="tools">
+            <li>HTML, CSS and JavaScript</li>
+            <li>Claude API</li>
+            <li>Cloudflare Workers and D1</li>
+            <li>Vercel</li>
+            <li>GitHub Actions and Pages</li>
+            <li>Playwright tests</li>
+          </ul>
+        </div>
+      </div>
     </section>
 
-    <!-- Two short lists, side by side on a computer and one after the other on a phone.
-         Keep each to three rows, so the page stays short on a phone. -->
-    <div class="home-columns">
+    <!-- The first three posts from "Start here" on the Writing page, with their opening lines.
+         When that list changes, change these too. -->
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>Writing</h2>
+            <p class="section-note">From The Shy Korean, my newsletter on Substack.</p>
+          </div>
+          <a class="read-link" href="writing.html">All writing</a>
+        </div>
 
-      <!-- The first three posts from "Start here" on the Writing page. When that list changes, change these too. -->
-      <section class="home-section">
-        <h2 class="label">Start here</h2>
-        <ul class="row-list">
-          <li>
-            <a href="https://thingsdandoes.substack.com/p/relearning-wonder">Relearning wonder</a>
-            <p class="post-date">Most read</p>
+        <ul class="card-list three posts">
+          <li class="card">
+            <p class="tag">Most read</p>
+            <h3><a href="https://thingsdandoes.substack.com/p/relearning-wonder">Relearning wonder</a></h3>
+            <p class="post-excerpt">Recently while my wife was putting balm on our daughter’s face, our daughter was fixated with the lid from the container. She stared at it from multiple angles, flipped it upside down, grabbed it in many different ways, and would not give it back: she was captivated.</p>
+            <a class="read-link" href="https://thingsdandoes.substack.com/p/relearning-wonder">Read on Substack</a>
           </li>
-          <li>
-            <a href="https://thingsdandoes.substack.com/p/joy-for-the-overthinker">When an overthinker examines life</a>
+          <li class="card">
+            <h3><a href="https://thingsdandoes.substack.com/p/joy-for-the-overthinker">When an overthinker examines life</a></h3>
+            <p class="post-excerpt">“The unexamined life is not worth living.” Socrates (according to Plato). This is one of the most famous quotes in philosophy … I personally agree with Socrates.</p>
+            <a class="read-link" href="https://thingsdandoes.substack.com/p/joy-for-the-overthinker">Read on Substack</a>
           </li>
-          <li>
-            <a href="https://thingsdandoes.substack.com/p/letting-go-of-the-life-you-love-so">Letting go of the life you love so you can love life</a>
+          <li class="card">
+            <h3><a href="https://thingsdandoes.substack.com/p/letting-go-of-the-life-you-love-so">Letting go of the life you love so you can love life</a></h3>
+            <p class="post-excerpt">I have been thinking about what I wrote in my previous post, “When an overthinker examines life,” specifically about what it would mean to examine life like a poet rather than a logician.</p>
+            <a class="read-link" href="https://thingsdandoes.substack.com/p/letting-go-of-the-life-you-love-so">Read on Substack</a>
           </li>
         </ul>
-        <a class="read-link" href="writing.html">All writing</a>
-      </section>
-
-      <!-- The first three projects on the Projects page, with the same words. When the order or
-           the words change there, change these too. -->
-      <section class="home-section">
-        <h2 class="label">Projects</h2>
-        <ul class="row-list">
-          <li>
-            <a href="https://margin-gold-nu.vercel.app">Shared Bible commentary</a>
-            <p class="post-date">A Bible reader where a church keeps its own notes beside the text.</p>
-          </li>
-          <li>
-            <a href="video-editor/">Video editor</a>
-            <p class="post-date">A phone video editor: Korean-style looks, lighting, clearer sound, text, trim and speed.</p>
-          </li>
-          <li>
-            <a href="living-in-the-word/">Living in the Word</a>
-            <p class="post-date">An AI Bible study helper: questions for any passage, plus a daily reading plan.</p>
-          </li>
-        </ul>
-        <a class="read-link" href="projects.html">All projects</a>
-      </section>
-
-    </div>
+      </div>
+    </section>
 
   </main>
 
   <!-- Footer: the same on every page. Copy it as is into new pages. -->
   <footer class="site-footer">
-    <ul class="footer-links">
-      <li><a href="https://thingsdandoes.substack.com">Substack</a></li>
-      <li><a href="https://github.com/danielyoonwrites">GitHub</a></li>
-      <li><a href="mailto:thingsdanwrites@gmail.com">Email</a></li>
-    </ul>
-    <p class="small-print">© 2026 Daniel Yoon</p>
+    <div class="wrap footer-inner">
+      <p class="footer-name">Daniel Yoon</p>
+      <ul class="footer-links">
+        <li><a href="https://thingsdandoes.substack.com">Substack</a></li>
+        <li><a href="https://github.com/danielyoonwrites">GitHub</a></li>
+        <li><a href="mailto:thingsdanwrites@gmail.com">Email</a></li>
+      </ul>
+      <p class="small-print">© 2026 Daniel Yoon</p>
+    </div>
   </footer>
 
 </body>

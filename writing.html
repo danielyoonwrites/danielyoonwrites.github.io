@@ -14,35 +14,45 @@
   <meta property="og:url" content="https://danielyoonwrites.github.io/writing.html">
   <meta property="og:type" content="website">
 
-  <!-- Fonts from Google Fonts: Libre Baskerville (Regular and Italic) for English,
-       Nanum Myeongjo ExtraBold for any Korean -->
+  <!-- Fonts from Google Fonts: Fraunces for names and headings, Inter for reading text -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;1,400&family=Nanum+Myeongjo:wght@800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
 
   <!-- The shared look for every page: colors, fonts, spacing.
        Raise the ?v= number on every page whenever style.css changes,
        so phones load the new copy right away instead of a saved old one. -->
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
+  <!-- The color of the phone's top bar in Chrome on Android -->
+  <meta name="theme-color" content="#10302A">
 
   <!-- Tabs: shows one list at a time (see tabs.js). Raise ?v= when tabs.js changes. -->
   <script src="tabs.js?v=1" defer></script>
 </head>
 <body>
 
-  <!-- Header: the same on every page. Copy it as is into new pages. -->
-  <header class="site-header">
-    <a class="site-name" href="index.html">Daniel Yoon</a>
-    <nav>
-      <ul>
-        <!-- aria-current="page" marks the page you’re on. Move it to the matching link on each page.
-             There is no Home link: the name "Daniel Yoon" above goes to Home. -->
-        <li><a href="writing.html" aria-current="page">Writing</a></li>
-        <li><a href="projects.html">Projects</a></li>
-        <li><a href="about.html">About</a></li>
-      </ul>
-    </nav>
-  </header>
+  <!-- The deep green band: the header, then the page's title -->
+  <div class="band">
+
+    <!-- Header: the same on every page. Copy it as is into new pages. -->
+    <header class="site-header wrap">
+      <a class="site-name" href="index.html">Daniel Yoon</a>
+      <nav>
+        <ul>
+          <!-- aria-current="page" marks the page you’re on. Move it to the matching link on each page.
+               There is no Home link: the name "Daniel Yoon" goes to Home. -->
+          <li><a href="writing.html" aria-current="page">Writing</a></li>
+          <li><a href="projects.html">Projects</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <div class="page-head wrap">
+      <h1>Writing</h1>
+      <p class="intro">From The Shy Korean, my newsletter on Substack.</p>
+    </div>
+  </div>
 
   <!-- The main part of the page. Edit the words here. -->
   <main>
@@ -50,8 +60,8 @@
     <!-- Posts in two tabs, so readers see four posts at a time instead of a long page:
          "Start here" (hand-picked) and "Latest" (filled in automatically).
          The tabs come from tabs.js; without it, both lists show one after the other. -->
-    <section>
-      <h1 class="label">Writing from The Shy Korean</h1>
+    <section class="section">
+      <div class="wrap">
 
       <div class="tabs">
         <div class="tab-list" role="tablist" aria-label="Posts">
@@ -65,7 +75,7 @@
 
           <!-- To add a post: copy one whole <li class="post"> ... </li> block,
                then change the number, the two links, the title and the opening lines. -->
-          <ol class="post-list">
+          <ol class="post-list posts">
 
             <li class="post">
               <p class="label">01 · Most read</p>
@@ -104,15 +114,14 @@
              The line between them shows only if the posts can't be loaded. -->
         <div class="tab-panel" id="latest" role="tabpanel" aria-labelledby="tab-latest">
           <h2 class="panel-title">Latest posts</h2>
-          <ul class="post-list">
+          <ul class="post-list posts">
             <!-- LATEST POSTS START -->
             <li class="post"><p>See the newest posts on <a href="https://thingsdandoes.substack.com/archive">The Shy Korean</a>.</p></li>
             <!-- LATEST POSTS END -->
           </ul>
-          <p><a href="https://thingsdandoes.substack.com">Read all posts on Substack</a></p>
+          <p class="panel-more"><a class="read-link" href="https://thingsdandoes.substack.com">Read all posts on Substack</a></p>
         </div>
       </div>
-    </section>
 
     <!-- The Substack newsletter, after the posts -->
     <section class="newsletter">
@@ -121,19 +130,25 @@
       <p>My newsletter on Substack. Subscribe to get new posts by email.</p>
 
       <!-- Subscribe button: opens Substack's own signup page -->
-      <p><a class="button" href="https://thingsdandoes.substack.com/subscribe">Subscribe</a></p>
+      <p class="newsletter-action"><a class="button" href="https://thingsdandoes.substack.com/subscribe">Subscribe</a></p>
+    </section>
+
+      </div>
     </section>
 
   </main>
 
   <!-- Footer: the same on every page. Copy it as is into new pages. -->
   <footer class="site-footer">
-    <ul class="footer-links">
-      <li><a href="https://thingsdandoes.substack.com">Substack</a></li>
-      <li><a href="https://github.com/danielyoonwrites">GitHub</a></li>
-      <li><a href="mailto:thingsdanwrites@gmail.com">Email</a></li>
-    </ul>
-    <p class="small-print">© 2026 Daniel Yoon</p>
+    <div class="wrap footer-inner">
+      <p class="footer-name">Daniel Yoon</p>
+      <ul class="footer-links">
+        <li><a href="https://thingsdandoes.substack.com">Substack</a></li>
+        <li><a href="https://github.com/danielyoonwrites">GitHub</a></li>
+        <li><a href="mailto:thingsdanwrites@gmail.com">Email</a></li>
+      </ul>
+      <p class="small-print">© 2026 Daniel Yoon</p>
+    </div>
   </footer>
 
 </body>

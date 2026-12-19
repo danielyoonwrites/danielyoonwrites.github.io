@@ -46,7 +46,7 @@ for (const width of [320, 360]) {
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto(`http://127.0.0.1:${PORT}/projects.html`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
-  console.log(`(${width} wide) the site's font loaded: ${await page.evaluate(() => document.fonts.check('18px "Libre Baskerville"'))}`);
+  console.log(`(${width} wide) the site's font loaded: ${await page.evaluate(() => document.fonts.check('17px "Inter"'))}`);
 
   const projects = await page.evaluate(() => [...document.querySelectorAll('.post-list .post')].map((item) => {
     const line = item.querySelector('.post-excerpt');
