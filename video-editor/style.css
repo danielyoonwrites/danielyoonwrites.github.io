@@ -205,17 +205,17 @@ p { margin: 8px 0; }
   font-weight: 600;
 }
 .scene {
-  aspect-ratio: 4 / 5;
+  aspect-ratio: 1 / 1;
   border-radius: 12px;
   box-shadow: 0 0 0 1px rgba(241, 239, 234, 0.08);
   background:
     /* the water, with the sun's light on it */
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 62%, #2f5d6e 62%, #20435a 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 64%, #2f5d6e 64%, #20435a 100%),
     /* the sun */
-    radial-gradient(circle at 50% 60%, #fff4d6 0 9%, #ffd08a 10%, rgba(255, 176, 120, 0) 30%),
+    radial-gradient(circle at 50% 62%, #fff4d6 0 9%, #ffd08a 10%, rgba(255, 176, 120, 0) 30%),
     /* far hills */
-    radial-gradient(120% 40% at 20% 66%, #5b4a63 0 48%, rgba(0, 0, 0, 0) 50%),
-    radial-gradient(110% 36% at 85% 66%, #6c5466 0 48%, rgba(0, 0, 0, 0) 50%),
+    radial-gradient(120% 40% at 20% 68%, #5b4a63 0 48%, rgba(0, 0, 0, 0) 50%),
+    radial-gradient(110% 36% at 85% 68%, #6c5466 0 48%, rgba(0, 0, 0, 0) 50%),
     /* the sky */
     linear-gradient(180deg, #6f8fc7 0%, #c99bb6 38%, #f3a77f 58%, #f6c38c 62%);
 }
