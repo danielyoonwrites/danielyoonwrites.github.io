@@ -3,7 +3,7 @@
 The app: https://danielyoonwrites.github.io/bearings (after the pull request that adds it merges). Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
 
 ## Where it stands
-- Built: Direction, Options, Review and How it works, with the Maya and James examples. Saved in the visitor's browser only.
+- Built: Direction, Options, Review and About, with the Maya and James examples. Saved in the visitor's browser only.
 - Tested in a stand-in browser (jsdom) on Claude's cloud computer, December 19, 2026: every outcome for Maya and James matches the rubric; the full flow, swap, undo, compare, the three-month re-cut, reload, adding your own area and the examples saving nothing all passed. Not tested: a real phone, Safari, a real Chrome.
 - On the Projects page after Fewer spam calls (Claude's choice; Dan can move it).
 

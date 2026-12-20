@@ -18,7 +18,7 @@ Anyone overwhelmed by everything they could do with their life (projects, jobs, 
    - Choose between two: the higher total; within 1 point, the higher Is it mine? score.
    - Urgency adds no points; a real deadline goes in a note.
 3. **Review**: an if-then rule with your own day and time; a weekly review (score the inbox, check each Focus option has a next step); a monthly review (rescore Focus and Parked; an option parked through three monthly reviews is offered for cutting); every three months, redo Step 1.
-4. **How it works**: the steps, the strongest objection and the answer, the research table with links, and what's untested.
+4. **About**: the steps, the strongest objection and the answer, the research table with links, and what's untested.
 
 ## The twelve areas
 Partner or marriage; Parenting; Family (beyond partner and children); Friendships; Work or career; Money and security; Learning and growth; Creativity and making things; Play and rest; Faith or spirituality; Community and helping others; Health of body and mind. Ten come from the Valued Living Questionnaire (Wilson, Sandoz, Kitchens and Roberts), whose authors say the list is not exhaustive; Creativity and Money come from Frisch's Quality of Life Inventory.
