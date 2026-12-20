@@ -26,6 +26,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - November 3, 2026: the video editor is on the Projects page as a web app in progress, with a link and a gray line saying it's made for an Android phone in Chrome (Dan's "A"); its line says only what it does today.
 - November 2, 2026: Idea board is on the Projects page as a web app in progress, with a link, before its polish step (Dan's wish); its line says only what it does today.
 - November 4, 2026: Living in the Word is on the Projects page (second since November 4, in Dan's order), as "Web app · For my small group," with a link (Dan's wish); its line says only what it does today. Since December 13, 2026 (pull request 158) a small line says "Try it without signing in: 2 free sets of questions a day.", and its note says signing in is by invite.
+- December 19, 2026: Bearings is on the Projects page, after Fewer spam calls and before This website, as "Web app," with a link and a line saying it's free, with no sign-in, and saved in the visitor's browser (Dan's "Add it"; Claude chose the spot, Dan named none).
 - October 24, 2026: version numbers on the stylesheet and script links, raised on every change (`style.css?v=5` since December 19, 2026).
 
 **The notes and handoffs**
@@ -291,3 +292,8 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Why: Dan, December 19, 2026, quoting the old words: "Maybe less focused on just Christian and writer stuff, since I am also an APP builder." Shown three options, he first answered "Option 2," then wrote his own and said "Maybe something more like this." His words are used as he wrote them; only the apostrophe was changed to the curly one the site uses.
 - Turned down: Claude's three options (option 2 was "… I write the things we usually don’t say out loud, and I build apps with AI, each one a step harder than the last.").
 - Replaces: "A millennial Asian Christian writing the things we usually don’t say out loud." (October 24, 2026). The About page's words are unchanged.
+
+### December 19, 2026: Bearings on the Projects page
+- Decision: a public copy of Bearings (`bearings/`) and a card for it on the Projects page, after Fewer spam calls and before This website, with its note in "How I built it" in the same place. Dan: "Add it," after asking "it should be fine to have a copy there because Bearings doesn't use AI or anything right?"
+- Why there: Dan named no spot; the order is most impressive first, and Bearings is new and simpler than the apps above it. Dan can move it.
+- Not checked: `node scripts/check-projects-page.mjs` couldn't run (no test browser could be installed on Claude's cloud computer on December 19, 2026); its `ORDER` now includes Bearings.

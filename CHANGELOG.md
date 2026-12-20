@@ -50,6 +50,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 165: Home, a new intro that says Dan builds apps too (Dan, December 19, 2026: "Maybe less focused on just Christian and writer stuff, since I am also an APP builder"; then wrote his own words, used as he wrote them). Open.
 
+167: Bearings, a one-page app for anyone overwhelmed by too many options (name what matters most, then sort each option into Focus, Park, or Cut; no AI, no accounts, saved in the browser), added at `bearings/` and to the Projects page after Fewer spam calls (Dan, December 19, 2026: "Add it"). Open.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
