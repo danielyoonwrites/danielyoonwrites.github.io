@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<!-- Bearings: a single-page app with no server and no AI. Everything a person enters is kept in
+     their own browser (localStorage). See bearings/SPEC.md and bearings/DECISIONS.md. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bearings</title>
+<meta name="description" content="Name what matters most, then sort every option you have into Focus, Park, or Cut. Free, with no sign-in; your answers stay in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1a20);--ink:light-dark(#10232b,#e6f0f2);--mut:light-dark(#4b6169,#a3b8be);
+--band:#0f3d4c;--bandink:#eaf6f8;--soft:light-dark(#e7f2f4,#11303a);--line:light-dark(#c9dde2,#24474f);
+--card:light-dark(#ffffff,#0f252d);--acc:#ff6a3d;--accink:#2a0d02;
+--park:light-dark(#9a6410,#f2b54a);--parkbg:light-dark(#fdf3e1,#2e2412);
+--cut:light-dark(#66767c,#93a3a8);--play:light-dark(#1d64c4,#86b8ff);--playbg:light-dark(#e8f0fd,#15253f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,system-ui,sans-serif;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,46px);font-weight:600}
+h2{font-size:clamp(24px,3.4vw,32px);font-weight:600}
+h3{font-size:19px;font-weight:600}
+p{margin:0 0 .8em}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
+header{background:var(--band);color:var(--bandink);padding-top:22px}
+header .top{display:flex;gap:18px;align-items:center;justify-content:space-between}
+header p{color:#bcd9df;max-width:60ch;margin:0}
+header svg{flex:none;width:86px;height:86px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:18px 0 0}
+nav a{flex:none;text-decoration:none;color:#cfe6ea;padding:10px 16px;border-radius:12px 12px 0 0;font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav .dot{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+main{padding-block:26px 60px}
+button,select,input,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;background:var(--soft);color:var(--ink)}
+button.go{background:var(--acc);color:var(--accink)}
+button.ghost{background:transparent;border:1.5px solid var(--line)}
+button.link{background:none;padding:6px 4px;min-height:44px;text-decoration:underline;font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut)}.small{font-size:14px}
+.panel{background:var(--soft);border-radius:16px;padding:18px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px}
+.notice{border-radius:12px;padding:12px 14px;background:var(--parkbg);margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px;padding:0;list-style:none}
+.steps li button{background:transparent;border:1.5px solid var(--line);font-weight:500}
+.steps li button[aria-current=step]{background:var(--band);color:#fff;border-color:var(--band)}
+/* direction */
+.area{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.area label{font-size:14px;color:var(--mut);display:block}
+.area .val{font-weight:600;font-family:Outfit,sans-serif;font-size:18px;color:var(--ink)}
+.area.gap .nm{font-weight:600}
+.area.gap .nm::after{content:" · gap";color:var(--acc)}
+input[type=range]{padding:0;border:0;height:44px;accent-color:var(--band);background:transparent}
+.unset input[type=range]{opacity:.45}
+@media(max-width:600px){.area{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.area .nm{grid-column:1/-1}}
+.anchor{display:grid;gap:8px;margin-bottom:12px}
+.test{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.test .q{flex:1 1 220px;font-size:14px}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;background:var(--soft)}
+.pill.ok{background:light-dark(#dff3e9,#173a2b);color:light-dark(#1d6b45,#7fdcaa)}
+.pill.no{background:var(--parkbg);color:var(--park)}
+/* board */
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.board{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;margin-top:22px}
+@media(max-width:820px){.board{grid-template-columns:minmax(0,1fr)}}
+.lane h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lane h3 small{font-family:Inter,sans-serif;font-weight:500;font-size:14px;color:var(--mut)}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.opt{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px}
+.opt.focus{border:2px solid var(--acc);background:light-dark(#fff4ef,#2a1a14)}
+.opt.play{border:2px solid var(--play);background:var(--playbg)}
+.opt.park{background:var(--parkbg);border-color:transparent}
+.opt.cut{opacity:.85}
+.opt .t{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.opt.cut .t{text-decoration:line-through}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:18px;color:var(--mut);display:flex;align-items:center;min-height:110px}
+.score{font-family:Outfit,sans-serif;font-weight:700;font-size:15px;border-radius:8px;padding:2px 8px;background:var(--soft);white-space:nowrap}
+.opt.focus .score{background:var(--acc);color:var(--accink)}
+.flag{font-size:13px;font-weight:600;color:var(--park)}
+.opt .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.opt .tools select{width:auto;min-height:44px;padding:6px 10px;font-size:15px}
+.list{display:grid;gap:10px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.lbl{font-size:13px;color:var(--mut);display:block;margin-bottom:2px}
+/* sheet */
+.sheet{position:fixed;inset:0;background:rgba(5,20,26,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:0}
+.sheet .box{background:var(--bg);width:min(680px,100%);max-height:100%;overflow:auto;border-radius:20px 20px 0 0;padding:20px max(16px,3vw) 26px}
+@media(min-width:700px){.sheet{align-items:center;padding:20px}.sheet .box{border-radius:20px;max-height:92vh}}
+.prog{display:flex;gap:5px;margin-bottom:14px}.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.prog i.on{background:var(--band)}
+:root[data-theme=dark] .prog i.on{background:var(--acc)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .prog i.on{background:var(--acc)}}
+.choices{display:grid;gap:10px;margin:14px 0}
+.choice{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:12px;text-align:left;background:var(--card);border:1.5px solid var(--line);padding:12px;min-height:60px}
+.choice b{font-family:Outfit,sans-serif;font-size:24px;text-align:center;background:var(--soft);border-radius:10px;padding:4px 0}
+.choice[aria-pressed=true]{border-color:var(--acc);border-width:2px}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 14px}.bar span{display:block;height:100%;background:var(--acc)}
+.verdict{font-family:Outfit,sans-serif;font-size:30px;font-weight:600}
+.v-focus{color:var(--acc)}.v-park{color:var(--park)}.v-cut{color:var(--cut)}.v-play{color:var(--play)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;display:flex;gap:10px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
+.toast button{background:var(--bg);color:var(--ink);min-height:36px;padding:6px 12px}
+.toast[hidden]{display:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.due{color:var(--acc);font-weight:600}
+.status{font-size:14px;color:var(--mut);margin-top:30px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}header svg{display:none}}
+@media(prefers-reduced-motion:no-preference){.opt,.choice{transition:border-color .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Bearings</h1>
+        <p>Name what matters most to you right now. Then sort everything you could do into Focus, Park, or Cut.</p>
+      </div>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="44" fill="#14586b"/>
+        <circle cx="50" cy="50" r="36" fill="#0f3d4c" stroke="#5fa8b8" stroke-width="2"/>
+        <path d="M50 18 L57 50 L50 82 L43 50 Z" fill="#eaf6f8"/>
+        <path d="M50 18 L57 50 L43 50 Z" fill="#ff6a3d"/>
+        <circle cx="50" cy="50" r="4" fill="#0f3d4c"/>
+      </svg>
+    </div>
+    <nav id="nav" aria-label="Sections">
+      <a href="#direction" data-r="direction">Direction</a>
+      <a href="#options" data-r="options">Options</a>
+      <a href="#review" data-r="review">Review</a>
+      <a href="#about" data-r="about">How it works</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="main"><p class="mut">Loading your saved data…</p></main>
+<div id="sheet"></div>
+<footer class="wrap status" style="padding-bottom:28px">Made by <a href="../">Daniel Yoon</a>. Free, with no sign-in. Your answers stay in this browser.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button id="toastUndo" type="button" hidden>Undo</button></div>
+
+<script>
+{
+/* ---------- fixed content from the rubric ---------- */
+const AREAS=[["partner","Partner or marriage"],["parenting","Parenting"],["family","Family (beyond partner and children)"],["friends","Friendships"],["work","Work or career"],["money","Money and security"],["edu","Learning and growth"],["create","Creativity and making things"],["rec","Play and rest"],["spirit","Faith or spirituality"],["community","Community and helping others"],["body","Health of body and mind"]];
+const areas=p=>[...AREAS,...((p&&p.custom)||[]).map(c=>[c.k,c.name])];
+const QS=[
+ {k:"anchor",name:"Anchor fit",ask:"Does this directly move one of my anchors?",o:["Directly moves one","Loosely related","Doesn’t move any"]},
+ {k:"mine",name:"Is it mine?",ask:"Would I want this if no one noticed or paid me?",o:["Yes, it’s mine","Mixed reasons","Mostly pressure, guilt, or approval"]},
+ {k:"clash",name:"Clash",ask:"Does it compete with my givens or a Focus option for the same hours or energy?",o:["No clash, or it also helps one","Some overlap","Competes head-on"]},
+ {k:"cost",name:"Real cost",ask:"How long did the last thing like this actually take me, and do I have those hours each week?",o:["Fits hours I really have","Tight","Needs hours I don’t have"]},
+ {k:"push",name:"What it pushes out",ask:"What, by name, would this take time from?",o:["Something I’d gladly drop","Something neutral","An anchor, a given, or rest"]}
+];
+const QK=Object.fromEntries(QS.map(q=>[q.k,q]));
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=x=>JSON.parse(JSON.stringify(x));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const parseD=s=>{const [y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const addMonths=(s,n)=>{const d=parseD(s);const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return ymd(d)};
+const daysSince=s=>s?Math.round((parseD(today())-parseD(s))/864e5):Infinity;
+const nice=s=>{if(!s)return"";const d=parseD(s);return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:d.getFullYear()===new Date().getFullYear()?undefined:"numeric"})};
+const niceDT=s=>{if(!s)return"";const d=new Date(s);if(isNaN(d))return s;return d.toLocaleString(undefined,{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const total=s=>QS.reduce((a,q)=>a+(+s?.[q.k]||0),0);
+
+/* ---------- the decision rules ---------- */
+function verdict(o,all){
+  const s=o.scores||{};
+  if(o.kind==="play"){
+    if(s.cost===0) return {out:"park",reason:"It needs hours you don’t have right now."};
+    const cur=all.find(x=>x.status==="play"&&x.id!==o.id);
+    return cur?{out:"swapplay",other:cur}:{out:"play"};
+  }
+  const t=total(s);
+  if(s.anchor===0) return {out:"cut",t,reason:"It scored 0 on Anchor fit."};
+  if(t<=4) return {out:"cut",t};
+  if(t<=7) return {out:"park",t};
+  const f=all.filter(x=>x.status==="focus"&&x.id!==o.id);
+  if(f.length<2) return {out:"focus",t};
+  const low=f.slice().sort((a,b)=>(a.total??0)-(b.total??0))[0];
+  return {out:"swap",t,other:low};
+}
+function pickBetween(a,b){
+  const d=a.total-b.total;
+  if(Math.abs(d)>1) return {win:d>0?a:b,why:`it scores higher (${Math.max(a.total,b.total)} vs. ${Math.min(a.total,b.total)}).`};
+  const ma=a.scores?.mine??0,mb=b.scores?.mine??0;
+  if(ma!==mb) return {win:ma>mb?a:b,why:`they’re within 1 point, so the tie rule picks the higher Is it mine? score.`};
+  if(d!==0) return {win:d>0?a:b,why:`they’re within 1 point and tie on Is it mine?, so this is close. It has the higher total (${Math.max(a.total,b.total)} vs. ${Math.min(a.total,b.total)}), but the call is yours.`};
+  return {win:null,why:"They tie on the total and on Is it mine?, so the filter can’t choose. The call is yours."};
+}
+window.__rules={verdict,pickBetween,total};
+
+/* ---------- state ---------- */
+const blankP=()=>({v:1,ratings:{},sentences:{},manual:[],anchors:[],givens:[],ifDay:"Sunday",ifTime:"20:00",ifText:"",dirDate:null,anchorsAt:null,anchorSig:"",weeklyDone:null,monthlyDone:null,dirStep:0});
+let P=blankP(),O={};
+let mode="memory",db=null,me=null,ready=false,demo=null,banner="";
+let route="",dirStep=0,SC=null,undoSnap=null,toastT=null;
+const realP=()=>demo?demo.P:P, realO=()=>demo?demo.O:O;
+const opts=()=>Object.values(realO());
+
+/* ---------- saving ---------- */
+const LKEY="bearings.v1"; // one key in localStorage holds everything
+function loadLocal(){try{const r=JSON.parse(localStorage.getItem(LKEY)||"null");if(r){P=Object.assign(blankP(),r.P||{});O=r.O||{}}}catch(e){}}
+let lt=null;function saveLocal(){clearTimeout(lt);lt=setTimeout(()=>{try{localStorage.setItem(LKEY,JSON.stringify({P,O}))}catch(e){}},300)}
+const busy={},pend={};
+const pPath=()=>`data/users/${me}/profile`, oPath=id=>`data/users/${me}/lists/options/${id}`;
+function put(path,val){
+  if(mode!=="db") return;
+  if(busy[path]){pend[path]={val};return}
+  busy[path]=1;
+  const p=val===null?db.doc(path).delete():db.doc(path).set(val);
+  Promise.resolve(p).then(()=>{},()=>toLocal()).finally(()=>{busy[path]=0;const n=pend[path];if(n){delete pend[path];put(path,n.val)}});
+}
+function toLocal(){
+  if(mode==="local") return;
+  mode="local";banner="Your Claude account didn’t accept the save, so from now on your work is kept in this browser only.";
+  saveLocal();render();
+}
+let pt=null;
+function saveP(){if(demo||!ready)return;if(mode==="local"){saveLocal();return}clearTimeout(pt);pt=setTimeout(()=>put(pPath(),clone(P)),500)}
+const ot={};
+function saveO(o,soon){if(demo||!ready)return;if(mode==="local"){saveLocal();return}
+  clearTimeout(ot[o.id]);const go=()=>put(oPath(o.id),clone(O[o.id]));if(soon)ot[o.id]=setTimeout(go,500);else go()}
+function delO(id){if(demo||!ready)return;if(mode==="local"){saveLocal();return}put(oPath(id),null)}
+
+/* ---------- undo ---------- */
+function snap(){undoSnap={P:clone(realP()),O:clone(realO())}}
+function doUndo(){
+  if(!undoSnap) return;
+  const cur=realO();
+  if(demo){demo.P=undoSnap.P;demo.O=undoSnap.O}
+  else{
+    Object.keys(cur).forEach(id=>{if(!undoSnap.O[id]){delete O[id];delO(id)}});
+    P=Object.assign(blankP(),undoSnap.P);O=undoSnap.O;Object.values(O).forEach(o=>saveO(o));saveP();
+  }
+  undoSnap=null;hideToast();render();
+}
+function toast(msg,canUndo){
+  $("toastMsg").textContent=msg;$("toastUndo").hidden=!canUndo;$("toast").hidden=false;
+  clearTimeout(toastT);toastT=setTimeout(hideToast,canUndo?8000:4000);
+}
+function hideToast(){$("toast").hidden=true}
+
+/* ---------- examples from the rubric ---------- */
+function example(who){
+  const mk=(title,kind,status,sc,extra)=>{const id=uid();const o={id,title,kind,status,scores:sc,total:sc?total(sc):null,scoredAt:today(),created:today(),parkCount:0,...extra};return [id,o]};
+  const S=a=>({anchor:a[0],mine:a[1],clash:a[2],cost:a[3],push:a[4]});
+  const p=blankP();p.dirDate=today();
+  if(who==="maya"){
+    p.anchors=[{id:uid(),text:"Move into health care work",test:"yes"},{id:uid(),text:"Save for a down payment",test:"yes"}];
+    p.givens=[{id:uid(),text:"Full-time job"},{id:uid(),text:"Rent"}];
+    return {who:"Maya, 29, a retail manager",P:p,O:Object.fromEntries([
+      mk("Nursing prerequisite classes, two nights a week","dir","focus",S([2,2,1,1,2]),{next:{text:"Enroll in the first class at the community college",when:""}}),
+      mk("Saturday hospital volunteering","dir","focus",S([2,2,1,2,1]),{next:{text:"Fill in the volunteer application",when:""}}),
+      mk("Starting a candle business","dir","cut",S([1,1,0,0,0]),{cutWhy:"It would earn some money toward savings, but it uses the same evenings as her classes.",cutInstead:"Her class evenings"}),
+      mk("Learning guitar","play","play",null,{note:"Scored on Real cost only"})])};
+  }
+  p.anchors=[{id:uid(),text:"Be present for my kids’ last years at home",test:"yes"},{id:uid(),text:"Move into engineering management",test:"yes"}];
+  p.givens=[{id:uid(),text:"His job"},{id:uid(),text:"Family"}];
+  return {who:"James, 45, an engineer with two teenagers",P:p,O:Object.fromEntries([
+    mk("Coaching his daughter’s soccer team","dir","focus",S([2,2,2,1,1]),{next:{text:"Email the league about the coaching opening",when:""}}),
+    mk("Part-time MBA","dir","park",S([2,1,0,1,1]),{first:"Look again when his kids leave home",recheck:addMonths(today(),1)}),
+    mk("Running for city council","dir","cut",S([0,1,0,0,0]),{cutWhy:"Under these anchors it moves none. If civic life became an anchor, it would score very differently.",cutInstead:"Evenings with his kids"})])};
+}
+
+/* ---------- routing ---------- */
+const ROUTES=["direction","options","review","about"];
+function setRoute(){
+  const h=location.hash.slice(1);
+  route=ROUTES.includes(h)?h:(realP().anchors.length||opts().length?"options":"direction");
+  document.querySelectorAll("#nav a").forEach(a=>{if(a.dataset.r===route)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+}
+addEventListener("hashchange",()=>{setRoute();render();scrollTo(0,0)});
+
+/* ---------- render ---------- */
+function render(){
+  if(!ready){$("main").innerHTML='<p class="mut">Loading your saved data…</p>';return}
+  setRoute();
+  const top=(demo?`<div class="notice"><b>Example: ${esc(demo.who)}.</b> This person is made up, from the filter’s own example. Nothing you do here is saved. <button class="link" data-act="exitDemo" type="button">Leave the example</button></div>`:"")+(banner?`<div class="notice">${esc(banner)}</div>`:"");
+  const v={direction:vDirection,options:vOptions,review:vReview,about:vAbout}[route]();
+  $("main").innerHTML=top+v;
+  const dueDot=reviewDue();
+  const ra=document.querySelector('#nav a[data-r=review]');ra.innerHTML="Review"+(dueDot?'<span class="dot" aria-label="(due)"></span>':"");
+  renderSheet();
+}
+
+/* ----- Direction ----- */
+function gaps(p){
+  const r=p.ratings||{};
+  return areas(p).filter(([k])=>{const x=r[k];return x&&x.imp>=8&&x.lived!=null&&x.imp-x.lived>=3}).map(a=>a[0]);
+}
+function vDirection(){
+  const p=realP();
+  const fresh=!p.anchors.length&&!opts().length&&!demo;
+  const names=["Rate the areas","Find your gaps","Choose anchors","Write your givens"];
+  let h="";
+  if(fresh) h+=`<section class="panel" style="margin-bottom:22px">
+    <h2>Too many things you could do?</h2>
+    <p>This filter is for anyone overwhelmed by everything they could do with their life. First you name what matters most to you right now, in about 30 minutes. Then any option, whether a project, a job, a class, a move, or a new commitment, takes about three minutes to sort into Focus, Park, or Cut.</p>
+    <p class="small mut">The scores never choose your direction. You write it first, in your own words, and the scores only check options against it.</p>
+    <div class="row"><button class="go" data-act="dirStep" data-n="0" type="button">Start with my direction</button><button class="ghost" data-act="demo" data-who="maya" type="button">See an example: Maya</button><button class="ghost" data-act="demo" data-who="james" type="button">See an example: James</button></div>
+  </section>`;
+  h+=`<h2>Step 1: Find your direction</h2><p class="mut">Do this once, in about 30 minutes, and again every three months or after a big change.${p.dirDate?` You last finished it on ${esc(nice(p.dirDate))}.`:""}</p>`;
+  h+=`<ol class="steps">${names.map((n,i)=>`<li><button type="button" data-act="dirStep" data-n="${i}" ${i===dirStep?'aria-current="step"':""}>${i+1}. ${n}</button></li>`).join("")}</ol>`;
+  if(dirStep===0){
+    h+=`<p>For each area, give two numbers from 1 to 10: how important it is to you, and how closely your past week matched how you’d want to live in it. Skip any area that doesn’t apply, and add your own if something that matters to you is missing.</p>`;
+    h+=areas(p).map(([k,n])=>{const x=(p.ratings||{})[k]||{};const g=gaps(p).includes(k);
+      const rg=(f,lab)=>`<div class="${x[f]==null?"unset":""}"><label for="r-${k}-${f}">${lab}: <span class="val" id="v-${k}-${f}">${x[f]??"–"}</span></label><input type="range" min="1" max="10" step="1" id="r-${k}-${f}" data-rate="${k}" data-f="${f}" value="${x[f]??5}"></div>`;
+      return `<div class="area ${g?"gap":""}" id="a-${k}"><div class="nm">${esc(n)}</div>${rg("imp","Important")}${rg("lived","Lived it last week")}</div>`}).join("");
+    h+=`<div class="row" style="margin-top:14px;flex-wrap:nowrap"><input id="newArea" aria-label="Your own area" placeholder="Missing an area that matters to you? Name it"><button class="ghost" type="button" data-act="addArea">Add area</button></div>${(p.custom||[]).length?`<p class="small mut" style="margin:6px 0 0">Your own areas: ${p.custom.map(c=>`${esc(c.name)} <button class="link small" type="button" data-act="dropArea" data-k="${c.k}">remove</button>`).join(" · ")}</p>`:""}`;
+    h+=`<div class="row" style="margin-top:18px"><button class="go" data-act="dirStep" data-n="1" type="button">Next: find my gaps</button><button class="link" data-act="dirStep" data-n="2" type="button">I already know my direction. Skip to anchors</button></div>`;
+  }else if(dirStep===1){
+    const gs=gaps(p);
+    const list=[...new Set([...gs,...(p.manual||[])])];
+    h+=`<p>The areas you rated 8 or higher on importance, where last week’s number is 3 or more points lower, are where your direction is missing.</p>`;
+    if(!gs.length) h+=`<div class="notice">No area has that kind of gap${Object.keys(p.ratings||{}).length?"":" yet, because no areas are rated"}. You can still pick the areas that matter most to you below.</div>`;
+    h+=list.map(k=>{const n=(areas(p).find(a=>a[0]===k)||[,k])[1];const x=p.ratings?.[k];return `<div class="card" style="margin-bottom:12px"><h3>${esc(n)} ${x?`<span class="pill">${x.imp} important · ${x.lived} lived</span>`:""}</h3><label class="lbl" for="s-${k}">What would living well here look like for you? One sentence.</label><textarea id="s-${k}" data-sent="${k}">${esc(p.sentences?.[k]||"")}</textarea></div>`}).join("");
+    const others=areas(p).filter(([k])=>!list.includes(k));
+    if(others.length) h+=`<details style="margin:8px 0 14px"><summary>Add another area</summary><div class="row">${others.map(([k,n])=>`<button class="ghost" type="button" data-act="manual" data-k="${k}">${esc(n)}</button>`).join("")}</div></details>`;
+    h+=`<div class="row"><button class="go" data-act="dirStep" data-n="2" type="button">Next: choose anchors</button></div>`;
+  }else if(dirStep===2){
+    const sents=Object.entries(p.sentences||{}).filter(([k,s])=>s&&s.trim());
+    h+=`<p>Choose up to 3 anchors for the next three months. An anchor is a direction you can act on, such as “move into health care work” or “be home for dinner most weeknights.”</p>`;
+    if(sents.length&&p.anchors.length<3) h+=`<div class="panel" style="margin-bottom:16px"><p class="small mut" style="margin:0 0 8px">Start from one of your sentences:</p><div class="list">${sents.map(([k,s])=>`<button class="ghost" style="text-align:left" type="button" data-act="useSent" data-k="${k}">${esc(s)}</button>`).join("")}</div></div>`;
+    h+=p.anchors.map((a,i)=>`<div class="card anchor"><label class="lbl" for="an-${a.id}">Anchor ${i+1}</label><input id="an-${a.id}" data-anchor="${a.id}" value="${esc(a.text)}" placeholder="A direction you can act on">
+      <div class="test"><span class="q"><b>Test it:</b> would you still want it if no one noticed and no one paid you for it?</span>
+      <button type="button" data-act="test" data-id="${a.id}" data-v="yes" aria-pressed="${a.test==="yes"}" class="${a.test==="yes"?"go":"ghost"}">Yes</button>
+      <button type="button" data-act="test" data-id="${a.id}" data-v="no" aria-pressed="${a.test==="no"}" class="ghost">Mostly no</button>
+      <button type="button" class="link" data-act="dropAnchor" data-id="${a.id}">Drop</button></div>
+      ${a.test==="no"?`<p class="small" style="margin:0;color:var(--park)">Rewrite it or drop it. If you rewrite it, answer the test again.</p>`:""}</div>`).join("");
+    if(p.anchors.length<3) h+=`<button class="ghost" type="button" data-act="addAnchor">Add an anchor</button>`;
+    h+=`<div class="row" style="margin-top:18px"><button class="go" data-act="dirStep" data-n="3" type="button">Next: write your givens</button></div>`;
+  }else{
+    h+=`<p>Write what you can’t or won’t drop right now, such as paid work that covers the bills or caring for someone. The filter is for choices beyond your givens. A given gets scored only when you’re deciding whether to change it.</p>`;
+    h+=p.givens.map((g,i)=>`<div class="row" style="margin-bottom:10px;flex-wrap:nowrap"><input aria-label="Given ${i+1}" data-given="${g.id}" value="${esc(g.text)}" placeholder="Something you can’t or won’t drop"><button class="link" type="button" data-act="dropGiven" data-id="${g.id}">Remove</button></div>`).join("");
+    h+=`<button class="ghost" type="button" data-act="addGiven">Add a given</button>`;
+    const ok=p.anchors.filter(a=>a.test==="yes"&&a.text.trim()).length;
+    h+=`<div class="panel" style="margin-top:20px"><p style="margin:0 0 10px">${ok?`You have ${ok} tested anchor${ok>1?"s":""}.`:"You don’t have a tested anchor yet. Go back to step 3 and answer the test for at least one."}</p><button class="go" type="button" data-act="finishDir" ${ok?"":"disabled"}>Done. Sort my options</button></div>`;
+  }
+  h+=`<p class="small mut" style="margin-top:26px">The twelve areas combine two research questionnaires: ten areas from the Valued Living Questionnaire, plus Creativity and Money from Frisch’s Quality of Life Inventory. The first list’s authors say it isn’t complete, which is why you can add your own. Using these areas to choose a direction is this filter’s adaptation, and it’s untested.</p>`;
+  return h;
+}
+
+/* ----- Options ----- */
+const goodAnchors=p=>p.anchors.filter(a=>a.test==="yes"&&a.text.trim());
+function optCard(o){
+  const p=realP();
+  const stale=o.scoredAt&&p.anchorsAt&&o.scoredAt<p.anchorsAt&&o.status!=="cut"&&o.status!=="inbox";
+  const sc=o.kind==="play"?`<span class="score">Play</span>`:(o.total!=null?`<span class="score">${o.total}/10</span>`:"");
+  let body="";
+  if(o.status==="focus"){
+    const miss=!(o.next?.text||"").trim()||!o.next?.when;
+    body=`<div><label class="lbl" for="n-${o.id}">Next step, with a place</label><input id="n-${o.id}" data-next="${o.id}" value="${esc(o.next?.text||"")}" placeholder="What you’ll do, and where"></div>
+    <div><label class="lbl" for="w-${o.id}">Day and time</label><input type="datetime-local" id="w-${o.id}" data-when="${o.id}" value="${esc(o.next?.when||"")}"></div>${miss?`<span class="flag">Needs a next step with a day and time</span>`:""}`;
+  }else if(o.status==="park"){
+    const due=o.recheck&&o.recheck<=today();
+    body=`<div><label class="lbl" for="f-${o.id}">First step</label><input id="f-${o.id}" data-first="${o.id}" value="${esc(o.first||"")}" placeholder="The first step, when its time comes"></div>
+    <div><label class="lbl" for="d-${o.id}">Look again on</label><input type="date" id="d-${o.id}" data-recheck="${o.id}" value="${esc(o.recheck||"")}"></div>
+    ${due?`<span class="flag">Time to look again</span>`:""}${o.parkCount?`<span class="small mut">Parked through ${o.parkCount} monthly review${o.parkCount>1?"s":""}</span>`:""}`;
+  }else if(o.status==="cut"){
+    body=`${o.cutWhy?`<span class="small"><b>Why:</b> ${esc(o.cutWhy)}</span>`:""}${o.cutInstead?`<span class="small"><b>That time goes to:</b> ${esc(o.cutInstead)}</span>`:""}`;
+  }else if(o.status==="play"){
+    body=`<span class="small mut">Something you do only because you enjoy it.</span>`;
+  }
+  const moves=[["inbox","Inbox"],["focus","Focus"],["play","Play"],["park","Park"],["cut","Cut"]].filter(m=>m[0]!==o.status);
+  const tools=o.status==="cut"
+    ?`<button class="ghost" type="button" data-act="bringBack" data-id="${o.id}">Bring back</button><button class="link" type="button" data-act="del" data-id="${o.id}">Delete</button>`
+    :`<button class="${o.status==="inbox"?"go":"ghost"}" type="button" data-act="score" data-id="${o.id}">${o.status==="inbox"?"Score it":"Rescore"}</button>
+      <select aria-label="Move ${esc(o.title)}" data-move="${o.id}"><option value="">Move to…</option>${moves.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join("")}</select>
+      <button class="link" type="button" data-act="del" data-id="${o.id}">Delete</button>`;
+  return `<article class="opt ${o.status}" id="o-${o.id}"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><span class="t">${esc(o.title)}</span>${sc}</div>${stale?`<span class="flag">Scored before your anchors changed. Rescore it.</span>`:""}${body}<div class="tools">${tools}</div></article>`;
+}
+function vOptions(){
+  const p=realP(),all=opts().sort((a,b)=>(b.created||"").localeCompare(a.created||"")||0);
+  const by=s=>all.filter(o=>o.status===s);
+  const focus=by("focus"),play=by("play"),inbox=by("inbox"),park=by("park").sort((a,b)=>(a.recheck||"9").localeCompare(b.recheck||"9")),cut=by("cut");
+  let h=`<h2>Your options</h2>`;
+  if(!goodAnchors(p).length) h+=`<div class="notice">You don’t have a tested anchor yet, so Anchor fit has nothing to check against. <a href="#direction">Find your direction first</a>, or jot options down now and score them later.</div>`;
+  else h+=`<p class="mut small" style="margin-bottom:10px"><b>Your anchors:</b> ${goodAnchors(p).map(a=>esc(a.text)).join("; ")}</p>`;
+  h+=`<form class="add" id="addForm"><label class="lbl" for="newOpt" style="grid-column:1/-1;margin:0">A new option comes up? One line in the inbox. Nothing else.</label><input id="newOpt" placeholder="A project, a job, a class, a move, a commitment…" autocomplete="off"><button class="go" type="submit">Add</button></form>
+  <details style="margin-top:6px"><summary>Paste a whole list</summary><label class="lbl" for="bulk">One option per line</label><textarea id="bulk" rows="5"></textarea><div class="row" style="margin-top:8px"><button class="ghost" type="button" data-act="bulk">Add them all to the inbox</button></div></details>`;
+  h+=`<div class="board">
+   <section class="lane"><h3>Focus <small>${focus.length} of 2 slots</small></h3><div class="slots">${focus.map(optCard).join("")}${Array.from({length:Math.max(0,2-focus.length)},()=>`<div class="empty">Open Focus slot. A score of 8 to 10 gets in.</div>`).join("")}</div>
+     <h3 style="margin-top:22px">Play <small>${play.length} of 1 slot</small></h3><div class="slots">${play.map(optCard).join("")||`<div class="empty">Open Play slot, for something you do only because you enjoy it.</div>`}</div></section>
+   <section class="lane"><h3>Inbox <small>${inbox.length} to score</small></h3><div class="list">${inbox.map(optCard).join("")||`<p class="mut">Nothing waiting. New options land here until your weekly review.</p>`}</div></section>
+  </div>
+  <section class="lane" style="margin-top:26px"><h3>Parked <small>${park.length}</small></h3><div class="slots">${park.map(optCard).join("")||`<p class="mut">Nothing parked.</p>`}</div></section>
+  <details style="margin-top:22px"><summary>Cut (${cut.length})</summary><p class="small mut">A cut option comes back only if an anchor changes, and then it’s scored fresh.</p><div class="slots">${cut.map(optCard).join("")}</div></details>`;
+  const scored=all.filter(o=>o.kind!=="play"&&o.total!=null);
+  h+=`<details style="margin-top:12px"><summary>Choose between two options</summary><p class="small mut">For either-or choices, like this job or that one, or stay or move. Score each first.</p>${scored.length<2?`<p class="mut">Score at least two options to compare them.</p>`:`<div class="grid2"><div><label class="lbl" for="cmpA">First option</label><select id="cmpA">${scored.map(o=>`<option value="${o.id}">${esc(o.title)} (${o.total})</option>`).join("")}</select></div><div><label class="lbl" for="cmpB">Second option</label><select id="cmpB">${scored.map((o,i)=>`<option value="${o.id}" ${i===1?"selected":""}>${esc(o.title)} (${o.total})</option>`).join("")}</select></div></div><div class="row" style="margin-top:10px"><button class="ghost" type="button" data-act="compare">Compare</button></div><p id="cmpOut" aria-live="polite" style="margin-top:10px"></p>`}</details>`;
+  h+=storageLine();
+  return h;
+}
+
+/* ----- Review ----- */
+function reviewDue(){const p=realP();return daysSince(p.weeklyDone)>=7&&opts().length>0}
+function vReview(){
+  const p=realP(),all=opts();
+  const inbox=all.filter(o=>o.status==="inbox"),focus=all.filter(o=>o.status==="focus"),park=all.filter(o=>o.status==="park");
+  const noNext=focus.filter(o=>!(o.next?.text||"").trim()||!o.next?.when);
+  const recheck=park.filter(o=>o.recheck&&o.recheck<=today());
+  const stale=all.filter(o=>o.scoredAt&&p.anchorsAt&&o.scoredAt<p.anchorsAt&&!["cut","inbox"].includes(o.status));
+  const st=(d,n)=>d==null?`<span class="due">Not done yet</span>`:(daysSince(d)>=n?`<span class="due">Due (last done ${esc(nice(d))})</span>`:`Last done ${esc(nice(d))}`);
+  let h=`<h2>Keep it going</h2><p class="mut">A new option takes under a minute: one line in the inbox. Everything else waits for a set review time.</p>`;
+  h+=`<section class="panel" style="margin-bottom:22px"><h3>Your if-then rule</h3><p class="small">Pick your own day and time. This rule is the best-supported part of the filter.</p>
+    <div class="grid2"><div><label class="lbl" for="ifDay">Review day</label><select id="ifDay">${["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map(d=>`<option ${d===p.ifDay?"selected":""}>${d}</option>`).join("")}</select></div><div><label class="lbl" for="ifTime">Time</label><input type="time" id="ifTime" value="${esc(p.ifTime||"20:00")}"></div></div>
+    <p id="ifRule" style="margin:14px 0 0;font-family:Outfit,sans-serif;font-size:20px">${esc(ifSentence(p))}</p></section>`;
+  h+=`<div class="grid2">
+  <section class="card"><h3>Weekly review <small class="mut" style="font-family:Inter;font-weight:500;font-size:14px">about 15 minutes</small></h3><p class="small">${st(p.weeklyDone,7)}</p>
+    <p><b>1. Score each inbox option.</b> ${inbox.length?`${inbox.length} waiting:`:"Nothing waiting."}</p>
+    <div class="list">${inbox.map(o=>`<div class="row" style="justify-content:space-between"><span>${esc(o.title)}</span><button class="go" type="button" data-act="score" data-id="${o.id}">Score</button></div>`).join("")}</div>
+    <p style="margin-top:12px"><b>2. Check that each Focus option has a next step with a day and time.</b> ${focus.length?(noNext.length?`${noNext.length} still need one: ${noNext.map(o=>esc(o.title)).join("; ")}. <a href="#options">Add it on the board.</a>`:"All set."):"Nothing in Focus yet."}</p>
+    ${recheck.length?`<p><b>Parked options to look at again:</b> ${recheck.map(o=>esc(o.title)).join("; ")}.</p>`:""}
+    <button class="go" type="button" data-act="weeklyDone">Weekly review done</button></section>
+  <section class="card"><h3>Monthly review <small class="mut" style="font-family:Inter;font-weight:500;font-size:14px">about 30 minutes</small></h3><p class="small">${st(p.monthlyDone,30)}</p>
+    <p><b>Rescore Focus and Parked.</b></p>
+    <div class="list">${[...focus,...park].map(o=>`<div class="row" style="justify-content:space-between"><span>${esc(o.title)} <span class="small mut">${o.status==="focus"?"Focus":"Parked"}${o.status==="park"&&o.parkCount?`, ${o.parkCount} review${o.parkCount>1?"s":""}`:""}</span></span><button class="ghost" type="button" data-act="score" data-id="${o.id}">Rescore</button></div>`).join("")||`<p class="mut">Nothing in Focus or Parked.</p>`}</div>
+    <p class="small mut" style="margin-top:12px"><b>Re-cut rule:</b> an option parked three monthly reviews in a row without reaching Focus gets cut. Finishing this review counts one more for everything still parked.</p>
+    <button class="go" type="button" data-act="monthlyDone">Monthly review done</button><div id="recut"></div></section>
+  </div>
+  <section class="card" style="margin-top:18px"><h3>Every three months, or after a big change</h3><p class="small">${st(p.dirDate,91)}</p><p>Redo Step 1, then rescore everything against your new anchors.${stale.length?` <b>${stale.length} option${stale.length>1?"s were":" was"} scored before your anchors last changed:</b> ${stale.map(o=>esc(o.title)).join("; ")}.`:""}</p><button class="ghost" type="button" data-act="dirStep" data-n="0">Redo Step 1</button></section>
+  <p class="small mut" style="margin-top:18px">The review schedule is the filter’s own design and untested.</p>`;
+  return h;
+}
+function ifSentence(p){
+  const t=p.ifTime||"20:00";const [H,M]=t.split(":").map(Number);const d=new Date();d.setHours(H,M||0,0,0);
+  return `If a new idea grabs me, then I write one line in the inbox and don’t start it until my ${p.ifDay||"Sunday"} ${d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})} review.`;
+}
+
+/* ----- About ----- */
+const RESEARCH=[
+ ["Step 1: the areas","Wilson, Sandoz, Kitchens & Roberts, Valued Living Questionnaire","https://contextualscience.org/files/VLQ%20manuscript%20Wilson%20Sandoz%20et%20al.pdf","57 and 253 undergraduates","Rates ten life areas on importance and on how consistently recent actions matched them. The authors say the areas came from their clinical experience and are not exhaustive."],
+ ["Step 1: Creativity and Money","Frisch, Quality of Life Inventory, publisher’s sample report","https://www.pearsonclinical.com.au/content/dam/school/global/clinical/au/assets/qoli/qoli-sample-report.pdf","U.S. norms, per a review quoted on Frisch’s own page","Covers 16 areas of life, including Creativity, Money, Play, Learning, and Helping, which the Valued Living Questionnaire leaves out or folds together."],
+ ["Step 1: Creativity","Conner and colleagues (University of Otago), 2018, Journal of Positive Psychology","https://experts.umn.edu/en/publications/everyday-creative-activity-as-a-path-to-flourishing/","658 young adults, a 13-day daily diary","On days after more creative activity than usual, people reported more active positive feelings and more flourishing. It’s a diary study, so it shows a link over time, not proof."],
+ ["Is it mine?","Sheldon & Elliot, 1998, as described in Deci & Ryan, 2000","https://www.selfdeterminationtheory.org/SDT/documents/2000_DeciRyan_PIWhatWhy.pdf","College students","Goals pursued for reasons people owned went with more dedication and more goal attainment than goals pursued under pressure."],
+ ["If-then rule","Gollwitzer & Sheeran, 2006, meta-analysis","https://cancercontrol.cancer.gov/brp/research/constructs/implementation-intentions","94 studies, over 8,000 people","If-then plans had a medium-to-large effect on reaching goals (d = .65)."],
+ ["If-then rule","Gawrilow & Gollwitzer, 2008","https://www.socmot.uni-konstanz.de/sites/default/files/08_Gawrilow_Gollwitzer_Implementation_intentions_facilit.pdf","58 boys aged 8 to 14, 30 with ADHD; then 20 boys with ADHD","With an if-then plan, boys with ADHD held back responses about as well as boys without ADHD (89.9% vs. 89.4%)."],
+ ["Parked list with a first step and date","Masicampo & Baumeister, 2011","https://users.wfu.edu/masicaej/MasicampoBaumeister2011JPSP.pdf","Florida State undergraduates and online adults, six studies","Unfinished goals intruded on other tasks; a specific plan for when and how removed that effect. Listing options without committing did not."],
+ ["Clash","Emmons & King, 1988","https://searchworks.jioinstitute.edu.in/articles/cmedm__3397863","88 undergraduates in two studies, with a one-year follow-up","Conflict among personal goals went with more negative mood. People acted less on conflicted goals but thought about them more."],
+ ["Clash (2 if it helps another goal)","Riediger & Freund, 2004","https://core.ac.uk/download/210741695.pdf","256 adults in Berlin, across three studies","Goals that interfered went with lower well-being. Goals that helped each other went with more time actually spent pursuing them."],
+ ["What it pushes out","Frederick et al., 2009","https://ideas.repec.org/a/oup/jconrs/v36y2009i4p553-561.html","Consumer choice experiments","People often don’t think of what a choice displaces. Prompting them to think of it lowered purchase rates."],
+ ["Real cost: use your past","Buehler, Griffin & Ross, 1994","https://bear.warrington.ufl.edu/brenner/mar7588/Papers/buehler-et-al-1994.pdf","123 undergraduates in Study 4","Predictions were too optimistic. Only linking past experiences to the current task removed the bias; recall alone didn’t."],
+ ["Urgency adds no points","Zhu and co-authors, 2018, Journal of Consumer Research, as reported by Johns Hopkins","https://hub.jhu.edu/2018/05/31/meeting-deadlines-time-management-behaviors","Five experiments","People chose less important tasks that only felt urgent, more so if they saw themselves as busy. Reminding them of the payoff reduced it."],
+ ["Cut, and redirect the time","Wrosch et al., 2003","https://www.cmu.edu/dietrich/psychology/pdf/scales/GAS_article.pdf","115 students, 120 adults, 45 parents","Letting go of unreachable goals, paired with taking up new ones, went with higher well-being. These are correlations, not proof that cutting causes it."],
+ ["Weekly planning habit","Solanto et al., 2010, American Journal of Psychiatry","https://pubmed.ncbi.nlm.nih.gov/20231319/","88 adults with ADHD, randomized","A 12-week group teaching time management, organization, and planning reduced inattention more than a support group."]
+];
+function vAbout(){
+  return `<h2>How the filter works</h2>
+  <div class="grid2">
+   <section class="card"><h3>Four steps</h3><ol style="padding-left:1.2em;margin:0">
+    <li><b>Find your direction.</b> Rate twelve areas, or add your own, find the gaps, choose up to 3 anchors, and write your givens.</li>
+    <li><b>Score any option</b> 0, 1, or 2 on five questions, for a total out of 10.</li>
+    <li><b>Decide.</b> 8 to 10 goes to Focus if a slot is open. 5 to 7 is parked with a first step and a date to look again. 0 to 4, or 0 on Anchor fit, is cut.</li>
+    <li><b>Keep it going</b> with an if-then rule, a weekly review, and a monthly review.</li></ol>
+    <p class="small mut" style="margin-top:10px">You get 2 Focus slots for options beyond your givens, and 1 Play slot for something you do only because you enjoy it. A Play option is scored on Real cost alone.</p></section>
+   <section class="card"><h3>If focus is hard for you</h3><p>The same steps apply, and two parts matter most: writing new options down instead of acting on them, and reviewing at a set time. In one study, boys with ADHD who made an if-then plan held back responses about as well as boys without ADHD. In a trial with adults with ADHD, a 12-week group that taught time management, organization, and planning reduced inattention more than a support group did.</p><p class="small"><b>This filter is a planning tool, not a treatment.</b></p></section>
+  </div>
+  <section class="card" style="margin-top:18px"><h3>The strongest objection, and the answer</h3><p><b>Objection:</b> a life’s direction isn’t arithmetic. Scoring options can flatten what matters and push out a calling just because it doesn’t look practical. And people game rubrics or stop using them.</p><p><b>Answer:</b> the scores never choose your direction. You write it first, in your own words, and the scores only check options against it. One question asks whether a choice is truly yours, so a calling with no payoff can still score well. Scoring happens at a weekly review, and a full Focus list means a new option gets in only if something leaves. Whether people keep using it is untested.</p></section>
+  <section style="margin-top:22px"><h3>Research behind each part</h3><p class="small mut">Most samples are students or small groups, so these are reasons for the design, not proof that it works.</p>
+   <div class="scroll"><table class="stack"><thead><tr><th>Part</th><th>Study</th><th>Who was studied</th><th>What it found</th></tr></thead><tbody>
+   ${RESEARCH.map(r=>`<tr><td>${esc(r[0])}</td><td><a href="${esc(r[2])}" target="_blank" rel="noopener">${esc(r[1])}</a></td><td>${esc(r[3])}</td><td>${esc(r[4])}</td></tr>`).join("")}
+   </tbody></table></div></section>
+  <section class="card" style="margin-top:18px"><h3>What’s untested</h3><p>Using these twelve areas to choose anchors, the 8-point and 3-point cutoffs in Step 1, the slot numbers, the 0-to-2 scale and its cutoffs, the tie rule, the re-cut rule, and the review schedule. No study tested a filter like this as a whole.</p>
+   <p>This app adds three choices of its own, also untested: a Play option that needs hours you don’t have is parked, you can skip straight to writing anchors, and you can add an area that didn’t show a gap.</p>
+   <p class="small mut">Some findings come from summaries, not the original papers: the 94 studies and d = .65 (a National Cancer Institute page and a chapter by Gollwitzer), the urgency findings (a Johns Hopkins news release), Sheldon and Elliot’s finding (a review by Deci and Ryan), and Emmons and King’s findings (a library record of the abstract).</p></section>
+  <section class="panel" style="margin-top:18px"><h3>See it with an example person</h3><p class="small">These people are invented to show how the filter behaves.</p><div class="row"><button class="ghost" type="button" data-act="demo" data-who="maya">Maya, 29, a retail manager</button><button class="ghost" type="button" data-act="demo" data-who="james">James, 45, an engineer with two teenagers</button></div></section>
+  ${storageLine()}`;
+}
+function storageLine(){
+  if(demo) return "";
+  const t=mode==="db"?"Your work is saved with your Claude account, in a private space for you alone.":mode==="local"?"Your work is saved in this browser only, so it won’t show up on another device.":"Your work isn’t being saved here.";
+  return `<p class="status">${t} <button class="link small" type="button" data-act="reset">Start over</button></p>`;
+}
+
+/* ---------- scoring sheet ---------- */
+function seq(kind){return kind==="play"?["kind","cost","result"]:["kind",...QS.map(q=>q.k),"result"]}
+function openScore(id){
+  const o=realO()[id];if(!o)return;
+  SC={id,kind:o.kind||null,scores:{},notes:clone(o.notes||{}),step:0};
+  renderSheet();setTimeout(()=>document.querySelector("#sheet .box")?.focus(),0);
+}
+function renderSheet(){
+  const el=$("sheet");
+  if(!SC){el.innerHTML="";return}
+  const o=realO()[SC.id];if(!o){SC=null;el.innerHTML="";return}
+  const s=seq(SC.kind||"dir"),key=s[SC.step],p=realP();
+  let h=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Score an option"><div class="box" tabindex="-1">
+   <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="mut small">Scoring</span><button class="link" type="button" data-act="closeScore">Close</button></div>
+   <h2 style="overflow-wrap:anywhere">${esc(o.title)}</h2>
+   <div class="prog">${s.map((_,i)=>`<i class="${i<=SC.step?"on":""}"></i>`).join("")}</div>`;
+  if(key==="kind"){
+    h+=`<h3>What kind of option is it?</h3>
+    <div class="choices"><button class="choice" type="button" data-act="kind" data-v="dir" aria-pressed="${SC.kind==="dir"}"><b>→</b><span><b style="all:unset;font-weight:600">Part of my direction</b><br><span class="small mut">A project, job, class, move, or commitment. Scored on all five questions.</span></span></button>
+    <button class="choice" type="button" data-act="kind" data-v="play" aria-pressed="${SC.kind==="play"}"><b>♪</b><span><b style="all:unset;font-weight:600">Just for fun</b><br><span class="small mut">Something I’d do only because I enjoy it. Scored on Real cost alone, for the 1 Play slot.</span></span></button></div>
+    <p class="small mut"><b>Urgency adds no points.</b> If the only reason is that it feels now-or-never, score it as if there were no deadline. A real outside deadline, like an application that closes, goes in the note below, not the score.</p>
+    <label class="lbl" for="sc-deadline">Real outside deadline (optional)</label><input id="sc-deadline" data-note="deadline" value="${esc(SC.notes.deadline||"")}" placeholder="For example, applications close March 1">`;
+  }else if(key==="result"){
+    h+=resultHTML(o);
+  }else{
+    const q=QK[key];
+    h+=`<p class="small mut" style="margin:0">${esc(q.name)}</p><h3>${esc(q.ask)}</h3>`;
+    if(key==="anchor"){const a=goodAnchors(p);h+=a.length?`<p class="small"><b>Your anchors:</b> ${a.map(x=>esc(x.text)).join("; ")}</p>`:`<p class="small" style="color:var(--park)">You haven’t set a tested anchor yet, so this one is hard to answer.</p>`}
+    if(key==="cost") h+=`<label class="lbl" for="sc-past">Use your past, not your plan: one past effort like this one, and how long it really took</label><input id="sc-past" data-note="past" value="${esc(SC.notes.past||"")}" placeholder="For example, last online course took 4 hours a week for 10 weeks">`;
+    if(key==="push") h+=`<label class="lbl" for="sc-push">It would take time from…</label><input id="sc-push" data-note="pushes" value="${esc(SC.notes.pushes||"")}" placeholder="Name it">`;
+    h+=`<div class="choices">${q.o.map((t,i)=>{const v=2-i;return `<button class="choice" type="button" data-act="ans" data-v="${v}" aria-pressed="${SC.scores[key]===v}"><b>${v}</b><span>${esc(t)}</span></button>`}).join("")}</div><p class="small mut">Tip: press 2, 1, or 0 on a keyboard.</p>`;
+  }
+  h+=`<div class="row" style="justify-content:space-between;margin-top:8px">${SC.step>0?`<button class="ghost" type="button" data-act="back">Back</button>`:"<span></span>"}${key==="kind"?`<button class="go" type="button" data-act="nextStep" ${SC.kind?"":"disabled"}>Next</button>`:""}</div></div></div>`;
+  el.innerHTML=h;
+}
+function scoredCopy(o){return {...o,kind:SC.kind,scores:SC.kind==="play"?{cost:SC.scores.cost}:{...SC.scores},total:SC.kind==="play"?null:total(SC.scores)}}
+function resultHTML(o){
+  const c=scoredCopy(o),v=verdict(c,opts());
+  const t=c.total;
+  let h="";
+  if(c.kind!=="play") h+=`<p style="margin:0">Total: <b>${t} out of 10</b></p><div class="bar"><span style="width:${t*10}%"></span></div>`;
+  const dt=addMonths(today(),1);
+  const parkFields=(lab)=>`<label class="lbl" for="r-first">${lab||"First step"}</label><input id="r-first" value="${esc(o.first||o.next?.text||"")}" placeholder="The first step, when its time comes"><label class="lbl" for="r-date" style="margin-top:8px">Look again on</label><input type="date" id="r-date" value="${esc(o.recheck&&o.recheck>today()?o.recheck:dt)}">`;
+  if(v.out==="focus"){
+    h+=`<p class="verdict v-focus">Focus</p><p>Write the next step with a day, time, and place.</p>
+    <label class="lbl" for="r-next">Next step, with a place</label><input id="r-next" value="${esc(o.next?.text||"")}" placeholder="What you’ll do, and where"><label class="lbl" for="r-when" style="margin-top:8px">Day and time</label><input type="datetime-local" id="r-when" value="${esc(o.next?.when||"")}">
+    <div class="row" style="margin-top:14px"><button class="go" type="button" data-act="commit" data-c="focus">Put it in Focus</button></div>`;
+  }else if(v.out==="swap"){
+    const ot=v.other;
+    h+=`<p class="verdict v-focus">Swap or park</p><p>It scores ${t}, but both Focus slots are full. Compare it with your lower-scoring Focus option, <b>${esc(ot.title)}</b> (${ot.total}). Keep the higher one and park the other.</p>
+    <p>${t>ot.total?`This one is higher, so the rule says swap.`:t<ot.total?`${esc(ot.title)} is higher, so the rule says park this one.`:`They tie, so the call is yours.`}</p>
+    <div class="list"><button class="${t>ot.total?"go":"ghost"}" type="button" data-act="commit" data-c="swapIn">Put this in Focus and park “${esc(ot.title)}”</button><button class="${t<ot.total?"go":"ghost"}" type="button" data-act="commit" data-c="park">Park this one</button></div>
+    <p class="small mut">Whichever one you park gets a date to look again next month. You can edit its first step on the board.</p>`;
+  }else if(v.out==="park"){
+    h+=`<p class="verdict v-park">Park</p><p>${esc(v.reason||"Add it to the Parked list with its first step and a date to look again, usually next month.")}</p>${parkFields()}
+    <div class="row" style="margin-top:14px"><button class="go" type="button" data-act="commit" data-c="park">Park it</button></div>`;
+  }else if(v.out==="cut"){
+    h+=`<p class="verdict v-cut">Cut</p><p>${v.reason?esc(v.reason)+" ":""}Write one line on why, cross it off, and say where that time goes instead.</p>
+    <label class="lbl" for="r-why">Why, in one line</label><input id="r-why" value="${esc(o.cutWhy||"")}"><label class="lbl" for="r-instead" style="margin-top:8px">Where that time goes instead</label><input id="r-instead" value="${esc(o.cutInstead||"")}">
+    <div class="row" style="margin-top:14px"><button class="go" type="button" data-act="commit" data-c="cut">Cut it</button></div>`;
+  }else if(v.out==="play"){
+    h+=`<p class="verdict v-play">Play</p><p>Your Play slot is open.</p><div class="row"><button class="go" type="button" data-act="commit" data-c="play">Put it in Play</button></div>`;
+  }else if(v.out==="swapplay"){
+    h+=`<p class="verdict v-play">Swap or park</p><p>Your Play slot already holds <b>${esc(v.other.title)}</b>.</p><div class="list"><button class="ghost" type="button" data-act="commit" data-c="swapPlay">Put this in Play and park “${esc(v.other.title)}”</button><button class="ghost" type="button" data-act="commit" data-c="park">Park this one</button></div>`;
+  }
+  h+=`<p class="small mut" style="margin-top:14px">The score checks this against your anchors. It doesn’t choose your direction. If it feels wrong, you can move it on the board.</p>`;
+  return h;
+}
+function commit(c){
+  const all=realO(),o=all[SC.id];snap();
+  const val=id=>($(id)?.value||"").trim();
+  const n=scoredCopy(o);n.notes={...SC.notes};n.scoredAt=today();
+  const parkIt=(x,first,date)=>{if(x.status!=="park")x.parkCount=0;x.status="park";x.first=first??x.first??x.next?.text??"";x.recheck=date||addMonths(today(),1)};
+  if(c==="focus"){n.status="focus";n.parkCount=0;n.next={text:val("r-next"),when:$("r-when")?.value||""}}
+  else if(c==="swapIn"){const v=verdict(n,opts());const ot=all[v.other.id];parkIt(ot);all[ot.id]=ot;saveO(ot);n.status="focus";n.parkCount=0;n.next=n.next||{text:"",when:""}}
+  else if(c==="park"){parkIt(n,$("r-first")?val("r-first"):undefined,$("r-date")?.value)}
+  else if(c==="cut"){n.status="cut";n.cutWhy=val("r-why");n.cutInstead=val("r-instead")}
+  else if(c==="play"){n.status="play"}
+  else if(c==="swapPlay"){const v=verdict(n,opts());const ot=all[v.other.id];parkIt(ot);saveO(ot);n.status="play"}
+  all[n.id]=n;saveO(n);
+  const label={focus:"Focus",park:"Parked",cut:"Cut",play:"Play"}[n.status];
+  SC=null;render();toast(`“${n.title}” is now in ${label}.`,true);
+  if(location.hash!=="#review"&&location.hash!=="#options") location.hash="#options";
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click",e=>{
+  if(e.target.id==="toastUndo"){doUndo();return}
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const a=b.dataset.act,p=realP(),all=realO(),id=b.dataset.id;
+  switch(a){
+   case "dirStep": dirStep=+b.dataset.n;if(location.hash!=="#direction")location.hash="#direction";render();scrollTo(0,0);break;
+   case "demo": demo=example(b.dataset.who);dirStep=2;location.hash="#options";render();scrollTo(0,0);break;
+   case "exitDemo": demo=null;SC=null;dirStep=0;if(!P.anchors.length&&!Object.keys(O).length&&location.hash!=="#direction")location.hash="#direction";else render();break;
+   case "addArea": {const i=$("newArea"),t=(i.value||"").trim();if(!t)break;p.custom=[...(p.custom||[]),{k:"c_"+uid(),name:t.slice(0,60)}];saveP();render();toast(`Added “${t}”. Rate it like the others.`)}break;
+   case "dropArea": {const k=b.dataset.k;p.custom=(p.custom||[]).filter(c=>c.k!==k);if(p.ratings)delete p.ratings[k];if(p.sentences)delete p.sentences[k];p.manual=(p.manual||[]).filter(x=>x!==k);saveP();render()}break;
+   case "manual": p.manual=[...(p.manual||[]),b.dataset.k];saveP();render();break;
+   case "useSent": if(p.anchors.length<3){p.anchors.push({id:uid(),text:p.sentences[b.dataset.k]||"",test:null});saveP();render()}break;
+   case "addAnchor": p.anchors.push({id:uid(),text:"",test:null});saveP();render();document.querySelector("[data-anchor]:last-of-type")?.focus();{const l=[...document.querySelectorAll("[data-anchor]")].pop();l?.focus()}break;
+   case "dropAnchor": snap();p.anchors=p.anchors.filter(x=>x.id!==id);saveP();render();toast("Anchor dropped.",true);break;
+   case "test": {const x=p.anchors.find(x=>x.id===id);if(x){x.test=b.dataset.v;saveP();render()}}break;
+   case "addGiven": p.givens.push({id:uid(),text:""});saveP();render();{const l=[...document.querySelectorAll("[data-given]")].pop();l?.focus()}break;
+   case "dropGiven": p.givens=p.givens.filter(x=>x.id!==id);saveP();render();break;
+   case "finishDir": {
+     const sig=goodAnchors(p).map(a=>a.text.trim()).join("|");
+     const changed=p.anchorSig&&sig!==p.anchorSig;
+     p.dirDate=today();if(changed)p.anchorsAt=today();p.anchorSig=sig;saveP();
+     location.hash="#options";render();
+     toast(changed&&opts().some(o=>o.status!=="inbox"&&o.status!=="cut")?"Your anchors changed. Rescore your options against them.":"Direction saved. Now add your options.");
+   }break;
+   case "bulk": {const t=$("bulk").value.split(/\n+/).map(s=>s.replace(/^[\s\-•*\d.)]+/,"").trim()).filter(Boolean);if(!t.length)break;snap();t.forEach(x=>addOpt(x));render();toast(`${t.length} option${t.length>1?"s":""} added to the inbox.`,true)}break;
+   case "score": openScore(id);break;
+   case "closeScore": SC=null;renderSheet();break;
+   case "kind": SC.kind=b.dataset.v;renderSheet();break;
+   case "nextStep": if(SC.kind){SC.step++;renderSheet()}break;
+   case "back": SC.step=Math.max(0,SC.step-1);renderSheet();break;
+   case "ans": answer(+b.dataset.v);break;
+   case "commit": commit(b.dataset.c);break;
+   case "del": {const o=all[id];if(!o)break;snap();delete all[id];delO(id);render();toast(`Deleted “${o.title}”.`,true)}break;
+   case "bringBack": {const o=all[id];snap();o.status="inbox";o.scores={};o.total=null;o.cutWhy="";o.cutInstead="";saveO(o);render();toast("Back in the inbox to be scored fresh. The rule is to do this only when an anchor has changed.",true)}break;
+   case "compare": {const A=all[$("cmpA").value],B=all[$("cmpB").value],out=$("cmpOut");if(!A||!B)break;if(A.id===B.id){out.textContent="Pick two different options.";break}const r=pickBetween(A,B);out.textContent=r.win?`Choose “${r.win.title}”, because ${r.why}`:r.why}break;
+   case "weeklyDone": p.weeklyDone=today();saveP();render();toast("Weekly review done.");break;
+   case "monthlyDone": monthly();break;
+   case "recut": {snap();const ids=b.dataset.ids.split(",");ids.forEach(i=>{const o=all[i];if(o){o.status="cut";o.cutWhy=o.cutWhy||"Parked through three monthly reviews without reaching Focus.";saveO(o)}});render();toast(`Cut ${ids.length}.`,true)}break;
+   case "reset": resetAll();break;
+  }
+});
+function addOpt(title){const o={id:uid(),title,kind:null,status:"inbox",scores:{},total:null,created:new Date().toISOString(),parkCount:0};realO()[o.id]=o;saveO(o);return o}
+function answer(v){
+  const s=seq(SC.kind),key=s[SC.step];if(!QK[key])return;
+  SC.scores[key]=v;SC.step++;renderSheet();document.querySelector("#sheet .box")?.focus();
+}
+function monthly(){
+  const p=realP(),all=realO();snap();
+  const parked=Object.values(all).filter(o=>o.status==="park");
+  parked.forEach(o=>{o.parkCount=(o.parkCount||0)+1;saveO(o)});
+  p.monthlyDone=today();saveP();render();
+  const due=parked.filter(o=>o.parkCount>=3);
+  if(due.length){$("recut").innerHTML=`<div class="notice" style="margin-top:12px"><p><b>Re-cut rule:</b> these have been parked through three monthly reviews without reaching Focus: ${due.map(o=>esc(o.title)).join("; ")}.</p><button class="go" type="button" data-act="recut" data-ids="${due.map(o=>o.id).join(",")}">Cut ${due.length>1?"them":"it"}</button></div>`}
+  toast("Monthly review done.",true);
+}
+function resetAll(){
+  const box=document.createElement("div");
+  $("sheet").innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="Start over"><div class="box" tabindex="-1"><h2>Start over?</h2><p>This deletes your ratings, anchors, givens, and every option. It can’t be undone.</p><div class="row"><button class="go" type="button" id="resetYes">Delete everything</button><button class="ghost" type="button" id="resetNo">Keep my work</button></div></div></div>`;
+  $("resetNo").onclick=()=>{$("sheet").innerHTML=""};
+  $("resetYes").onclick=()=>{Object.keys(O).forEach(id=>delO(id));O={};P=blankP();saveP();dirStep=0;$("sheet").innerHTML="";location.hash="#direction";render()};
+}
+document.addEventListener("submit",e=>{
+  if(e.target.id!=="addForm")return;e.preventDefault();
+  const i=$("newOpt"),t=i.value.trim();if(!t)return;addOpt(t);render();$("newOpt").focus();toast(`Added “${t}” to the inbox.`);
+});
+document.addEventListener("input",e=>{
+  const t=e.target,d=t.dataset,p=realP(),all=realO();
+  if(d.rate){p.ratings[d.rate]=p.ratings[d.rate]||{};p.ratings[d.rate][d.f]=+t.value;$(`v-${d.rate}-${d.f}`).textContent=t.value;t.parentElement.classList.remove("unset");$(`a-${d.rate}`).classList.toggle("gap",gaps(p).includes(d.rate));saveP()}
+  else if(d.sent){p.sentences[d.sent]=t.value;saveP()}
+  else if(d.anchor){const a=p.anchors.find(x=>x.id===d.anchor);if(a){a.text=t.value;if(a.test){a.test=null;a._retest=1}saveP()}}
+  else if(d.given){const g=p.givens.find(x=>x.id===d.given);if(g){g.text=t.value;saveP()}}
+  else if(d.next){const o=all[d.next];o.next={...(o.next||{}),text:t.value};saveO(o,1)}
+  else if(d.when){const o=all[d.when];o.next={...(o.next||{}),when:t.value};saveO(o,1)}
+  else if(d.first){const o=all[d.first];o.first=t.value;saveO(o,1)}
+  else if(d.recheck){const o=all[d.recheck];o.recheck=t.value;saveO(o,1)}
+  else if(d.note&&SC){SC.notes[d.note]=t.value}
+  else if(t.id==="ifDay"||t.id==="ifTime"){p.ifDay=$("ifDay").value;p.ifTime=$("ifTime").value||"20:00";$("ifRule").textContent=ifSentence(p);saveP()}
+});
+document.addEventListener("change",e=>{
+  const t=e.target,d=t.dataset,p=realP(),all=realO();
+  if(d.anchor){const a=p.anchors.find(x=>x.id===d.anchor);if(a&&a._retest){delete a._retest;render()}}
+  else if(d.when||d.next){render()}
+  else if(d.move){
+    const o=all[d.move],to=t.value;if(!o||!to)return;
+    const cap={focus:2,play:1}[to];
+    if(cap&&opts().filter(x=>x.status===to&&x.id!==o.id).length>=cap){t.value="";toast(to==="focus"?"Both Focus slots are full. Park one first.":"The Play slot is full. Park it first.");return}
+    snap();
+    if(to==="park"){if(o.status!=="park")o.parkCount=0;o.first=o.first||o.next?.text||"";o.recheck=o.recheck&&o.recheck>today()?o.recheck:addMonths(today(),1)}
+    if(to==="focus")o.parkCount=0;
+    if(to==="play")o.kind="play";
+    if(to==="inbox"){o.scores={};o.total=null}
+    o.status=to;saveO(o);render();toast(`Moved “${o.title}”.`,true);
+  }
+});
+document.addEventListener("keydown",e=>{
+  if(!SC)return;
+  if(e.key==="Escape"){SC=null;renderSheet();return}
+  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  const key=seq(SC.kind||"dir")[SC.step];
+  if(QK[key]&&["0","1","2"].includes(e.key)){e.preventDefault();answer(+e.key)}
+});
+
+/* ---------- boot ---------- */
+// On this website there is no account: everything loads from and saves to this browser.
+// (The "db" saving code above is only used by the private claude.ai copy of the app; here mode stays "local".)
+mode="local";loadLocal();ready=true;render();
+}
+</script>
+</body>
+</html>
