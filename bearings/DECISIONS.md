@@ -16,3 +16,6 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 ### December 19, 2026: a public copy on the website, saved in the browser
 - Decision: Dan's "Add it" (after asking, "it should be fine to have a copy there because Bearings doesn't use AI or anything right?"). The website copy has no AI, no server and no sign-in; each visitor's answers stay in their own browser, and clearing the browser's data erases them.
 - Its place on the Projects page: after Fewer spam calls, before This website. Claude chose it; Dan named no spot.
+
+### December 19, 2026: first on the Projects page
+- Decision: Dan: "move bearings up, before the Bible one." It replaces the spot after Fewer spam calls. Details in the root `DECISIONS.md`.

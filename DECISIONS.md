@@ -26,7 +26,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - November 3, 2026: the video editor is on the Projects page as a web app in progress, with a link and a gray line saying it's made for an Android phone in Chrome (Dan's "A"); its line says only what it does today.
 - November 2, 2026: Idea board is on the Projects page as a web app in progress, with a link, before its polish step (Dan's wish); its line says only what it does today.
 - November 4, 2026: Living in the Word is on the Projects page (second since November 4, in Dan's order), as "Web app · For my small group," with a link (Dan's wish); its line says only what it does today. Since December 13, 2026 (pull request 158) a small line says "Try it without signing in: 2 free sets of questions a day.", and its note says signing in is by invite.
-- December 19, 2026: Bearings is on the Projects page, after Fewer spam calls and before This website, as "Web app," with a link and a line saying it's free, with no sign-in, and saved in the visitor's browser (Dan's "Add it"; Claude chose the spot, Dan named none).
+- December 19, 2026: Bearings is first on the Projects page and on Home, before the Shared Bible commentary (Dan: "move bearings up, before the Bible one"), as "Web app," with a link and a line saying it's free, with no sign-in, and saved in the visitor's browser (Dan's "Add it"). Home's "What these are built with" now reads "What my projects are built with," since Living in the Word, which uses the Claude API and Cloudflare, is no longer among Home's three.
 - October 24, 2026: version numbers on the stylesheet and script links, raised on every change (`style.css?v=5` since December 19, 2026).
 
 **The notes and handoffs**
@@ -297,3 +297,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Decision: a public copy of Bearings (`bearings/`) and a card for it on the Projects page, after Fewer spam calls and before This website, with its note in "How I built it" in the same place. Dan: "Add it," after asking "it should be fine to have a copy there because Bearings doesn't use AI or anything right?"
 - Why there: Dan named no spot; the order is most impressive first, and Bearings is new and simpler than the apps above it. Dan can move it.
 - Not checked: `node scripts/check-projects-page.mjs` couldn't run (no test browser could be installed on Claude's cloud computer on December 19, 2026); its `ORDER` now includes Bearings.
+
+### December 19, 2026: Bearings first
+- Decision: Bearings moves to the top of the Projects page and its "How I built it" notes, before the Shared Bible commentary. Dan: "move bearings up, before the Bible one." It replaces Bearings after Fewer spam calls (December 19, 2026, pull request 167).
+- So Home's three projects are now Bearings, the Shared Bible commentary and the Video editor; Living in the Word leaves Home but stays on the Projects page. Home's tools list is relabeled "What my projects are built with," so it stays true for tools only Living in the Word uses.
