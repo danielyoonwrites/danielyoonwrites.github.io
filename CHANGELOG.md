@@ -50,7 +50,9 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 165: Home, a new intro that says Dan builds apps too (Dan, December 19, 2026: "Maybe less focused on just Christian and writer stuff, since I am also an APP builder"; then wrote his own words, used as he wrote them). Open.
 
-167: Bearings, a one-page app for anyone overwhelmed by too many options (name what matters most, then sort each option into Focus, Park, or Cut; no AI, no accounts, saved in the browser), added at `bearings/` and to the Projects page after Fewer spam calls (Dan, December 19, 2026: "Add it"). Open.
+167: Bearings, a one-page app for anyone overwhelmed by too many options (name what matters most, then sort each option into Focus, Park, or Cut; no AI, no accounts, saved in the browser), added at `bearings/` and to the Projects page after Fewer spam calls (Dan, December 19, 2026: "Add it"). Merged December 19, 2026.
+
+168: Bearings first on the Projects page and Home, before the Shared Bible commentary (Dan, December 19, 2026: "move bearings up, before the Bible one"); Living in the Word leaves Home; Home's tools list reads "What my projects are built with." Open.
 
 ## Session summaries
 
