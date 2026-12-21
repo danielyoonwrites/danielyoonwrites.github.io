@@ -7,7 +7,7 @@ paths:
 
 # The "Celadon night" design (the website's own pages)
 
-Since December 19, 2026, for Home, Writing, Projects and About (`style.css`). It replaces "Moon jar" there (Dan, December 19, 2026: a fresh design, "visually impressive so that when people see it they can trust the work that I do," with recruiters in mind). The apps in their own folders keep their own looks. `young-adults-and-ai.html` has its own inline styles and isn't part of it.
+Since December 19, 2026, for Home, Writing and Projects (`style.css`), and for About until that page was removed on December 21, 2026. It replaces "Moon jar" there (Dan, December 19, 2026: a fresh design, "visually impressive so that when people see it they can trust the work that I do," with recruiters in mind). The apps in their own folders keep their own looks. `young-adults-and-ai.html` has its own inline styles and isn't part of it.
 
 Colors (the top of `style.css`)
 - night `#10302A`: the deep celadon band at the top of every page and the footer. It carries the Moon jar's celadon forward, darker.
@@ -21,7 +21,7 @@ Type
 - Labels are in sentence case, in Inter, celadon or mint; no tracked capitals.
 
 Layout
-- Every page opens with the dark band: the header (the name on the left, Writing, Projects, About on the right; on phones under 520 pixels the menu sits under the name), then the page's title. Home's band holds the opening: a short line ("Writer · I build apps with AI · Southern California"), the name, Dan's words exactly, two buttons ("See my projects" first, then "Read my writing"), and three real app screenshots in phone frames.
+- Every page opens with the dark band: the header (the name on the left, Writing and Projects on the right; on phones under 520 pixels the menu sits under the name), then the page's title. Home's band holds the opening: a short line ("Writer · I build apps with AI · Southern California"), the name, Dan's words exactly, two buttons ("See my projects" first, then "Read my writing"), and three real app screenshots in phone frames.
 - Below the band: cards with rounded corners (16 pixels) and a soft shadow. Project cards show the top of the app's first screen, framed, on pale celadon; the picture is never stretched past its real size. "This website" shows its address instead of a screenshot.
 - Rows of three projects on a computer (960 pixels and wider), two from 640, one on a phone. The Writing page's posts are two across from 640.
 - Space at the sides (`--edge` at the top of `style.css`): 20 pixels between the screen's edge and the page, and the same between a card's edge and its words; 16 pixels for both on phones under 360 pixels wide (since December 21, 2026). From 640 pixels the page's own edge is 32.

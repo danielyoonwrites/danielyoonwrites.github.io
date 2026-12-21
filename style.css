@@ -1,6 +1,6 @@
 /* ============================================================
    Daniel Yoon: shared styles for the website's own pages
-   (Home, Writing, Projects, About). The apps in their own folders
+   (Home, Writing, Projects). The apps in their own folders
    have their own stylesheets and don't use this file.
 
    Design: "Celadon night" (December 2026). It replaces "Moon jar."
@@ -272,7 +272,7 @@ nav ul {
   }
 }
 
-/* A page's own title area, under the header (Writing, Projects, About) */
+/* A page's own title area, under the header (Writing, Projects) */
 .page-head {
   padding-top: 2.25rem;
   padding-bottom: 2.75rem;
@@ -776,49 +776,6 @@ nav ul {
 }
 
 
-/* ---------- About ---------- */
-.about-text p {
-  max-width: 38rem;
-  margin: 0 0 1.25rem;
-  font-size: 1.1rem;
-  line-height: 1.75;
-}
-
-.about-side {
-  display: grid;
-  gap: 1rem;
-  align-content: start;
-  margin-top: 1rem;
-}
-
-.side-card {
-  padding: 1.25rem 1.35rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-
-.side-card h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.3rem;
-}
-
-.side-card p {
-  margin: 0 0 0.5rem;
-}
-
-.link-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.link-list li {
-  margin: 0 0 0.4rem;
-}
-
-
 /* ---------- Home: "Try a different look" ----------
    Three small pictures at the bottom of Home. Each is a link to the same page in another
    look (the pages in themes/). Kept small and quiet: it's a bit of fun, not a main section. */
@@ -1041,18 +998,6 @@ nav ul {
     grid-template-columns: 17rem minmax(0, 1fr);
     gap: 3rem;
     align-items: start;
-  }
-
-  /* About: the words on the left, the links and the email on the right */
-  .about-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 21rem;
-    gap: 4rem;
-    align-items: start;
-  }
-
-  .about-side {
-    margin-top: 0;
   }
 
   /* The newsletter: words on the left, the button on the right */

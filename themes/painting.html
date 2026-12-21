@@ -136,9 +136,6 @@
     /* Each one sits a little higher or lower than the last, like notes written on a painting */
     .station:nth-child(3n + 2) { padding-top: 17vh; }
     .station:nth-child(3n) { padding-top: 10.5vh; }
-    /* The stop with the places and "Say hello" holds the most lines, so it always sits high,
-       clear of the moon on a phone. */
-    .station.reach { padding-top: 10.5vh; }
 
     .small { margin: 0 0 10px; font: 600 12.5px/1.4 Inter, sans-serif; color: var(--accent); text-shadow: none; }
     .first h1 { margin: 0; font: 400 clamp(54px, 16vw, 104px)/0.96 Fraunces, Georgia, serif; letter-spacing: -0.02em; }
@@ -171,15 +168,6 @@
     .work h2 { margin: 0 0 6px; font: 500 clamp(22px, 6.2vw, 27px)/1.14 Fraunces, Georgia, serif; }
     .work .about { margin: 0 0 8px; font: 400 14.5px/1.5 Inter, sans-serif; color: #2E2A23; }
 
-    /* About: Dan's paragraphs, written small in the sky like a note on a painting */
-    .tell p { margin: 0; font: 400 clamp(16px, 4.5vw, 18px)/1.46 Fraunces, Georgia, serif; color: #26221C; }
-    /* Where to find his work, and his email */
-    .reach .small { margin-bottom: 6px; }
-    .reach ul { list-style: none; margin: 0 0 18px; padding: 0; }
-    .reach li, .reach .note { margin: 0; font: 400 15px/1.6 Inter, sans-serif; color: #2E2A23; }
-    .reach li a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; text-shadow: none; }
-    .reach .note { margin-bottom: 4px; }
-
     .last h2 { margin: 0 0 16px; font: 400 italic clamp(30px, 9vw, 44px)/1.05 Fraunces, Georgia, serif; }
     .last ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
     .last a { display: inline-block; padding: 8px 0; font: 500 19px/1.3 Fraunces, Georgia, serif; color: var(--ink); text-underline-offset: 4px; text-decoration-color: var(--accent); transition: text-underline-offset 0.15s ease; }
@@ -208,7 +196,6 @@
       .station { padding-top: 15vh; }
       .station:nth-child(3n + 2) { padding-top: 20vh; }
       .station:nth-child(3n) { padding-top: 12vh; }
-      .station.reach { padding-top: 12vh; }
       .chapter { max-width: 320px; }
     }
 
@@ -273,7 +260,7 @@
   <!-- The way back to the regular site -->
   <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=4"></script>
+  <script src="content.js?v=5"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -291,7 +278,7 @@
     S.intro.forEach(function (sentence) {
       strip.appendChild(make('section', { class: 'station line' }, make('p', null, sentence)));
     });
-    strip.appendChild(make('section', { class: 'station chapter', id: 'writing' }, make('h2', null, 'Writing'), make('p', null, S.writingNote)));
+    strip.appendChild(make('section', { class: 'station chapter' }, make('h2', null, 'Writing'), make('p', null, S.writingNote)));
     S.posts.forEach(function (post) {
       strip.appendChild(make('article', { class: 'station post' },
         post.tag ? make('p', { class: 'small' }, post.tag) : null,
@@ -299,7 +286,7 @@
         make('p', { class: 'opening' }, post.opening),
         make('a', { class: 'go', href: post.url, draggable: 'false' }, S.readLabel)));
     });
-    strip.appendChild(make('section', { class: 'station chapter', id: 'projects' }, make('h2', null, 'Projects')));
+    strip.appendChild(make('section', { class: 'station chapter' }, make('h2', null, 'Projects')));
     S.projects.forEach(function (project) {
       strip.appendChild(make('article', { class: 'station work' },
         make('a', { class: 'leaf', href: project.url, tabindex: '-1', 'aria-hidden': 'true', draggable: 'false' },
@@ -310,27 +297,6 @@
           make('p', { class: 'about' }, project.line),
           make('a', { class: 'go', href: project.url, draggable: 'false' }, project.open))));
     });
-    /* About: the About page's own words, further along the same painting */
-    var A = S.about;
-    strip.appendChild(make('section', { class: 'station chapter', id: 'about' }, make('h2', null, A.title)));
-    A.paragraphs.forEach(function (text) {
-      strip.appendChild(make('section', { class: 'station tell' }, make('p', null, text)));
-    });
-    /* where to find his work (the Projects one goes back along the painting to Projects), and his email */
-    var places = make('ul');
-    A.find.forEach(function (item) {
-      var link = make('a', { href: item.inside ? '#' + item.inside : item.url, draggable: 'false' }, item.text);
-      if (item.inside) link.addEventListener('click', function (event) {
-        event.preventDefault();
-        glideTo(stopOf(document.getElementById(item.inside)), 320);
-      });
-      places.appendChild(make('li', null, item.label + ': ', link));
-    });
-    strip.appendChild(make('section', { class: 'station reach' },
-      make('p', { class: 'small' }, A.findTitle), places,
-      make('p', { class: 'small' }, A.helloTitle),
-      make('p', { class: 'note' }, A.helloLine),
-      make('a', { class: 'go', href: 'mailto:' + A.email, draggable: 'false' }, A.email)));
     strip.appendChild(make('section', { class: 'station last' },
       make('h2', null, 'The end of the painting'),
       make('ul', null,
@@ -637,11 +603,11 @@
       if (!frame) frame = requestAnimationFrame(slide);
     }, { passive: true });
 
-    /* Where a stop sits when it is in the middle of the screen */
-    function stopOf(station) {
-      return Math.max(0, Math.min(reach, station.offsetLeft + station.offsetWidth / 2 - scroller.clientWidth / 2));
+    /* Where each stop sits when it is in the middle of the screen */
+    function stops() {
+      var vw = scroller.clientWidth;
+      return stations.map(function (s) { return Math.max(0, Math.min(reach, s.offsetLeft + s.offsetWidth / 2 - vw / 2)); });
     }
-    function stops() { return stations.map(stopOf); }
     /* Go one stop on (+1) or back (-1) */
     function step(way) {
       var from = target === null ? pos : target, list = stops(), i;
@@ -719,14 +685,6 @@
     window.addEventListener('load', build);
     window.addEventListener('resize', rebuildSoon);
     if (withMouse) scroller.focus({ preventScroll: true });
-    /* An address that ends in #about (or #writing, #projects) opens the painting at that part */
-    function openAtPart() {
-      var part = location.hash ? document.getElementById(location.hash.slice(1)) : null;
-      if (part && part.classList.contains('station')) { stopGlide(); setPos(stopOf(part)); }
-    }
-    openAtPart();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(openAtPart);
-    window.addEventListener('hashchange', openAtPart);
   })();
   </script>
 

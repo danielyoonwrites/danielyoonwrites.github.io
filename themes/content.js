@@ -1,10 +1,9 @@
 /* The words every theme shows.
 
-   They are the same words as the Home page (../index.html) and the About page
-   (../about.html), kept exactly: Dan's opening, the three "Start here" posts, the
-   three projects, and everything on About.
-   When Home or About changes, change this file too, then run
-   `node themes/tests/check.mjs` (it compares them).
+   They are the same words as the Home page (../index.html), kept exactly:
+   Dan's opening, the three "Start here" posts and the three projects.
+   When Home changes, change this file too, then run
+   `node themes/tests/check.mjs` (it compares the two).
 
    Each theme reads this one file, so the words are written down once. */
 window.SITE = {
@@ -71,29 +70,6 @@ window.SITE = {
       image: '../images/projects/video-editor.webp'
     }
   ],
-
-  /* The About page (../about.html), word for word: its paragraphs, the list of where to
-     find his work, and the note with his email. A theme shows these itself, in its own look,
-     so "About" never leaves the theme (Dan's ask, December 21, 2026).
-     "inside" marks a link that, in a theme, goes to the theme's own part of that name
-     instead of out to the regular page. */
-  about: {
-    title: 'About',
-    paragraphs: [
-      'I’m Daniel Yoon. I build apps with AI, for me and for people I know: a video editor with no music button, a way to sort too many options into Focus, Park, or Cut, and a Bible reader where my church keeps its own notes. The rest are on the Projects page.',
-      'The AI writes the code. I decide what each app does, what it leaves out, and who it’s for. When my first spam-call guide was too much for seniors, I changed it to show only the steps that fit. For every project, the Projects page gives the problem, what I decided and the trade-off.',
-      'For about twelve years I’ve pastored and preached, mostly to young adults in the church. I earned my MDiv at Talbot School of Theology and studied psychology in undergrad. I write about mental health in my newsletter, The Shy Korean. I’m a Korean American husband and dad of two toddlers in Southern California.'
-    ],
-    findTitle: 'Where to find my work',
-    find: [
-      { label: 'Apps I’ve built', text: 'Projects', url: '../projects.html', inside: 'projects' },
-      { label: 'Code', text: 'github.com/danielyoonwrites', url: 'https://github.com/danielyoonwrites' },
-      { label: 'The Shy Korean', text: 'thingsdandoes.substack.com', url: 'https://thingsdandoes.substack.com' }
-    ],
-    helloTitle: 'Say hello',
-    helloLine: 'I’d love to hear from you about anything I’ve built or written.',
-    email: 'thingsdanwrites@gmail.com'
-  },
 
   /* Where the way out of every theme leads. */
   pages: {
