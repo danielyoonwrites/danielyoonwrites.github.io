@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes the page fit phone screens instead of showing a tiny desktop page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The dark room · Five ways in · Daniel Yoon</title>
+  <meta name="description" content="Daniel Yoon's site as a dark room: a light follows your finger along the wall.">
+  <!-- A hidden page for now: asks search engines not to list it -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0A0806">
+
+  <!-- Fonts from Google Fonts: Fraunces for the words on the wall, Inter for the small labels -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="shared.css?v=1">
+
+  <style>
+    /* ROOM 5: THE DARK ROOM
+       The lights are off. Everything on Home is written and taped along one long wall,
+       and a pool of warm light follows your finger (or your mouse) so you can read it.
+       A few things are done in glow-in-the-dark paint, so the dark is never empty:
+       the signs, a dot beside each piece, and the lamp on the light switch.
+
+       How it works: the wall is an ordinary page that scrolls down. On top of it sits one
+       sheet of darkness the size of the screen, with a soft round hole in it. The script
+       moves the hole to wherever you touch. The glowing things are lifted above the sheet. */
+    :root {
+      --wall: #242B47;          /* a deep indigo wall */
+      --chalk: #F1E7D2;         /* the lettering on the wall */
+      --dim: #B5B2C6;           /* the small lettering */
+      --amber: #FFC676;         /* links on the wall, and the color of the light */
+      --sheet: #F4EDDD;         /* paper taped to the wall */
+      --ink: #1E1B16;
+      --paint: #BDF8D4;         /* glow-in-the-dark paint */
+      --night: 8, 6, 4;         /* the darkness, as red, green, blue */
+      --chip-ink: #EDE6D6;
+      --chip-bg: rgba(30, 28, 34, 0.7);
+    }
+    html { background: #0A0806; }
+    body {
+      min-height: 100vh;
+      color: var(--chalk);
+      /* The wall: indigo paint with a fine grain, a little lighter in the middle */
+      background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
+        linear-gradient(90deg, #1F2540, #262E4C 50%, #1F2540);
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    /* ---------- The darkness ---------- */
+    /* One sheet over the whole screen. Taps pass straight through it to the wall. */
+    .dark {
+      position: fixed; inset: 0; z-index: 50;
+      pointer-events: none;
+      --x: 50%; --y: 45%; --r: 0px;
+      /* From the middle of the light outward: a little warm glow, then dimmer, then night */
+      background: radial-gradient(circle at var(--x) var(--y),
+        rgba(255, 190, 110, 0.10) 0,
+        rgba(120, 70, 20, 0.10) calc(var(--r) * 0.30),
+        rgba(var(--night), 0.42) calc(var(--r) * 0.56),
+        rgba(var(--night), 0.86) calc(var(--r) * 0.80),
+        rgba(var(--night), 1) var(--r));
+      opacity: 1;
+    }
+    /* Your eyes get used to the dark: once the light has been found, the night slowly
+       lets a little of the wall through */
+    .adjusting .dark { opacity: 0.955; transition: opacity 40s linear 6s; }
+    /* Lights on: the darkness lifts */
+    .lit .dark { opacity: 0; transition: opacity 0.7s ease; }
+
+    /* Anything in glow-in-the-dark paint sits above the darkness. The script dims it
+       when the light is on it, the way such paint looks pale in real light. */
+    .glow {
+      position: absolute; z-index: 60;
+      color: var(--paint);
+      pointer-events: none;
+      transition: opacity 0.25s linear;
+    }
+    .lit .glow { opacity: 0 !important; transition: opacity 0.5s ease; }
+    /* The hint has done its work once the light is found */
+    .found .hint { opacity: 0 !important; transition: opacity 0.5s ease; }
+
+    /* ---------- The wall ---------- */
+    .wall {
+      display: flex; flex-direction: column; align-items: center;
+      max-width: 1040px; margin: 0 auto;
+      padding: 0 24px 110px;
+    }
+    .wall a { color: var(--amber); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+    .wall a:focus-visible, .switch:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; border-radius: 2px; }
+
+    /* The first screen: the name, with the hint glowing over it in the dark */
+    .first {
+      position: relative;
+      width: 100%; min-height: 100vh; min-height: 100svh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+    }
+    .first h1 { margin: 0; font: 500 clamp(46px, 14vw, 88px)/1 Fraunces, Georgia, serif; letter-spacing: -0.01em; }
+    .first .kicker { margin: 18px 0 0; font: 500 13px/1.5 Inter, sans-serif; letter-spacing: 0.04em; color: var(--dim); max-width: 22em; }
+    .hint {
+      left: 0; right: 0; top: 50%; transform: translateY(-50%);
+      text-align: center;
+      text-shadow: 0 0 14px rgba(150, 255, 200, 0.45);
+    }
+    .hint b { display: block; font: italic 400 25px/1.2 Fraunces, Georgia, serif; }
+    .hint span { display: block; margin-top: 12px; font: 600 12px/1 Inter, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; }
+    .hint .by-mouse { display: none; }
+    @media (hover: hover) and (pointer: fine) {
+      .hint .by-touch { display: none; }
+      .hint .by-mouse { display: block; }
+    }
+    /* Three glowing dots near the bottom of the first screen: there is more below */
+    .trail { left: 50%; bottom: 34px; width: 6px; margin-left: -3px; display: grid; gap: 12px; }
+    .trail i { width: 6px; height: 6px; border-radius: 50%; background: var(--paint); box-shadow: 0 0 9px 2px rgba(150, 255, 200, 0.5); }
+    .trail i:nth-child(1) { opacity: 0.4; }
+    .trail i:nth-child(2) { opacity: 0.7; }
+
+    /* Every piece on the wall. On a wide screen they take turns, left and right,
+       so the light has to go looking. */
+    .piece { position: relative; width: 100%; max-width: 430px; margin-top: 96px; }
+    .dot {
+      left: -13px; top: -15px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--paint);
+      box-shadow: 0 0 10px 2px rgba(150, 255, 200, 0.5);
+    }
+
+    /* Dan's four sentences, lettered straight onto the wall */
+    .say p { margin: 0; font: 400 clamp(27px, 7.6vw, 38px)/1.2 Fraunces, Georgia, serif; letter-spacing: -0.005em; }
+
+    /* The signs, painted on the wall and gone over in glow paint */
+    .sign { position: relative; display: flex; justify-content: center; margin: 150px 0 0; }
+    .sign .painted, .sign .glow {
+      font: 600 15px/1 Inter, sans-serif; letter-spacing: 0.34em; text-transform: uppercase;
+      padding: 0 0 12px 0.34em;
+      border-bottom: 1px solid currentColor;
+      white-space: nowrap;
+    }
+    .sign .painted { display: block; color: var(--chalk); }
+    .sign .glow { left: 50%; top: 0; transform: translateX(-50%); text-shadow: 0 0 12px rgba(150, 255, 200, 0.55); }
+    .note { margin: 22px 0 0; font: 400 14.5px/1.5 Inter, sans-serif; color: var(--dim); text-align: center; max-width: 20em; }
+    .sign + .piece, .note + .piece { margin-top: 64px; }
+
+    /* The three posts: pages taped to the wall */
+    .page {
+      position: relative;
+      padding: 26px 22px 22px;
+      background: var(--sheet);
+      color: var(--ink);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 14px 26px -10px rgba(0, 0, 0, 0.55);
+      transform: rotate(-1.1deg);
+    }
+    .piece:nth-of-type(even) .page { transform: rotate(0.9deg); }
+    /* A strip of masking tape at the top of the page */
+    .page::before {
+      content: ""; position: absolute; left: 50%; top: -11px;
+      width: 92px; height: 24px; margin-left: -46px;
+      background: rgba(226, 208, 160, 0.86);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transform: rotate(-2.5deg);
+    }
+    .page .tag { margin: 0 0 6px; font: 600 11.5px/1 Inter, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #8A4B1E; }
+    .page h2 { margin: 0 0 10px; font: 500 clamp(23px, 6.4vw, 27px)/1.14 Fraunces, Georgia, serif; }
+    .page h2 a { color: inherit; text-decoration: none; }
+    .page .opening { margin: 0 0 14px; font: 400 15px/1.56 Inter, sans-serif; color: #2E2A23; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+    .page .go { font: 600 14.5px/1.3 Inter, sans-serif; color: #7A3E12; }
+
+    /* The three projects: prints taped up, each with its card */
+    .print {
+      position: relative; display: block;
+      width: 74%; margin: 0 auto;
+      text-decoration: none;
+      padding: 9px 9px 0;
+      background: #F7F2E6;
+      box-shadow: 0 14px 26px -10px rgba(0, 0, 0, 0.6);
+      transform: rotate(1.3deg);
+    }
+    .piece:nth-of-type(even) .print { transform: rotate(-1.4deg); }
+    .print::before {
+      content: ""; position: absolute; left: 50%; top: -11px;
+      width: 80px; height: 24px; margin-left: -40px;
+      background: rgba(226, 208, 160, 0.86);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transform: rotate(2deg);
+    }
+    .print img { width: 100%; height: auto; aspect-ratio: 484 / 520; object-fit: cover; object-position: top; background: #D8DDE4; }
+    .print .name { display: block; padding: 10px 2px 12px; font: 500 21px/1.1 Fraunces, Georgia, serif; color: var(--ink); text-align: center; }
+    .card { margin: 26px auto 0; max-width: 21em; text-align: center; }
+    .card .label { margin: 0 0 6px; font: 600 11.5px/1.3 Inter, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+    .card .line { margin: 0 0 10px; font: 400 15.5px/1.5 Inter, sans-serif; color: var(--chalk); }
+    .card .go { font: 600 15px/1.3 Inter, sans-serif; }
+
+    /* The end of the wall: the light switch, and the ways out */
+    .end { width: 100%; max-width: 430px; margin-top: 150px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .switch {
+      position: relative;
+      width: 76px; height: 116px;
+      padding: 0; border: 0; border-radius: 6px;
+      background: linear-gradient(#EFE8D8, #DDD3BD);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 10px 18px -6px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* the rocker: tipped down when the lights are off, up when they are on */
+    .switch .rocker {
+      position: absolute; left: 22px; top: 28px; width: 32px; height: 60px; border-radius: 4px;
+      background: linear-gradient(#C9BFA8 0 50%, #F9F4E8 50% 100%);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 2px 3px rgba(0, 0, 0, 0.3);
+    }
+    .lit .switch .rocker { background: linear-gradient(#F9F4E8 0 50%, #C9BFA8 50% 100%); }
+    /* two screws */
+    .switch::before, .switch::after {
+      content: ""; position: absolute; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%;
+      background: #B8AD94; box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.4);
+    }
+    .switch::before { top: 9px; }
+    .switch::after { bottom: 9px; }
+    /* the small lamp that helps you find a switch in the dark */
+    .lamp {
+      left: 50%; top: 96px; width: 8px; height: 5px; margin-left: -4px; border-radius: 2px;
+      background: #FFB65C; box-shadow: 0 0 12px 4px rgba(255, 170, 70, 0.6);
+    }
+    .switch-word { margin: 16px 0 0; font: 600 12px/1 Inter, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: var(--dim); }
+    .ways { margin: 54px 0 0; padding: 0; list-style: none; display: grid; gap: 18px; }
+    .ways a { font: 400 26px/1.2 Fraunces, Georgia, serif; }
+    .ways li + li a { font: 500 15px/1.3 Inter, sans-serif; color: var(--chalk); }
+
+    /* ---------- The switch in the corner: always there, in case the dark is a bother ---------- */
+    .lights {
+      position: fixed; top: 10px; right: 10px; z-index: 1000;
+      display: inline-flex; align-items: center; gap: 8px;
+      min-height: 40px; padding: 0 14px 0 12px;
+      border: 0; border-radius: 999px;
+      font: 500 13px/1 Inter, system-ui, sans-serif; letter-spacing: 0.01em;
+      color: var(--chip-ink); background: var(--chip-bg);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      cursor: pointer;
+    }
+    .lights::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5B5648; }
+    .lit .lights::before { background: #FFC676; box-shadow: 0 0 8px 2px rgba(255, 190, 110, 0.7); }
+    .lights:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+    /* ---------- Wider screens: the pieces take turns, left and right ---------- */
+    @media (min-width: 820px) {
+      .piece:nth-of-type(odd) { align-self: flex-start; }
+      .piece:nth-of-type(even) { align-self: flex-end; }
+      .piece { margin-top: 70px; }
+      .say { max-width: 500px; }
+      .say p { font-size: 40px; }
+    }
+  </style>
+</head>
+<body>
+
+  <noscript>
+    <div class="no-script">
+      <p>This room is built by a script, and scripts are turned off in this browser.</p>
+      <p><a href="../index.html">Open the regular site</a></p>
+    </div>
+  </noscript>
+
+  <!-- The wall. The script fills it in from content.js. -->
+  <main class="wall" id="wall"></main>
+
+  <!-- The darkness, with the hole of light in it -->
+  <div class="dark" id="dark" aria-hidden="true"></div>
+
+  <!-- The way back to the five doors, and the switch that is always in reach -->
+  <a class="way-out" href="./">Doors</a>
+  <button class="lights" id="lights" type="button" aria-pressed="false">Lights on</button>
+
+  <script src="content.js?v=1"></script>
+  <script>
+  (function () {
+    var S = window.SITE, make = window.make;
+    var wall = document.getElementById('wall');
+    var dark = document.getElementById('dark');
+    var cornerSwitch = document.getElementById('lights');
+    var still = window.wantsStill();    /* the device asks for less motion: the light jumps instead of gliding */
+
+    /* ---------- Build the wall ---------- */
+
+    /* A piece on the wall, with its glowing dot beside it */
+    function piece(kind) {
+      var box = make('div', { class: 'piece ' + kind }, make('i', { class: 'dot glow', 'aria-hidden': 'true' }));
+      for (var i = 1; i < arguments.length; i++) box.appendChild(arguments[i]);
+      return box;
+    }
+    /* A sign: painted letters, and the same letters again in glow paint on top */
+    function sign(word) {
+      return make('h2', { class: 'sign' },
+        make('span', { class: 'painted' }, word),
+        make('span', { class: 'glow', 'aria-hidden': 'true' }, word));
+    }
+
+    function build() {
+      /* The first screen */
+      wall.appendChild(make('header', { class: 'first' },
+        make('h1', null, S.name),
+        make('p', { class: 'kicker' }, S.kicker),
+        make('div', { class: 'hint glow', id: 'hint', 'aria-hidden': 'true' },
+          make('b', null, 'It’s dark in here.'),
+          make('span', { class: 'by-touch' }, 'Touch the wall'),
+          make('span', { class: 'by-mouse' }, 'Move your mouse')),
+        make('div', { class: 'trail glow', 'aria-hidden': 'true' }, make('i'), make('i'), make('i'))));
+
+      /* Dan's opening, one sentence at a time */
+      S.intro.forEach(function (sentence) {
+        wall.appendChild(piece('say', make('p', null, sentence)));
+      });
+
+      /* Writing */
+      wall.appendChild(sign('Writing'));
+      wall.appendChild(make('p', { class: 'note' }, S.writingNote));
+      S.posts.forEach(function (post) {
+        wall.appendChild(piece('post',
+          make('article', { class: 'page' },
+            post.tag ? make('p', { class: 'tag' }, post.tag) : null,
+            make('h2', null, make('a', { href: post.url }, post.title)),
+            make('p', { class: 'opening' }, post.opening),
+            make('a', { class: 'go', href: post.url, 'aria-label': S.readLabel + ': ' + post.title }, S.readLabel))));
+      });
+
+      /* Projects */
+      wall.appendChild(sign('Projects'));
+      S.projects.forEach(function (project) {
+        wall.appendChild(piece('work',
+          make('a', { class: 'print', href: project.url, tabindex: '-1', 'aria-hidden': 'true' },
+            make('img', { src: project.image, alt: '', width: '484', height: '520', loading: 'lazy' }),
+            make('span', { class: 'name' }, project.name)),
+          make('div', { class: 'card' },
+            make('p', { class: 'label' }, project.label),
+            make('p', { class: 'line' }, project.line),
+            make('a', { class: 'go', href: project.url }, project.open))));
+      });
+
+      /* The end of the wall */
+      var wallSwitch = make('button', { class: 'switch', id: 'switch', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Lights on' },
+        make('span', { class: 'rocker' }),
+        make('i', { class: 'lamp glow', 'aria-hidden': 'true' }));
+      wall.appendChild(make('footer', { class: 'end' },
+        wallSwitch,
+        make('p', { class: 'switch-word', 'aria-hidden': 'true' }, 'Lights'),
+        make('ul', { class: 'ways' },
+          make('li', null, make('a', { href: S.pages.about }, 'About')),
+          make('li', null, make('a', { href: S.pages.home }, 'The regular site')),
+          make('li', null, make('a', { href: S.pages.doors }, 'The five doors')))));
+      wallSwitch.addEventListener('click', function () { setLights(!lightsOn); });
+    }
+
+    /* ---------- The light ---------- */
+
+    var light = {
+      on: false,          /* false until the first touch */
+      x: 0, y: 0,         /* where the light is now */
+      tx: 0, ty: 0,       /* where it is heading */
+      grow: 0             /* 0 to 1: the light opening up at the first touch */
+    };
+    var lightsOn = false;                 /* the room's lights (the switch) */
+    var reach = 320;                      /* how far the light reaches, in pixels */
+    var glows = [];                       /* every glowing thing, with its place on the wall */
+    var pending = false, lastTime = 0;
+    var touching = false, lastScroll = 0;
+    var FINGER_GAP = 70;                  /* the light sits this far above a fingertip, so the finger doesn't cover it */
+
+    /* How far the light reaches: wide enough to read a whole line on a phone */
+    function size() {
+      reach = Math.max(290, Math.min(380, 280 + window.innerWidth * 0.06));
+    }
+
+    /* Find every glowing thing's place on the wall (measured from the top of the whole page) */
+    function measure() {
+      glows = [].map.call(document.querySelectorAll('.glow'), function (node) {
+        var box = node.getBoundingClientRect();
+        return { node: node, x: box.left + box.width / 2 + window.scrollX, y: box.top + box.height / 2 + window.scrollY, shown: -1 };
+      });
+    }
+
+    /* Point the light. fromFinger is true for a touch: the light then sits above the fingertip,
+       and on a narrow phone it stays near the middle so a whole line of words is lit. */
+    function aim(x, y, fromFinger) {
+      var w = window.innerWidth, h = window.innerHeight;
+      if (fromFinger) {
+        var sway = Math.max(0.25, Math.min(1, (w - 320) / 600));
+        x = w / 2 + (x - w / 2) * sway;
+        y = Math.max(reach * 0.3, Math.min(h - reach * 0.2, y - FINGER_GAP));
+      }
+      light.tx = x; light.ty = y;
+      if (!light.on) {
+        light.on = true;
+        light.x = x; light.y = y;
+        if (still) light.grow = 1;
+        document.body.classList.add('found');
+        /* Eyes begin adjusting to the dark (skipped when the device asks for less motion) */
+        if (!still && !lightsOn) document.body.classList.add('adjusting');
+      }
+      wake();
+    }
+
+    function wake() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(frame);
+    }
+
+    /* One frame: glide the light toward where it's heading, move the hole, dim the glow paint */
+    function frame(now) {
+      pending = false;
+      var passed = lastTime ? Math.min(64, now - lastTime) : 16;
+      lastTime = now;
+      var moving = false;
+
+      if (light.on) {
+        var pull = still ? 1 : 1 - Math.exp(-passed / 55);
+        light.x += (light.tx - light.x) * pull;
+        light.y += (light.ty - light.y) * pull;
+        if (Math.abs(light.tx - light.x) > 0.4 || Math.abs(light.ty - light.y) > 0.4) moving = true;
+        else { light.x = light.tx; light.y = light.ty; }
+
+        if (light.grow < 1) { light.grow = Math.min(1, light.grow + passed / 520); moving = true; }
+        var open = 1 - Math.pow(1 - light.grow, 3);     /* opens fast, then settles */
+        dark.style.setProperty('--x', light.x.toFixed(1) + 'px');
+        dark.style.setProperty('--y', light.y.toFixed(1) + 'px');
+        dark.style.setProperty('--r', (reach * open).toFixed(1) + 'px');
+      }
+
+      shine();
+      if (moving) wake(); else lastTime = 0;
+    }
+
+    /* Glow paint is bright in the dark and pale in the light */
+    function shine() {
+      var sx = window.scrollX, sy = window.scrollY, h = window.innerHeight;
+      for (var i = 0; i < glows.length; i++) {
+        var g = glows[i];
+        var top = g.y - sy;
+        if (top < -200 || top > h + 200) continue;     /* off the screen: leave it be */
+        var show = 1;
+        if (light.on) {
+          var dx = g.x - sx - light.x, dy = top - light.y;
+          var far = Math.sqrt(dx * dx + dy * dy) / (reach * (1 - Math.pow(1 - light.grow, 3)) || 1);
+          show = Math.max(0, Math.min(1, (far - 0.42) / 0.36));
+        }
+        show = Math.round(show * 20) / 20;
+        if (show !== g.shown) { g.shown = show; g.node.style.opacity = show; }
+      }
+    }
+
+    /* Is this spot on the screen inside the light right now? */
+    function isLit(x, y) {
+      if (lightsOn) return true;
+      if (!light.on) return false;
+      var dx = x - light.x, dy = y - light.y;
+      return Math.sqrt(dx * dx + dy * dy) < reach * 0.66;
+    }
+
+    /* The room's lights, from either switch */
+    function setLights(on) {
+      lightsOn = on;
+      document.body.classList.toggle('lit', on);
+      document.body.classList.remove('adjusting');
+      cornerSwitch.textContent = on ? 'Lights off' : 'Lights on';
+      cornerSwitch.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var wallSwitch = document.getElementById('switch');
+      wallSwitch.setAttribute('aria-pressed', on ? 'true' : 'false');
+      wallSwitch.setAttribute('aria-label', on ? 'Lights off' : 'Lights on');
+      wake();
+    }
+
+    /* ---------- Fingers, mouse, keyboard ---------- */
+
+    var pressLit = true;    /* was the spot already lit when the finger or mouse went down? */
+
+    window.addEventListener('pointerdown', function (e) {
+      pressLit = isLit(e.clientX, e.clientY);
+      aim(e.clientX, e.clientY, e.pointerType === 'touch');
+    }, { passive: true, capture: true });
+    window.addEventListener('pointermove', function (e) {
+      aim(e.clientX, e.clientY, e.pointerType === 'touch');
+    }, { passive: true });
+
+    /* Touch: these keep coming while the page scrolls under the finger */
+    function finger(e) {
+      if (!e.touches.length) return;
+      touching = true;
+      aim(e.touches[0].clientX, e.touches[0].clientY, true);
+    }
+    function lifted(e) { if (!e.touches.length) touching = false; }
+    window.addEventListener('touchstart', finger, { passive: true });
+    window.addEventListener('touchmove', finger, { passive: true });
+    window.addEventListener('touchend', lifted, { passive: true });
+    window.addEventListener('touchcancel', lifted, { passive: true });
+
+    /* While a finger drags the page, the wall moves with the finger, so the light goes with it.
+       Once the finger lifts, the light stays put and the wall slides through it. */
+    window.addEventListener('scroll', function () {
+      var y = window.scrollY;
+      if (touching && light.on) {
+        light.ty = Math.max(reach * 0.3, Math.min(window.innerHeight - reach * 0.2, light.ty - (y - lastScroll)));
+      }
+      if (!light.on) aim(window.innerWidth / 2, window.innerHeight * 0.45, false);
+      lastScroll = y;
+      wake();
+    }, { passive: true });
+
+    /* You can't press what you can't see: a first tap in the dark only brings the light.
+       (Otherwise a tap meant to light the wall could land on a hidden link and leave the room.)
+       Keyboard presses are let through: moving with Tab brings the light to each link. */
+    wall.addEventListener('click', function (e) {
+      if (e.detail === 0 || pressLit) return;
+      if (e.target.closest && e.target.closest('a, button')) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
+    /* Keyboard: the light goes to whatever has the focus */
+    document.addEventListener('focusin', function (e) {
+      var node = e.target;
+      if (!node.matches || !node.matches(':focus-visible') || !wall.contains(node)) return;
+      requestAnimationFrame(function () {
+        var box = node.getBoundingClientRect();
+        aim(box.left + box.width / 2, box.top + box.height / 2, false);
+      });
+    });
+    /* A key pressed before any light: light the middle of the screen */
+    document.addEventListener('keydown', function () {
+      if (!light.on) aim(window.innerWidth / 2, window.innerHeight * 0.45, false);
+    });
+
+    cornerSwitch.addEventListener('click', function () { setLights(!lightsOn); });
+
+    window.addEventListener('resize', function () { size(); measure(); wake(); });
+
+    /* ---------- Start ---------- */
+    build();
+    size();
+    measure();
+    lastScroll = window.scrollY;
+    wake();
+    /* Measure again once the fonts and pictures have settled into place */
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); wake(); });
+    window.addEventListener('load', function () { measure(); wake(); });
+  })();
+  </script>
+</body>
+</html>
