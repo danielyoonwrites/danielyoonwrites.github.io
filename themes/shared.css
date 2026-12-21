@@ -1,6 +1,6 @@
-/* The few things every room shares: a clean start, the small "Doors" link that
-   leads back to the five doors, and the message for browsers without JavaScript.
-   Each room's own look is inside its own page. */
+/* The few things every theme shares: a clean start, the small "Regular site" link that
+   leads back to the regular front page, and the message for browsers without JavaScript.
+   Each theme's own look is inside its own page. */
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -14,8 +14,8 @@ body {
 
 img { max-width: 100%; display: block; }
 
-/* The way back to the five doors: the same small link in the same corner of every room.
-   Each room sets --chip-ink and --chip-bg to suit its colors. */
+/* The way back to the regular site: the same small link in the same corner of every theme.
+   Each theme sets --chip-ink and --chip-bg to suit its colors. */
 .way-out {
   position: fixed;
   top: 10px;
@@ -49,7 +49,7 @@ img { max-width: 100%; display: block; }
   border: 0;
 }
 
-/* Shown only when JavaScript is off: the rooms are built by script */
+/* Shown only when JavaScript is off: the themes are built by script */
 .no-script {
   position: fixed;
   inset: 0;

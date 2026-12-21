@@ -1,0 +1,32 @@
+# Themes: progress (updated December 21, 2026)
+
+Where to see it, once the pull request below is merged: the bottom of https://danielyoonwrites.github.io/ ("Try a different look"), or straight to https://danielyoonwrites.github.io/themes/loud.html, https://danielyoonwrites.github.io/themes/painting.html and https://danielyoonwrites.github.io/themes/dark.html. Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
+
+## Where it stands
+- December 21, 2026, first round (pull request 169, merged and published that day): "Five ways in," a separate page with five rooms.
+- December 21, 2026, second round, after Dan tried it on his laptop: he liked the last three rooms and asked for themes on the main page instead of a separate exhibit. Done in this round:
+  - The hall, the phone and the five-doors page are deleted. The folder `exhibit/` is now `themes/`.
+  - Home has "Try a different look" at the bottom, with three pictures: Loud, Painting, Dark room.
+  - Each theme has one "Regular site" link in its corner. No theme links to another; endings offer About and the regular site only.
+  - Painting: new scrolling for a trackpad and a mouse; a moon in place of the red sun, and details meant to read as Korean; small touches of polish.
+  - Dark room: polish (leaning shadows, dust in the beam, a switch that flips, a soft overhead light when the lights are on).
+  - Loud: unchanged, apart from its corner link.
+- The picker's words, where it sits on Home, and the Korean details are Claude's, for Dan to look over (`DECISIONS.md`).
+
+## How to run and check it
+- From the repository folder: `node themes/tests/check.mjs` (add a folder name to save screenshots there). It starts its own little server and stops it.
+- December 21, 2026, on Claude's cloud computer, in a test browser (Chromium) at 360 by 740 with touch and at 1280 by 800: 240 checks passed, 0 failed, three runs in a row. They cover: `content.js` against Home, word for word; Home's three pictures, each opening its theme, and each theme's corner link coming back to Home; in every theme the name, the four sentences, three posts, three projects, About, one "Regular site" link and no link to another theme, with no script errors and nothing scrolling sideways; Loud's menu and Back; Painting moved by a finger drag, small trackpad moves in both directions, a mouse wheel, the arrow buttons, the arrow keys and a pull with the mouse (which must not open the link under it), and its ending; in the Dark room the first light, the leaning shadow, a tap on a dark link staying put, and the light switch. Also every theme with "less motion" turned on.
+- Seen in screenshots at both sizes: Home's picker, and every theme start to end.
+- Not checked: a real trackpad (the test browser sends trackpad-like moves, which is not the same as a hand on one), a real Android phone, the KakaoTalk in-app browser, Safari, an iPhone. Whether Painting now feels responsive on Dan's laptop is his to say.
+- Not verified: that the Korean details in Painting are right. The source pages could not be opened from Claude's cloud computer (`DECISIONS.md` has the leads). Dan is the judge.
+- To retake a picker picture: open the theme in a test browser 400 by 500 pixels (the Dark room: 640 by 800, with the light on the name), hide the corner links, and save it as WebP at 480 by 600 in `images/themes/`.
+
+## Waiting on Dan
+1. Merge the pull request for this round (its number and link are in `HANDOFF.md`, "Waiting on Dan").
+2. A minute or two later, on his laptop, open https://danielyoonwrites.github.io/ and go to the bottom: "Try a different look." Try Painting with the trackpad first, since that was the complaint.
+3. Say what he thinks: whether Painting feels responsive now and reads as Korean; whether the picker sits in the right place with the right words; whether a theme should stick between visits.
+
+## Next step
+Whatever Dan says after trying it. One open offer, not built: a small red name seal in Hangul on Painting, which needs the spelling of his Korean name from him.
+
+When Home's words, posts or projects change, change `themes/content.js` too and run the saved check.

@@ -1,11 +1,11 @@
-/* The words every room shows.
+/* The words every theme shows.
 
    They are the same words as the Home page (../index.html), kept exactly:
    Dan's opening, the three "Start here" posts and the three projects.
    When Home changes, change this file too, then run
-   `node exhibit/tests/check.mjs` (it compares the two).
+   `node themes/tests/check.mjs` (it compares the two).
 
-   Each room reads this one file, so the words are written down once. */
+   Each theme reads this one file, so the words are written down once. */
 window.SITE = {
   name: 'Daniel Yoon',
   kicker: 'Writer · I build apps with AI · Southern California',
@@ -72,9 +72,8 @@ window.SITE = {
     }
   ],
 
-  /* Where the links in every room lead. */
+  /* Where the links in every theme lead. */
   pages: {
-    doors: './',
     home: '../index.html',
     writing: '../writing.html',
     projects: '../projects.html',
@@ -82,7 +81,7 @@ window.SITE = {
   }
 };
 
-/* A small helper the rooms share: make an element in one line.
+/* A small helper the themes share: make an element in one line.
    make('a', { class: 'x', href: '…' }, 'words', anotherElement) */
 window.make = function (tag, attrs) {
   var node = document.createElement(tag);
@@ -102,7 +101,7 @@ window.make = function (tag, attrs) {
   return node;
 };
 
-/* True when the visitor's device asks for less motion. Each room then shows a still version. */
+/* True when the visitor's device asks for less motion. Each theme then shows a still version. */
 window.wantsStill = function () {
   return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 };

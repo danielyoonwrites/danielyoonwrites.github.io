@@ -27,7 +27,7 @@ This repository is public. Keep personal details out of this file.
 - **Bearings** (built December 19, 2026; on the website since pull request 167, merged December 19, 2026; moved first on the Projects page and Home in pull request 168, Dan's ask, waiting on his merge): for anyone overwhelmed by too many options, name what matters most, then sort each option into Focus, Park, or Cut; no AI, no accounts, saved in the browser. https://danielyoonwrites.github.io/bearings, `bearings/PROGRESS.md`.
 - **David and Goliath** (a working name; the first version live December 15, 2026, pull request 159; ten levels in pull request 161, open): a little game for young kids, pull back David's sling, let go, and hit Goliath on the head; piles in the way, and on levels 6 to 10 Goliath walks or jumps; five stones a level, no "you lose" screen; a hidden page for Dan's family for now, not linked from the website and not listed in search engines. https://danielyoonwrites.github.io/david-and-goliath, `david-and-goliath/PROGRESS.md`.
 
-- **Five ways in** (a working name, `exhibit/`; built December 21, 2026, in pull request 169, waiting on Dan's merge): an experiment, one website behind five doors. Each door opens a room that shows the same things as Home in a different layout: a hall you walk down by scrolling, a phone you zoom into, a loud menu, a long ink painting that goes sideways, and a dark room where a light follows your finger. A hidden page, not linked from the website and not listed in search engines. Saved check `node exhibit/tests/check.mjs`. https://danielyoonwrites.github.io/exhibit/, `exhibit/PROGRESS.md`.
+- **Themes** (`themes/`; first built December 21, 2026 as "Five ways in" in pull request 169, merged and published that day; reworked the same day after Dan tried it, waiting on his merge): the front page in three other looks, opened from "Try a different look" at the bottom of Home: Loud (a loud menu), Painting (a long ink landscape that goes sideways, meant to read as Korean) and Dark room (a light follows your finger). Each has one "Regular site" link back and no link to another theme. The hall, the phone and the five-doors page are deleted. Saved check `node themes/tests/check.mjs`. https://danielyoonwrites.github.io/ (the bottom of the page), `themes/PROGRESS.md`.
 
 
 ## Where things stand (November 4, 2026)
@@ -50,7 +50,7 @@ This repository is public. Keep personal details out of this file.
 10. Job search helper: merge the search message, pull request 157 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/157, Conversation tab, Merge pull request, Confirm merge), then the check on his phone (the test page from pull request 156 hasn't had his phone check yet either), then send the link to one or two job seekers he knows. Every step is in `job-search-helper/PROGRESS.md`.
 11. David and Goliath: merge the ten levels, pull request 161 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/161, Conversation tab, Merge pull request, Confirm merge), then the check on his phone, then his kids play. Every step is in `david-and-goliath/PROGRESS.md`.
 
-12. Five ways in: merge pull request 169 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/169, Conversation tab, Merge pull request, Confirm merge), then try the five doors on his phone at https://danielyoonwrites.github.io/exhibit/ and say which rooms to keep, change or drop. Every step is in `exhibit/PROGRESS.md`.
+12. Themes: merge this round's pull request, then on his laptop open https://danielyoonwrites.github.io/, go to the bottom ("Try a different look") and try Painting with the trackpad first; say whether it feels responsive and reads as Korean, and whether the picker sits in the right place. Every step is in `themes/PROGRESS.md`.
 
 
 ## Parked (raise only when it becomes relevant)
@@ -100,7 +100,7 @@ Open https://claude.ai/code, start a new session with this repository, set the e
   > /pickup job search helper
 - Continue David and Goliath:
   > /pickup david and goliath
-- Continue Five ways in (the experimental page):
-  > /pickup five ways in
+- Continue the themes (the front page in three other looks):
+  > /pickup themes
 - Something new:
   > Read HANDOFF.md first. Then help me plan [the new thing], plan only.
