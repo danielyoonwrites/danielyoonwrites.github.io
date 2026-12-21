@@ -1,0 +1,209 @@
+// Checks the scheduling engine by itself: node project-planner/tests/engine-test.mjs
+// Small cases have answers worked out by hand. Then thousands of made-up projects are planned and every rule is
+// checked on each one, some against a slow "try everything" answer.
+import * as E from '../js/engine.js';
+
+let passed = 0, failed = 0;
+const ok = (name, yes, more = '') => { if (yes) passed++; else { failed++; console.log(`FAILED: ${name}${more ? `\n        ${more}` : ''}`); } };
+const same = (name, got, want) => ok(name, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
+
+const D = E.DAY;
+const T = (id, days, needs = [], more = {}) => ({ id, name: id, kind: 'work', days, needs, who: 'Me', status: 'todo', ...more });
+const MON = '2026-12-07';                                                 // a Monday
+
+// ---------- Dates ----------
+same('a date survives the round trip', E.toIso(E.toNum('2028-02-29')), '2028-02-29');
+same('December 21, 2026 is a Monday', E.weekday('2026-12-21'), 1);
+same('January 1, 1970 is a Thursday', E.weekday('1970-01-01'), 4);
+same('dates before 1970 work too', E.weekday('1969-12-31'), 3);
+ok('February 30 is not a date', !E.isDate('2026-02-30'));
+ok('words are not a date', !E.isDate('soon') && !E.isDate('') && !E.isDate(undefined) && !E.isDate('2026-1-5'));
+same('adding days crosses a year', E.addDays('2026-12-31', 1), '2027-01-01');
+same('today reads the phone\'s own calendar', E.today(new Date(2026, 0, 5, 23, 59)), '2026-01-05');
+
+// ---------- Work days ----------
+const p0 = { start: MON, daysOff: ['2026-12-09'] };
+const cal = E.makeCalendar(p0, MON);
+same('a day off is skipped', [0, 1, 2, 3, 4].map(cal.dateOf), ['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-11', '2026-12-14']);
+same('counting back gives the same day', ['2026-12-07', '2026-12-08', '2026-12-10', '2026-12-14'].map(cal.indexOf), [0, 1, 2, 4]);
+same('a weekend belongs to the next work day', cal.indexOf('2026-12-12'), 4);
+same('Monday to the next Monday is 5 work days', E.workDaysBetween({}, MON, '2026-12-14'), 5);
+same('starting on a Saturday begins on Monday', E.makePlan({ start: '2026-12-12', tasks: [T('a', 1)] }, { now: MON }).tasks.get('a').startDate, '2026-12-14');
+
+// ---------- A small project worked out by hand ----------
+// a(3) then b(2) and c(4); d(2) needs both. Longest path: a, c, d = 9 days.
+const small = who => ({ start: MON, tasks: [T('a', 3, [], { who: who[0] }), T('b', 2, ['a'], { who: who[1] }), T('c', 4, ['a'], { who: who[2] }), T('d', 2, ['b', 'c'], { who: who[3] })] });
+let r = E.makePlan(small(['Me', 'You', 'Me', 'Me']), { now: MON });
+same('two people: 9 work days', [r.finish / D, r.finishDate], [9, '2026-12-17']);
+same('two people: b can slip 2 days, the rest can\'t', ['a', 'b', 'c', 'd'].map(id => r.tasks.get(id).float / D), [0, 2, 0, 0]);
+same('b could end as late as December 15', r.tasks.get('b').latestEndDate, '2026-12-15');
+same('a holds up c, because c needs it', r.tasks.get('a').holds, [{ id: 'c', why: 'needs' }]);
+r = E.makePlan(small(['Me', 'Me', 'Me', 'Me']), { now: MON });
+same('one person: 11 work days, because nobody does two things at once', [r.finish / D, r.shortest / D], [11, 9]);
+ok('one person: everything is critical', [...r.tasks.values()].every(t => t.critical));
+ok('one person: the reason between b and c is the person', r.tasks.get('b').holds.some(h => h.why === 'person') || r.tasks.get('c').holds.some(h => h.why === 'person'));
+same('the due date\'s margin counts work days', [
+  E.makePlan({ ...small(['Me', 'Me', 'Me', 'Me']), due: '2026-12-24' }, { now: MON }).margin / D,
+  E.makePlan({ ...small(['Me', 'Me', 'Me', 'Me']), due: '2026-12-21' }, { now: MON }).margin / D,
+  E.makePlan({ ...small(['Me', 'Me', 'Me', 'Me']), due: '2026-12-20' }, { now: MON }).margin / D,
+  E.makePlan({ ...small(['Me', 'Me', 'Me', 'Me']), due: '2026-12-16' }, { now: MON }).margin / D], [3, 0, -1, -3]);
+
+// ---------- Quarter days, waiting, milestones, dates that can't move ----------
+r = E.makePlan({ start: MON, tasks: [T('a', .25), T('b', .5), T('c', .25), T('d', .5)] }, { now: MON });
+same('three short tasks fit in one day and the fourth in the next', ['a', 'b', 'c', 'd'].map(id => r.tasks.get(id).endDate), ['2026-12-07', '2026-12-07', '2026-12-07', '2026-12-08']);
+r = E.makePlan({ start: MON, tasks: [T('ask', .25), T('reply', 3, ['ask'], { kind: 'wait', who: '' }), T('other', 2), T('use', 1, ['reply'])] }, { now: MON });
+ok('waiting doesn\'t use a person up: other work goes on meanwhile', r.tasks.get('other').start < r.tasks.get('reply').end && r.finish === 4 * D + 1, `finish ${r.finish}`);
+r = E.makePlan({ start: MON, tasks: [T('a', 2), T('m', 0, ['a'], { kind: 'milestone', target: '2026-12-08' }), T('b', 1, ['m'])] }, { now: MON });
+same('a milestone lands on the day its work ends', [r.tasks.get('m').startDate, r.tasks.get('m').endDate, r.tasks.get('m').late], ['2026-12-08', '2026-12-08', false]);
+same('what follows it starts the next day', r.tasks.get('b').startDate, '2026-12-09');
+r = E.makePlan({ start: MON, tasks: [T('a', 2, [], { notBefore: '2026-12-10' }), T('m', 0, ['a'], { kind: 'milestone', target: '2026-12-10' })] }, { now: MON });
+same('"not before" holds a task back', r.tasks.get('a').startDate, '2026-12-10');
+ok('a missed target is marked late', r.tasks.get('m').late);
+
+// ---------- As days go by ----------
+const under = { start: MON, due: '2026-12-18', tasks: [
+  T('a', 2, [], { status: 'done', startedOn: '2026-12-07', doneOn: '2026-12-09' }),
+  T('b', 3, ['a'], { status: 'doing', startedOn: '2026-12-10' }), T('c', 2, ['b']), T('h', 9, ['b'], { status: 'hold' }), T('e', 1, ['h'], { who: 'You' })] };
+r = E.makePlan({ ...under, tasks: under.tasks.map(t => t.id === 'b' ? { ...t, status: 'todo' } : t) }, { now: '2026-12-14' });
+ok('someone else free that day still waits through the task on hold', r.tasks.get('e').start === r.tasks.get('b').end && r.tasks.get('b').end === 3 * D);
+r = E.makePlan(under, { now: '2026-12-14' });
+same('nothing unfinished is planned in the past', [r.from, r.tasks.get('b').endDate, r.tasks.get('c').startDate], ['2026-12-14', '2026-12-14', '2026-12-15']);
+same('a finished task keeps its real dates', [r.tasks.get('a').startDate, r.tasks.get('a').endDate], ['2026-12-07', '2026-12-09']);
+ok('a task on hold takes no time, and what waited for it waits for its needs instead', r.tasks.get('h').hold && r.tasks.get('e').start >= r.tasks.get('b').end);
+r = E.makePlan(under, { now: '2026-12-21' });
+ok('a started task that ran over still shows a little left', r.tasks.get('b').steps === 1);
+ok('after the due date the margin keeps shrinking', r.margin < 0 && E.makePlan(under, { now: '2026-12-22' }).margin === r.margin - D, `${r.margin}`);
+r = E.makePlan({ start: MON, due: '2026-12-10', tasks: [T('a', 2, [], { status: 'done', startedOn: MON, doneOn: '2026-12-08' })] }, { now: '2026-12-21' });
+ok('all done says so, with the real finish and no late mark', r.allDone && r.finishDate === '2026-12-08' && r.margin === 0);
+r = E.makePlan({ start: MON, tasks: [] }, { now: MON });
+ok('an empty project is fine', r.order.length === 0 && r.finishDate === null && !r.allDone);
+
+// ---------- Circles ----------
+const ring = [T('a', 1, ['c']), T('b', 1, ['a']), T('c', 1, ['b'])];
+same('a circle is found and named', [...E.findLoop(ring)].sort(), ['a', 'b', 'c']);
+ok('a plan with a circle says so instead of hanging', !!E.makePlan({ start: MON, tasks: ring }, { now: MON }).loop && !!E.sprintPlan({ start: MON, tasks: ring }, { now: MON }).loop && E.waysToFinishSooner({ start: MON, tasks: ring }, MON).length === 0);
+ok('a link that would make a circle is refused', E.wouldLoop([T('a', 1), T('b', 1, ['a'])], 'a', 'b') && !E.wouldLoop([T('a', 1), T('b', 1)], 'a', 'b') && E.wouldLoop([T('a', 1)], 'a', 'a'));
+ok('a need that no longer exists is ignored', E.makePlan({ start: MON, tasks: [T('a', 1, ['gone'])] }, { now: MON }).finish === D);
+
+same('taking a task out hands its needs on', E.withoutTask([T('a', 1), T('b', 1, ['a']), T('c', 1, ['b', 'a']), T('d', 1, ['b'])], 'b').map(t => [t.id, t.needs]), [['a', []], ['c', ['a']], ['d', ['a']]]);
+
+// ---------- Kanban's numbers ----------
+const fl = E.flow({ tasks: [
+  T('a', 1, [], { status: 'done', startedOn: '2026-12-01', doneOn: '2026-12-01' }), T('b', 1, [], { status: 'done', startedOn: '2026-12-01', doneOn: '2026-12-04' }),
+  T('c', 1, [], { status: 'done', startedOn: '2026-12-14', doneOn: '2026-12-18' }), T('d', 1, ['a'], { status: 'doing', startedOn: '2026-12-19' }), T('e', 1, ['d']), T('f', 1, ['a']), T('g', 1, [], { status: 'hold' })] }, '2026-12-21');
+same('work in progress, age, cycle time', [fl.wip, fl.doing[0].age, fl.finished.map(f => f.days)], [1, 3, [1, 4, 5]]);
+same('typical, the 85% line, finished this week and in four weeks', [fl.typical, fl.expectation, fl.lastWeek, fl.lastFourWeeks], [4, 5, 1, 3]);
+same('ready to pull: only what waits for nothing', fl.ready, ['f']);
+
+// ---------- Words ----------
+same('lengths read like a person says them', [1, 2, 3, 4, 5, 6, 8, 10, 0, -4].map(E.daysText), ['¼ day', '½ day', '¾ day', '1 day', '1¼ days', '1½ days', '2 days', '2½ days', '0 days', '1 day']);
+
+// ---------- Thousands of made-up projects ----------
+let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+const pickOne = list => list[Math.floor(rnd() * list.length)];
+const makeUp = (size, people) => {
+  const tasks = [];
+  for (let i = 0; i < size; i++) {
+    const kind = rnd() < .1 ? 'wait' : rnd() < .1 ? 'milestone' : 'work';
+    const needs = tasks.filter(() => rnd() < 2 / size).map(t => t.id);
+    tasks.push(T(`t${i}`, pickOne([.25, .5, 1, 1, 2, 3, 5, 8]), needs, { kind, who: kind === 'work' ? pickOne(people) : '', notBefore: rnd() < .06 ? E.addDays(MON, Math.floor(rnd() * 20)) : undefined }));
+  }
+  const listed = tasks.slice().sort(() => rnd() - .5);
+  return { start: MON, workdays: pickOne([undefined, [1, 2, 3, 4, 5, 6], [2, 4], [0, 1, 2, 3, 4, 5, 6]]), daysOff: rnd() < .3 ? [E.addDays(MON, 3), E.addDays(MON, 8)] : [], tasks: listed };
+};
+// The longest path, found by walking every path (slow, but it can't share a mistake with the engine).
+const slowLongest = project => { const by = new Map(project.tasks.map(t => [t.id, t])), c = E.makeCalendar(project, MON);
+  const end = id => { const t = by.get(id); return Math.max(t.notBefore ? c.indexOf(t.notBefore) * D : 0, 0, ...t.needs.map(end)) + (t.kind === 'milestone' ? 0 : Math.max(1, Math.round(t.days * D))); };
+  return Math.max(...project.tasks.map(t => end(t.id))); };
+// Push one task later by some steps and let everything behind it move. Order per person stays the same.
+const pushed = (project, plan, id, by) => {
+  const last = new Map(), ends = new Map(); let finish = 0;
+  for (const x of plan.order) {
+    const t = project.tasks.find(k => k.id === x), at = plan.tasks.get(x), who = t.kind === 'work' ? t.who : '';
+    const start = Math.max(at.start, ...t.needs.map(n => ends.get(n)), who ? last.get(who) ?? 0 : 0);
+    const end = start + at.steps + (x === id ? by : 0);
+    ends.set(x, end); if (who) last.set(who, end); finish = Math.max(finish, end);
+  }
+  return finish;
+};
+const bad = {}; const note = (what, project) => { bad[what] = (bad[what] || 0) + 1; if (bad[what] === 1) console.log(what, JSON.stringify(project)); };
+const RUNS = 4000; let floats = 0;
+for (let k = 0; k < RUNS; k++) {
+  const project = makeUp(2 + Math.floor(rnd() * 14), pickOne([['Me'], ['Me', 'You'], ['Me', 'You', ''], ['A', 'B', 'C', 'D']]));
+  const plan = E.makePlan(project, { now: MON }), at = id => plan.tasks.get(id);
+  if (plan.order.length !== project.tasks.length) note('every task is planned', project);
+  for (const t of project.tasks) {
+    if (t.needs.some(n => at(n).end > at(t.id).start)) note('nothing starts before what it needs', project);
+    if (t.notBefore && at(t.id).startDate < t.notBefore && t.kind !== 'milestone') note('"not before" is kept', project);
+    if (!plan.cal.isWork(at(t.id).endDate)) note('nothing ends on a day off', project);
+    if (at(t.id).float < 0 || at(t.id).textbook.float < 0) note('float is never below zero without a due date', project);
+  }
+  for (const who of new Set(project.tasks.filter(t => t.kind === 'work' && t.who).map(t => t.who))) {
+    const spans = project.tasks.filter(t => t.kind === 'work' && t.who === who).map(t => at(t.id)).sort((a, b) => a.start - b.start);
+    if (spans.some((s, i) => i && s.start < spans[i - 1].end)) note('nobody has two tasks at once', project);
+  }
+  if (plan.shortest !== slowLongest(project)) note('the textbook critical path is the longest path', project);
+  if (plan.finish < plan.shortest) note('the real plan is never shorter than the longest path', project);
+  if (!plan.order.some(id => at(id).critical)) note('something is always critical', project);
+  for (const id of plan.order) if (at(id).critical && at(id).end < plan.finish && !at(id).holds.length) note('a critical task always holds something up', project);
+  for (const id of plan.order.slice(0, 6)) { floats++;
+    if (pushed(project, plan, id, at(id).float) !== plan.finish) note('slipping by the float moves nothing', project);
+    if (pushed(project, plan, id, at(id).float + 1) !== plan.finish + 1) note('slipping one step more moves the finish', project);
+  }
+  const alone = project.tasks.every(t => t.kind === 'work' && t.who === 'Me' && !t.notBefore);
+  if (alone && plan.finish !== plan.workSteps) note('one person, nothing to wait for: the finish is the sum', project);
+
+  // Sprints
+  const weeks = 1 + (k % 4), sp = E.sprintPlan(project, { now: MON, weeks });
+  const seen = sp.sprints.flatMap(s => s.items);
+  if (seen.length !== project.tasks.length || new Set(seen).size !== seen.length) note('every task is in exactly one sprint', project);
+  for (const s of sp.sprints) for (const id of s.items) { const x = sp.plan.tasks.get(id);
+    if (x.end > s.end && !sp.tooBig.includes(id)) note('no task runs past its sprint unless it is too big for one', project);
+    if (x.steps && s.capacity <= 0) note('no work in a sprint without work days', project); }
+  for (const t of project.tasks) if (t.needs.some(n => sp.plan.tasks.get(n).end > sp.plan.tasks.get(t.id).start)) note('sprints keep the order too', project);
+  if (sp.sprints.some((s, i) => i && E.addDays(sp.sprints[i - 1].endDate, 1) !== s.startDate)) note('sprints follow one another without a gap', project);
+
+  // What if
+  if (k % 4 === 0) for (const way of E.waysToFinishSooner(project, MON, 9)) {
+    const again = E.makePlan({ ...project, ...way.change }, { now: MON });
+    if (again.finishDate !== null && again.finishDate !== way.finishDate || way.finishDate >= plan.finishDate) note('each way to finish sooner gives the date it promises', project);
+  }
+}
+for (const what of ['every task is planned', 'nothing starts before what it needs', '"not before" is kept', 'nothing ends on a day off', 'float is never below zero without a due date',
+  'nobody has two tasks at once', 'the textbook critical path is the longest path', 'the real plan is never shorter than the longest path', 'something is always critical',
+  'a critical task always holds something up', 'slipping by the float moves nothing', 'slipping one step more moves the finish', 'one person, nothing to wait for: the finish is the sum',
+  'every task is in exactly one sprint', 'no task runs past its sprint unless it is too big for one', 'no work in a sprint without work days', 'sprints keep the order too', 'sprints follow one another without a gap',
+  'each way to finish sooner gives the date it promises']) ok(`${RUNS} projects: ${what}`, !bad[what], `${bad[what]} times`);
+
+// ---------- How close to the best possible? ----------
+// For small projects every order can be tried. The engine tries four rules, not every order, so it is allowed to miss
+// now and then; this keeps count so a change that makes it worse shows up.
+const everyOrder = (list, use, done = []) => { if (!list.length) return use(done); list.forEach((x, i) => { if (x.needs.every(n => done.some(d => d.id === n))) everyOrder([...list.slice(0, i), ...list.slice(i + 1)], use, [...done, x]); }); };
+let best = 0, tries = 0, worst = 1;
+for (let k = 0; k < 300; k++) {
+  const project = makeUp(6, ['Me', 'You']); project.tasks.forEach(t => delete t.notBefore);
+  let least = Infinity;
+  everyOrder(project.tasks, order => { const ends = new Map(), free = new Map(); let f = 0;
+    for (const t of order) { const who = t.kind === 'work' ? t.who : ''; const s = Math.max(0, ...t.needs.map(n => ends.get(n)), who ? free.get(who) ?? 0 : 0);
+      const e = s + (t.kind === 'milestone' ? 0 : Math.max(1, Math.round(t.days * D))); ends.set(t.id, e); if (who) free.set(who, e); f = Math.max(f, e); } least = Math.min(least, f); });
+  const got = E.makePlan(project, { now: MON }).finish; tries++;
+  if (got === least) best++; else worst = Math.max(worst, got / least);
+  if (got < least) note('impossible: better than the best', project);
+}
+ok('the plan is the best possible at least 95 times in 100 on small projects', best / tries >= .95, `${best} of ${tries}`);
+
+// ---------- Odd calendars and big projects must not hang ----------
+const longOff = Array.from({ length: 40 }, (_, i) => E.addDays('2026-12-14', i));
+r = E.sprintPlan({ start: MON, daysOff: longOff, tasks: [T('a', 3), T('b', 30, ['a']), T('c', 4, ['b'])] }, { now: MON, weeks: 1 });
+ok('sprints with no work days are skipped and a huge task still gets a place', r.tooBig.includes('b') && r.sprints.flatMap(s => s.items).length === 3 && r.plan.tasks.get('c').start >= r.plan.tasks.get('b').end);
+r = E.sprintPlan({ start: MON, workdays: [6], tasks: [T('a', 1), T('b', 1), T('c', 1)] }, { now: MON, weeks: 1 });
+same('Saturdays only: one task a week', r.sprints.map(s => s.items.length), [1, 1, 1]);
+r = E.sprintPlan({ start: MON, sprintStart: MON, tasks: [T('a', 2)] }, { now: '2026-12-17', weeks: 2 });
+same('a sprint already under way keeps its own dates', [r.sprints[0].startDate, r.sprints[0].endDate, r.sprints[0].capacity / D], [MON, '2026-12-20', 2]);
+const big = makeUp(250, ['A', 'B', 'C']); let t0 = performance.now(); E.makePlan(big, { now: MON }); const one = performance.now() - t0;
+t0 = performance.now(); E.waysToFinishSooner(makeUp(60, ['A', 'B']), MON); const many = performance.now() - t0;
+ok('250 tasks plan in under a quarter of a second', one < 250, `${Math.round(one)} ms`);
+ok('ways to finish sooner for 60 tasks in under a second', many < 1000, `${Math.round(many)} ms`);
+
+console.log(`${passed} passed, ${failed} failed  (best possible: ${best} of ${tries} small projects, the others at most ${Math.round((worst - 1) * 100)}% longer; ${floats} floats tested; 250 tasks in ${Math.round(one)} ms)`);
+process.exitCode = failed ? 1 : 0;
