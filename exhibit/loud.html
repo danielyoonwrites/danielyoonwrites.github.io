@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes the page fit phone screens instead of showing a tiny desktop page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The loud menu · Five ways in · Daniel Yoon</title>
+  <meta name="description" content="Daniel Yoon's site as a loud, slanted menu: pick one and it answers.">
+  <!-- A hidden page for now: asks search engines not to list it -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B0B0C">
+
+  <!-- Fonts from Google Fonts: Anton (tall, heavy capitals) for everything loud, Inter for the small print -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="shared.css?v=1">
+
+  <style>
+    /* ROOM 3: THE LOUD MENU
+       Everything is slanted, heavy and in a hurry, in the spirit of the bold menus of
+       stylish video games, with its own colors and shapes (lime, black, off-white, a hit
+       of pink). There are four screens (the menu, Hello, Writing, Projects). Picking one
+       throws three bands of color across the screen, and the new screen slams in behind them.
+
+       How it works: the "stage" carries the name of the screen that's showing
+       (data-at="menu"). The big lime shape reads that name and changes its outline,
+       and only the matching screen is shown. */
+    :root {
+      --black: #0B0B0C;
+      --white: #F4F2EA;
+      --lime: #C8FF2E;
+      --pink: #FF3D8B;
+      --snap: cubic-bezier(0.2, 1.4, 0.4, 1);   /* overshoots a little, then settles */
+      --chip-ink: #0B0B0C;
+      --chip-bg: #F4F2EA;
+    }
+    html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+    body { position: fixed; inset: 0; background: var(--black); color: var(--white); }
+
+    .stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
+
+    /* ---------- The moving background ---------- */
+    .stripes {
+      position: absolute; inset: -50%;
+      background: repeating-linear-gradient(-28deg, rgba(244, 242, 234, 0.045) 0 22px, rgba(0, 0, 0, 0) 22px 64px);
+      animation: drift 9s linear infinite;
+    }
+    @keyframes drift { to { transform: translate(-30px, -56.5px); } }
+    /* The big lime shape. Its four corners move when the screen changes. */
+    .slab {
+      position: absolute; inset: 0;
+      background: var(--lime);
+      clip-path: polygon(0 0, 100% 0, 100% 24%, 0 47%);
+      transition: clip-path 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+    }
+    [data-at="hello"] .slab    { clip-path: polygon(0 0, 52% 0, 14% 100%, 0 100%); }
+    [data-at="writing"] .slab  { clip-path: polygon(58% 0, 100% 0, 100% 100%, 88% 100%); }
+    [data-at="projects"] .slab { clip-path: polygon(0 70%, 100% 52%, 100% 100%, 0 100%); }
+    /* The name again, huge and hollow, sliding past behind everything */
+    .ghost {
+      position: absolute; left: 0; top: 50%;
+      white-space: nowrap;
+      font: 400 34vh/1 Anton, Impact, sans-serif; text-transform: uppercase;
+      color: transparent; -webkit-text-stroke: 1.5px rgba(244, 242, 234, 0.10);
+      transform: rotate(-12deg);
+      pointer-events: none;
+    }
+    .ghost span { display: inline-block; animation: slide 30s linear infinite; }
+    @keyframes slide { to { transform: translateX(-50%); } }
+
+    /* ---------- The four screens ---------- */
+    .screen {
+      position: absolute; inset: 0;
+      display: none;
+      padding: 64px 18px 14px;
+    }
+    .screen.active { display: block; }
+    .screen:focus { outline: 0; }
+    /* Every screen is one column, top to bottom, so nothing can sit on top of anything else */
+    .column { position: relative; height: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; }
+
+    /* Things that slam in when their screen appears. --i is each one's turn in the line. */
+    .screen.active .in {
+      animation: slam 0.5s var(--snap) both;
+      animation-delay: calc(var(--i, 0) * 70ms + 150ms);
+    }
+    .screen.active .in.from-right { animation-name: slam-right; }
+    @keyframes slam { from { transform: translateX(-115vw) rotate(-10deg); opacity: 0; } }
+    @keyframes slam-right { from { transform: translateX(115vw) rotate(10deg); opacity: 0; } }
+
+    /* The menu: the name, then four choices */
+    .name {
+      margin: 0;
+      font: 400 clamp(52px, min(22vw, 12.5vh), 170px)/0.96 Anton, Impact, sans-serif;
+      text-transform: uppercase; letter-spacing: 0.005em;
+      color: var(--black);
+      transform: rotate(-7deg); transform-origin: left top;
+      padding-top: 3.2vh;
+    }
+    .name span { display: block; }
+    .name span + span { margin-left: 0.5em; }
+    .kicker {
+      align-self: flex-start;
+      margin: 0 0 0 4px; padding: 7px 14px;
+      background: var(--black); color: var(--white);
+      font: 600 clamp(11px, 3.3vw, 14px)/1.3 Inter, sans-serif;
+      transform: rotate(-7deg) skewX(-10deg); transform-origin: left top;
+      box-shadow: 5px 5px 0 var(--pink);
+    }
+    .menu {
+      margin: auto 0 48px;
+      display: flex; flex-direction: column; gap: min(12px, 1.5vh);
+    }
+    .item {
+      display: flex; align-items: center; gap: 14px;
+      width: 76%; max-width: 440px;
+      padding: min(7px, 0.9vh) 20px;
+      border: 0; cursor: pointer;
+      background: var(--white); color: var(--black);
+      font: 400 clamp(26px, min(10.5vw, 5.2vh), 56px)/1.05 Anton, Impact, sans-serif;
+      text-transform: uppercase; text-decoration: none; text-align: left;
+      transform: skewX(-12deg) rotate(-3deg);
+      box-shadow: 7px 7px 0 var(--pink);
+      transition: transform 0.18s var(--snap), background 0.12s, box-shadow 0.12s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .item:nth-child(2) { margin-left: 16%; transform: skewX(-12deg) rotate(2deg); }
+    .item:nth-child(3) { margin-left: 5%; transform: skewX(-12deg) rotate(-2deg); }
+    .item:nth-child(4) { margin-left: 22%; transform: skewX(-12deg) rotate(3deg); }
+    .item b { font: 700 13px/1 Inter, sans-serif; color: var(--pink); }
+    .item::after { content: "▶"; margin-left: auto; font-size: 0.42em; opacity: 0; transform: translateX(-10px); transition: opacity 0.12s, transform 0.18s var(--snap); }
+    .item:hover, .item:focus-visible { background: var(--lime); box-shadow: 7px 7px 0 var(--white); outline: 0; translate: 12px 0; scale: 1.04; }
+    .item:hover::after, .item:focus-visible::after { opacity: 1; transform: none; }
+    .item:active, .item.hit { background: var(--black); color: var(--lime); box-shadow: 7px 7px 0 var(--lime); }
+    .item:active b, .item.hit b { color: var(--white); }
+
+    /* The strip of small words running along the bottom */
+    .ticker {
+      position: absolute; left: -10%; right: -10%; bottom: 0;
+      margin: 0; padding: 7px 0; overflow: hidden; white-space: nowrap;
+      background: var(--lime); color: var(--black);
+      font: 400 13px/1 Anton, Impact, sans-serif; letter-spacing: 0.12em; text-transform: uppercase;
+      transform: rotate(-2deg) translateY(2px);
+    }
+    .ticker span { display: inline-block; animation: slide 16s linear infinite; }
+
+    /* The huge word at the top of the other three screens */
+    .head {
+      margin: 14px 0 0; text-align: right;
+      font: 400 clamp(60px, min(23vw, 15vh), 150px)/0.9 Anton, Impact, sans-serif;
+      text-transform: uppercase;
+      transform: rotate(4deg); transform-origin: right top;
+    }
+    [data-at="writing"] .head { text-align: left; transform: rotate(-4deg); transform-origin: left top; }
+    .note {
+      align-self: flex-start; margin: 6px 0 0; padding: 5px 12px;
+      background: var(--white); color: var(--black);
+      font: 600 12px/1.3 Inter, sans-serif;
+      transform: skewX(-10deg) rotate(-4deg);
+    }
+    .stack {
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: column; gap: min(16px, 2.2vh);
+      list-style: none; margin: 8px -8px 0; padding: 4px 14px 12px 8px;
+      /* On a very small phone the cards are taller than the screen: then this part scrolls */
+      overflow-x: hidden; overflow-y: auto;
+    }
+    /* Centered when there's room to spare; from the top when there isn't */
+    .stack > :first-child { margin-top: auto; }
+    .stack > :last-child { margin-bottom: auto; }
+
+    /* Hello: Dan's opening, one slanted box to a sentence */
+    .say {
+      align-self: flex-start;
+      max-width: 90%; margin: 0; padding: min(12px, 1.6vh) 18px;
+      background: var(--white); color: var(--black);
+      font: 400 clamp(17px, min(6vw, 3.3vh), 34px)/1.14 Anton, Impact, sans-serif;
+      text-transform: uppercase; letter-spacing: 0.01em;
+      transform: skewX(-8deg) rotate(-1.5deg);
+      box-shadow: 6px 6px 0 var(--pink);
+    }
+    .say:nth-child(2) { align-self: flex-end; background: var(--black); color: var(--white); box-shadow: 6px 6px 0 var(--lime); outline: 2px solid var(--white); transform: skewX(-8deg) rotate(1.5deg); }
+    .say:nth-child(3) { background: var(--lime); box-shadow: 6px 6px 0 var(--white); transform: skewX(-8deg) rotate(-1deg); }
+    .say:nth-child(4) { align-self: flex-end; background: var(--pink); box-shadow: 6px 6px 0 var(--white); transform: skewX(-8deg) rotate(2deg); }
+
+    /* Writing: three posts, each a card with one corner cut off */
+    .card-wrap { filter: drop-shadow(6px 6px 0 var(--pink)); }
+    .card-wrap:nth-child(2) { margin-left: 7%; filter: drop-shadow(6px 6px 0 var(--lime)); }
+    .card-wrap:nth-child(3) { margin-right: 7%; }
+    .card {
+      position: relative; display: block;
+      padding: min(13px, 1.7vh) 18px min(13px, 1.7vh) 64px;
+      background: var(--white); color: var(--black); text-decoration: none;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%);
+      transition: transform 0.18s var(--snap);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card:hover, .card:focus-visible { transform: translateX(10px) rotate(-1deg); outline: 0; background: var(--lime); }
+    .card .n {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      font: 400 40px/1 Anton, Impact, sans-serif;
+      color: transparent; -webkit-text-stroke: 1.5px var(--black);
+    }
+    .card h2 { margin: 0 0 5px; font: 400 clamp(19px, min(6vw, 3.2vh), 30px)/1.08 Anton, Impact, sans-serif; text-transform: uppercase; }
+    .card p { margin: 0 0 6px; font: 400 13px/1.4 Inter, sans-serif; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .card .go { font: 700 11.5px/1 Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
+    .card .go::after { content: " ▶"; }
+    .card .tag { display: inline-block; margin: 0 0 5px; padding: 2px 8px; background: var(--black); color: var(--lime); font: 700 10.5px/1.3 Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* Projects: three cards, each with its first screen cut into a slanted shape */
+    .work {
+      display: grid; grid-template-columns: min(20vw, 11vh, 130px) 1fr; gap: 12px; align-items: center;
+      padding: min(9px, 1.2vh) 12px min(9px, 1.2vh) 10px;
+      background: var(--black); color: var(--white); text-decoration: none;
+      border: 2.5px solid var(--white);
+      box-shadow: 6px 6px 0 var(--pink);
+      transform: rotate(-1deg);
+      transition: transform 0.18s var(--snap);
+      -webkit-tap-highlight-color: transparent;
+    }
+    li:nth-child(2) > .work { transform: rotate(1deg); margin-left: 6%; box-shadow: 6px 6px 0 var(--lime); }
+    li:nth-child(3) > .work { margin-right: 6%; }
+    .work:hover, .work:focus-visible { transform: translateX(10px) rotate(-2deg); outline: 0; border-color: var(--lime); }
+    .work .pic { aspect-ratio: 1; background: var(--lime); clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
+    .work .pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; filter: grayscale(1) contrast(1.25); mix-blend-mode: multiply; }
+    .work h2 { margin: 0 0 4px; font: 400 clamp(21px, min(6.6vw, 3.4vh), 34px)/1.04 Anton, Impact, sans-serif; text-transform: uppercase; }
+    .work p { margin: 0 0 6px; font: 400 13px/1.38 Inter, sans-serif; color: #DAD7CC; }
+    .work .go { font: 700 11px/1.2 Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.03em; color: var(--lime); }
+    .work .go::after { content: " ▶"; }
+
+    /* Back: on the three inner screens it takes the place of the corner link, so there's
+       always exactly one way out in that corner. (The phone's own Back button works too.) */
+    .back-tab {
+      position: absolute; left: 10px; top: 10px; z-index: 20;
+      min-height: 40px; padding: 0 16px 0 13px;
+      border: 0; cursor: pointer;
+      background: var(--white); color: var(--black);
+      font: 400 15px/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.06em;
+      transform: skewX(-12deg) rotate(-3deg);
+      box-shadow: 4px 4px 0 var(--pink);
+    }
+    .back-tab::before { content: "◀ "; font-size: 0.7em; vertical-align: 0.1em; }
+    .back-tab:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+    .back-tab[hidden] { display: none; }
+    .stage:not([data-at="menu"]) ~ .way-out { display: none; }
+
+    /* The three bands that fly across when the screen changes */
+    .wipe { position: absolute; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; overflow: clip; }
+    .wipe i { position: absolute; top: -20%; bottom: -20%; left: -30%; width: 160%; transform: translateX(-140%) skewX(-18deg); }
+    .wipe i:nth-child(1) { background: var(--lime); }
+    .wipe i:nth-child(2) { background: var(--white); }
+    .wipe i:nth-child(3) { background: var(--black); }
+
+    /* The corner link, dressed for this room */
+    .way-out {
+      border-radius: 0; font: 400 15px/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.06em;
+      transform: skewX(-12deg) rotate(-3deg); box-shadow: 4px 4px 0 var(--pink);
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+    }
+
+    /* A wide screen: the menu sits to the right of the name */
+    @media (min-width: 900px) {
+      .screen { padding: 70px 48px 30px; }
+      .column { max-width: 1040px; }
+      .name { font-size: min(15vw, 17vh); }
+      .menu { position: absolute; left: 46%; right: 0; bottom: 60px; margin: 0; }
+      .item { font-size: min(56px, 6.4vh); }
+      .stack { margin-left: 12%; margin-right: 12%; }
+    }
+
+    /* Less motion: no sliding, no bands, no slamming */
+    @media (prefers-reduced-motion: reduce) {
+      .stripes, .ghost span, .ticker span { animation: none; }
+      .screen.active .in { animation: none; }
+      .slab, .item, .card, .work { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <noscript>
+    <div class="no-script">
+      <p>This room is built by a script, and scripts are turned off in this browser.</p>
+      <p><a href="../index.html">Open the regular site</a></p>
+    </div>
+  </noscript>
+
+  <main class="stage" id="stage" data-at="menu">
+    <div aria-hidden="true">
+      <div class="stripes"></div>
+      <div class="slab"></div>
+      <div class="ghost"><span>Daniel Yoon · Daniel Yoon · Daniel Yoon · Daniel Yoon · </span></div>
+    </div>
+
+    <!-- The four screens are filled in by the script below -->
+    <section class="screen" id="s-menu" tabindex="-1" aria-label="Menu"></section>
+    <section class="screen" id="s-hello" tabindex="-1" aria-label="Hello"></section>
+    <section class="screen" id="s-writing" tabindex="-1" aria-label="Writing"></section>
+    <section class="screen" id="s-projects" tabindex="-1" aria-label="Projects"></section>
+
+    <button class="back-tab" id="back" type="button" hidden>Back</button>
+    <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
+  </main>
+
+  <!-- The way back to the five doors -->
+  <a class="way-out" href="./">Doors</a>
+
+  <script src="content.js?v=1"></script>
+  <script>
+  (function () {
+    var S = window.SITE, make = window.make;
+    var stage = document.getElementById('stage');
+    var back = document.getElementById('back');
+    var bands = document.getElementById('wipe').children;
+    var calm = window.wantsStill();
+    var screens = {
+      menu: document.getElementById('s-menu'),
+      hello: document.getElementById('s-hello'),
+      writing: document.getElementById('s-writing'),
+      projects: document.getElementById('s-projects')
+    };
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+
+    /* ---------- Build the menu ---------- */
+    function choice(n, label, place) {
+      var node = place.charAt(0) === '.'
+        ? make('a', { class: 'item in from-right', href: place, style: '--i:' + (n + 1) }, make('b', null, two(n)), make('span', null, label))
+        : make('button', { class: 'item in from-right', type: 'button', style: '--i:' + (n + 1) }, make('b', null, two(n)), make('span', null, label));
+      node.addEventListener('click', function (event) {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+        event.preventDefault();
+        node.classList.add('hit');
+        setTimeout(function () { node.classList.remove('hit'); }, 500);
+        if (place.charAt(0) === '.') leave(place); else go(place);
+      });
+      return node;
+    }
+    var nameParts = S.name.split(' ');
+    screens.menu.appendChild(make('div', { class: 'column' },
+      make('h1', { class: 'name in', style: '--i:0' }, make('span', null, nameParts[0]), make('span', null, nameParts.slice(1).join(' '))),
+      make('p', { class: 'kicker in', style: '--i:1' }, S.kicker),
+      make('nav', { class: 'menu', 'aria-label': 'Parts of the site' },
+        choice(1, 'Hello', 'hello'),
+        choice(2, 'Writing', 'writing'),
+        choice(3, 'Projects', 'projects'),
+        choice(4, 'About', S.pages.about)
+      )
+    ));
+    screens.menu.appendChild(make('p', { class: 'ticker', 'aria-hidden': 'true' },
+      make('span', null, new Array(13).join('Pick one · '))));
+
+    /* ---------- Hello: the opening, one box to a sentence ---------- */
+    (function () {
+      var list = make('div', { class: 'stack' });
+      S.intro.forEach(function (sentence, i) {
+        list.appendChild(make('p', { class: 'say in' + (i % 2 ? ' from-right' : ''), style: '--i:' + (i + 1) }, sentence));
+      });
+      screens.hello.appendChild(make('div', { class: 'column' },
+        make('h1', { class: 'head in from-right', style: '--i:0' }, 'Hello'), list));
+    })();
+
+    /* ---------- Writing: three posts ---------- */
+    (function () {
+      var list = make('ul', { class: 'stack' });
+      S.posts.forEach(function (post, i) {
+        list.appendChild(make('li', { class: 'card-wrap in' + (i % 2 ? ' from-right' : ''), style: '--i:' + (i + 1) },
+          make('a', { class: 'card', href: post.url },
+            make('span', { class: 'n', 'aria-hidden': 'true' }, two(i + 1)),
+            post.tag ? make('span', { class: 'tag' }, post.tag) : null,
+            make('h2', null, post.title),
+            make('p', null, post.opening),
+            make('span', { class: 'go' }, S.readLabel))));
+      });
+      screens.writing.appendChild(make('div', { class: 'column' },
+        make('h1', { class: 'head in', style: '--i:0' }, 'Writing'),
+        make('p', { class: 'note in', style: '--i:0' }, S.writingNote),
+        list));
+    })();
+
+    /* ---------- Projects: three, each with its first screen ---------- */
+    (function () {
+      var list = make('ul', { class: 'stack' });
+      S.projects.forEach(function (project, i) {
+        list.appendChild(make('li', { class: 'in' + (i % 2 ? '' : ' from-right'), style: '--i:' + (i + 1) },
+          make('a', { class: 'work', href: project.url },
+            make('span', { class: 'pic', 'aria-hidden': 'true' }, make('img', { src: project.image, width: '484', height: '760', alt: '' })),
+            make('span', null,
+              make('h2', null, project.name),
+              make('p', null, project.line),
+              make('span', { class: 'go' }, project.open)))));
+      });
+      screens.projects.appendChild(make('div', { class: 'column' },
+        make('h1', { class: 'head in from-right', style: '--i:0' }, 'Projects'), list));
+    })();
+
+    /* ---------- Changing screens ---------- */
+    var at = '';
+    var busy = false;
+    var steps = 0;     /* how many screens deep this visit has gone (for the Back button) */
+
+    function put(place, quiet) {
+      var key;
+      stage.setAttribute('data-at', place);
+      for (key in screens) screens[key].classList.toggle('active', key === place);
+      back.hidden = place === 'menu';
+      at = place;
+      if (!quiet) screens[place].focus({ preventScroll: true });
+    }
+    /* Throw the three bands across. "half" runs when they cover the screen. */
+    function wipe(half) {
+      var i;
+      busy = true;
+      for (i = 0; i < bands.length; i++) {
+        bands[i].animate(
+          [{ transform: 'translateX(-140%) skewX(-18deg)' }, { transform: 'translateX(140%) skewX(-18deg)' }],
+          { duration: 620, delay: i * 80, easing: 'cubic-bezier(0.7, 0, 0.3, 1)', fill: 'backwards' });
+      }
+      setTimeout(half, 330);
+      setTimeout(function () { busy = false; }, 780);
+    }
+    function show(place, quiet) {
+      if (!screens[place]) place = 'menu';
+      if (place === at) return;
+      if (quiet || calm || !bands[0].animate) { put(place, quiet); return; }
+      wipe(function () { put(place); });
+    }
+    function go(place) {
+      if (busy) return;
+      steps++;
+      history.pushState({ steps: steps }, '', place === 'menu' ? location.pathname : '#' + place);
+      show(place);
+    }
+    /* Leaving for another page (About): the bands cover the screen, then it goes */
+    function leave(href) {
+      if (busy) return;
+      if (calm || !bands[0].animate) { location.href = href; return; }
+      wipe(function () { location.href = href; });
+    }
+    back.addEventListener('click', function () {
+      if (busy) return;
+      if (steps > 0) history.back();
+      else { history.replaceState(null, '', location.pathname); show('menu'); }
+    });
+    window.addEventListener('popstate', function (event) {
+      steps = event.state && event.state.steps ? event.state.steps : 0;
+      show(location.hash.slice(1) || 'menu');
+    });
+    /* Coming back from About with the Back button: make sure nothing is left covered */
+    window.addEventListener('pageshow', function () { busy = false; });
+
+    /* Arrow keys move through the menu, like a game menu */
+    screens.menu.addEventListener('keydown', function (event) {
+      var items = Array.prototype.slice.call(screens.menu.querySelectorAll('.item'));
+      var i = items.indexOf(document.activeElement);
+      if (event.key === 'ArrowDown' || event.key === 'ArrowRight') { event.preventDefault(); items[(i + 1) % items.length].focus(); }
+      if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') { event.preventDefault(); items[(i + items.length - 1) % items.length].focus(); }
+    });
+
+    /* Start on the screen named in the address (a refresh, or coming back), or on the menu */
+    put(screens[location.hash.slice(1)] ? location.hash.slice(1) : 'menu', true);
+  })();
+  </script>
+
+</body>
+</html>
