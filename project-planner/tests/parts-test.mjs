@@ -35,7 +35,7 @@ same('a name that is only a length word survives', names(readList('Weekend\nDay 
 {
   const answer = 'Sure! Here’s a plan for you.\n```\n# Guest list\n1 | Write the guest list | 0.5 days | none | must\n2 | Send the invitations | 1 day | after 1 | must\n3 | Wait: replies | 5 days | after 2 | must\n# Food\n4 | Choose a menu | 0.5 days | none | should\n5 | Order the food | 1 day | after 3, 4 | must\n# Finish\n6 | Milestone: everyone has eaten | 0 | after 5 | must\nRisk | The caterer may cancel, so there’d be no food | chance 1 | impact 3 | If they cancel, then order pizza\nAssume | The hall is free that day\n```\nLet me know if you’d like changes.';
   const r = readList(answer);
-  same('an AI’s answer: names', names(r), ['Write the guest list', 'Send the invitations', 'Replies', 'Choose a menu', 'Order the food', 'Everyone has eaten']);
+  same('an AI’s answer: names', names(r), ['Write the guest list', 'Send the invitations', 'Wait: replies', 'Choose a menu', 'Order the food', 'Everyone has eaten']);
   same('kinds', r.tasks.map(t => t.kind), ['work', 'work', 'wait', 'work', 'work', 'milestone']);
   same('lengths', days(r), [0.5, 1, 5, 0.5, 1, 0]);
   same('order', after(r), [[], [1], [2], [], [3, 4], [5]]);

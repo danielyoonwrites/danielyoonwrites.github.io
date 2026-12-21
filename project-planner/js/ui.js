@@ -71,28 +71,25 @@ export function fold(id, label, content, { open = false, extra, cls = '' } = {})
   el.addEventListener('toggle', () => folds.set(id, el.open));
   return el;
 }
-export const setFold = (id, open) => folds.set(id, open);
 
 // ---------- One choice out of a few ----------
 export function choices(label, options, value, pick, { cls = 'chips', key } = {}) {
   return h('div', { class: cls, role: 'group', 'aria-label': label }, options.map(([v, text, name]) =>
     button(text, () => pick(v), { 'aria-pressed': String(v === value), 'aria-label': name, 'data-key': key && `${key}-${v}` })));
 }
-export const field = (label, control, hint) => h('label', { class: 'field' }, h('span', { class: 'field-name' }, label), hint && h('span', { class: 'hint' }, hint), control);
 
 // ---------- Sheets ----------
 // A sheet slides over the screen. Each one is a step in the phone's history, so the phone's Back button closes it.
 const sheets = [];
-let afterClose = null;
+let afterClose = null, closing = false;          // closing: already on the way back, so a second tap does nothing
 export const sheetIsOpen = () => sheets.length > 0;
 
 export function sheet({ title, body, foot, onClose, cls = '' }) {
   const box = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-label': typeof title === 'string' ? title : 'Details' });
   const inside = h('div', { class: 'sheet-in' }), feet = foot && h('div', { class: 'sheet-foot' });
-  let leaving = false;
   const api = {
     box, onClose,
-    close() { if (!leaving) { leaving = true; history.back(); } },
+    close() { if (!closing) { closing = true; history.back(); } },
     draw() {
       const top = inside.scrollTop, key = box.contains(document.activeElement) ? document.activeElement.closest('[data-key]')?.getAttribute('data-key') : null;
       fill(inside, body(api));
@@ -116,25 +113,32 @@ export function sheet({ title, body, foot, onClose, cls = '' }) {
   return api;
 }
 addEventListener('popstate', () => {
+  closing = false;
   const depth = history.state?.sheet || 0;
   while (sheets.length > depth) { const s = sheets.pop(); if (s.box.open) s.box.close(); s.box.remove(); s.onClose?.(); }
   if (!sheets.length && afterClose) { const next = afterClose; afterClose = null; next(); }
 });
 // Do something once every sheet is closed (like opening another screen).
-export function closeAll(then) { if (!sheets.length) return then?.(); afterClose = then; history.go(-sheets.length); }
+export function closeAll(then) {
+  if (!sheets.length) return then?.();
+  if (closing) return;
+  closing = true; afterClose = then; history.go(-sheets.length);
+}
 
-// ---------- A short message at the bottom, with one thing you can do about it ----------
-let gone;
+// ---------- A short message at the bottom, with one thing you can do about it. A tap on its words puts it away. ----------
+let gone, shownAt = 0;
 export function toast(text, ...actions) {
   let el = document.querySelector('.toast');
   if (!el) { el = h('div', { class: 'toast', role: 'status' }); document.body.append(el); }
   clearTimeout(gone);
   const hide = () => { el.classList.remove('on'); clearTimeout(gone); };
-  fill(el, h('span', {}, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { hide(); act(); })));
+  fill(el, h('span', { on: { click: hide } }, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { hide(); act(); })));
+  shownAt = performance.now();
   requestAnimationFrame(() => el.classList.add('on'));
   gone = setTimeout(hide, actions.length ? 9000 : 4000);
 }
-export const hideToast = () => document.querySelector('.toast')?.classList.remove('on');
+// On the way to another screen, an old message goes. One that was shown a moment ago is about that move, so it stays.
+export const hideOldToast = () => { if (performance.now() - shownAt > 900) document.querySelector('.toast')?.classList.remove('on'); };
 
 export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* older browsers, and some in-app ones */ }

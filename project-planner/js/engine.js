@@ -337,10 +337,11 @@ export function waysToFinishSooner(project, now = today(), limit = 5) {
   for (const id of base.order) {
     const t = tasks.find(x => x.id === id);
     if (t.kind === 'milestone' || !base.tasks.get(id).critical) continue;
-    attempt({ kind: 'drop', id, rank: { could: 0, should: 1 }[t.priority] ?? 3 }, { tasks: withoutTask(tasks, id) });
+    if (t.priority === 'could' || t.priority === 'should') attempt({ kind: 'drop', id, rank: t.priority === 'could' ? 0 : 1 }, { tasks: withoutTask(tasks, id) });   // a must stays
     if (t.status === 'doing') continue;
     if (usesPerson(t) && personOf(t)) attempt({ kind: 'help', id, rank: 2 }, { tasks: swap(id, { who: HELPER }) });
-    for (const other of stillWaitingFor(tasks, t)) if ((t.needs || []).includes(other) && base.tasks.get(other)?.critical)
+    // Overlapping makes sense for two pieces of work, not for a wait and the thing it waits for.
+    for (const other of stillWaitingFor(tasks, t)) if (usesPerson(t) && usesPerson(tasks.find(x => x.id === other)) && (t.needs || []).includes(other) && base.tasks.get(other)?.critical)
       attempt({ kind: 'overlap', id, other, rank: 2 }, { tasks: swap(id, { needs: t.needs.filter(n => n !== other) }) });
   }
   const days = project.workdays?.length ? project.workdays : [1, 2, 3, 4, 5];

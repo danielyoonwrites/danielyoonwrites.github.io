@@ -1,11 +1,12 @@
 // The Tasks screen, the sheet for one task, and adding many at once.
 
 import { DAY, makePlan, daysText, wouldLoop, personOf, peopleOf } from './engine.js?v=1';
-import { h, fill, button, link, icon, rich, fold, choices, field, sheet, day, range, count, toast, closeAll, copyText } from './ui.js?v=1';
+import { h, fill, button, link, icon, rich, fold, choices, sheet, day, range, count, toast, closeAll, copyText } from './ui.js?v=1';
 import { cleanTask, uid } from './store.js?v=1';
 import { readList, makeTasks, aiRequest } from './read.js?v=1';
-import { tipContext } from './coach.js?v=1';
-import { tipStrip, tryToStart } from './plan.js?v=1';
+import { tipContext, checkPlan } from './coach.js?v=1';
+import { tipStrip, tryToStart, go } from './plan.js?v=1';
+import { openLesson } from './learn.js?v=1';
 import { finishTask, deleteTask, tell } from './actions.js?v=1';
 import * as state from './state.js?v=1';
 
@@ -100,10 +101,12 @@ export function openTask(pid, id, preset = {}) {
 
 function pickNeeds(p, t, with_, done) {
   let picked = [...t.needs]; const tasks = with_({ ...t, name: t.name || 'New', needs: [] });
-  const row = x => { const on = picked.includes(x.id), loop = !on && wouldLoop(tasks.map(y => y.id === t.id ? { ...y, needs: picked } : y), t.id, x.id);
-    return h('li', {}, h('label', { class: `pick ${loop ? 'off' : ''}` }, h('input', { type: 'checkbox', checked: on, disabled: loop, 'data-key': `need-${x.id}`, on: { change: () => { picked = on ? picked.filter(n => n !== x.id) : [...picked, x.id]; s.draw(); } } }), h('span', {}, x.name, loop && h('small', {}, 'It’s already waiting for this one, so they’d go round in a circle.')))); };
-  const open = p.tasks.filter(x => x.id !== t.id && x.status !== 'done'), old = p.tasks.filter(x => x.id !== t.id && x.status === 'done');
-  const s = sheet({ title: 'What has to finish first?', body: () => [h('p', { class: 'reading' }, t.name ? `What would stop you from starting “${t.name.trim()}” today?` : 'What would stop you from starting this today?'), h('ul', { class: 'picks' }, open.map(row)), old.length > 0 && fold('old-needs', 'Finished tasks', h('ul', { class: 'picks' }, old.map(row)), { extra: String(old.length) })],
+  const row = x => { const on = picked.includes(x.id);
+    return h('li', {}, h('label', { class: 'pick' }, h('input', { type: 'checkbox', checked: on, 'data-key': `need-${x.id}`, on: { change: () => { picked = on ? picked.filter(n => n !== x.id) : [...picked, x.id]; s.draw(); } } }), h('span', {}, x.name))); };
+  const loops = x => wouldLoop(tasks, t.id, x.id), all = p.tasks.filter(x => x.id !== t.id);
+  const open = all.filter(x => x.status !== 'done' && !loops(x)), circle = all.filter(x => x.status !== 'done' && loops(x)), old = all.filter(x => x.status === 'done');
+  const s = sheet({ title: 'What has to finish first?', body: () => [h('p', { class: 'reading' }, t.name ? `What would stop you from starting “${t.name.trim()}” today?` : 'What would stop you from starting this today?'), h('ul', { class: 'picks' }, open.map(row)),
+      circle.length > 0 && fold('circle-needs', 'Can’t come first', [h('p', {}, 'These are already waiting for this one, so they’d go round in a circle.'), h('ul', { class: 'dots' }, circle.map(x => h('li', {}, x.name)))], { extra: String(circle.length) }), old.length > 0 && fold('old-needs', 'Finished tasks', h('ul', { class: 'picks' }, old.map(row)), { extra: String(old.length) })],
     foot: () => h('p', {}, picked.length ? count(picked.length, 'task') : 'Nothing', button('Use these', () => s.close(), { class: 'main' })), onClose: () => done(picked) });
 }
 
@@ -123,16 +126,19 @@ export function openOrder(pid) {
     if (i >= ask.length) {
       const b = finish(), waited = new Set(tasks.flatMap(t => t.needs)), loose = list.filter(t => !waited.has(t.id)).length;
       return [h('p', { class: 'big-answer' }, b < before ? `Finishes ${day(b)}` : 'That’s the order.'), h('p', { class: 'reading' }, b < before ? `That’s up from ${day(before)}, just from letting things happen at the same time.` : b > before ? `It finishes ${day(b)} now. That’s later than ${day(before)}, and closer to the truth.` : `It still finishes ${day(b)}, and now you know why.`),
-        loose > 1 && h('p', { class: 'reading' }, `${loose} tasks have nothing after them. The Coach can tie those loose ends together.`)];
+        loose > 1 && [h('p', { class: 'reading gap' }, `${loose} tasks have nothing after them, so they could slide for weeks and the date wouldn’t notice.`), h('div', { class: 'row-buttons' }, button('Tie them to a finish line', () => closeAll(() => {
+          const now_ = state.project(pid), f = checkPlan(now_, makePlan(now_, { now }), now).find(x => x.rule === 'loose'); if (f) go(pid, { ...f.fix, tasks: f.tasks }); }), { class: 'second' }), button('Why?', () => openLesson('ends'), { class: 'plain' }))]];
     }
-    const t = tasks.find(x => x.id === ask[i].id), above = list.slice(0, list.findIndex(x => x.id === t.id)), near = above.filter((x, k) => k >= above.length - 4 || t.needs.includes(x.id)), rest = p.tasks.filter(x => x.id !== t.id && !near.includes(x) && (x.status !== 'done' || t.needs.includes(x.id)));
+    const t = tasks.find(x => x.id === ask[i].id), above = list.slice(0, list.findIndex(x => x.id === t.id)), taken = new Set(tasks.filter(x => isOpen(x) && x.id !== t.id).flatMap(x => x.needs)),
+      // the closest ones above it, whatever it already waits for, and anything that nothing waits for yet
+      near = above.filter((x, k) => k >= above.length - 4 || t.needs.includes(x.id) || !taken.has(x.id)), rest = p.tasks.filter(x => x.id !== t.id && !near.includes(x) && (x.status !== 'done' || t.needs.includes(x.id)));
     const row = x => { const on = t.needs.includes(x.id), loop = !on && wouldLoop(tasks, t.id, x.id);
       return h('li', {}, h('label', { class: `pick ${loop ? 'off' : ''}` }, h('input', { type: 'checkbox', checked: on, disabled: loop, 'data-key': `order-${x.id}`, on: { change: () => set(t.id, on ? t.needs.filter(n => n !== x.id) : [...t.needs, x.id]) } }), h('span', {}, x.name, loop && h('small', {}, 'It’s already waiting for this one.')))); };
     return [h('p', { class: 'kicker' }, `${i + 1} of ${ask.length}`), h('h3', { class: 'ask', tabindex: '-1' }, `What has to be finished before you can start “${t.name}”?`),
       h('ul', { class: 'picks' }, near.map(row)), rest.length > 0 && (others ? h('ul', { class: 'picks' }, rest.map(row)) : button('Show the other tasks', () => { others = true; s.draw(); }, { class: 'plain', 'data-key': 'others' })),
       !t.needs.length && h('p', { class: 'hint' }, 'Nothing picked, so it can start any time.')];
   },
-  foot: () => h('p', {}, h('span', {}, moved()), h('span', { class: 'pair' }, i > 0 && i < ask.length && button('Back', () => step(-1), { class: 'plain' }), i < ask.length ? button('Next', () => step(1), { class: 'main', 'data-key': 'next' }) : button('Done', () => s.close(), { class: 'main', 'data-key': 'next' }))),
+  foot: () => h('p', {}, h('span', {}, i < ask.length && moved()), h('span', { class: 'pair' }, i > 0 && i < ask.length && button('Back', () => step(-1), { class: 'plain' }), i < ask.length ? button('Next', () => step(1), { class: 'main', 'data-key': 'next' }) : button('Done', () => s.close(), { class: 'main', 'data-key': 'next' }))),
   onClose: () => {
     const finished = i >= ask.length, same = JSON.stringify(tasks) === JSON.stringify(p.tasks);
     if (finished) stoppedAt.delete(pid); else stoppedAt.set(pid, ask[i].id);
@@ -162,9 +168,9 @@ export function listBox({ about, text = '', onInput, ai = false, perWeek = 5 }) 
   say();
   const steps = h('ol', { class: 'steps' },
     h('li', {}, h('span', {}, 'Copy the request. It has your project in it, and tells the AI how to answer.'), button('Copy the request', async e => { const b = e.currentTarget, ok = await copyText(aiRequest(about())); b.textContent = ok ? 'Copied' : 'It wouldn’t copy'; setTimeout(() => { b.textContent = 'Copy the request'; }, 3000); }, { class: 'second' })),
-    h('li', {}, h('span', {}, 'Paste it into any AI chat, like ', link('Claude', 'https://claude.ai/new'), ', ', link('ChatGPT', 'https://chatgpt.com/'), ' or ', link('Gemini', 'https://gemini.google.com/app'), '. Send it, and copy the whole answer.')),
+    h('li', {}, h('span', {}, 'Paste it into any AI chat, like ', link('Claude', 'https://claude.ai'), ', ', link('ChatGPT', 'https://chatgpt.com/'), ' or ', link('Gemini', 'https://gemini.google.com'), '. Send it, and copy the whole answer.')),
     h('li', {}, h('span', {}, 'Come back and paste the answer in the box below.')));
-  return [fold('ai-draft', ['Let AI draft it', h('small', {}, 'For when you don’t know where to start')], [steps, h('p', { class: 'hint' }, 'It’s free, and this app never sees your AI account. An AI slips most often on what has to come first, so check the order it gives you.')], { open: ai }),
+  return [fold('ai-draft', ['Let AI draft it', h('small', {}, 'For when you don’t know where to start')], [steps, h('p', { class: 'hint' }, 'This app never sees your AI account. An AI slips most often on what has to come first, so check the order it gives you.')], { open: ai }),
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'One task on each line'), h('span', { class: 'hint' }, 'Add how long it takes if you know, like “2 days.”'), box), said];
 }
 export function notesFrom(read) {

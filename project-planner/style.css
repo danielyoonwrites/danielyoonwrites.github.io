@@ -14,7 +14,7 @@
 @media (max-width: 340px) { :root { --side: 15px; } }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding: 70px 0 90px; }
+html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding: 70px 0 90px; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 17px/1.45 "Instrument Sans", system-ui, sans-serif; overflow-wrap: break-word; }
 body:has(dialog[open]) { overflow: hidden; }
 h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; padding: 0; }
@@ -61,18 +61,21 @@ p .plain { padding: 0; }
 
 /* ---------- A screen ---------- */
 .screen { display: block; padding: 0 var(--side) 48px; }
-.in-project .screen { padding-bottom: calc(var(--tabs) + 40px + env(safe-area-inset-bottom)); }
+/* Room under every page, so the last row can be scrolled above the tabs and the message bar. */
+.in-project .screen { padding-bottom: calc(var(--tabs) + 140px + env(safe-area-inset-bottom)); }
 .screen.page h1 { margin: 8px 0 14px; }
 .screen.home h1 { margin: 22px 0 14px; }
 .is-hero .screen.home h1 { font-size: 41px; line-height: 1.03; font-stretch: 80%; letter-spacing: -.022em; margin: 26px 0 16px; }
 .lead { font-size: 18px; margin-bottom: 18px; text-wrap: pretty; }
 .reading { text-wrap: pretty; }
+.reading.gap { margin-top: 12px; }
 .kicker { color: var(--muted); font-size: 16px; }
 .sheet .kicker { margin-bottom: 6px; }
 .hint { display: block; color: var(--muted); font-size: 15.5px; line-height: 1.4; }
 .aside { color: var(--muted); font-size: 15.5px; margin-top: 16px; }
 .empty { color: var(--muted); padding: 12px 0; }
 .late { color: var(--red-text); font-weight: 600; }
+.late.after { padding: 12px 0; }
 .pre { white-space: pre-line; }
 .small-title { font-size: 17px; font-weight: 600; font-stretch: 100%; letter-spacing: 0; margin: 26px 0 6px; }
 .screen section + section, .screen .fold.first { margin-top: 34px; }
@@ -341,7 +344,7 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
   .head-name { font-size: 19px; }
   .tabs { position: static; display: flex; border: 0; gap: 4px; padding: 0; }
   .tabs a { flex-direction: row; gap: 8px; min-height: 44px; font-size: 16px; padding: 0 14px; border-top: 0; border-bottom: 3px solid transparent; margin: 0; }
-  .in-project .screen { padding-bottom: 80px; }
+  .in-project .screen { padding-bottom: 140px; }
   .screen.page, .screen.tasks, .screen.notes, .screen.coach { max-width: 744px; }
   .screen.page h1 { font-size: 40px; margin: 10px 0 18px; }
   .is-hero .screen.home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: auto 1fr; column-gap: 60px; }

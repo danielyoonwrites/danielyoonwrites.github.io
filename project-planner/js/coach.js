@@ -98,7 +98,7 @@ export function checkPlan(project, plan, now) {
   if (active.length >= 6 && active.filter(t => t.kind !== 'milestone').every(t => t.priority === 'must') && !fine.has('must')) add('must', 'moscow', 'Is everything a must?', 'If time runs short, what could go? Mark it now, while nobody’s upset about it.', { label: 'Mark a few', go: 'priorities' });
   if (active.length >= 5 && !project.notes.some(n => n.type === 'risk') && !fine.has('risks')) add('risks', 'sentence', 'What could go wrong?', 'There are no risks in Notes yet. Two or three are enough.', { label: 'Add one', go: 'risk' });
   if (!project.baseline && !noLength.length && !project.unsure && active.length >= 3 && !all.some(t => t.status === 'doing' || t.status === 'done') && !fine.has('baseline'))
-    add('baseline', 'save', 'Ready to start? Save this plan first', 'Later you’ll see how far things moved from it.', { label: 'Save as the baseline', go: 'baseline' });
+    add('baseline', 'save', 'Ready to start? Save this plan first', 'Later you’ll see how far things moved from it.', { label: 'Save this plan', go: 'baseline' });
   return found;
 }
 
@@ -180,4 +180,3 @@ export const tipFor = (screen, context, got = {}) => {
   const t = TIPS.find(x => x.on.includes(screen) && !got[x.id] && x.when(context));
   return t ? { id: t.id, lesson: t.lesson, text: t.text(context), act: t.act } : null;
 };
-export const ALL_TIPS = TIPS;

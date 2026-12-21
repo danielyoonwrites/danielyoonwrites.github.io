@@ -30,6 +30,7 @@ function preview() {
 }
 
 export function homeScreen() {
+  justMade = false;
   const list = state.projects(), any = list.length > 0;
   const backup = fold('backup', 'Where your plans are kept', [
     h('p', {}, 'Only in this browser, on this device. Nothing you type is sent anywhere. If you clear the browser’s data, your plans go with it, so save a backup file now and then.'),
@@ -61,7 +62,12 @@ const daysOffBox = (value, set) => { let picked = '';
   return h('div', { class: 'field' }, h('span', { class: 'hint' }, 'Holidays, trips, any day you won’t work on this.'), value.length > 0 && h('div', { class: 'chips' }, value.map(d => button([day(d), icon('close', 16)], () => set(value.filter(x => x !== d)), { class: 'chip on', 'aria-label': `Remove ${day(d)}` }))),
     h('span', { class: 'date-row' }, h('input', { type: 'date', 'aria-label': 'A day off', 'data-key': 'day-off', on: { change: e => { picked = e.target.value; } } }), button('Add', () => { if (picked) set([...new Set([...value, picked])].sort()); }, { class: 'second' }))); };
 
+// After a plan is made, the three steps behind it are over: going back passes them by and ends on the first screen.
+let justMade = false;
+const passBy = () => { history.back(); setTimeout(() => { if (justMade && location.hash.startsWith('#/new')) { justMade = false; dispatchEvent(new Event('redraw')); } }, 500); };
+
 export function newScreen(step = 1) {
+  if (justMade && !state.draft()) { queueMicrotask(passBy); return { title: 'New project', back: '#/', body: [] }; }
   const d = { ...fresh(), ...(state.draft() || {}) }; if (!state.draft()) d.start = state.now();
   const keep = change => { Object.assign(d, change); state.setDraft(d); }, again = change => { keep(change); dispatchEvent(new Event('redraw')); };
   const to = n => { location.hash = `#/new/${n}`; };
@@ -82,7 +88,7 @@ export function newScreen(step = 1) {
   return { title: 'What needs doing?', back: '#/new/2', body: [head, listBox({ about: () => ({ ...d, due: d.due || null }), text: d.list, perWeek: d.workdays.length, onInput: v => keep({ list: v }) }),
     h('div', { class: 'row-buttons' }, button('Make the plan', () => { const read = readList(d.list, { perWeek: d.workdays.length }); if (!read.tasks.length) { missing('Type at least one task.'); return document.querySelector('[data-key="list"]').focus(); }
       const made = makeTasks(read), p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: notesFrom(read) });
-      state.put(p, { quiet: true }); state.setDraft(null); location.replace(`#/p/${p.id}`);
+      state.put(p, { quiet: true }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
       if (made.broken || made.lost) toast(made.broken ? `The list went round in a circle, so ${count(made.broken, 'link')} had to go. Check the order.` : `${count(made.lost, 'link')} pointed at a task that isn’t there. Check the order.`); }, { class: 'main' }))] };
 }
 

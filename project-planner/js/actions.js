@@ -1,6 +1,6 @@
 // What the buttons do. Each one changes the project, then says what happened, with a way back.
 
-import { DAY, makePlan, stillWaitingFor, takeBaseline, withoutTask } from './engine.js?v=1';
+import { makePlan, stillWaitingFor, takeBaseline, withoutTask } from './engine.js?v=1';
 import { toast, day, count, download, copyText, fileName } from './ui.js?v=1';
 import { planAsText, calendarFile } from './read.js?v=1';
 import { openNote } from './notes.js?v=1';
@@ -72,4 +72,3 @@ export function saveCalendar(pid) {
   download(fileName(p.name, '.ics'), calendarFile(p, plan), 'text/calendar');
   toast('Saved a calendar file. Open it in your calendar app.');
 }
-export const spareDays = steps => Math.floor(steps / DAY);

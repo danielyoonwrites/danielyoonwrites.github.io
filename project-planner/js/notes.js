@@ -1,6 +1,6 @@
 // Notes: decisions, risks, issues, changes and plain notes.
 
-import { h, button, link, icon, rich, fold, choices, field, sheet, day, count, toast, closeAll } from './ui.js?v=1';
+import { h, button, link, icon, rich, fold, choices, sheet, day, toast, closeAll } from './ui.js?v=1';
 import { cleanNote } from './store.js?v=1';
 import { makePlan } from './engine.js?v=1';
 import { tipContext } from './coach.js?v=1';
@@ -59,4 +59,3 @@ export function openNote(pid, { id, type = 'note', text = '' } = {}) {
   if (!was) { area.focus(); area.setSelectionRange(n.text.length, n.text.length); }
   return s;
 }
-export { field, count };

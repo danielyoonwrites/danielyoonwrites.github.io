@@ -83,7 +83,7 @@ export function readList(text, { perWeek = 5 } = {}) {
       const d = t.days === null && name.match(lengthAtEnd); if (d) { name = d[1]; t.days = toDays(d[2], d[3], perWeek); }
     }
     const kind = name.match(/^(wait|waiting|milestone)\s*:\s*(.+)$/i) || name.match(/^(.+?)\s*\((wait|waiting|milestone)\)$/i);
-    if (kind) { const word = /^(wait|waiting|milestone)$/i.test(kind[1]) ? 1 : 2; t.kind = /^mile/i.test(kind[word]) ? 'milestone' : 'wait'; name = kind[3 - word]; }
+    if (kind) { const word = /^(wait|waiting|milestone)$/i.test(kind[1]) ? 1 : 2; t.kind = /^mile/i.test(kind[word]) ? 'milestone' : 'wait'; name = t.kind === 'wait' && !/^wait/i.test(kind[3 - word]) ? `Wait: ${kind[3 - word]}` : kind[3 - word]; }
     name = name.replace(/[\s,;:(\[–—-]+$/, '').trim();
     if (!name) continue;
     if (t.kind === 'work' && /^wait(ing)? (for|until|on)\b/i.test(name)) t.kind = 'wait';
@@ -126,7 +126,7 @@ How to break it down:
 - Start from the deliverables, the things that will exist at the end. Split each one into tasks.
 - Start every task with a verb. Each name has to make sense on its own.
 - Keep tasks between a quarter of a day and 5 days. Split anything bigger.
-- Waiting (an approval, a delivery, paint drying) gets its own line that starts with “Wait:”.
+- Waiting (an approval, a delivery, paint drying) gets its own line that starts with “Wait for.”
 - After “after,” list only the tasks that truly have to finish first. If two could happen at the same time, don’t link them.
 - Mark each task must, should or could.
 - End with one milestone that waits for the last tasks.
@@ -138,7 +138,7 @@ Answer with one code block and nothing else, in exactly this format:
 # Name of a deliverable
 1 | Name of a task | 2 days | none | must
 2 | Name of another task | 0.5 days | after 1 | should
-3 | Wait: what we’re waiting for | 3 days | after 2 | must
+3 | Wait for something | 3 days | after 2 | must
 # Finish
 4 | Milestone: what’s true at the end | 0 | after 2, 3 | must
 Risk | What may happen, so what would follow | chance 1 to 3 | impact 1 to 3 | If that happens, then what to do

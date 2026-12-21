@@ -4,7 +4,7 @@ import { STAGES, LESSONS, lessonById } from './lessons.js?v=1';
 import { TERMS, TERM_GROUPS, termById } from './terms.js?v=1';
 import { QUESTIONS, GAPS, PRACTICE_SOURCES } from './practice.js?v=1';
 import { SOURCES, GROUPS, sourceLink, sourceLine } from './sources.js?v=1';
-import { h, fill, button, link, icon, rich, term, fold, sheet, count, onTerm, howLongAgo, day } from './ui.js?v=1';
+import { h, fill, button, link, icon, term, fold, sheet, count, onTerm, howLongAgo, day } from './ui.js?v=1';
 import { addDays } from './engine.js?v=1';
 import * as state from './state.js?v=1';
 
@@ -82,7 +82,7 @@ export function tipsScreen(stageId) {
     h('p', { class: 'lead' }, 'Ten stages, from the first idea to the last look back.'),
     STAGES.map((s, i) => { const list = LESSONS.filter(l => l.stage === s.id), done = list.filter(l => read[l.id]).length;
       return fold(`stage-${s.id}`, [h('strong', {}, `${i + 1}. ${s.title}`), h('small', {}, s.about)],
-        h('ul', { class: 'lines' }, list.map(l => h('li', {}, button([h('span', {}, l.title), read[l.id] ? h('span', { class: 'read' }, 'Read') : icon('next', 20)], () => openLesson(l.id, { after: () => state.catchUp() }), { class: 'line', 'data-key': `lesson-${l.id}` })))),
+        h('ul', { class: 'lines' }, list.map(l => h('li', {}, button([h('span', {}, l.title), read[l.id] ? h('span', { class: 'read' }, 'Read') : icon('next', 20)], () => openLesson(l.id, { after: () => dispatchEvent(new Event('redraw')) }), { class: 'line', 'data-key': `lesson-${l.id}` })))),
         { open: stageId === s.id, extra: done ? `${done} of ${list.length} read` : count(list.length, 'tip'), cls: 'wide' }); })] };
 }
 
@@ -168,4 +168,3 @@ export function practiceScreen() {
   start();
   return { title: 'Practice', back: '#/learn', body: [box] };
 }
-export { rich };

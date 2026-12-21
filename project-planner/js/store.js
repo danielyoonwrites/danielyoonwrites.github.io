@@ -17,6 +17,7 @@ const block = (v, max) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim
 const date = v => isDate(v) && v >= '2000-01-01' && v <= '2099-12-31' ? v : null;
 const oneOf = (v, list, other) => list.includes(v) ? v : other;
 const whole = (v, low, high, other) => { const n = Math.round(Number(v)); return n >= low && n <= high ? n : other; };
+const items = (v, most = 1e4) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object').slice(0, most);   // a list of things, without the broken ones
 const web = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v) ? v.slice(0, 400) : '';
 
 // Days are kept in quarters. No number at all means nobody has guessed yet (the plan then counts one day).
@@ -67,7 +68,7 @@ export function cleanNote(n = {}) {
 
 export function cleanProject(p = {}) {
   const seen = new Set();
-  const tasks = (Array.isArray(p.tasks) ? p.tasks : []).slice(0, 500).map(cleanTask).map(t => { if (seen.has(t.id)) t = { ...t, id: uid('t') }; seen.add(t.id); return t; });
+  const tasks = items(p.tasks, 500).map(cleanTask).map(t => { if (seen.has(t.id)) t = { ...t, id: uid('t') }; seen.add(t.id); return t; });
   const days = [...new Set((Array.isArray(p.workdays) ? p.workdays : []).map(Number).filter(d => d >= 0 && d <= 6 && Number.isInteger(d)))].sort();
   const b = p.baseline, goals = {};
   if (p.sprintGoals && typeof p.sprintGoals === 'object') for (const [k, v] of Object.entries(p.sprintGoals)) if (date(k) && line(v, 200)) goals[k] = line(v, 200);
@@ -79,7 +80,7 @@ export function cleanProject(p = {}) {
     method: oneOf(p.method, METHODS, 'waterfall'), sprintStart: date(p.sprintStart), sprintWeeks: whole(p.sprintWeeks, 1, 4, 2),
     sprintGoals: goals, doneRule: block(p.doneRule, 600), wipLimit: whole(p.wipLimit, 1, 20, 2),
     tasks: cleanLinks(tasks).tasks,
-    notes: (Array.isArray(p.notes) ? p.notes : []).slice(0, 1000).map(cleanNote).filter(n => n.text),
+    notes: items(p.notes, 1000).map(cleanNote).filter(n => n.text),
     baseline: b && typeof b === 'object' && date(b.on) && b.tasks && typeof b.tasks === 'object'
       ? { on: b.on, finish: date(b.finish), tasks: Object.fromEntries(Object.entries(b.tasks).filter(([, v]) => v && date(v.start) && date(v.end)).map(([k, v]) => [k, { start: v.start, end: v.end }])) } : null,
     unsure: oneOf(p.unsure, ['app', 'draft'], undefined),   // nobody has checked the order yet: the app made each task wait for the one above, or it came with a draft
@@ -97,7 +98,7 @@ const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (c
 
 export function cleanAll(raw = {}) {
   return {
-    projects: (Array.isArray(raw.projects) ? raw.projects : []).map(cleanProject),
+    projects: items(raw.projects).map(cleanProject),
     practice: cleanCounts(raw.practice),      // which questions come back when
     read: cleanFlags(raw.read),               // lessons already opened
     got: cleanFlags(raw.got),                 // yellow tips already put away

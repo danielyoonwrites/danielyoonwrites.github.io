@@ -133,7 +133,7 @@ function waterfall(p, plan, now) {
   return [chart && h('section', { class: 'view' }, chart,
     !all && button(`Show all ${plan.order.length} tasks`, () => { allRows.add(p.id); state.project(p.id) && dispatchEvent(new Event('redraw')); }, { class: 'second wide' }),
     legend(p, plan, !!chart.querySelector('.due')),
-    plan.finish - plan.shortest >= 2 && h('p', { class: 'hint' }, `With any number of helpers, it would still take ${daysText(plan.shortest)}. With the people on it now, it takes ${daysText(plan.finish)}.`),
+    plan.finish - plan.shortest >= DAY && h('p', { class: 'hint' }, `With any number of helpers, it would still take ${daysText(plan.shortest)}. With the people on it now, it takes ${daysText(plan.finish)}.`),
     !p.baseline && h('div', { class: 'row-buttons' }, button('Save as the baseline', () => saveBaseline(p.id), { class: 'second' }))),
   heldList(p, held), finished(p)];
 }
@@ -152,7 +152,7 @@ function sprintCard(p, sp, s, now) {
   const inside = [goalLine, loads.length > 0 && h('ul', { class: 'loads' }, loads),
     h('ul', { class: 'items' }, items.slice(0, SHOWN).map(id => taskLine(p, sp.plan, id, first))),
     items.length > SHOWN && fold(`more-${p.id}-${s.startDate}`, `${items.length - SHOWN} more`, h('ul', { class: 'items' }, items.slice(SHOWN).map(id => taskLine(p, sp.plan, id, first)))),
-    s.afterDue && h('p', { class: 'late' }, `Some of this lands after ${day(p.due)}, the due date.`)];
+    s.afterDue && h('p', { class: 'late after' }, `Some of this lands after ${day(p.due)}, the due date.`)];
   return first ? h('section', { class: 'sprint' }, h('div', { class: 'sprint-head' }, h('h2', {}, name), h('span', {}, range(s.startDate, s.endDate))), inside)
     : fold(`sprint-${p.id}-${s.n}`, [h('strong', {}, name), h('small', {}, range(s.startDate, s.endDate))], inside, { extra: count(items.length, 'task'), cls: 'wide' });
 }
@@ -234,16 +234,18 @@ export function planScreen(id) {
 // ---------- Sheets ----------
 export function openFit(pid) {
   const p = state.project(pid), now = state.now(), plan = makePlan(p, { now }), by = id => p.tasks.find(t => t.id === id), n = id => `“${by(id).name}”`;
-  const words = { coulds: w => [`Drop the ${count(w.ids.length, 'could-have')}`, `You give up ${w.ids.map(n).join(', ')}.`], drop: w => [`Leave out ${n(w.id)}`, by(w.id).priority === 'must' ? 'It’s marked as a must, so ask whoever is counting on it.' : `You marked it as a ${by(w.id).priority}.`],
+  const words = { coulds: w => [`Drop the ${count(w.ids.length, 'could-have')}`, `You give up ${w.ids.map(n).join(', ')}.`], drop: w => [`Leave out ${n(w.id)}`, `You marked it as a ${by(w.id).priority}.`],
     help: w => [`Give ${n(w.id)} to someone else`, 'It costs somebody’s time, or money.'], overlap: w => [`Start ${n(w.id)} before ${n(w.other)} is finished`, 'Only if it really can. It’s called [fast tracking|fast-tracking], and if the first one changes, you may do the second one twice.'],
     weekend: w => [`Work ${w.day ? 'Saturdays' : 'Sundays'}, too`, 'It costs your rest.'] };
+  const allMust = plan.order.length > 2 && plan.order.every(id => by(id).priority === 'must' || by(id).kind === 'milestone');
   const ways = waysToFinishSooner(p, now), late = plan.margin !== null && plan.margin < 0;
   sheet({ title: 'Make it fit', body: () => [
     h('p', { class: 'reading' }, plan.margin === null ? `It finishes ${day(plan.finishDate)}. Here’s what would move that up.` : late ? `It finishes ${day(plan.finishDate)}, and it’s due ${day(p.due)}. Each way out has a price.` : `It finishes ${day(plan.finishDate)}, and it’s due ${day(p.due)}. Here’s how to get more room.`),
     h('ul', { class: 'ways' }, ways.map(w => { const [what, price] = words[w.kind](w); return h('li', {}, h('strong', {}, what), h('p', {}, rich(price)), h('div', {}, h('p', { class: 'gets' }, `Finishes ${dayWithName(w.finishDate)}`, p.due && (w.finishDate <= p.due ? ', on time' : ', still late')),
       button('Use this', () => closeAll(() => tell(state.change(pid, x => ({ ...x, ...w.change })), 'Changed.')), { class: 'small', 'aria-label': `Use this: ${what}` }))); }),
     late && h('li', {}, h('strong', {}, `Move the due date to ${day(plan.finishDate)}`), h('p', {}, 'Somebody may be counting on the old one. Ask before you promise.'), h('div', {}, h('p', { class: 'gets' }, 'The plan stays as it is'), button('Use this', () => closeAll(() => tell(state.change(pid, x => ({ ...x, due: plan.finishDate })), `Due ${day(plan.finishDate)} now.`)), { class: 'small', 'aria-label': 'Use this: move the due date' })))),
-    !ways.length && !late && h('p', {}, 'Nothing here would move it up. The time is all in waiting, or in work that’s already going.'),
+    !ways.length && h('p', { class: 'reading gap' }, 'Nothing small would move it up. Look at the longest red tasks. Could one be shorter, or split?'),
+    allMust && h('p', { class: 'reading gap' }, 'Every task is marked as a must. ', button('Mark what could go', () => closeAll(() => openPriorities(pid)), { class: 'plain strong' }), ', and it’ll show up here.'),
     h('p', { class: 'aside' }, rich('Only the [critical path|critical-path] can move the finish, so nothing else is on this list. '), button('Why?', () => openLesson('price'), { class: 'plain' }))] });
 }
 
@@ -264,8 +266,8 @@ function openWhich(pid) {
     : answers.steps === 'yes' ? ['waterfall', 'You know the steps, so lay them all out, find the chain that decides the date, and watch it.']
       : answers.date === 'yes' ? ['hybrid', 'The date is firm and the way there isn’t. Hold the date with milestones, and work toward it in short rounds.']
         : answers.date === 'no' ? ['scrum', 'You’ll learn as you go, so work in short rounds and change course at the end of each one.'] : null;
-  sheet({ title: 'Which one fits?', body: s => { const r = result(), left = QUESTIONS.filter(([k]) => answers[k]), next = !r && QUESTIONS.find(([k]) => !answers[k]);
-    return [left.length > 0 && !r && null, next && [h('p', { class: 'reading' }, next[1]), h('ul', { class: 'answers' }, next[2].map(([v, text]) => h('li', {}, button(text, () => { answers[next[0]] = v; s.draw(); }))))],
+  sheet({ title: 'Which one fits?', body: s => { const r = result(), next = !r && QUESTIONS.find(([k]) => !answers[k]);
+    return [next && [h('p', { class: 'reading' }, next[1]), h('ul', { class: 'answers' }, next[2].map(([v, text]) => h('li', {}, button(text, () => { answers[next[0]] = v; s.draw(); }))))],
       r && [h('p', { class: 'big-answer' }, METHODS[r[0]][0]), h('p', { class: 'reading' }, r[1]), h('p', { class: 'aside' }, 'It’s a rule of thumb. Your tasks stay the same whichever one you use, so you can switch whenever you like.'),
         h('div', { class: 'row-buttons' }, button(state.project(pid).method === r[0] ? 'You’re using it' : `Use ${METHODS[r[0]][0]}`, () => closeAll(() => state.change(pid, x => ({ ...x, method: r[0] }))), { class: 'main' }), button('Why?', () => openLesson('fit'), { class: 'plain' }))]]; } });
 }
@@ -294,4 +296,3 @@ export function openMenu(pid) {
     item(p.baseline ? 'Save a new baseline' : 'Save as the baseline', p.baseline ? `The last one is from ${day(p.baseline.on)}` : 'A copy of the plan as it is now', () => saveBaseline(pid)),
     item('Name, dates and days off', null, () => openSettings(pid))) });
 }
-export { toast };
