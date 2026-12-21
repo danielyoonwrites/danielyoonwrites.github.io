@@ -27,6 +27,8 @@ This repository is public. Keep personal details out of this file.
 - **Bearings** (built December 19, 2026; on the website since pull request 167, merged December 19, 2026; moved first on the Projects page and Home in pull request 168, Dan's ask, waiting on his merge): for anyone overwhelmed by too many options, name what matters most, then sort each option into Focus, Park, or Cut; no AI, no accounts, saved in the browser. https://danielyoonwrites.github.io/bearings, `bearings/PROGRESS.md`.
 - **David and Goliath** (a working name; the first version live December 15, 2026, pull request 159; ten levels in pull request 161, open): a little game for young kids, pull back David's sling, let go, and hit Goliath on the head; piles in the way, and on levels 6 to 10 Goliath walks or jumps; five stones a level, no "you lose" screen; a hidden page for Dan's family for now, not linked from the website and not listed in search engines. https://danielyoonwrites.github.io/david-and-goliath, `david-and-goliath/PROGRESS.md`.
 
+- **Five ways in** (a working name, `exhibit/`; built December 21, 2026, in pull request 169, waiting on Dan's merge): an experiment, one website behind five doors. Each door opens a room that shows the same things as Home in a different layout: a hall you walk down by scrolling, a phone you zoom into, a loud menu, a long ink painting that goes sideways, and a dark room where a light follows your finger. A hidden page, not linked from the website and not listed in search engines. Saved check `node exhibit/tests/check.mjs`. https://danielyoonwrites.github.io/exhibit/, `exhibit/PROGRESS.md`.
+
 
 ## Where things stand (November 4, 2026)
 
@@ -47,6 +49,8 @@ This repository is public. Keep personal details out of this file.
 9. The website: look over pull request 164, the redesign (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/164, Conversation tab, Merge pull request, Confirm merge; preview with before and after screenshots linked in it), and merge it if he likes it; then check Home and Projects on his phone. Before that: pull request 151 merged on December 7, 2026 and is live. Next, merge pull request 152, Instagram off the site (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/152, Conversation tab, Merge pull request, Confirm merge), and check that the footer shows Substack, GitHub and Email and that About has no Instagram line. Then, on his phone, https://danielyoonwrites.github.io (his words, two buttons, "Start here" with three posts, "Projects" with three projects) and https://danielyoonwrites.github.io/projects.html (Shared Bible commentary first, and its "Open the commentary" link opens the app). On a computer the lists sit in two columns. Ideas not done: a small icon for the browser tab (ask him first: the design says no logo image).
 10. Job search helper: merge the search message, pull request 157 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/157, Conversation tab, Merge pull request, Confirm merge), then the check on his phone (the test page from pull request 156 hasn't had his phone check yet either), then send the link to one or two job seekers he knows. Every step is in `job-search-helper/PROGRESS.md`.
 11. David and Goliath: merge the ten levels, pull request 161 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/161, Conversation tab, Merge pull request, Confirm merge), then the check on his phone, then his kids play. Every step is in `david-and-goliath/PROGRESS.md`.
+
+12. Five ways in: merge pull request 169 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/169, Conversation tab, Merge pull request, Confirm merge), then try the five doors on his phone at https://danielyoonwrites.github.io/exhibit/ and say which rooms to keep, change or drop. Every step is in `exhibit/PROGRESS.md`.
 
 
 ## Parked (raise only when it becomes relevant)
@@ -96,5 +100,7 @@ Open https://claude.ai/code, start a new session with this repository, set the e
   > /pickup job search helper
 - Continue David and Goliath:
   > /pickup david and goliath
+- Continue Five ways in (the experimental page):
+  > /pickup five ways in
 - Something new:
   > Read HANDOFF.md first. Then help me plan [the new thing], plan only.

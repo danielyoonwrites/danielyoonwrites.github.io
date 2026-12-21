@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes the page fit phone screens instead of showing a tiny desktop page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Five ways in · Daniel Yoon</title>
+  <meta name="description" content="One website behind five doors: five experimental designs of the same small site.">
+  <!-- A hidden page for now: asks search engines not to list it -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0B1513">
+
+  <!-- Fonts from Google Fonts: Fraunces for the title, Inter for the small words -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="shared.css?v=1">
+
+  <style>
+    /* The lobby: a dark corridor with five doors. Each door stands a little open,
+       and the light behind it is the color of the room it leads to. */
+    :root {
+      --night: #0B1513;
+      --wall: #12211E;
+      --ink: #EFEBE2;
+      --muted: #9DB0A8;
+    }
+    html, body { min-height: 100%; }
+    body {
+      background: linear-gradient(#0B1513, #12211E);
+      color: var(--ink);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 30px 18px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    .kicker {
+      margin: 0 0 8px;
+      font: 500 13px/1.3 Inter, sans-serif;
+      color: #9FD8C0;
+    }
+    h1 {
+      margin: 0;
+      font: 400 clamp(40px, 12vw, 76px)/0.98 Fraunces, Georgia, serif;
+      letter-spacing: -0.02em;
+    }
+    .lede {
+      margin: 14px 0 0;
+      max-width: 34em;
+      font: 400 16px/1.5 Inter, sans-serif;
+      color: var(--muted);
+    }
+
+    /* The row of doors. Five across even on a small phone, so the whole thing is one screen. */
+    .doors {
+      list-style: none;
+      margin: 30px 0 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2.4vw;
+      flex: 1;
+      align-items: end;
+    }
+    .doors li { display: flex; flex-direction: column; }
+    /* The floor the doors stand on: it starts right at their feet */
+    .floor {
+      height: 44px;
+      margin: 0 -18px;
+      border-top: 1px solid #24403A;
+      background: linear-gradient(rgba(4, 9, 8, 0.75), rgba(4, 9, 8, 0));
+    }
+
+    .door {
+      --light: #F3EBDD;          /* the color of the light behind this door */
+      position: relative;
+      display: block;
+      height: clamp(210px, 44vh, 400px);
+      color: inherit;
+      text-decoration: none;
+      perspective: 520px;
+      /* the frame around the doorway, and the light showing through it */
+      border: 3px solid #1D2F2B;
+      border-bottom: 0;
+      border-radius: 3px 3px 0 0;
+      background: var(--light);
+      /* light spilling on the floor in front of the door */
+      box-shadow: 0 26px 34px -18px var(--light);
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* A soft glow where the light comes around the edge of the door */
+    .door::after {
+      content: "";
+      position: absolute;
+      top: 4%; bottom: 0; right: -3px;
+      width: 12px;
+      background: var(--light);
+      filter: blur(9px);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    /* The door itself: hinged on the left, a little open */
+    .leaf {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0 16px;
+      background: linear-gradient(90deg, #182825, #1E322E 55%, #17211F);
+      border-right: 1px solid rgba(255, 255, 255, 0.10);
+      transform-origin: left center;
+      /* it opens inward, into the lit room */
+      transform: rotateY(26deg);
+      transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.2, 1);
+      z-index: 1;
+    }
+    .door:hover .leaf, .door:focus-visible .leaf { transform: rotateY(42deg); }
+    .door.opening .leaf { transform: rotateY(80deg); transition-duration: 0.42s; }
+    .door:focus-visible { outline: 2px solid #9FD8C0; outline-offset: 4px; }
+
+    .num {
+      font: 500 15px/1 Fraunces, Georgia, serif;
+      color: var(--muted);
+    }
+    /* The room's name, written down the door like a sign */
+    .name {
+      writing-mode: vertical-rl;
+      font: 500 16px/1 Fraunces, Georgia, serif;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    /* A small round handle */
+    .knob {
+      width: 8px; height: 8px;
+      margin-left: 62%;
+      border-radius: 50%;
+      background: #C9B48A;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
+    /* How you move in that room: shown under the door on wider screens */
+    .how {
+      display: none;
+      margin-top: 22px;
+      min-height: 2.8em;      /* room for two lines, so every door stands at the same height */
+      font: 400 14px/1.4 Inter, sans-serif;
+      color: var(--muted);
+    }
+
+    /* Each door's own light */
+    .door-hall     { --light: #F4ECDD; }
+    .door-phone    { --light: #FFB45A; }
+    .door-loud     { --light: #C8FF2E; }
+    .door-painting { --light: #D9CDB4; }
+    .door-dark     { --light: #1B1611; }
+    /* The dark room lets out almost no light: only a warm line at the keyhole */
+    .door-dark { box-shadow: 0 26px 34px -22px rgba(255, 200, 120, 0.35); }
+    .door-dark .knob { background: #FFD9A0; box-shadow: 0 0 10px 2px rgba(255, 200, 120, 0.7); }
+
+    .out {
+      margin: 10px 0 0;
+      font: 400 14px/1.4 Inter, sans-serif;
+      color: var(--muted);
+    }
+    .out a { color: #9FD8C0; text-underline-offset: 3px; }
+
+    /* A computer or a tablet: wider doors, with the name and the hint under each */
+    @media (min-width: 700px) {
+      main { padding: 56px 32px 32px; }
+      .doors { gap: 26px; margin-top: 48px; }
+      .name { writing-mode: horizontal-tb; font-size: 19px; line-height: 1.2; white-space: normal; text-align: center; padding: 0 14px; }
+      .floor { display: none; }
+      .out { margin-top: 26px; }
+      .leaf { padding: 18px 0 24px; }
+      .how { display: block; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .leaf { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <main>
+    <p class="kicker">An experiment</p>
+    <h1>Five ways in</h1>
+    <p class="lede">One website behind five doors. Every door holds the same things as the front page. Only the way through it changes.</p>
+
+    <!-- The five doors. Each leads to a room: a full, different design of the same small site. -->
+    <ol class="doors">
+      <li>
+        <a class="door door-hall" href="hall.html">
+          <span class="leaf"><span class="num">1</span><span class="name">The hall</span><span class="knob"></span></span>
+        </a>
+        <span class="how">Scroll to walk down it.</span>
+      </li>
+      <li>
+        <a class="door door-phone" href="phone.html">
+          <span class="leaf"><span class="num">2</span><span class="name">The phone</span><span class="knob"></span></span>
+        </a>
+        <span class="how">Tap it and go inside.</span>
+      </li>
+      <li>
+        <a class="door door-loud" href="loud.html">
+          <span class="leaf"><span class="num">3</span><span class="name">The loud menu</span><span class="knob"></span></span>
+        </a>
+        <span class="how">Pick one. It answers loudly.</span>
+      </li>
+      <li>
+        <a class="door door-painting" href="painting.html">
+          <span class="leaf"><span class="num">4</span><span class="name">The long painting</span><span class="knob"></span></span>
+        </a>
+        <span class="how">Swipe sideways through it.</span>
+      </li>
+      <li>
+        <a class="door door-dark" href="dark.html">
+          <span class="leaf"><span class="num">5</span><span class="name">The dark room</span><span class="knob"></span></span>
+        </a>
+        <span class="how">Bring your own light.</span>
+      </li>
+    </ol>
+    <div class="floor"></div>
+
+    <p class="out">Or take the front door: <a href="../index.html">the regular site</a>.</p>
+  </main>
+
+  <script>
+    /* Tapping a door swings it open first, then goes in. */
+    (function () {
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var doors = document.querySelectorAll('.door');
+      Array.prototype.forEach.call(doors, function (door) {
+        door.addEventListener('click', function (event) {
+          /* Leave new-tab clicks (Ctrl, Cmd, middle button) alone */
+          if (still || event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
+          event.preventDefault();
+          door.classList.add('opening');
+          setTimeout(function () { window.location.href = door.href; }, 380);
+        });
+      });
+      /* Coming back with the Back button: close the doors again */
+      window.addEventListener('pageshow', function () {
+        Array.prototype.forEach.call(doors, function (door) { door.classList.remove('opening'); });
+      });
+    })();
+  </script>
+
+</body>
+</html>

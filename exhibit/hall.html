@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes the page fit phone screens instead of showing a tiny desktop page -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The hall · Five ways in · Daniel Yoon</title>
+  <meta name="description" content="Daniel Yoon's site as a gallery hall: scroll to walk down it.">
+  <!-- A hidden page for now: asks search engines not to list it -->
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ECE7DC">
+
+  <!-- Fonts from Google Fonts: Fraunces for the wall text and titles, Inter for labels -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="shared.css?v=1">
+
+  <style>
+    /* ROOM 1: THE HALL
+       A bright gallery hall. Scrolling doesn't move the page down: it walks you forward.
+       How it works: the hall is drawn once, standing still (the walls, floor and ceiling in
+       the picture behind). The things in the hall (frames, doorways, lights) each hang at
+       their own distance, and the script moves all of them toward you as you scroll. */
+    :root {
+      --ink: #1E1B16;
+      --muted: #6B645A;
+      --paper: #FBF9F4;
+      --celadon: #1E6B57;
+      --chip-ink: #1E1B16;
+      --chip-bg: rgba(255, 255, 255, 0.72);
+    }
+    /* Stops the walk gently in front of each piece, so one thing fills the screen at a time */
+    html { scroll-snap-type: y proximity; }
+    body { background: #ECE7DC; color: var(--ink); }
+
+    /* The window you look through. It stays put while the page scrolls underneath. */
+    .stage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      perspective: 700px;   /* how far your eye is from the glass. The script uses the same 700. */
+    }
+    .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+    /* Daylight at the far end of the hall */
+    .haze {
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse 34% 28% at 50% 50%, rgba(255, 253, 246, 0.98), rgba(255, 253, 246, 0) 100%);
+      pointer-events: none;
+    }
+    /* A little shade in the corners */
+    .shade {
+      position: absolute; inset: 0;
+      box-shadow: inset 0 0 140px rgba(70, 48, 20, 0.22);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* Everything that hangs in the hall lives in here. The script slides this whole
+       box toward you; each thing inside keeps its own distance. */
+    .world {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 0; height: 0;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .world > * { position: absolute; left: 0; top: 0; will-change: opacity; }
+
+    /* A "rib": the outline of the hall at one distance (a ceiling light, a seam in the floor).
+       A row of them, each smaller than the last, is what makes the hall look deep. */
+    .rib {
+      border: 1px solid rgba(60, 45, 25, 0.09);
+      border-bottom: 2px solid rgba(90, 60, 25, 0.28);
+      pointer-events: none;
+    }
+    .rib.lit::before {
+      /* a strip light on the ceiling */
+      content: "";
+      position: absolute;
+      top: 3%; left: 38%; right: 38%;
+      height: 6px;
+      border-radius: 3px;
+      background: #FFFDF5;
+      box-shadow: 0 0 30px 12px rgba(255, 250, 230, 0.95), 0 0 0 1px rgba(120, 100, 70, 0.25);
+    }
+
+    /* A piece: one thing hung in the hall, facing you */
+    .piece {
+      width: min(80vw, 420px);
+      background: var(--paper);
+      box-shadow: 0 40px 70px -30px rgba(70, 45, 10, 0.55), 0 0 0 1px rgba(40, 30, 10, 0.08);
+    }
+    /* The two thin wires each piece hangs from */
+    .piece::before, .piece::after {
+      content: "";
+      position: absolute;
+      bottom: 100%;
+      width: 1px;
+      height: 1800px;
+      background: rgba(40, 30, 15, 0.28);
+    }
+    .piece::before { left: 16%; }
+    .piece::after { right: 16%; }
+
+    /* The first piece: the name */
+    .title { padding: 34px 26px 28px; text-align: center; }
+    .title .kicker { margin: 0 0 14px; font: 500 13px/1.4 Inter, sans-serif; color: var(--celadon); text-wrap: balance; }
+    .title h1 { margin: 0; font: 400 clamp(44px, 13vw, 64px)/0.98 Fraunces, Georgia, serif; letter-spacing: -0.02em; }
+    .title .hint {
+      margin: 26px 0 0;
+      font: 500 14px/1.3 Inter, sans-serif;
+      color: var(--muted);
+    }
+    .title .hint span { display: block; margin-top: 6px; font-size: 20px; animation: nudge 1.6s ease-in-out infinite; }
+    @keyframes nudge { 0%, 100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(7px); opacity: 1; } }
+
+    /* Dan's opening, one sentence to a panel, like the text on a gallery wall */
+    .wall-text { padding: 34px 28px 36px; }
+    .wall-text p { margin: 0; font: 400 clamp(25px, 7.4vw, 34px)/1.22 Fraunces, Georgia, serif; letter-spacing: -0.01em; }
+    .wall-text .count { margin-top: 22px; font: 500 12px/1 Inter, sans-serif; color: var(--muted); }
+
+    /* A post: a framed page */
+    .page { padding: 12px; background: #1E1B16; }
+    .page-inner { background: var(--paper); padding: 26px 22px 24px; }
+    .tag { display: inline-block; margin: 0 0 12px; padding: 4px 10px; border-radius: 999px; background: #E4EFE9; color: var(--celadon); font: 500 12px/1.2 Inter, sans-serif; }
+    .page h2 { margin: 0 0 12px; font: 500 clamp(23px, 6.4vw, 28px)/1.15 Fraunces, Georgia, serif; letter-spacing: -0.01em; }
+    .page h2 a { color: inherit; text-decoration: none; }
+    .opening {
+      margin: 0 0 16px;
+      font: 400 15px/1.55 Inter, sans-serif;
+      color: #3F3A32;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden;
+    }
+    .go { display: inline-block; padding: 6px 0; font: 600 14px/1.3 Inter, sans-serif; color: var(--celadon); text-underline-offset: 3px; }
+
+    /* A project: its first screen, framed, with a small card under it like a museum label */
+    .work { background: none; box-shadow: none; display: flex; flex-direction: column; align-items: center; }
+    .work .frame {
+      display: block;
+      width: 62%;
+      padding: 10px;
+      background: #1E1B16;
+      box-shadow: 0 40px 70px -30px rgba(70, 45, 10, 0.6);
+    }
+    .work .frame img { width: 100%; height: auto; aspect-ratio: 484 / 560; object-fit: cover; object-position: top; background: #E4EFE9; }
+    .work .card {
+      width: 100%;
+      margin-top: 18px;
+      padding: 16px 18px 14px;
+      background: var(--paper);
+      box-shadow: 0 24px 40px -22px rgba(70, 45, 10, 0.5), 0 0 0 1px rgba(40, 30, 10, 0.08);
+    }
+    .work .label { margin: 0 0 4px; font: 500 12px/1.3 Inter, sans-serif; color: var(--celadon); }
+    .work h2 { margin: 0 0 6px; font: 500 24px/1.15 Fraunces, Georgia, serif; }
+    .work h2 a { color: inherit; text-decoration: none; }
+    .work .line { margin: 0 0 8px; font: 400 15px/1.45 Inter, sans-serif; color: #3F3A32; }
+
+    /* A doorway between two parts of the hall, with the name of the next part over it */
+    .arch { pointer-events: none; }
+    .arch > div { position: absolute; background: linear-gradient(#E6E0D3, #DDD6C7); }
+    .arch .jamb-l { left: 0; top: 0; bottom: 0; width: 18%; border-bottom: 10px solid #CFC7B6; }
+    .arch .jamb-r { right: 0; top: 0; bottom: 0; width: 18%; border-bottom: 10px solid #CFC7B6; }
+    /* The same doorway again, a little farther back and darker: its edges show inside the
+       opening, which makes the wall look thick */
+    .arch.back > div { background: #C9C1AF; border: 0; }
+    .arch .lintel {
+      left: 18%; right: 18%; top: 0; height: 30%;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding: 0 8px 22px;
+      text-align: center;
+    }
+    .arch h2 { margin: 0; font: 400 clamp(38px, 11vw, 60px)/1 Fraunces, Georgia, serif; letter-spacing: -0.02em; }
+    .arch p { margin: 10px 0 0; max-width: 15em; font: 400 15px/1.4 Inter, sans-serif; color: var(--muted); }
+
+    /* The wall at the far end, with the last door */
+    .end { background: #E6E0D3; box-shadow: none; width: auto; }
+    .end::before, .end::after { display: none; }
+    /* The door and the two plates stand in one row at the foot of the wall */
+    .end .row {
+      position: absolute; left: 0; right: 0; bottom: 0; height: 62%;
+      display: flex; justify-content: center; align-items: center; gap: 4%;
+    }
+    .end .door {
+      align-self: stretch;
+      aspect-ratio: 5 / 12;
+      max-width: 36%;
+      display: flex; align-items: flex-start; justify-content: center;
+      padding-top: 16%;
+      border: 7px solid #2A251D; border-bottom: 0;
+      background: linear-gradient(#FFFDF4, #FFF6DD);
+      box-shadow: 0 0 90px 30px rgba(255, 248, 225, 0.95);
+      color: var(--ink);
+      text-decoration: none;
+      font: 500 23px/1.2 Inter, sans-serif;
+    }
+    .end .door span { border-bottom: 2px solid currentColor; padding-bottom: 2px; white-space: nowrap; }
+    .end .sign {
+      position: absolute; left: 0; right: 0; bottom: 67%; z-index: 1;
+      margin: 0; text-align: center;
+      font: 400 clamp(42px, 13vw, 66px)/1 Fraunces, Georgia, serif; letter-spacing: -0.02em;
+    }
+    .end .plate {
+      position: relative; z-index: 1;
+      width: 24%; max-width: 210px;
+      padding: 14px 8px;
+      text-align: center;
+      background: var(--paper);
+      box-shadow: 0 10px 18px -10px rgba(70, 45, 10, 0.5), 0 0 0 1px rgba(40, 30, 10, 0.08);
+      color: var(--celadon);
+      font: 600 19px/1.3 Inter, sans-serif;
+      text-underline-offset: 3px;
+    }
+
+    /* The tall empty strip that gives the page its length: scrolling down it is the walk */
+    .track { position: relative; width: 1px; pointer-events: none; }
+    .track i { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; }
+
+    a:focus-visible { outline: 2px solid var(--celadon); outline-offset: 3px; }
+
+    /* THE STILL VERSION, for devices that ask for less motion: the same pieces, hung in one
+       plain column, with no walking. */
+    .still { scroll-snap-type: none; }
+    .still .stage { position: static; overflow: visible; perspective: none; }
+    .still .backdrop, .still .haze, .still .shade, .still .rib, .still .track { display: none; }
+    .still .world {
+      position: static; width: auto; height: auto;
+      transform: none !important;
+      display: flex; flex-direction: column; align-items: center; gap: 30px;
+      padding: 76px 16px 60px;
+    }
+    .still .world > * { position: static; transform: none !important; opacity: 1 !important; visibility: visible !important; }
+    .still .piece::before, .still .piece::after { display: none; }
+    .still .arch { width: auto !important; height: auto !important; }
+    .still .arch > div { position: static; background: none; box-shadow: none; }
+    .still .arch .jamb-l, .still .arch .jamb-r, .still .arch.back { display: none; }
+    .still .arch .lintel { height: auto; padding: 24px 0 0; }
+    .still .end { width: min(80vw, 420px) !important; height: auto !important; padding: 28px 20px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+    .still .end .row { position: static; height: auto; flex-direction: column; gap: 14px; }
+    .still .end .sign { position: static; }
+    .still .end .door { aspect-ratio: auto; max-width: none; padding: 0; border: 0; box-shadow: none; background: none; }
+    .still .end .plate { width: auto; max-width: none; padding: 0; box-shadow: none; background: none; }
+    .still .hint { display: none; }
+    @media (prefers-reduced-motion: reduce) { .title .hint span { animation: none; } }
+  </style>
+</head>
+<body>
+
+  <!-- The way back to the five doors -->
+  <a class="way-out" href="./">Doors</a>
+
+  <noscript>
+    <div class="no-script">
+      <p>This room is built by a script, and scripts are turned off in this browser.</p>
+      <p><a href="../index.html">Open the regular site</a></p>
+    </div>
+  </noscript>
+
+  <main class="stage" id="stage">
+    <!-- The hall itself, drawn once: ceiling, two walls and a wooden floor, all running to
+         one point in the middle. The picture stretches to fit any screen. -->
+    <svg class="backdrop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="g-floor" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stop-color="#B08D62"/><stop offset="1" stop-color="#E3D2B6"/>
+        </linearGradient>
+        <linearGradient id="g-left" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#DDD6C8"/><stop offset="1" stop-color="#F2EEE5"/>
+        </linearGradient>
+        <linearGradient id="g-right" x1="1" y1="0" x2="0" y2="0">
+          <stop offset="0" stop-color="#E6E0D4"/><stop offset="1" stop-color="#F5F1E9"/>
+        </linearGradient>
+        <linearGradient id="g-ceil" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#EFEBE2"/><stop offset="1" stop-color="#FBF9F4"/>
+        </linearGradient>
+      </defs>
+      <polygon points="0,0 100,0 50,50" fill="url(#g-ceil)"/>
+      <polygon points="0,0 0,100 50,50" fill="url(#g-left)"/>
+      <polygon points="100,0 100,100 50,50" fill="url(#g-right)"/>
+      <polygon points="0,100 100,100 50,50" fill="url(#g-floor)"/>
+      <!-- Floorboards: lines running away from you -->
+      <g stroke="#8A6A43" stroke-opacity="0.38" stroke-width="1" vector-effect="non-scaling-stroke" id="boards"></g>
+      <!-- A skirting line low on each wall, and a rail high on each wall -->
+      <g stroke="#7A6850" stroke-opacity="0.30" stroke-width="1" fill="none">
+        <line x1="50" y1="50" x2="0" y2="90" vector-effect="non-scaling-stroke"/>
+        <line x1="50" y1="50" x2="100" y2="90" vector-effect="non-scaling-stroke"/>
+        <line x1="50" y1="50" x2="0" y2="12" vector-effect="non-scaling-stroke"/>
+        <line x1="50" y1="50" x2="100" y2="12" vector-effect="non-scaling-stroke"/>
+        <line x1="50" y1="50" x2="0" y2="100" vector-effect="non-scaling-stroke" stroke-opacity="0.5"/>
+        <line x1="50" y1="50" x2="100" y2="100" vector-effect="non-scaling-stroke" stroke-opacity="0.5"/>
+      </g>
+    </svg>
+    <div class="haze"></div>
+    <div class="world" id="world"></div>
+    <div class="shade"></div>
+  </main>
+
+  <!-- Gives the page its scroll length. Empty on purpose. -->
+  <div class="track" id="track" aria-hidden="true"></div>
+
+  <script src="content.js?v=1"></script>
+  <script>
+  (function () {
+    var S = window.SITE, make = window.make;
+    var world = document.getElementById('world');
+    var track = document.getElementById('track');
+    var still = window.wantsStill();
+
+    var EYE = 700;      /* the same number as "perspective" in the styles */
+    var STEP = 640;     /* how far apart the pieces hang, in pixels of hall */
+    var PACE = 1.3;     /* pixels walked for each pixel scrolled */
+    var RIB_GAP = 320;  /* distance between two ribs */
+    var BIGGER = 1.25;  /* the hall is this much wider and taller than the screen */
+    var END_GAP = 175;  /* a doorway rests this far in front of you: there it just fills the screen */
+    var END_REST = 290; /* the walk stops this far from the last wall, with a little floor still showing */
+
+    var things = [];    /* everything in the hall: { el, z, kind, side, stop } */
+    var stops = [];     /* where the walk rests: distances walked */
+    var z = 0;          /* the distance of the piece being hung */
+    var side = 1;
+
+    /* Floorboards in the picture behind */
+    (function () {
+      var boards = document.getElementById('boards'), x, line;
+      for (x = 6; x <= 94; x += 8) {
+        line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', 50); line.setAttribute('y1', 50);
+        line.setAttribute('x2', x); line.setAttribute('y2', 100);
+        line.setAttribute('vector-effect', 'non-scaling-stroke');
+        boards.appendChild(line);
+      }
+    })();
+
+    /* Hang one thing at the current distance */
+    function hang(kind, el, restAt, noRest) {
+      var thing = { el: el, z: z, kind: kind, side: 0, seen: -1 };
+      if (kind === 'piece') { side = -side; thing.side = side; }
+      thing.stop = z - (restAt || 0);
+      world.appendChild(el);
+      things.push(thing);
+      if (!noRest) stops.push(thing.stop);
+      return thing;
+    }
+
+    /* 1. The name */
+    hang('piece', make('section', { class: 'piece title' },
+      make('p', { class: 'kicker' }, S.kicker),
+      make('h1', null, S.name),
+      make('p', { class: 'hint' }, 'Scroll to walk down the hall', make('span', { 'aria-hidden': 'true' }, '↓'))
+    ));
+
+    /* 2. Dan's opening: one sentence to a panel */
+    S.intro.forEach(function (sentence, i) {
+      z += STEP;
+      hang('piece', make('section', { class: 'piece wall-text' },
+        make('p', null, sentence),
+        make('div', { class: 'count', 'aria-hidden': 'true' }, (i + 1) + ' / ' + S.intro.length)
+      ));
+    });
+
+    /* A doorway with a name over it. It rests a little before the doorway, where the whole of it fits the screen. */
+    function doorway(name, note) {
+      z += STEP * 0.75;
+      hang('arch', make('section', { class: 'arch' },
+        make('div', { class: 'jamb-l' }),
+        make('div', { class: 'jamb-r' }),
+        make('div', { class: 'lintel' }, make('h2', null, name), note ? make('p', null, note) : null)
+      ), END_GAP);
+      /* the darker copy, 46 pixels farther back */
+      z += 46;
+      hang('arch', make('div', { class: 'arch back', 'aria-hidden': 'true' },
+        make('div', { class: 'jamb-l' }), make('div', { class: 'jamb-r' }), make('div', { class: 'lintel' })
+      ), 0, true);
+      z -= 46 + STEP * 0.3;
+    }
+
+    /* 3. Writing: three posts, each a framed page */
+    doorway('Writing', S.writingNote);
+    S.posts.forEach(function (post) {
+      z += STEP;
+      hang('piece', make('article', { class: 'piece page' },
+        make('div', { class: 'page-inner' },
+          post.tag ? make('p', { class: 'tag' }, post.tag) : null,
+          make('h2', null, make('a', { href: post.url }, post.title)),
+          make('p', { class: 'opening' }, post.opening),
+          make('a', { class: 'go', href: post.url }, S.readLabel)
+        )
+      ));
+    });
+
+    /* 4. Projects: three, each its first screen in a frame with a label under it */
+    doorway('Projects', '');
+    S.projects.forEach(function (project) {
+      z += STEP;
+      hang('piece', make('article', { class: 'piece work' },
+        make('a', { class: 'frame', href: project.url, tabindex: '-1', 'aria-hidden': 'true' },
+          make('img', { src: project.image, width: '484', height: '760', alt: '' })),
+        make('div', { class: 'card' },
+          make('p', { class: 'label' }, project.label),
+          make('h2', null, make('a', { href: project.url }, project.name)),
+          make('p', { class: 'line' }, project.line),
+          make('a', { class: 'go', href: project.url }, project.open)
+        )
+      ));
+    });
+
+    /* 5. The far wall: a lit door to About, and two small plates */
+    z += STEP * 1.15;
+    hang('end', make('section', { class: 'piece end' },
+      make('h2', { class: 'sign' }, 'About'),
+      make('div', { class: 'row' },
+        make('a', { class: 'plate', href: S.pages.home }, 'The regular site'),
+        make('a', { class: 'door', href: S.pages.about }, make('span', null, 'Go in')),
+        make('a', { class: 'plate', href: S.pages.doors }, 'The five doors')
+      )
+    ), END_REST);
+    var hallLength = z;
+    var farthest = hallLength - END_REST;   /* the walk ends here */
+
+    /* The ribs: one every RIB_GAP, all the way down */
+    (function () {
+      var d, i = 0, rib;
+      for (d = 160; d < hallLength; d += RIB_GAP, i++) {
+        rib = make('div', { class: 'rib' + (i % 2 === 0 ? ' lit' : ''), 'aria-hidden': 'true' });
+        world.insertBefore(rib, world.firstChild);
+        things.push({ el: rib, z: d, kind: 'rib', side: 0, seen: -1 });
+      }
+    })();
+
+    if (still) {
+      document.documentElement.classList.add('still');
+      return;   /* the still version needs none of what follows */
+    }
+
+    /* Sizes that depend on the screen: set at the start and again whenever the screen changes */
+    var walked = 0, aim = 0, frame = 0;
+    function measure() {
+      var w = window.innerWidth, h = window.innerHeight;
+      var hallW = Math.round(w * BIGGER), hallH = Math.round(h * BIGGER);
+      /* On a wide screen the pieces hang left and right of the middle, so you can see past them */
+      var aside = Math.max(0, Math.min(280, (w - 460) / 2 * 0.55));
+      var turn = w >= 760 ? 9 : 0;
+      things.forEach(function (thing) {
+        var move = 'translate(-50%, -50%) translate3d(';
+        if (thing.kind === 'piece') {
+          thing.el.style.transform = move + (thing.side * aside) + 'px, 0px, ' + (-thing.z) + 'px)' +
+            (turn ? ' rotateY(' + (-thing.side * turn) + 'deg)' : '');
+        } else {
+          thing.el.style.width = hallW + 'px';
+          thing.el.style.height = hallH + 'px';
+          thing.el.style.transform = move + '0px, 0px, ' + (-thing.z) + 'px)';
+        }
+      });
+      /* The page's length, and a resting place in front of each piece */
+      track.style.height = Math.ceil(farthest / PACE + h) + 'px';
+      track.textContent = '';
+      stops.forEach(function (stop) {
+        var mark = document.createElement('i');
+        mark.style.top = Math.max(0, Math.min(farthest, stop)) / PACE + 'px';
+        track.appendChild(mark);
+      });
+    }
+
+    /* Draw one moment of the walk: slide the hall, and fade things that are far off or passing by */
+    function draw() {
+      var i, thing, ahead, show;
+      world.style.transform = 'translateZ(' + walked.toFixed(1) + 'px)';
+      for (i = 0; i < things.length; i++) {
+        thing = things[i];
+        ahead = thing.z - walked;                       /* how far in front of you it is */
+        if (ahead < -EYE * 0.7 || ahead > 4600) show = 0;
+        else if (ahead < -30 && thing.kind !== 'end') show = 1 - (-30 - ahead) / 200;   /* passing by */
+        else if (ahead > 2000) show = 1 - (ahead - 2000) / 2600;                         /* far off, in the haze */
+        else show = 1;
+        show = Math.max(0, Math.min(1, show));
+        if (Math.abs(show - thing.seen) > 0.004) {
+          thing.el.style.opacity = show.toFixed(3);
+          thing.el.style.visibility = show > 0 ? 'visible' : 'hidden';
+          /* a faded piece shouldn't catch taps meant for the one behind it */
+          if (thing.kind === 'piece' || thing.kind === 'end') thing.el.style.pointerEvents = show < 0.6 ? 'none' : '';
+          thing.seen = show;
+        }
+      }
+    }
+
+    /* Follow the scroll, easing a little so a mouse wheel doesn't jerk */
+    var lastTime = 0;
+    function step(now) {
+      frame = 0;
+      /* close most of the gap every 80 thousandths of a second, however fast the screen redraws */
+      var passed = Math.min(100, lastTime ? now - lastTime : 16);
+      var gap = aim - walked;
+      lastTime = now;
+      if (Math.abs(gap) < 0.6) { walked = aim; lastTime = 0; }
+      else { walked += gap * (1 - Math.exp(-passed / 80)); frame = requestAnimationFrame(step); }
+      draw();
+    }
+    function onScroll() {
+      aim = Math.max(0, Math.min(farthest, window.scrollY * PACE));
+      if (!frame) frame = requestAnimationFrame(step);
+    }
+
+    measure();
+    walked = aim = Math.max(0, Math.min(farthest, window.scrollY * PACE));
+    draw();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', function () { measure(); onScroll(); draw(); });
+
+    /* Keyboard: when Tab lands on a link far down the hall, walk there */
+    world.addEventListener('focusin', function (event) {
+      var i, thing;
+      for (i = 0; i < things.length; i++) {
+        thing = things[i];
+        if (thing.kind !== 'rib' && thing.el.contains(event.target)) {
+          if (Math.abs(thing.stop - walked) > 60) window.scrollTo(0, Math.max(0, thing.stop) / PACE);
+          return;
+        }
+      }
+    });
+  })();
+  </script>
+
+</body>
+</html>
