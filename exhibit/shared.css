@@ -1,0 +1,68 @@
+/* The few things every room shares: a clean start, the small "Doors" link that
+   leads back to the five doors, and the message for browsers without JavaScript.
+   Each room's own look is inside its own page. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+img { max-width: 100%; display: block; }
+
+/* The way back to the five doors: the same small link in the same corner of every room.
+   Each room sets --chip-ink and --chip-bg to suit its colors. */
+.way-out {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+  font: 500 13px/1 Inter, system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  color: var(--chip-ink, #fff);
+  background: var(--chip-bg, rgba(0, 0, 0, 0.45));
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.way-out::before { content: "←"; font-size: 15px; line-height: 1; }
+.way-out:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Words for screen readers only */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Shown only when JavaScript is off: the rooms are built by script */
+.no-script {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+  text-align: center;
+  background: #10302A;
+  color: #F6F4EE;
+  font: 400 17px/1.5 Inter, system-ui, sans-serif;
+}
+.no-script a { color: #9FD8C0; }
