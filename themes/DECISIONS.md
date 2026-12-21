@@ -72,3 +72,14 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - Dark room: after Projects, an "About" sign in the glow paint, the three paragraphs lettered on the wall, then one taped page with the places and "Say hello." The wall still ends with the switch.
 - The picker's pictures on Home were not retaken: each shows his name, which did not change.
 - Not checked: a real Android phone, a real trackpad, the KakaoTalk in-app browser, Safari, an iPhone, the live site.
+
+### December 21, 2026: no About in the themes (pull request 173)
+- Decision: About is out of all three themes. Loud's menu has three choices (Hello, Writing, Projects) and four screens. The painting has thirteen stops and ends after Projects. The Dark room's wall has two signs and ends, after Projects, with the switch. `content.js` holds Home's words only.
+- Why: the website's About page was removed the same day, Dan's choice (root `DECISIONS.md`, "the website has no About page"): he turned down four drafts of a new one, then answered "a" to removing the page. A theme shows what the regular site shows, so About left the themes with it.
+- Thrown away: everything built for About in pull request 172 (Loud's fifth screen and its black box; the painting's five About stops and its opening at an address ending in `#about`, `#writing` or `#projects`; the Dark room's About sign, lettered paragraphs and taped page), and the email link, which was only in About.
+- Replaces: "About is inside every theme" and "Claude's choices in the About round" (both December 21, 2026, above).
+- An old address ending in `loud.html#about` opens Loud's menu (the saved check tries it).
+- Also fixed on the way, Claude's: in Loud the strip of small words along the bottom of the menu ("Pick one") stopped halfway across a computer screen, before this change too. It now repeats enough times to cross any screen twice over, and takes ten times as long to loop, which is the same pace.
+- The saved check: its About checks are gone, and three were added (Loud's menu has three choices and no About; the painting has two chapters; the wall has two signs). When it saves screenshots it now doubles the amounts it sends for a trackpad and a mouse wheel: the test browser, drawing at double sharpness for the pictures, hands the page half of each amount, and three of Painting's checks failed for that reason alone, on the published version too.
+- Loud's picture in the picker on Home (`images/themes/loud.webp`) was retaken, the same size: the old one showed "04 About" in the menu. The other two pictures show nothing of About and were left.
+- Not checked: a real Android phone, a real trackpad, the KakaoTalk in-app browser, Safari, an iPhone, the live site.

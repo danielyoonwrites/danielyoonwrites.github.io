@@ -161,7 +161,7 @@
       box-shadow: 0 0 10px 2px rgba(150, 255, 200, 0.5);
     }
 
-    /* Dan's four sentences, lettered straight onto the wall */
+    /* Dan's opening sentences, lettered straight onto the wall */
     .say p { margin: 0; font: 400 clamp(27px, 7.6vw, 38px)/1.2 Fraunces, Georgia, serif; letter-spacing: -0.005em; }
 
     /* The signs, painted on the wall and gone over in glow paint */
@@ -176,13 +176,6 @@
     .sign .glow { left: 50%; top: 0; transform: translateX(-50%); text-shadow: 0 0 12px rgba(150, 255, 200, 0.55); }
     .note { margin: 22px 0 0; font: 400 14.5px/1.5 Inter, sans-serif; color: var(--dim); text-align: center; max-width: 20em; }
     .sign + .piece, .note + .piece { margin-top: 64px; }
-
-    /* About: Dan's paragraphs, lettered on the wall in a smaller hand than his opening */
-    .tell p { margin: 0; font: 400 clamp(19px, 5.3vw, 23px)/1.42 Fraunces, Georgia, serif; }
-    /* On the taped page at the end of About: where to find his work, and his email */
-    .page .find { list-style: none; margin: 0 0 18px; padding: 0; font: 400 15px/1.65 Inter, sans-serif; color: #2E2A23; }
-    .page .find a { color: #7A3E12; font-weight: 600; }
-    .page .hello { margin: 0 0 8px; font: 400 15px/1.56 Inter, sans-serif; color: #2E2A23; }
 
     /* The three posts: pages taped to the wall */
     .page {
@@ -331,7 +324,7 @@
   <a class="way-out" href="../index.html">Regular site</a>
   <button class="lights" id="lights" type="button" aria-pressed="false">Lights on</button>
 
-  <script src="content.js?v=3"></script>
+  <script src="content.js?v=5"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -348,10 +341,9 @@
       for (var i = 1; i < arguments.length; i++) box.appendChild(arguments[i]);
       return box;
     }
-    /* A sign: painted letters, and the same letters again in glow paint on top.
-       Its id (the word in small letters) lets a link or an address ending in #about find it. */
+    /* A sign: painted letters, and the same letters again in glow paint on top */
     function sign(word) {
-      return make('h2', { class: 'sign', id: word.toLowerCase() },
+      return make('h2', { class: 'sign' },
         make('span', { class: 'painted' }, word),
         make('span', { class: 'glow', 'aria-hidden': 'true' }, word));
     }
@@ -396,29 +388,6 @@
             make('p', { class: 'line' }, project.line),
             make('a', { class: 'go', href: project.url }, project.open))));
       });
-
-      /* About: the About page's own words, further along the same wall */
-      var A = S.about;
-      wall.appendChild(sign(A.title));
-      A.paragraphs.forEach(function (text) {
-        wall.appendChild(piece('tell', make('p', null, text)));
-      });
-      /* a taped page: where to find his work (the Projects one goes back along the wall), and his email */
-      var places = make('ul', { class: 'find' });
-      A.find.forEach(function (item) {
-        var link = make('a', { href: item.inside ? '#' + item.inside : item.url }, item.text);
-        if (item.inside) link.addEventListener('click', function (event) {
-          event.preventDefault();
-          document.getElementById(item.inside).scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-        });
-        places.appendChild(make('li', null, item.label + ': ', link));
-      });
-      wall.appendChild(piece('post',
-        make('article', { class: 'page' },
-          make('p', { class: 'tag' }, A.findTitle), places,
-          make('p', { class: 'tag' }, A.helloTitle),
-          make('p', { class: 'hello' }, A.helloLine),
-          make('a', { class: 'go', href: 'mailto:' + A.email }, A.email))));
 
       /* The end of the wall */
       var wallSwitch = make('button', { class: 'switch', id: 'switch', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Lights on' },

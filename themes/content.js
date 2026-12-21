@@ -1,10 +1,9 @@
 /* The words every theme shows.
 
-   They are the same words as the Home page (../index.html) and the About page
-   (../about.html), kept exactly: Dan's opening, the three "Start here" posts, the
-   three projects, and everything on About.
-   When Home or About changes, change this file too, then run
-   `node themes/tests/check.mjs` (it compares them).
+   They are the same words as the Home page (../index.html), kept exactly:
+   Dan's opening, the three "Start here" posts and the three projects.
+   When Home changes, change this file too, then run
+   `node themes/tests/check.mjs` (it compares the two).
 
    Each theme reads this one file, so the words are written down once. */
 window.SITE = {
@@ -71,29 +70,6 @@ window.SITE = {
       image: '../images/projects/video-editor.webp'
     }
   ],
-
-  /* The About page (../about.html), word for word: Dan's paragraphs, the list of where to
-     find his work, and the note with his email. A theme shows these itself, in its own look,
-     so "About" never leaves the theme (Dan's ask, December 21, 2026).
-     "inside" marks a link that, in a theme, goes to the theme's own part of that name
-     instead of out to the regular page. */
-  about: {
-    title: 'About',
-    paragraphs: [
-      'I’m Daniel Yoon, a Korean American husband, father, and pastor in Southern California. I’m still learning what each one means, and writing is where I work it out.',
-      'I’m a dad of two toddlers, and I’m turning forty next year, which I’m handling with all the calm you’d expect from a professional overthinker. And as I work out the issues in my heart, I write about the things people raised to keep quiet tend to carry alone: doubt, shame, and parenting burnout.',
-      'For about twelve years I’ve pastored and preached, mostly to young adults in the church. I earned my MDiv at Talbot School of Theology. I studied psychology in undergrad, and I still read psych research because I need it.'
-    ],
-    findTitle: 'Where to find my work',
-    find: [
-      { label: 'The Shy Korean', text: 'thingsdandoes.substack.com', url: 'https://thingsdandoes.substack.com' },
-      { label: 'Apps I’ve built', text: 'Projects', url: '../projects.html', inside: 'projects' },
-      { label: 'Code', text: 'github.com/danielyoonwrites', url: 'https://github.com/danielyoonwrites' }
-    ],
-    helloTitle: 'Say hello',
-    helloLine: 'If something I wrote found you at the right time, I’d love to hear about it.',
-    email: 'thingsdanwrites@gmail.com'
-  },
 
   /* Where the way out of every theme leads. */
   pages: {

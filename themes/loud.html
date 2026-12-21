@@ -21,8 +21,8 @@
        The front page as a game-style menu.
        Everything is slanted, heavy and in a hurry, in the spirit of the bold menus of
        stylish video games, with its own colors and shapes (lime, black, off-white, a hit
-       of pink). There are five screens (the menu, Hello, Writing, Projects, About). Picking
-       one throws three bands of color across the screen, and the new screen slams in behind them.
+       of pink). There are four screens (the menu, Hello, Writing, Projects). Picking one
+       throws three bands of color across the screen, and the new screen slams in behind them.
 
        How it works: the "stage" carries the name of the screen that's showing
        (data-at="menu"). The big lime shape reads that name and changes its outline,
@@ -58,7 +58,6 @@
     [data-at="hello"] .slab    { clip-path: polygon(0 0, 52% 0, 14% 100%, 0 100%); }
     [data-at="writing"] .slab  { clip-path: polygon(58% 0, 100% 0, 100% 100%, 88% 100%); }
     [data-at="projects"] .slab { clip-path: polygon(0 70%, 100% 52%, 100% 100%, 0 100%); }
-    [data-at="about"] .slab    { clip-path: polygon(100% 34%, 100% 100%, 26% 100%, 100% 34%); }
     /* The name again, huge and hollow, sliding past behind everything */
     .ghost {
       position: absolute; left: 0; top: 50%;
@@ -71,7 +70,7 @@
     .ghost span { display: inline-block; animation: slide 30s linear infinite; }
     @keyframes slide { to { transform: translateX(-50%); } }
 
-    /* ---------- The five screens ---------- */
+    /* ---------- The four screens ---------- */
     .screen {
       position: absolute; inset: 0;
       display: none;
@@ -91,7 +90,7 @@
     @keyframes slam { from { transform: translateX(-115vw) rotate(-10deg); opacity: 0; } }
     @keyframes slam-right { from { transform: translateX(115vw) rotate(10deg); opacity: 0; } }
 
-    /* The menu: the name, then four choices */
+    /* The menu: the name, then three choices */
     .name {
       margin: 0;
       font: 400 clamp(52px, min(22vw, 12.5vh), 170px)/0.96 Anton, Impact, sans-serif;
@@ -129,7 +128,6 @@
     }
     .item:nth-child(2) { margin-left: 16%; transform: skewX(-12deg) rotate(2deg); }
     .item:nth-child(3) { margin-left: 5%; transform: skewX(-12deg) rotate(-2deg); }
-    .item:nth-child(4) { margin-left: 22%; transform: skewX(-12deg) rotate(3deg); }
     .item b { font: 700 13px/1 Inter, sans-serif; color: var(--pink); }
     .item::after { content: "▶"; margin-left: auto; font-size: 0.42em; opacity: 0; transform: translateX(-10px); transition: opacity 0.12s, transform 0.18s var(--snap); }
     .item:hover, .item:focus-visible { background: var(--lime); box-shadow: 7px 7px 0 var(--white); outline: 0; translate: 12px 0; scale: 1.04; }
@@ -145,7 +143,9 @@
       font: 400 13px/1 Anton, Impact, sans-serif; letter-spacing: 0.12em; text-transform: uppercase;
       transform: rotate(-2deg) translateY(2px);
     }
-    .ticker span { display: inline-block; animation: slide 16s linear infinite; }
+    /* The words are repeated enough times to cross the widest screen twice over, so the strip
+       never runs out of words; 160 seconds for the longer strip is the same pace as before. */
+    .ticker span { display: inline-block; animation: slide 160s linear infinite; }
 
     /* The huge word at the top of the other three screens */
     .head {
@@ -154,7 +154,7 @@
       text-transform: uppercase;
       transform: rotate(4deg); transform-origin: right top;
     }
-    [data-at="writing"] .head, [data-at="about"] .head { text-align: left; transform: rotate(-4deg); transform-origin: left top; }
+    [data-at="writing"] .head { text-align: left; transform: rotate(-4deg); transform-origin: left top; }
     .note {
       align-self: flex-start; margin: 6px 0 0; padding: 5px 12px;
       background: var(--white); color: var(--black);
@@ -209,31 +209,6 @@
     .card .go { font: 700 11.5px/1 Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
     .card .go::after { content: " ▶"; }
     .card .tag { display: inline-block; margin: 0 0 5px; padding: 2px 8px; background: var(--black); color: var(--lime); font: 700 10.5px/1.3 Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.06em; }
-
-    /* About: Dan's paragraphs, each on a cut-corner card, in plain reading type.
-       (These cards aren't links, so they don't move under the mouse.) */
-    .card.bio { padding-left: 18px; }
-    .card.bio p { display: block; margin: 0; font: 400 13.5px/1.48 Inter, sans-serif; overflow: visible; }
-    .card.bio:hover { transform: none; background: var(--white); }
-    /* Where to find his work, and his email: a black box with a white edge */
-    .find {
-      padding: 12px 14px 13px;
-      background: var(--black); color: var(--white);
-      border: 2.5px solid var(--white);
-      box-shadow: 6px 6px 0 var(--pink);
-      transform: rotate(-1deg);
-    }
-    .find h2 { margin: 0 0 5px; font: 400 clamp(17px, min(5.4vw, 2.9vh), 24px)/1.08 Anton, Impact, sans-serif; text-transform: uppercase; color: var(--lime); }
-    .find h2 + ul + h2 { margin-top: 12px; }
-    .find ul { list-style: none; margin: 0; padding: 0; }
-    .find li, .find p { margin: 0; font: 400 13px/1.55 Inter, sans-serif; color: #DAD7CC; }
-    .find a, .find button {
-      padding: 0; border: 0; background: none; cursor: pointer;
-      font: 600 13px/1.55 Inter, sans-serif; color: var(--white);
-      text-decoration: underline; text-decoration-color: var(--lime); text-underline-offset: 3px;
-    }
-    .find a:hover, .find button:hover, .find a:focus-visible, .find button:focus-visible { color: var(--lime); outline: 0; }
-    .find .mail { display: inline-block; margin-top: 4px; }
 
     /* Projects: three cards, each with its first screen cut into a slanted shape */
     .work {
@@ -320,12 +295,11 @@
       <div class="ghost"><span>Daniel Yoon · Daniel Yoon · Daniel Yoon · Daniel Yoon · </span></div>
     </div>
 
-    <!-- The five screens are filled in by the script below -->
+    <!-- The four screens are filled in by the script below -->
     <section class="screen" id="s-menu" tabindex="-1" aria-label="Menu"></section>
     <section class="screen" id="s-hello" tabindex="-1" aria-label="Hello"></section>
     <section class="screen" id="s-writing" tabindex="-1" aria-label="Writing"></section>
     <section class="screen" id="s-projects" tabindex="-1" aria-label="Projects"></section>
-    <section class="screen" id="s-about" tabindex="-1" aria-label="About"></section>
 
     <button class="back-tab" id="back" type="button" hidden>Back</button>
     <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -334,7 +308,7 @@
   <!-- The way back to the regular site -->
   <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=3"></script>
+  <script src="content.js?v=5"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -346,8 +320,7 @@
       menu: document.getElementById('s-menu'),
       hello: document.getElementById('s-hello'),
       writing: document.getElementById('s-writing'),
-      projects: document.getElementById('s-projects'),
-      about: document.getElementById('s-about')
+      projects: document.getElementById('s-projects')
     };
     function two(n) { return (n < 10 ? '0' : '') + n; }
 
@@ -368,12 +341,11 @@
       make('nav', { class: 'menu', 'aria-label': 'Parts of the site' },
         choice(1, 'Hello', 'hello'),
         choice(2, 'Writing', 'writing'),
-        choice(3, 'Projects', 'projects'),
-        choice(4, S.about.title, 'about')
+        choice(3, 'Projects', 'projects')
       )
     ));
     screens.menu.appendChild(make('p', { class: 'ticker', 'aria-hidden': 'true' },
-      make('span', null, new Array(13).join('Pick one · '))));
+      make('span', null, new Array(121).join('Pick one · '))));
 
     /* ---------- Hello: the opening, one box to a sentence ---------- */
     (function () {
@@ -417,36 +389,6 @@
       });
       screens.projects.appendChild(make('div', { class: 'column' },
         make('h1', { class: 'head in from-right', style: '--i:0' }, 'Projects'), list));
-    })();
-
-    /* ---------- About: the About page's own words, in this theme's look ---------- */
-    (function () {
-      var A = S.about;
-      var list = make('ul', { class: 'stack' });
-      A.paragraphs.forEach(function (text, i) {
-        list.appendChild(make('li', { class: 'card-wrap in' + (i % 2 ? ' from-right' : ''), style: '--i:' + (i + 1) },
-          make('div', { class: 'card bio' }, make('p', null, text))));
-      });
-      /* where to find his work (the Projects one opens this theme's own Projects screen), and his email */
-      var places = make('ul');
-      A.find.forEach(function (item) {
-        var link;
-        if (item.inside) {
-          link = make('button', { type: 'button' }, item.text);
-          link.addEventListener('click', function () { go(item.inside); });
-        } else {
-          link = make('a', { href: item.url }, item.text);
-        }
-        places.appendChild(make('li', null, item.label + ': ', link));
-      });
-      list.appendChild(make('li', { class: 'in' + (A.paragraphs.length % 2 ? ' from-right' : ''), style: '--i:' + (A.paragraphs.length + 1) },
-        make('div', { class: 'find' },
-          make('h2', null, A.findTitle), places,
-          make('h2', null, A.helloTitle),
-          make('p', null, A.helloLine),
-          make('a', { class: 'mail', href: 'mailto:' + A.email }, A.email))));
-      screens.about.appendChild(make('div', { class: 'column' },
-        make('h1', { class: 'head in', style: '--i:0' }, A.title), list));
     })();
 
     /* ---------- Changing screens ---------- */
