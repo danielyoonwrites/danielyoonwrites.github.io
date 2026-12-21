@@ -364,7 +364,7 @@
     var reach = 320;                      /* how far the light reaches, in pixels */
     var glows = [];                       /* every glowing thing, with its place on the wall */
     var pending = false, lastTime = 0;
-    var touching = false, lastScroll = 0;
+    var touching = false, lastScroll = 0, startScroll = 0;
     var FINGER_GAP = 70;                  /* the light sits this far above a fingertip, so the finger doesn't cover it */
 
     /* How far the light reaches: wide enough to read a whole line on a phone */
@@ -479,7 +479,15 @@
       pressLit = isLit(e.clientX, e.clientY);
       aim(e.clientX, e.clientY, e.pointerType === 'touch');
     }, { passive: true, capture: true });
+    /* A mouse that hasn't moved isn't pointing at anything. Browsers send one "move" for a
+       mouse that is only resting on the page as it opens; the light waits for a real move,
+       so the room always starts dark. */
+    var restingAt = null;
     window.addEventListener('pointermove', function (e) {
+      if (!light.on && e.pointerType !== 'touch') {
+        if (!restingAt) { restingAt = { x: e.clientX, y: e.clientY }; return; }
+        if (restingAt.x === e.clientX && restingAt.y === e.clientY) return;
+      }
       aim(e.clientX, e.clientY, e.pointerType === 'touch');
     }, { passive: true });
 
@@ -502,7 +510,9 @@
       if (touching && light.on) {
         light.ty = Math.max(reach * 0.3, Math.min(window.innerHeight - reach * 0.2, light.ty - (y - lastScroll)));
       }
-      if (!light.on) aim(window.innerWidth / 2, window.innerHeight * 0.45, false);
+      /* Scrolling before any touch (a mouse wheel, say) lights the middle of the screen.
+         Only a real move counts: phones send a scroll with no movement as a page settles. */
+      if (!light.on && Math.abs(y - startScroll) > 8) aim(window.innerWidth / 2, window.innerHeight * 0.45, false);
       lastScroll = y;
       wake();
     }, { passive: true });
@@ -537,7 +547,7 @@
     build();
     size();
     measure();
-    lastScroll = window.scrollY;
+    lastScroll = startScroll = window.scrollY;
     wake();
     /* Measure again once the fonts and pictures have settled into place */
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { measure(); wake(); });
