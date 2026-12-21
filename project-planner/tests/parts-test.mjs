@@ -1,9 +1,11 @@
-// Tests for the parts without screens: saving, reading a list, the plan as text, the calendar file.
+// Tests for the parts without screens: saving, reading a list, the plan as text, the calendar file, the coach.
 //   node project-planner/tests/parts-test.mjs
 
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup } from '../js/store.js?v=1';
 import { readList, makeTasks, aiRequest, planAsText, calendarFile } from '../js/read.js?v=1';
-import { makePlan, findLoop } from '../js/engine.js?v=1';
+import { makePlan, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
+import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
+import { LESSONS } from '../js/lessons.js?v=1';
 
 let passed = 0; const failed = [];
 const same = (name, got, want) => { const a = JSON.stringify(got), b = JSON.stringify(want); if (a === b) passed++; else failed.push(`${name}\n      got  ${a}\n      want ${b}`); };
@@ -167,6 +169,57 @@ Biggest risks
   const folded = calendarFile(long, makePlan(long, { now: NOW }));
   ok('no line is longer than 75 bytes', folded.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75));
   ok('and unfolding gives the name back', folded.replace(/\r\n /g, '').includes(`SUMMARY:${long.tasks[0].name}`));
+}
+
+// ---------- The coach ----------
+const all = (what, list, f, want) => same(what, list.filter(x => f(x) !== want), []);
+all('names that say what to do', ['Write the list', 'Survey the new floor', 'String the lights', 'Peel off the tape', 'Call May', 'Look after the kids', '초대장 보내기'], saysWhatToDo, true);
+all('names that don’t', ['Invitations', 'The food', 'Food and drinks', 'New website', 'Final check', 'After the party', 'For the kids'], saysWhatToDo, false);
+all('things that sound like they have a day of their own', ['Host the wedding', 'Host the wedding and clean up afterward', 'Easter service', 'The party', 'Hold the first workshop', 'Moving day', 'Launch the podcast', 'Give the talk', 'Go to the concert', 'Mom’s birthday party'], hasItsDay, true);
+all('and things that only mention one', ['Food for the party', 'Write the talk', 'Plan the wedding', 'Host the site on GitHub', 'Open a bank account', 'Give everybody a day to answer', 'Clean up after the party', 'Prep for the party', 'Order the cake', 'Run the tests', 'Send notes from the meeting'], hasItsDay, false);
+{
+  const T = (id, name, days, needs = [], more = {}) => ({ id, name, days, needs, who: 'Me', ...more }), base = [T('a', 'Write the list', 2), T('b', 'Buy the food', 1, ['a'])], end = { id: 'm', name: 'Everyone has eaten', kind: 'milestone', needs: ['b'] };
+  const make = (more = {}) => cleanProject({ id: 'q', name: 'Q', goal: 'Everyone has eaten', start: '2026-12-14', due: '2027-01-08', tasks: [...base, end], baseline: { on: NOW, finish: NOW, tasks: {} }, notes: [{ type: 'risk', text: 'Snow' }], ...more });
+  const look = p => checkPlan(p, makePlan(p, { now: NOW }), NOW), event = (id, name, on, needs = [], more = {}) => ({ id, name, kind: 'event', on, needs, days: 1, ...more });
+  same('a plan with nothing wrong is left alone', look(make()), []);
+  const six = [...base, T('c', 'Set the table', 1, ['b']), T('d', 'Cook', 1, ['c']), T('e', 'Serve', 1, ['d']), T('f', 'Clean up', 1, ['e'])].map(t => t.id === 'd' ? { ...t, name: 'Cook the rice' } : t.id === 'e' ? { ...t, name: 'Serve the food' } : t);
+  const cases = {
+    late: { due: '2026-12-22' }, happened: { tasks: [...base, event('x', 'The visit', '2026-12-18')] }, dayless: { tasks: [...base, event('x', 'The visit', null, ['b'])] },
+    missed: { tasks: [...base, event('x', 'The visit', '2026-12-22', ['b']), { ...end, needs: ['x'] }] }, event: { tasks: [...base, T('x', 'Host the dinner', 1, ['b'])] },
+    nameless: { notes: [{ type: 'risk', text: 'Snow' }, { type: 'issue', text: 'The oven broke' }] }, over: { tasks: [T('a', 'Write the list', 2, [], { status: 'doing', startedOn: '2026-12-16' }), base[1], end] },
+    length: { tasks: [T('a', 'Write the list', null), base[1], end] }, order: { unsure: 'app' }, held: { tasks: [T('a', 'Write the list', 2, [], { status: 'hold' }), base[1], end] },
+    long: { tasks: [T('a', 'Write the list', 11), base[1], end], due: null }, loose: { tasks: [...base, T('x', 'Call the hall', 1), end] },
+    roomy: { tasks: [...base, T('x', 'Call the hall', 1), T('y', 'Paint the hall', 9, [], { who: 'Sam', notBefore: '2027-03-01' }), { ...end, needs: ['b', 'x', 'y'] }], due: null }, same: { tasks: [...base, T('x', 'buy the food', 1), { ...end, needs: ['b', 'x'] }] },
+    vague: { tasks: [T('a', 'The list', 2), base[1], end] }, pinned: { tasks: [...base, ...['x', 'y', 'z'].map((id, i) => T(id, `Call number ${id}`, 1, [], { notBefore: `2026-12-2${4 + i}` })), { ...end, needs: ['b', 'x', 'y', 'z'] }] },
+    nobody: { tasks: [T('a', 'Write the list', 2, [], { who: '' }), base[1], end] }, big: { method: 'scrum', sprintWeeks: 1, tasks: [T('a', 'Write the list', 6), base[1], end] },
+    wip: { method: 'kanban', wipLimit: 1, tasks: [T('a', 'Write the list', 2, [], { status: 'doing', startedOn: NOW }), T('x', 'Call the hall', 2, [], { status: 'doing', startedOn: NOW }), { ...end, needs: ['a', 'x'] }] },
+    bare: { notes: [{ type: 'risk', text: 'Snow', chance: 3, impact: 3 }] }, goal: { goal: '' }, spare: { due: '2026-12-23' }, must: { tasks: six }, risks: { tasks: six, notes: [] }, baseline: { baseline: null },
+  };
+  const lost = [], stuck = [], strange = [];
+  for (const [rule, more] of Object.entries(cases)) {
+    const p = make(more), found = look(p).find(f => f.rule === rule); if (!found) { lost.push(rule); continue; }
+    if (!LESSONS.some(l => l.id === found.lesson) || !found.fix.label || /undefined|null|NaN/.test(found.title + found.text + found.fix.label)) strange.push(rule);
+    const waved = { ...p, unsure: rule === 'order' ? undefined : p.unsure, fine: found.tasks.length ? found.tasks.map(t => `${rule}:${t}`) : [rule] };
+    if (look(waved).some(f => f.rule === rule) !== STAYS.has(rule)) stuck.push(rule);
+  }
+  same('every question comes up when it should', lost, []); same('each has a reason, a button and clean words', strange, []); same('“It’s fine” sends it away, except the ones that need doing', stuck, []);
+  const written = (await import('node:fs')).readFileSync(new URL('../js/coach.js', import.meta.url), 'utf8'), rules = [...new Set([...written.matchAll(/\badd\('([a-z]+)'/g)].map(m => m[1]))];
+  same('and there’s a case here for every one', rules.filter(r => !cases[r]), []);
+
+  // With an event ahead
+  const visit = make({ due: '2027-01-08', tasks: [...base, T('x', 'Call the hall', 1), event('e', 'The dinner', '2027-01-08', ['b']), T('z', 'Wash the pots', 1, ['e'])] }), ask = look(visit);
+  same('what comes after the big day isn’t a loose end, and what isn’t linked gets linked to it', ask.filter(f => f.rule === 'loose').map(f => [f.tasks, f.fix.label, f.fix.id])[0], [['x'], 'Link it to “The dinner”', 'e']);
+  const two = make({ due: '2027-01-08', tasks: [...base, event('r', 'The rehearsal', '2027-01-05'), T('h', 'Host the dinner', 1, ['b']), event('e', 'The dinner', '2027-01-08', ['b', 'h'])] });
+  same('another event on its own day isn’t a loose end', look(two).some(f => f.rule === 'loose'), false);
+  same('with an event on the due date, nothing else is taken for one', look(two).some(f => f.rule === 'event'), false);
+  same('nothing to do for an event until its day comes', [NOW, '2027-01-08'].map(now => { const p = make({ tasks: [...base.map(t => ({ ...t, status: 'done', doneOn: NOW })), event('e', 'The dinner', '2027-01-08', ['b'])] }); return nextUp(p, makePlan(p, { now }), now).ready.map(t => t.id); }), [[], ['e']]);
+  const dinner = make(cases.event), tip = got => { const plan = makePlan(dinner, { now: NOW }); return tipFor('waterfall', tipContext(dinner, plan, NOW, null), got); };
+  same('the tip that asks about it', [tip({}).text, tip({}).act, tip({}).no], ['“Host the dinner” is planned for Dec 24, as soon as it can be. Does it happen on Jan 8?', { label: 'Yes, on Jan 8', go: 'event', id: 'x' }, 'event:x']);
+  // The due date and the event on it move together
+  same('a new due date takes the event along', (p => [p.due, p.tasks.find(t => t.id === 'e').on])(moveDue(visit, '2027-01-15')), ['2027-01-15', '2027-01-15']);
+  same('a new day for the event takes the due date along', (p => [p.due, p.tasks.find(t => t.id === 'e').on])(moveEvent(visit, 'e', '2027-01-06')), ['2027-01-06', '2027-01-06']);
+  same('an event on another day leaves the due date alone', moveEvent({ ...visit, due: '2027-02-01' }, 'e', '2027-01-06').due, '2027-02-01');
+  same('no due date any more: the event stays', (p => [p.due, p.tasks.find(t => t.id === 'e').on])(moveDue(visit, null)), [null, '2027-01-08']);
 }
 
 if (failed.length) console.log('FAILED\n' + failed.map(f => '  ' + f).join('\n'));

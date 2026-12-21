@@ -61,6 +61,7 @@ export function openTask(pid, id, preset = {}) {
     const ready = plan.goal?.id === t.id ? plan.goal.readyDate : t.needs.map(n => plan.tasks.get(n)).filter(x => x && !x.done && !x.hold).map(x => x.endDate).sort().pop();
     if (isSet(t)) return h('div', { class: 'state event' }, h('p', {}, h('b', {}, a.startDate === a.endDate ? dayWithName(a.startDate) : range(a.startDate, a.endDate)), '. ', a.short > 0 && h('b', { class: 'late' }, `${daysText(a.short)} short. `), ready ? `The work before it ends ${day(ready)}.` : 'It stays on this day, whatever else moves.'),
       t.on <= now && h('div', { class: 'row-buttons' }, button('Done', () => closeAll(() => finishTask(pid, t.id)), { class: 'second' })));
+    if (t.kind === 'event') return h('div', { class: 'state event' }, h('p', {}, h('b', {}, 'No day yet. '), `The plan has it on ${day(a.startDate)}, as soon as it can be.`));
     const holding = a.holds.map(x => p.tasks.find(y => y.id === x.id)?.name).filter(Boolean);
     return h('div', { class: `state ${a.critical ? 'red' : 'blue'} ${t.kind}` }, h('p', {}, h('b', {}, t.kind === 'milestone' ? day(a.endDate) : range(a.startDate, a.endDate)), '. ',
       a.critical ? rich(`It can’t slip: it’s on the [critical path|critical-path].${holding.length ? ` “${holding[0]}” comes right after it.` : ''}`) : a.past ? `${slack(p, plan, a)}, so it can’t make you late for it.` : rich(`It can wait until ${day(a.latestEndDate)}. That’s ${daysText(a.float)} of [float|float].`)),

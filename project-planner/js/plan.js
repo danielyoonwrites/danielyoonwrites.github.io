@@ -113,7 +113,7 @@ export function timeline(p, plan, now, { ids = plan.order, tap, ticks = 4 } = {}
   const row = id => {
     const t = by.get(id), a = at(id), begun = t.status === 'doing' && t.startedOn, set = isSet(t), was = p.baseline?.tasks[id];
     const s = set ? toNum(a.startDate) : begun ? Math.max(from, toNum(t.startedOn)) : starts(a.start), e = set ? toNum(a.endDate) + 1 : ends(a.end), late = set ? e : ends(a.lateEnd);
-    const kind = set ? 'event' : `${a.critical ? 'red' : 'blue'} ${t.kind}`, dates = t.kind === 'milestone' ? day(a.endDate) : range(a.startDate, a.endDate);
+    const kind = set ? 'event' : `${a.critical ? 'red' : 'blue'} ${t.kind === 'event' ? 'work' : t.kind}`, dates = t.kind === 'milestone' ? day(a.endDate) : range(a.startDate, a.endDate);
     const say = a.short ? `the work before it runs ${daysText(a.short)} past that` : set ? 'on its own day' : slack(p, plan, a).replace(/^C/, 'c');
     return h('li', {}, (tap ? button : (kids, _, props) => h('div', props, kids))([
       h('span', { class: 'bar-text' }, h('span', { class: 'bar-name' }, t.name), h('span', { class: 'bar-dates' }, whose(t) && h('span', { class: 'bar-who' }, whose(t)), dates, a.short > 0 && h('b', { class: 'late' }, `, ${daysText(a.short)} short`))),
@@ -267,7 +267,7 @@ export function openFit(pid) {
     h('ul', { class: 'ways' }, ways.map(w => { const [what, price] = words[w.kind](w); return h('li', {}, h('strong', {}, what), h('p', {}, rich(price)), h('div', {}, h('p', { class: 'gets' }, gets(w)),
       button('Use this', () => closeAll(() => tell(state.change(pid, x => ({ ...x, ...w.change })), 'Changed.')), { class: 'small', 'aria-label': `Use this: ${what}` }))); }),
     late && h('li', {}, h('strong', {}, g ? `Move ${n(g.id)} to ${dayWithName(later)}` : `Move the due date to ${day(later)}`), h('p', {}, 'Somebody may be counting on the old one. Ask before you promise.'), h('div', {}, h('p', { class: 'gets' }, 'The plan stays as it is'), button('Use this', () => closeAll(() => tell(state.change(pid, putOff), g ? `${n(g.id)} is ${day(later)} now.` : `Due ${day(later)} now.`)), { class: 'small', 'aria-label': g ? 'Use this: move the event' : 'Use this: move the due date' })))),
-    !ways.length && h('p', { class: 'reading gap' }, 'Nothing small would move it up. Look at the longest red tasks. Could one be shorter, or split?'),
+    !ways.length && h('p', { class: 'reading gap' }, `Nothing small would ${g ? 'get it ready sooner' : 'move it up'}. Look at the longest red tasks. Could one be shorter, or split?`),
     allMust && h('p', { class: 'reading gap' }, 'Every task is marked as a must. ', button('Mark what could go', () => closeAll(() => openPriorities(pid)), { class: 'plain strong' }), ', and it’ll show up here.'),
     h('p', { class: 'aside' }, rich(g ? 'Only the tasks with the least [float|float] decide if you’re ready, so nothing else is on this list. ' : 'Only the [critical path|critical-path] can move the finish, so nothing else is on this list. '), button('Why?', () => openLesson('price'), { class: 'plain' }))] });
 }

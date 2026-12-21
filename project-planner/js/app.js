@@ -10,7 +10,7 @@ import { planScreen, openMenu, go } from './plan.js?v=1';
 import { tasksScreen } from './tasks.js?v=1';
 import { notesScreen } from './notes.js?v=1';
 import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=1';
-import { checkPlan } from './coach.js?v=1';
+import { checkPlan, STAYS } from './coach.js?v=1';
 import * as state from './state.js?v=1';
 
 const app = document.getElementById('app');
@@ -19,8 +19,7 @@ const app = document.getElementById('app');
 function coachScreen(id) {
   const p = state.project(id), plan = makePlan(p, { now: state.now() }), found = checkPlan(p, plan, state.now());
   const fine = f => state.change(id, x => ({ ...x, fine: [...x.fine, ...(f.tasks.length ? f.tasks.map(t => `${f.rule}:${t}`) : [f.rule])], ...(f.rule === 'order' ? { unsure: undefined } : {}) }));
-  const canBeFine = f => !['late', 'nameless', 'length', 'wip', 'bare'].includes(f.rule);
-  const row = f => h('li', {}, h('h3', {}, f.title), h('p', {}, f.text), h('div', { class: 'row-buttons' }, button(f.fix.label, () => go(id, { ...f.fix, tasks: f.tasks }), { class: 'second' }), button('Why?', () => openLesson(f.lesson), { class: 'plain' }), canBeFine(f) && button('It’s fine', () => fine(f), { class: 'plain' })));
+  const row = f => h('li', {}, h('h3', {}, f.title), h('p', {}, f.text), h('div', { class: 'row-buttons' }, button(f.fix.label, () => go(id, { ...f.fix, tasks: f.tasks }), { class: 'second' }), button('Why?', () => openLesson(f.lesson), { class: 'plain' }), !STAYS.has(f.rule) && button(f.no || 'It’s fine', () => fine(f), { class: 'plain' })));
   const SHOWN = 3;
   return { title: p.name, back: '#/', project: p, tab: 'coach', body: [
     h('section', { class: 'check' }, h('h2', {}, 'Plan check'), found.length ? [h('p', { class: 'hint' }, found.length > 1 ? `${found.length} things worth a look, the most urgent first.` : 'One thing worth a look.'), h('ul', { class: 'findings' }, found.slice(0, SHOWN).map(row)), found.length > SHOWN && fold(`check-${id}`, `${found.length - SHOWN} more`, h('ul', { class: 'findings' }, found.slice(SHOWN).map(row)))]

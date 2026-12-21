@@ -138,6 +138,8 @@ r = E.makePlan({ start: MON, tasks: [T('a', 2), T('camp', 3, ['a'], { kind: 'eve
 same('three days from a Friday end on the Sunday, and the next task starts on Monday', [r.tasks.get('camp').endDate, r.tasks.get('b').startDate], ['2026-12-13', '2026-12-14']);
 r = E.makePlan(party([T('list', 1, [], { status: 'done', startedOn: MON, doneOn: MON })]), { now: '2026-12-21' });
 ok('once the day has passed, nothing is called late: the app asks if it happened', r.goal.passed && r.margin === null && r.tasks.get('party').startDate === SAT);
+r = E.makePlan(party([T('list', 1)]), { now: '2026-12-21' });
+same('and an event that has passed isn\'t "short," even with work left before it', [r.goal.passed, r.goal.left > 0, r.tasks.get('party').short, r.goal.short], [true, true, 0, 0]);
 r = E.makePlan(party([T('list', 1, [], { status: 'done', startedOn: MON, doneOn: MON })]), { now: '2026-12-14' });
 same('nothing left to do before it', [r.goal.left, r.margin / D, r.goal.short], [0, 5, 0]);
 r = E.makePlan({ start: MON, tasks: [T('a', 2), T('talk', 1, ['a'], { kind: 'event', on: null, who: '' })] }, { now: MON });

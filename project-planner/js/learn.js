@@ -65,7 +65,7 @@ export function learnRows() {
   const line = (title, about, href) => h('li', {}, h('a', { class: 'line', href }, h('span', {}, h('strong', {}, title), h('small', {}, about)), icon('next', 20)));
   return h('ul', { class: 'lines big-lines' },
     line('Practice', due ? `Five quick questions. ${count(due, 'is', 'are')} due today.` : 'Five quick questions at a time', '#/practice'),
-    line('Tips and the reasons behind them', `${count(LESSONS.length, 'tip')} in the order a project happens.${seen ? ` You’ve read ${seen}.` : ''}`, '#/tips'),
+    line('Tips and the reasons behind them', `${count(LESSONS.length, 'tip')} in the order a project happens${seen ? `, ${seen} read` : ''}`, '#/tips'),
     line('Words', `${count(TERMS.length, 'term')} in plain English`, '#/words'),
     line('Where it all comes from', `NASA, the Scrum Guide, the Kanban Guide and ${Object.keys(SOURCES).length - 3} more, with links`, '#/sources'));
 }

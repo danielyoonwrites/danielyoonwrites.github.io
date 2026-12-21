@@ -13,30 +13,37 @@ const list = tasks => { const n = tasks.map(t => `“${t.name}”`); return n.le
 const some = (n, one, many) => n === 1 ? one : many.replace('#', n);
 
 // The first word of a task that says what to do. Not a full list of verbs, so the rule only asks a question.
-const VERBS = new Set(`accept add adjust agree announce answer apply approve arrange ask assemble assign attend back bake book borrow brainstorm bring build buy calculate call cancel carry change charge check choose clean clear close collect combine compare compile complete confirm connect contact convert cook coordinate copy count create cut decide decorate define deliver demo deploy describe design develop discuss divide document donate download draft draw drive drop edit email empty enter estimate evaluate explain export fill film find finish fix fold follow format gather get give go greet grow hand hang help hire hold host identify implement import improve inform inspect install interview introduce invite iron join keep label launch lay lead learn leave lend let list listen load look mail make map mark measure meet merge message mix mount move name negotiate note offer open order organize organise outline pack paint pay phone photograph pick plan plant play post practice practise prepare present press preview print proofread propose publish pull purchase put read rearrange rebuild receive recommend record recruit redesign reduce refine register rehearse remind remove rename rent repair repaint replace reply report request research reserve return review revise rewrite run sand save scan schedule search seal select sell send separate serve set setup share shoot shop show sign simplify sketch solve sort speak split stain start stop store study submit summarize summarise switch take talk teach tell test thank throw tidy tour track train translate transfer travel trim try turn type unpack update upload use visit walk wash watch weigh wire work wrap write`.split(/\s+/));
+const VERBS = new Set(`accept add adjust agree announce answer apply approve arrange ask assemble assign attend back bake book borrow brainstorm bring build buy calculate call cancel carry change charge check choose clean clear close collect combine compare compile complete confirm connect contact convert cook coordinate copy count create cut decide decorate define deliver demo deploy describe design develop discuss divide document donate download draft draw drive drop edit email empty enter estimate evaluate explain export fill film find finish fix fold follow format gather get give go greet grow hand hang help hire hold host identify implement import improve inform inspect install interview introduce invite iron join keep label launch lay lead learn leave lend let list listen load look mail make map mark measure meet merge message mix mount move name negotiate note offer open order organize organise outline pack paint pay phone photograph pick plan plant play post practice practise prep prepare present press preview print proofread propose publish pull purchase put read rearrange rebuild receive recommend record recruit redesign reduce refine register rehearse remind remove rename rent repair repaint replace reply report request research reserve return review revise rewrite run sand save scan schedule search seal select sell send separate serve set setup share shoot shop show sign simplify sketch solve sort speak split stain start stop store study submit summarize summarise switch take talk teach tell test thank throw tidy tour track train translate transfer travel trim try turn type unpack update upload use visit walk wash watch weigh wire work wrap write`.split(/\s+/));
 // A word it doesn't know still counts when what follows only follows a verb: “String the lights,” “Peel off the tape.”
 const LITTLE = 'the a an my our your their his her its each every all both any some this that these those';
 const AFTER_VERB = new Set(`${LITTLE} up off out down away back over`.split(' ')), NEVER_VERB = new Set(`${LITTLE} about after at before by during for from in into of on over to until with without under new final first last`.split(' '));
-const saysWhatToDo = name => {
+export const saysWhatToDo = name => {
   if (/[^\u0000-\u024f’‘“”–—…]/.test(name)) return true;            // Korean and other alphabets: no guess
   const [first, second] = name.trim().toLowerCase().split(/\s+/).map(w => w.replace(/[^a-z]/g, ''));
   return second !== undefined && (VERBS.has(first) || AFTER_VERB.has(second) && !NEVER_VERB.has(first));
 };
 
 // Something near the end that sounds like it has a day of its own (“Host the party,” “Easter service”), planned well before
-// the due date only because nobody said so. The app asks. A list of words can be wrong, so it never decides.
-const OCCASION = 'party|wedding|ceremony|service|reception|concert|conference|retreat|camp|recital|performance|workshop|class|seminar|webinar|picnic|festival|fair|fundraiser|gala|race|marathon|tournament|game|show|exhibition|launch|opening|trip|interview|exam|talk|speech|presentation|sermon|meeting|event|day';
-const HAPPENS = [/^(host|celebrate|perform|preach|launch|open|throw (a|an|the))\b/i, new RegExp(`^(hold|attend|teach|give|lead|run|have|present|do|go on)\\b.*\\b(${OCCASION})\\b`, 'i'), new RegExp(`^([^\\s]+\\s+){0,4}(${OCCASION})$`, 'i')];
+// the due date only because nobody said so. The app asks. Words can fool it, so it never decides.
+const OCCASION = 'party|wedding|ceremony|service|reception|concert|conference|retreat|camp|recital|performance|workshop|class|seminar|webinar|picnic|festival|fair|fundraiser|gala|race|marathon|tournament|game|show|exhibition|launch|opening|trip|interview|exam|talk|speech|presentation|sermon|meeting|event';
+const occasion = new RegExp(`\\b(${OCCASION})\\b`), named = new RegExp(`^(\\S+ ){0,4}(${OCCASION}|day)$`);
+export const hasItsDay = name => {
+  const n = name.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (/^(host|celebrate|preach)\b|^(launch|open) (the|our|my)\b/.test(n)) return !/\b(web ?site|site|page|account|file|server|document)\b/.test(n);
+  if (/^(hold|attend|teach|give|lead|run|have|throw|perform|present|do|play|go (on|to))\b/.test(n)) return occasion.test(n);
+  return named.test(n) && !VERBS.has(n.split(' ')[0]) && !/\b(for|from|before|after|about|of|to|with|until)\b/.test(n);          // “Food for the party” isn't the party
+};
 export function soundsLikeEvent(project, plan) {
-  const fine = new Set(project.fine || []);          // already said no
   if (!project.due || plan.goal || plan.margin === null || plan.margin < 3 * DAY) return null;
-  const work = plan.order.map(id => project.tasks.find(t => t.id === id)).filter(t => t.kind === 'work'), last = work.slice(-3).reverse();
-  return last.find(t => t.status === 'todo' && !t.notBefore && !fine.has(`event:${t.id}`) && (HAPPENS[0].test(t.name) || HAPPENS[1].test(t.name) || HAPPENS[2].test(t.name) && !VERBS.has(t.name.toLowerCase().split(' ')[0]))) || null;
+  const work = plan.order.map(id => project.tasks.find(t => t.id === id)).filter(t => t.kind === 'work');
+  return work.slice(-3).reverse().find(t => t.status === 'todo' && !t.notBefore && !project.fine?.includes(`event:${t.id}`) && hasItsDay(t.name)) || null;
 }
 
+// These only go away when something is done about them. The others can be waved off with “It's fine.”
+export const STAYS = new Set(['late', 'happened', 'missed', 'dayless', 'nameless', 'length', 'wip', 'bare']);
 export function checkPlan(project, plan, now) {
   const found = [], fine = new Set(project.fine || []);
-  const add = (rule, lesson, title, text, fix, tasks = []) => found.push({ rule, lesson, title, text, fix, tasks: tasks.map(t => t.id) });
+  const add = (rule, lesson, title, text, fix, tasks = [], no) => found.push({ rule, lesson, title, text, fix, tasks: tasks.map(t => t.id), no });
   const open = (rule, tasks) => tasks.filter(t => !fine.has(`${rule}:${t.id}`));
   const all = project.tasks, active = all.filter(t => t.status !== 'done' && t.status !== 'hold'), at = id => plan.tasks.get(id);
   const work = active.filter(t => t.kind === 'work'), date = iso => day(iso, +now.slice(0, 4)), goal = plan.goal, theDay = goal && all.find(t => t.id === goal.id);
@@ -52,7 +59,7 @@ export function checkPlan(project, plan, now) {
   const dayless = events.filter(t => !t.on);
   if (dayless.length) add('dayless', 'fixed', `What day is ${list(dayless)}?`, 'Until it has one, the plan treats it like any other task.', { label: 'Set the day', go: 'task', id: dayless[0].id }, dayless);
   const maybe = [soundsLikeEvent(project, plan)].filter(Boolean);
-  if (maybe.length) add('event', 'fixed', `Does ${list(maybe)} happen on ${date(project.due)}?`, `The plan has it on ${date(at(maybe[0].id).startDate)}, as soon as it can be. If its day is set, say so, and the plan leads up to it.`, { label: `Yes, on ${date(project.due)}`, go: 'event', id: maybe[0].id }, maybe);
+  if (maybe.length) add('event', 'fixed', `Does ${list(maybe)} happen on ${date(project.due)}?`, `The plan has it on ${date(at(maybe[0].id).startDate)}, as soon as it can be. If its day is set, say so, and the plan leads up to it.`, { label: `Yes, on ${date(project.due)}`, go: 'event', id: maybe[0].id }, maybe, 'No');
 
   const orphans = project.notes.filter(n => n.type === 'issue' && !n.closed && !n.who);
   if (orphans.length) add('nameless', 'name', some(orphans.length, 'A problem has nobody’s name on it', '# problems have nobody’s name on them'), orphans[0].text.split('\n')[0], { label: 'Pick someone', go: 'note', id: orphans[0].id });
@@ -74,16 +81,12 @@ export function checkPlan(project, plan, now) {
   const long = open('long', work.filter(t => (t.days || 0) > 10));
   if (long.length) add('long', 'small', some(long.length, `${list(long)} takes ${daysText((long[0].days || 0) * DAY)}`, '# tasks take longer than ten work days'), 'That’s a long time to go without knowing if it’s on track. Split it where you’d stop to check.', { label: 'Look at it', go: 'task', id: long[0].id }, long);
 
-  // Loose ends: nothing waits for them. One is fine, because something has to come last.
-  const waitedFor = new Set(active.flatMap(t => stillWaitingFor(all, t)));
-  // With a big day ahead, everything ends there, except what comes after it. An event with a day of its own can't slide.
-  const ends = active.filter(t => !waitedFor.has(t.id) && !goal?.after.has(t.id) && t !== theDay && !(isSet(t) && goal));
-  if (ends.length > (goal ? 0 : 1)) {
-    const last = theDay || [...ends].sort((a, b) => (b.kind === 'milestone') - (a.kind === 'milestone') || at(b.id).end - at(a.id).end)[0];
-    const loose = open('loose', ends.filter(t => t !== last));
-    if (loose.length) add('loose', 'ends', some(loose.length, `Nothing waits for ${list(loose)}`, 'Nothing waits for # of the tasks'), loose.length === 1 ? 'It could slide for weeks, and the finish date wouldn’t notice.' : `They could slide for weeks, and the finish date wouldn’t notice: ${list(loose)}.`,
-      last.kind === 'milestone' || last === theDay ? { label: `Link ${loose.length === 1 ? 'it' : 'them'} to “${last.name}”`, go: 'link', id: last.id } : { label: 'Add a finish line', go: 'finish' }, loose);
-  }
+  // Loose ends: nothing waits for them. One is fine, because something has to come last. With a big day ahead, that's the day,
+  // and what comes after it doesn't count. Another event on a set day can't slide, so it isn't loose either.
+  const waitedFor = new Set(active.flatMap(t => stillWaitingFor(all, t))), ends = active.filter(t => !waitedFor.has(t.id) && !goal?.after.has(t.id));
+  const last = theDay || [...ends].sort((a, b) => (b.kind === 'milestone') - (a.kind === 'milestone') || at(b.id).end - at(a.id).end)[0], loose = open('loose', ends.filter(t => t !== last && !isSet(t)));
+  if (loose.length) add('loose', 'ends', some(loose.length, `Nothing waits for ${list(loose)}`, 'Nothing waits for # of the tasks'), loose.length === 1 ? 'It could slide for weeks, and the finish date wouldn’t notice.' : `They could slide for weeks, and the finish date wouldn’t notice: ${list(loose)}.`,
+    last.kind === 'milestone' || isSet(last) ? { label: `Link ${loose.length === 1 ? 'it' : 'them'} to “${last.name}”`, go: 'link', id: last.id } : { label: 'Add a finish line', go: 'finish' }, loose);
 
   // The U.S. Department of Energy's schedule check asks about float over 44 work days.
   // When the whole plan has room before a big day, only what's beyond that counts.
@@ -149,11 +152,12 @@ const TIPS = [
   { id: 'event', lesson: 'fixed', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.event, text: c => `“${c.event.name}” is planned for ${c.date(c.plan.tasks.get(c.event.id).startDate)}, as soon as it can be. Does it happen on ${c.date(c.project.due)}?`, act: c => ({ label: `Yes, on ${c.date(c.project.due)}`, go: 'event', id: c.event.id }), no: c => `event:${c.event.id}` },
   { id: 'order', lesson: 'first', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.unsure === 'app', text: () => 'The app assumed each task waits for the one above it. Go through them once, and the finish may move up.', act: { label: 'Check the order', go: 'order' } },
   { id: 'draft', lesson: 'draft', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.unsure === 'draft', text: () => 'If an AI drafted this list, go through the order once. What has to come first is where it slips most.', act: { label: 'Check the order', go: 'order' } },
+  { id: 'dayless', lesson: 'fixed', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.dayless, text: c => `“${c.dayless.name}” has no day yet, so the plan puts it as early as it can.`, act: c => ({ label: 'Set the day', go: 'task', id: c.dayless.id }) },
   { id: 'length', lesson: 'last', on: ['waterfall', 'scrum', 'hybrid'], when: c => c.noLength > 0, text: c => `${some(c.noLength, 'One task has', '# tasks have')} no length yet, so the plan counts ${c.noLength > 1 ? 'each' : 'it'} as one day.`, act: { label: 'Set the lengths', go: 'tasks' } },
   { id: 'late', lesson: 'late', on: ['waterfall', 'scrum', 'hybrid'], when: c => c.plan.margin !== null && c.plan.margin < 0, text: c => `${c.goal ? `The work runs past “${c.goal.name}.”` : 'This plan ends after it’s due.'} That’s [negative float|negative-float], and the best day to say so is today.` },
 
   { id: 'bigday', lesson: 'fixed', on: ['waterfall'], when: c => c.goal && c.plan.margin !== null && c.plan.margin >= 0, text: c => `“${c.goal.name}” stays on its own day, whatever happens. What you watch is the room before it.` },
-  { id: 'path', lesson: 'path', on: ['waterfall'], when: c => c.plan.order.length > 1 && !(c.goal && c.plan.margin > 0), text: () => 'The red tasks are the [critical path|critical-path]. If one runs a day late, the finish moves a day.' },
+  { id: 'path', lesson: 'path', on: ['waterfall'], when: c => c.plan.order.length > 1 && !(c.goal && (c.plan.margin === null || c.plan.margin > 0)), text: () => 'The red tasks are the [critical path|critical-path]. If one runs a day late, the finish moves a day.' },
   { id: 'float', lesson: 'float', on: ['waterfall'], when: c => c.floats > 0, text: c => `The thin blue line is [float|float]: how long a task can wait ${c.goal ? 'and still be done for the day.' : 'before it moves the finish.'}` },
   { id: 'clash', lesson: 'clash', on: ['waterfall'], when: c => c.plan.finish - c.plan.shortest >= DAY, text: c => `With any number of helpers, this would still take ${shortest(c.plan)}. With the people you have, it takes ${real(c.plan)}. That’s [leveling|leveling].` },
   { id: 'word', lesson: 'word', on: ['waterfall'], when: c => c.tinyRed, text: c => `“${c.tinyRed}” is small, and it’s red. Critical means there’s no room for it to slip. It doesn’t mean important.` },
@@ -196,6 +200,7 @@ export function tipContext(project, plan, now, sprint) {
     goal: plan.goal && project.tasks.find(t => t.id === plan.goal.id),        // the event everything leads up to
     noLength: active.filter(t => t.days === null && t.kind !== 'milestone' && t.kind !== 'event').length,
     floats: active.filter(t => plan.tasks.get(t.id)?.float > 0).length,
+    dayless: active.find(t => t.kind === 'event' && !t.on),
     waits: active.filter(t => t.kind === 'wait').length,
     begun: project.tasks.some(t => t.status === 'doing' || t.status === 'done'),
     tinyRed: tiny?.name,

@@ -115,7 +115,7 @@ export const LESSONS = [
     words: ['lag', 'duration'] },
   { id: 'fixed', stage: 'order', title: 'Fix a date only when the world has fixed it',
     why: 'Pin a date on every task and nothing moves when something slips, so the plan can’t warn you. Pin the delivery and the opening day. Let the rest move.',
-    try: 'Use “not before” only when something outside your control picks the day. Your own goal belongs in the due date.',
+    try: 'Make a wedding, a class or an inspection an event. For work that can’t start until a certain day, use “not before.” Your own goal belongs in the due date.',
     says: [{ text: 'A constraint is a fixed date assigned to a task to control when it starts or finishes.', from: 'nasa', page: 104 },
       { text: 'Constraints override the schedule calculation; over 5% means a schedule that is overly constrained', from: 'doe', page: 18 }],
     words: ['constraint', 'deadline'] },
