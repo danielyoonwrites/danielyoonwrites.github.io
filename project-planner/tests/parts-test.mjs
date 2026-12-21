@@ -55,20 +55,22 @@ same('an empty paste', readList('').tasks, []); same('only lines and dashes', re
 
 // ---------- Making tasks ----------
 {
-  const { tasks, chained } = makeTasks(readList('A\nB\nC'));
-  ok('no order given: each waits for the one above', chained && !tasks[0].needs.length && tasks[1].needs[0] === tasks[0].id && tasks[2].needs[0] === tasks[1].id);
+  const { tasks, unsure } = makeTasks(readList('A\nB\nC'));
+  ok('no order given: each waits for the one above', unsure === 'app' && !tasks[0].needs.length && tasks[1].needs[0] === tasks[0].id && tasks[2].needs[0] === tasks[1].id);
   same('they’re mine unless someone else is named', tasks.map(t => t.who), ['Me', 'Me', 'Me']);
 }
 {
-  const { tasks, chained, lost } = makeTasks(readList('1 | A | 1 day | none\n2 | B | 1 day | after 1, 9\n3 | C | 1 day | none'));
-  ok('an order given: nothing else is linked', !chained && !tasks[2].needs.length && tasks[1].needs[0] === tasks[0].id);
+  const { tasks, unsure, lost } = makeTasks(readList('1 | A | 1 day | none\n2 | B | 1 day | after 1, 9\n3 | C | 1 day | none'));
+  ok('an order given: nothing else is linked', unsure === 'draft' && !tasks[2].needs.length && tasks[1].needs[0] === tasks[0].id);
   same('a link to a task that isn’t there is dropped and counted', lost, 1);
 }
 {
   const { tasks, broken } = makeTasks(readList('1 | A | 1 day | after 3\n2 | B | 1 day | after 1\n3 | C | 1 day | after 2'));
   ok('a circle is broken and reported', broken === 1 && !findLoop(tasks));
 }
-same('one task isn’t “chained”', makeTasks(readList('A')).chained, false);
+same('one task has no order to check', makeTasks(readList('A')).unsure, undefined);
+same('an order somebody typed needs no check', makeTasks(readList('Buy paint, 1 day\nPaint, 2 days, after 1')).unsure, undefined);
+same('waiting, written the way people write it', readList('Wait for the permit, 5 days waiting\nLet the paint dry, 1 day of waiting\nPermit, wait 2 weeks\nWait for Sam, 3 days\nWait tables at the fair, 1 day').tasks.map(t => [t.name, t.kind, t.days]), [['Wait for the permit', 'wait', 5], ['Let the paint dry', 'wait', 1], ['Permit', 'wait', 10], ['Wait for Sam', 'wait', 3], ['Wait tables at the fair', 'work', 1]]);
 ok('the request asks for exactly the format it can read', (() => {
   const example = aiRequest({ name: 'X', goal: 'Y', start: NOW, due: null, workdays: [1, 2, 3, 4, 5] }).split('in exactly this format:\n')[1];
   const r = readList(example.replace('chance 1 to 3', 'chance 2').replace('impact 1 to 3', 'impact 3'));

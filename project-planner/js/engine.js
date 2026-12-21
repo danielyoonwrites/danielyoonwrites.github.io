@@ -196,7 +196,7 @@ export function makePlan(project, options = {}) {
   };
   let best = null;
   const keep = tryOut => { if (!best || tryOut.finish < best.finish) best = tryOut; };      // on a tie, the person's own order wins
-  for (const name of sprints || options.order === 'list' ? ['list'] : ['list', 'lateStart', 'lateFinish', 'longestTail']) {
+  for (const name of options.order === 'list' ? ['list'] : ['list', 'lateStart', 'lateFinish', 'longestTail']) {
     const first = layOut(rules[name]);
     keep(first);
     // Second try: whatever could least afford to wait goes first. This often finds a shorter plan.
@@ -347,8 +347,10 @@ export function waysToFinishSooner(project, now = today(), limit = 5) {
   const extra = [6, 0].find(d => !days.includes(d));
   if (extra !== undefined) attempt({ kind: 'weekend', day: extra, rank: 2 }, { workdays: [...days, extra].sort() });
   const best = (kind, n) => out.filter(o => o.kind === kind).sort((a, b) => a.rank - b.rank || a.finishDate.localeCompare(b.finishDate)).slice(0, n);
+  // The ones that make the date come first, and among those, the ones that cost the least.
+  const late = o => project.due && o.finishDate > project.due ? 1 : 0;
   return [...best('coulds', 1), ...best('drop', 2), ...best('help', 1), ...best('overlap', 1), ...best('weekend', 1)]
-    .sort((a, b) => a.finishDate.localeCompare(b.finishDate) || a.rank - b.rank).slice(0, limit);
+    .sort((a, b) => late(a) - late(b) || a.rank - b.rank || a.finishDate.localeCompare(b.finishDate)).slice(0, limit);
 }
 export const HELPER = 'Someone else';
 

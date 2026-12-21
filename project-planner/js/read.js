@@ -9,6 +9,8 @@ import { uid, cleanTask, cleanLinks, cleanDays } from './store.js?v=1';
 const NUMBER = { half: 0.5, quarter: 0.25, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, '½': 0.5, '¼': 0.25, '¾': 0.75 };
 const AMOUNT = String.raw`(?:\d+(?:[.,]\d+)?(?:\s*[½¼¾])?|[½¼¾]|half an?|a quarter of an?|quarter|half|an?|one|two|three|four|five|six|seven|eight|nine|ten)`;
 const LENGTH = String.raw`(${AMOUNT})[\s-]*(d|days?|w|wks?|weeks?|h|hrs?|hours?)`;
+// “5 days waiting,” “5 days of waiting,” “wait 5 days”
+const waitAtEnd = new RegExp(`^(.*?\\S)[\\s,;:(\\[–—-]+(?:${LENGTH}\\s+(?:of\\s+)?wait(?:ing)?(?:\\s+time)?|wait(?:ing)?\\s+${LENGTH})\\.?[)\\]]?$`, 'i');
 const lengthOnly = new RegExp(`^(?:about|around|~|≈)?\\s*${LENGTH}\\.?$`, 'i');
 const lengthAtEnd = new RegExp(`^(.*?\\S)[\\s,;:(\\[–—-]+(?:about |around |~|≈)?${LENGTH}\\.?[)\\]]?$`, 'i');
 const afterAtEnd = /^(.*?\S)[\s,;(\[–—-]+(?:after|needs|waits for)\s*#?((?:\d+(?:\s*(?:,|and|&|\+)\s*#?)?)+)[)\]]?$/i;
@@ -24,13 +26,13 @@ const numbersIn = s => (s.match(/\d+/g) || []).map(Number);
 
 // Gives { tasks: [{ n, name, days, kind, group, after, who, priority, note }], risks, assumptions }.
 export function readList(text, { perWeek = 5 } = {}) {
-  const out = { tasks: [], risks: [], assumptions: [] };
+  const out = { tasks: [], risks: [], assumptions: [], drafted: false };
   let group = '';
   // An AI’s answer often has a sentence before and after the list. If there’s a code block, only that counts;
   // if the lines are “1 | name | …”, the ones without a | are only talk (headings stay).
   const all = String(text || ''), blocks = [...all.matchAll(/```[^\n]*\n([\s\S]*?)(?:```|$)/g)].map(m => m[1]).filter(b => b.trim());
   const lines = (blocks.length ? blocks.join('\n') : all).split(/\r?\n/);
-  const inColumns = lines.filter(l => /^\s*\|?\s*\d+\s*\|/.test(l)).length > 1;
+  const inColumns = out.drafted = lines.filter(l => /^\s*\|?\s*\d+\s*\|/.test(l)).length > 1;
   for (const raw of lines) {
     let s = raw.replace(/[\u200b\ufeff]/g, '').replace(/\*\*|__/g, '').trim();
     if (!s || /^```/.test(s) || /^[-=_*|:\s]+$/.test(s)) continue;
@@ -77,12 +79,14 @@ export function readList(text, { perWeek = 5 } = {}) {
     // A plain line can end with its length, "after 2", or both.
     for (let i = 0; i < 2; i++) {
       const a = t.after === null && name.match(afterAtEnd); if (a) { name = a[1]; t.after = numbersIn(a[2]); }
+      const w = t.days === null && name.match(waitAtEnd); if (w) { name = w[1]; t.kind = 'wait'; t.days = toDays(w[2] || w[4], w[3] || w[5], perWeek); }
       const d = t.days === null && name.match(lengthAtEnd); if (d) { name = d[1]; t.days = toDays(d[2], d[3], perWeek); }
     }
     const kind = name.match(/^(wait|waiting|milestone)\s*:\s*(.+)$/i) || name.match(/^(.+?)\s*\((wait|waiting|milestone)\)$/i);
     if (kind) { const word = /^(wait|waiting|milestone)$/i.test(kind[1]) ? 1 : 2; t.kind = /^mile/i.test(kind[word]) ? 'milestone' : 'wait'; name = kind[3 - word]; }
     name = name.replace(/[\s,;:(\[–—-]+$/, '').trim();
     if (!name) continue;
+    if (t.kind === 'work' && /^wait(ing)? (for|until|on)\b/i.test(name)) t.kind = 'wait';
     t.name = name[0].toUpperCase() + name.slice(1);
     if (t.kind === 'milestone') t.days = 0;
     out.tasks.push(t);
@@ -91,6 +95,7 @@ export function readList(text, { perWeek = 5 } = {}) {
 }
 
 // Turns what was read into real tasks. If the list says nothing about order, each task waits for the one above it.
+// “unsure” says who set the order, until somebody has checked it: the app, or a draft that came in columns.
 export function makeTasks(read, { who = 'Me' } = {}) {
   const chained = !read.tasks.some(t => t.after !== null);
   const made = read.tasks.map(t => cleanTask({ ...t, id: uid('t'), who: t.who || who, priority: t.priority || 'must', needs: [] }));
@@ -103,7 +108,7 @@ export function makeTasks(read, { who = 'Me' } = {}) {
     return { ...t, needs };
   });
   const { tasks, broken } = cleanLinks(linked);
-  return { tasks, chained: chained && tasks.length > 1, lost, broken };
+  return { tasks, unsure: tasks.length < 2 ? undefined : chained ? 'app' : read.drafted ? 'draft' : undefined, lost, broken };
 }
 
 // ---------- Asking an AI chat ----------

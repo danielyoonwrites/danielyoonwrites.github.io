@@ -71,7 +71,7 @@ export const SOURCES = {
   'apm-agile': { by: 'Association for Project Management (UK)', name: 'Agile project management glossary', year: null, group: 'Scrum, Kanban and agile',
     url: 'https://www.apm.org.uk/resources/find-a-resource/agile-project-management/glossary/' },
 
-  // Studies. Only the abstract (the authors' own summary) was read, not the whole paper.
+  // Studies. Where it says “the study’s own summary,” only the abstract was read, not the whole paper.
   buehler: { by: 'Buehler, Griffin and Ross', name: 'Exploring the “planning fallacy”: Why people underestimate their task completion times', year: 1994, part: 'the study’s own summary', group: 'Studies',
     url: 'https://doi.org/10.1037/0022-3514.67.3.366' },
   wiese: { by: 'Wiese, Buehler and Griffin', name: 'Backward planning: Effects of planning direction on predictions of task completion time', year: 2016, part: 'the study’s own summary', group: 'Studies',
@@ -82,6 +82,8 @@ export const SOURCES = {
     url: 'https://doi.org/10.1080/10463283.2024.2334563' },
   sjoberg: { by: 'Dag I. K. Sjøberg', name: 'An empirical study of WIP in kanban teams', year: 2018, part: 'the study’s own summary', group: 'Studies',
     url: 'https://doi.org/10.1145/3239235.3239238' },
+  aiplans: { by: 'Zhang, Yin, Zhou and Zhang', name: 'Robust Asynchronous Planning via Auto-Formalization', year: 2026, group: 'Studies',
+    url: 'https://arxiv.org/html/2606.00981v2', note: 'A preprint, October 2026 version. It tested how well AI models plan when some steps can overlap.' },
   dunlosky: { by: 'Dunlosky and others', name: 'Improving Students’ Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology', year: 2013, part: 'the study’s own summary', group: 'Studies',
     url: 'https://doi.org/10.1177/1529100612453266' },
   roediger: { by: 'Roediger and Karpicke', name: 'Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention', year: 2006, part: 'the study’s own summary', group: 'Studies',

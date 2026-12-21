@@ -40,7 +40,8 @@ export function checkPlan(project, plan, now) {
   const noLength = active.filter(t => t.days === null && t.kind !== 'milestone');
   if (noLength.length) add('length', 'last', some(noLength.length, 'One task has no length yet', '# tasks have no length yet'), 'The plan counts each of them as one day until you say more.', { label: 'Set the lengths', go: 'tasks' }, noLength);
 
-  if (project.chained) add('chained', 'first', 'Does every task really wait for the one above it?', 'The app assumed so. If two can happen at the same time, unlink them, and the finish may move up.', { label: 'Check the order', go: 'tasks' });
+  if (project.unsure && active.length > 1) add('order', ...(project.unsure === 'app' ? ['first', 'Does every task really wait for the one above it?', 'The app assumed so. If two can happen at the same time, the finish may move up.']
+    : ['draft', 'Has anybody checked the order?', 'If an AI drafted this list, what has to come first is where it slips most.']), { label: 'Check the order', go: 'order' });
 
   const held = open('held', active.filter(t => t.needs.some(n => all.find(x => x.id === n)?.status === 'hold')));
   if (held.length) add('held', 'first', `${list(held)} ${held.length > 1 ? 'wait' : 'waits'} for something that’s on hold`, 'For now the plan acts as if the held task isn’t there. Is that right?', { label: 'Look at it', go: 'task', id: held[0].id }, held);
@@ -96,7 +97,7 @@ export function checkPlan(project, plan, now) {
   // Below: things worth doing, not problems.
   if (active.length >= 6 && active.filter(t => t.kind !== 'milestone').every(t => t.priority === 'must') && !fine.has('must')) add('must', 'moscow', 'Is everything a must?', 'If time runs short, what could go? Mark it now, while nobody’s upset about it.', { label: 'Mark a few', go: 'priorities' });
   if (active.length >= 5 && !project.notes.some(n => n.type === 'risk') && !fine.has('risks')) add('risks', 'sentence', 'What could go wrong?', 'There are no risks in Notes yet. Two or three are enough.', { label: 'Add one', go: 'risk' });
-  if (!project.baseline && !noLength.length && !project.chained && active.length >= 3 && !all.some(t => t.status === 'doing' || t.status === 'done') && !fine.has('baseline'))
+  if (!project.baseline && !noLength.length && !project.unsure && active.length >= 3 && !all.some(t => t.status === 'doing' || t.status === 'done') && !fine.has('baseline'))
     add('baseline', 'save', 'Ready to start? Save this plan first', 'Later you’ll see how far things moved from it.', { label: 'Save as the baseline', go: 'baseline' });
   return found;
 }
@@ -119,7 +120,8 @@ export function nextUp(project, plan, now, limit = 3) {
 
 const shortest = plan => daysText(plan.shortest), real = plan => daysText(plan.finish);
 const TIPS = [
-  { id: 'chained', lesson: 'first', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.chained, text: () => 'The app assumed each task waits for the one above it. Unlink any that don’t, and the finish may move up.', act: { label: 'Check the order', go: 'tasks' } },
+  { id: 'order', lesson: 'first', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.unsure === 'app', text: () => 'The app assumed each task waits for the one above it. Go through them once, and the finish may move up.', act: { label: 'Check the order', go: 'order' } },
+  { id: 'draft', lesson: 'draft', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.unsure === 'draft', text: () => 'If an AI drafted this list, go through the order once. What has to come first is where it slips most.', act: { label: 'Check the order', go: 'order' } },
   { id: 'length', lesson: 'last', on: ['waterfall', 'scrum', 'hybrid'], when: c => c.noLength > 0, text: c => `${some(c.noLength, 'One task has', '# tasks have')} no length yet, so the plan counts ${c.noLength > 1 ? 'each' : 'it'} as one day.`, act: { label: 'Set the lengths', go: 'tasks' } },
   { id: 'late', lesson: 'late', on: ['waterfall', 'scrum', 'hybrid'], when: c => c.plan.margin !== null && c.plan.margin < 0, text: () => 'This plan ends after it’s due. That’s [negative float|negative-float], and the best day to say so is today.' },
 

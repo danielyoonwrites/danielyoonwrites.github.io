@@ -82,7 +82,7 @@ export function cleanProject(p = {}) {
     notes: (Array.isArray(p.notes) ? p.notes : []).slice(0, 1000).map(cleanNote).filter(n => n.text),
     baseline: b && typeof b === 'object' && date(b.on) && b.tasks && typeof b.tasks === 'object'
       ? { on: b.on, finish: date(b.finish), tasks: Object.fromEntries(Object.entries(b.tasks).filter(([, v]) => v && date(v.start) && date(v.end)).map(([k, v]) => [k, { start: v.start, end: v.end }])) } : null,
-    chained: p.chained === true || undefined,        // the app guessed the order (each task waits for the one above)
+    unsure: oneOf(p.unsure, ['app', 'draft'], undefined),   // nobody has checked the order yet: the app made each task wait for the one above, or it came with a draft
     fine: (Array.isArray(p.fine) ? p.fine : []).filter(x => typeof x === 'string').slice(-400).map(x => x.slice(0, 60)),   // plan-check questions answered "it's fine"
     example: p.example === true || undefined,
   };
