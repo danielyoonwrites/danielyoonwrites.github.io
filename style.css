@@ -36,6 +36,19 @@
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius: 16px;
   --shadow: 0 1px 2px rgba(16, 48, 42, 0.06), 0 8px 24px rgba(16, 48, 42, 0.08);
+
+  /* The space at the left and right: between the screen's edge and the page (.wrap),
+     and between a card's edge and its words. */
+  --edge: 1.25rem;
+}
+
+/* On the narrowest phones (under 360 pixels wide) both get a little smaller, so the words
+   in a card have room: at 320 pixels every project's line fits in 3 lines
+   (the saved check, scripts/check-projects-page.mjs, counts them). */
+@media (max-width: 359px) {
+  :root {
+    --edge: 1rem;
+  }
 }
 
 
@@ -93,7 +106,7 @@ img {
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding: 0 var(--edge);
 }
 
 
@@ -431,7 +444,7 @@ nav ul {
 .card {
   display: flex;
   flex-direction: column;
-  padding: 1.25rem 1.25rem 1.1rem;
+  padding: 1.25rem var(--edge) 1.1rem;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -449,7 +462,7 @@ nav ul {
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 1.25rem 1.25rem 1.1rem;
+  padding: 1.25rem var(--edge) 1.1rem;
 }
 
 /* The screenshot area: the top of the app's first screen, framed like a
@@ -508,19 +521,21 @@ nav ul {
   color: var(--celadon);
 }
 
-/* A project's one line, or a post's opening lines. They stop after 3 lines
-   with "…", so lists stay short on a phone. */
+/* A project's one line, or a post's opening lines.
+   A project's line always shows whole: it is one finished sentence, so the page never
+   cuts it. If it doesn't fit in 3 lines somewhere, it takes a 4th. */
 .post-excerpt {
   margin: 0 0 0.75rem;
+}
+
+/* A post's opening lines are the start of something longer, so they stop after 3 lines
+   with "…" and lists stay short on a phone. They read as quotes from the writing. */
+.posts .post-excerpt {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
   overflow: hidden;
-}
-
-/* Posts' opening lines read as quotes from the writing */
-.posts .post-excerpt {
   font-family: var(--serif);
   font-style: italic;
   color: #2B3532;

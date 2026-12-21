@@ -1,8 +1,13 @@
-// Checks the website's Projects page (projects.html) on phones 320 and 360 pixels wide, in Chromium.
+// Checks the website's Projects page (projects.html) on phones 320 and 360 pixels wide, in Chromium,
+// and the three project cards on Home (index.html), which show the same lines.
 // Written November 4, 2026, when Dan put the projects in his order and each one got a second,
 // small "What I set out to learn" line (pull request 142). Run it from the repository folder after
-// changing any project's words:
+// changing any project's words, or the cards' spacing in style.css:
 //   node scripts/check-projects-page.mjs
+// Since December 21, 2026 the page never cuts a project's line (the "…" after 3 lines is only for
+// posts' opening lines), so the check also counts the lines: each project's line must fit in 3 at
+// both widths, which keeps the cards short. A line that runs to 4 fails here; nothing is lost on
+// the page, but the words or the spacing need another look.
 // Only Claude's sessions run it (it needs Playwright's Chromium); the publish workflow doesn't.
 // It serves the repository on http://127.0.0.1:8795 (python3), so that port must be free. Line
 // breaks match the real page only when the site's own fonts load from Google Fonts (it prints
@@ -36,6 +41,24 @@ function check(what, ok, detail = '') {
   else { failed += 1; console.log('FAIL:', what, detail); }
 }
 
+// Runs inside the page. For each card: its name, whether its line is cut off, how many lines
+// the line takes (one box per line of text), and whether it has its small line and its link.
+function readCards(selector) {
+  return [...document.querySelectorAll(selector)].map((item) => {
+    const line = item.querySelector('.post-excerpt');
+    const range = document.createRange();
+    if (line) range.selectNodeContents(line);
+    const learned = [...item.querySelectorAll('.post-date')].find((p) => p.textContent.startsWith('What I set out to learn:'));
+    return {
+      name: item.querySelector('h2, h3').textContent.trim(),
+      cut: !line || line.scrollHeight > line.clientHeight + 1,
+      lines: line ? new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size : 0,
+      learned: Boolean(learned),
+      link: Boolean(item.querySelector('a.read-link')),
+    };
+  });
+}
+
 const browser = await chromium.launch({
   proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined,
 });
@@ -48,19 +71,11 @@ for (const width of [320, 360]) {
   await page.evaluate(() => document.fonts.ready);
   console.log(`(${width} wide) the site's font loaded: ${await page.evaluate(() => document.fonts.check('17px "Inter"'))}`);
 
-  const projects = await page.evaluate(() => [...document.querySelectorAll('.post-list .post')].map((item) => {
-    const line = item.querySelector('.post-excerpt');
-    const learned = [...item.querySelectorAll('.post-date')].find((p) => p.textContent.startsWith('What I set out to learn:'));
-    return {
-      name: item.querySelector('h2').textContent.trim(),
-      cut: !line || line.scrollHeight > line.clientHeight + 1,   // project lines stop after 3 lines
-      learned: Boolean(learned),
-      link: Boolean(item.querySelector('a.read-link')),
-    };
-  }));
+  const projects = await page.evaluate(readCards, '.post-list .post');
   check(`${width}: the projects are in Dan's order`, JSON.stringify(projects.map((p) => p.name)) === JSON.stringify(ORDER), JSON.stringify(projects.map((p) => p.name)));
   for (const project of projects) {
     check(`${width}: ${project.name}: its line shows whole`, !project.cut);
+    check(`${width}: ${project.name}: its line fits in 3 lines`, project.lines >= 1 && project.lines <= 3, `(${project.lines} lines)`);
     check(`${width}: ${project.name}: it has a "What I set out to learn" line`, project.learned);
     check(`${width}: ${project.name}: it has its "Open" or "See" link`, project.link);
   }
@@ -68,6 +83,16 @@ for (const width of [320, 360]) {
   check(`${width}: the "How I built it" notes follow the same order`, JSON.stringify(notes.map((n) => n.trim())) === JSON.stringify(ORDER), JSON.stringify(notes));
   check(`${width}: nothing wider than the screen`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   check(`${width}: no page errors`, problems.length === 0, problems.join('; '));
+
+  // Home shows the first three projects in the same cards, with the same lines
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  const onHome = await page.evaluate(readCards, '.card-list:not(.posts) .card');
+  check(`${width}: Home: its project cards are the first three in Dan's order`, JSON.stringify(onHome.map((p) => p.name)) === JSON.stringify(ORDER.slice(0, 3)), JSON.stringify(onHome.map((p) => p.name)));
+  for (const project of onHome) {
+    check(`${width}: Home: ${project.name}: its line shows whole`, !project.cut);
+    check(`${width}: Home: ${project.name}: its line fits in 3 lines`, project.lines >= 1 && project.lines <= 3, `(${project.lines} lines)`);
+  }
   await context.close();
 }
 await browser.close();
