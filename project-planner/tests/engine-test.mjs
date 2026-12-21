@@ -86,6 +86,69 @@ same('the second try finds the 10-day plan that the first four rules miss', [r.f
 r = E.makePlan({ start: MON, tasks: [T('build', 1, [], { who: 'You' }), T('check', .5), T('try', 1, ['build']), T('ship', 3, ['try', 'check'], { who: 'You' })] }, { now: MON });
 ok('a small job done early in a gap is blue, with real room', !r.tasks.get('check').critical && r.tasks.get('try').critical && r.finish === 5 * D, JSON.stringify([...r.tasks.values()].map(x => [x.start, x.end, x.float])));
 
+// ---------- Events: a set day, ready or not, even on a weekend ----------
+// Monday, December 7. The party is on Saturday, December 19: ten work days away, on a day off.
+const SAT = '2026-12-19', party = (tasks, more = {}) => ({ start: MON, due: SAT, tasks: [...tasks, T('party', 1, tasks.map(t => t.id).filter(id => id !== 'cards' && id !== 'forgot'), { kind: 'event', on: SAT, who: '' })], ...more });
+r = E.makePlan(party([T('list', 1), T('invite', 2, ['list'])]), { now: MON });
+same('an event stays on its own day, a Saturday too, and the plan ends that day', [r.tasks.get('party').startDate, r.tasks.get('party').endDate, r.finishDate], [SAT, SAT, SAT]);
+same('the work before it is still done as soon as it can be', [r.tasks.get('list').startDate, r.tasks.get('invite').endDate, r.goal.readyDate], [MON, '2026-12-09', '2026-12-09']);
+same('three days of work and ten work days to go: seven to spare', [r.margin / D, r.goal.id, r.goal.short, r.goal.left], [7, 'party', 0, 2]);
+same('the last piece can wait until the Friday before', [r.tasks.get('invite').latestEndDate, r.tasks.get('invite').float / D, r.tasks.get('party').critical], ['2026-12-18', 7, true]);
+r = E.makePlan(party([T('list', 1), T('build', 12, ['list'])]), { now: MON });
+same('thirteen days of work: three short, and the party hasn\'t moved', [r.margin / D, r.goal.short / D, r.tasks.get('party').startDate, r.tasks.get('party').short / D], [-3, 3, SAT, 3]);
+same('it would all be ready on a Wednesday, so a Saturday party could be the Saturday after', [r.goal.readyDate, r.goal.couldBe], ['2026-12-23', '2026-12-26']);
+r = E.makePlan({ start: MON, due: '2026-12-18', tasks: [T('build', 13), T('talk', 1, ['build'], { kind: 'event', on: '2026-12-18', who: '' })] }, { now: MON });
+same('something on a work day could be on the first day it would all be ready', [r.goal.readyDate, r.goal.couldBe], ['2026-12-23', '2026-12-24']);
+// The practice needs four days of work and is three days away. The party has room: songs and practice take five of its ten days.
+r = E.makePlan({ start: MON, due: SAT, tasks: [T('songs', 4, [], { who: 'You' }), T('practice', 1, ['songs'], { kind: 'event', on: '2026-12-10', who: '' }), T('food', 3), T('party', 1, ['food'], { kind: 'event', on: SAT, who: '' })] }, { now: MON });
+same('another event that won\'t be ready in time doesn\'t make the big day look tight', [r.tasks.get('practice').short / D, r.goal.short, r.margin / D], [1, 0, 5]);
+same('and what it needs is still red, while the rest can wait', [r.tasks.get('songs').critical, r.tasks.get('food').critical, r.tasks.get('food').float / D], [true, false, 7]);
+r = E.makePlan(party([T('list', 1), T('forgot', 4)]), { now: MON });
+same('work nobody linked to it still has to be done before it', [r.margin / D, r.tasks.get('forgot').latestEndDate], [5, '2026-12-18']);
+const withCards = party([T('list', 1)]); withCards.tasks.push(T('cards', 2, ['party']), T('end', 0, ['cards'], { kind: 'milestone' }));
+r = E.makePlan(withCards, { now: MON });
+same('what comes after it isn\'t late, and starts the next work day', [r.margin / D, r.tasks.get('cards').startDate, r.tasks.get('end').endDate, r.finishDate], [9, '2026-12-21', '2026-12-22', '2026-12-22']);
+same('and none of it is red: it can\'t make the party late', ['cards', 'end'].map(id => [r.tasks.get(id).critical, r.tasks.get(id).past]), [[false, true], [false, true]]);
+{ const over = { ...withCards, tasks: withCards.tasks.map(t => ['list', 'party'].includes(t.id) ? { ...t, status: 'done', startedOn: SAT, doneOn: SAT } : t) }; r = E.makePlan(over, { now: '2026-12-21' });
+  same('once the party is over, cleaning up on Monday isn\'t late for it', [r.met, r.goal, r.margin, r.tasks.get('cards').critical, r.finishDate], ['party', null, null, true, '2026-12-22']);
+  same('in sprints too', [E.sprintPlan({ ...over, sprintStart: MON }, { now: '2026-12-21', weeks: 1 })].map(s => [s.late, s.sprints.some(x => x.afterDue)])[0], [[], false]); }
+{ const more = { ...withCards, tasks: [...withCards.tasks, T('film', 2, ['party']), T('show', 1, ['film'], { kind: 'event', on: '2026-12-23', who: '' })] }; r = E.makePlan(more, { now: MON });
+  same('unless it holds up another event later on', [r.goal.id, r.tasks.get('film').critical, r.tasks.get('film').past, r.tasks.get('cards').past], ['party', true, false, true]); }
+r = E.makePlan({ ...party([T('list', 1)]), tasks: [...party([T('list', 1)]).tasks, T('end', 0, ['party'], { kind: 'milestone' })] }, { now: MON });
+same('a milestone right after it lands on that Saturday, not on the Friday', r.tasks.get('end').endDate, SAT);
+r = E.makePlan(party([T('list', 1), T('tables', 1, ['list'], { notBefore: '2026-12-18' })]), { now: MON });
+same('tables that can only come the day before: no alarm, eight days could still go by', [r.tasks.get('tables').startDate, r.margin / D, r.tasks.get('tables').critical, r.tasks.get('list').float / D], ['2026-12-18', 8, true, 8]);
+r = E.makePlan({ ...party([T('list', 1)]), tasks: [...party([T('list', 1)]).tasks, T('return', 1, [], { notBefore: '2026-12-21' }), T('refund', 2, ['return']), T('dinner', 1, [], { kind: 'event', on: SAT, who: '' })] }, { now: MON });
+same('something with a later day of its own, and another event that same day, don\'t have to be ready first', [r.margin / D, r.goal.left, r.finishDate], [9, 1, '2026-12-23']);
+r = E.makePlan(party([T('list', 1), T('forgot', 30)]), { now: MON });
+same('something longer than the time left makes it late, it isn\'t put off until after', r.margin / D, -21);
+r = E.makePlan(party([T('list', 1), T('tables', 2, ['list'], { notBefore: '2026-12-18' })]), { now: MON });
+same('two days of tables from the day before: one day short', r.margin / D, -1);
+r = E.makePlan({ start: MON, due: '2026-12-24', tasks: [T('a', 2), T('visit', 1, ['a'], { kind: 'event', on: '2026-12-10', who: '' }), T('b', 1, ['visit'])] }, { now: MON });
+same('an event halfway: the due date still counts, and what comes before the visit can only wait for the visit', [r.goal, r.margin / D, r.tasks.get('a').latestEndDate, r.tasks.get('b').startDate], [null, 9, '2026-12-09', '2026-12-11']);
+r = E.makePlan({ start: MON, due: '2026-12-24', tasks: [T('a', 5), T('visit', 1, ['a'], { kind: 'event', on: '2026-12-10', who: '' }), T('b', 1, ['visit'])] }, { now: MON });
+same('an event halfway that won\'t be ready says how far it is off', [r.tasks.get('visit').startDate, r.tasks.get('visit').short / D, r.margin / D], ['2026-12-10', 2, 7]);
+r = E.makePlan({ start: MON, due: '2026-12-31', tasks: [T('other', 12, [], { who: 'You' }), T('long', 5), T('slides', 1), T('visit', 1, ['slides'], { kind: 'event', on: '2026-12-09', who: '' })] }, { now: MON });
+same('what an event needs goes first when the list\'s own order would miss it, even if the finish is the same', [r.tasks.get('slides').startDate, r.tasks.get('visit').short, r.finish / D], [MON, 0, 12]);
+r = E.makePlan({ start: MON, tasks: [T('a', 2), T('talk', .5, ['a'], { kind: 'event', on: '2026-12-16', who: '' })] }, { now: MON });
+same('no due date: the event that comes last is the day that counts', [r.goal.id, r.margin / D, r.finishDate], ['talk', 5, '2026-12-16']);
+r = E.makePlan({ start: MON, tasks: [T('a', 2), T('talk', 1, [], { kind: 'event', on: '2026-12-08', who: '' })] }, { now: MON });
+ok('no due date and work that has nothing to do with the event: no big day', r.goal === null && r.margin === null && r.finishDate === '2026-12-08');
+r = E.makePlan({ start: MON, tasks: [T('a', 2), T('camp', 3, ['a'], { kind: 'event', on: '2026-12-11', who: '' }), T('b', 1, ['camp'])] }, { now: MON });
+same('three days from a Friday end on the Sunday, and the next task starts on Monday', [r.tasks.get('camp').endDate, r.tasks.get('b').startDate], ['2026-12-13', '2026-12-14']);
+r = E.makePlan(party([T('list', 1, [], { status: 'done', startedOn: MON, doneOn: MON })]), { now: '2026-12-21' });
+ok('once the day has passed, nothing is called late: the app asks if it happened', r.goal.passed && r.margin === null && r.tasks.get('party').startDate === SAT);
+r = E.makePlan(party([T('list', 1, [], { status: 'done', startedOn: MON, doneOn: MON })]), { now: '2026-12-14' });
+same('nothing left to do before it', [r.goal.left, r.margin / D, r.goal.short], [0, 5, 0]);
+r = E.makePlan({ start: MON, tasks: [T('a', 2), T('talk', 1, ['a'], { kind: 'event', on: null, who: '' })] }, { now: MON });
+same('an event without a day is planned as soon as it can be', [r.tasks.get('talk').startDate, r.goal], ['2026-12-09', null]);
+r = E.sprintPlan({ ...withCards, sprintStart: MON }, { now: MON, weeks: 1 });
+same('in sprints: the party is in the sprint its day is in, and the cards aren\'t called late', [r.sprints.findIndex(x => x.items.includes('party')), r.late, r.sprints.some(x => x.afterDue)], [1, [], false]);
+{ const short = { ...party([T('list', 1), T('build', 6, ['list'], { priority: 'should' }), T('paint', 5, ['build'])]) }, ways = E.waysToFinishSooner(short, MON);
+  ok('two days short: every way out gives more room, and says how much', E.makePlan(short, { now: MON }).margin === -2 * D && ways.length > 1 && ways.every(w => w.margin > -2 * D && E.makePlan({ ...short, ...w.change }, { now: MON }).margin === w.margin), JSON.stringify(ways.map(w => [w.kind, w.id, w.margin])));
+  ok('the ones that make it in time come first', ways[0].margin >= 0); }
+same('events aren\'t cards on a Kanban board', E.flow(party([T('list', 1)]), MON).left, 1);
+
 // ---------- Circles ----------
 const ring = [T('a', 1, ['c']), T('b', 1, ['a']), T('c', 1, ['b'])];
 same('a circle is found and named', [...E.findLoop(ring)].sort(), ['a', 'b', 'c']);
@@ -127,12 +190,24 @@ const slowLongest = project => { const by = new Map(project.tasks.map(t => [t.id
 const latePlanProblem = (project, plan) => {
   const at = id => plan.tasks.get(id);
   for (const t of project.tasks) { const x = at(t.id);
+    if (t.kind === 'event' && x.lateStart !== x.start) return 'moves an event';
     if (x.lateStart < x.start || x.lateEnd - x.lateStart !== x.steps || x.lateEnd - x.end !== x.float || x.lateEnd > plan.finish) return 'moves a task the wrong way';
     if (t.needs.some(n => at(n).lateEnd > x.lateStart)) return 'breaks a link'; }
   for (const who of new Set(project.tasks.filter(t => t.kind === 'work' && t.who).map(t => t.who))) {
     const spans = project.tasks.filter(t => t.kind === 'work' && t.who === who).map(t => at(t.id)).sort((a, b) => a.lateStart - b.lateStart);
     if (spans.some((x, k) => k && x.lateStart < spans[k - 1].lateEnd)) return 'puts somebody in two places'; }
   return null;
+};
+// The same project with one or two things on a set day, on any day of the week. Often one of them is on the due date.
+const withEvents = project => {
+  const tasks = project.tasks.map(t => ({ ...t })), n = rnd() < .5 ? 1 : 2;
+  for (let i = 0; i < n; i++) {
+    const on = E.addDays(MON, Math.floor(rnd() * 45)), before = tasks.filter(() => rnd() < .3).map(t => t.id), id = `e${i}`;
+    tasks.push(T(id, pickOne([.5, 1, 1, 3]), before, { kind: 'event', on, who: '' }));
+    for (const t of tasks) if (t.id !== id && rnd() < .15 && !E.wouldLoop(tasks, t.id, id)) t.needs = [...t.needs, id];
+  }
+  const days = tasks.filter(t => t.on).map(t => t.on);
+  return { ...project, tasks, due: rnd() < .6 ? pickOne(days) : rnd() < .5 ? null : E.addDays(MON, 10 + Math.floor(rnd() * 60)) };
 };
 const bad = {}; const note = (what, project) => { bad[what] = (bad[what] || 0) + 1; if (bad[what] === 1) console.log(what, JSON.stringify(project)); };
 const RUNS = 4000; let floats = 0, replans = 0;
@@ -180,6 +255,42 @@ for (let k = 0; k < RUNS; k++) {
     if (again.finishDate !== null && again.finishDate !== way.finishDate || way.finishDate >= plan.finishDate) note('each way to finish sooner gives the date it promises', project);
   }
 }
+// The same rules, and a few more, with events in the plan.
+let goals = 0, shorts = 0, idles = 0, missed = 0;
+for (let k = 0; k < 2000; k++) {
+  const project = withEvents(makeUp(2 + Math.floor(rnd() * 10), pickOne([['Me'], ['Me', 'You'], ['A', 'B', 'C', 'D']]))), plan = E.makePlan(project, { now: MON }), at = id => plan.tasks.get(id), g = plan.goal;
+  for (const t of project.tasks) { const x = at(t.id);
+    if (t.needs.some(n => at(n).end > x.start)) note('events: nothing starts before what it needs', project);
+    if (t.kind === 'event' && (x.startDate !== t.on || x.endDate !== E.lastDayOf(t))) note('events: always shown on their own day', project);
+    if (t.kind === 'event' && !x.short && t.needs.some(n => at(n).endDate > t.on && at(n).steps)) note('events: "ready" means the work is done by then', project);
+    if (t.kind === 'event' && x.short && !t.needs.some(n => at(n).endDate >= t.on) && !g) note('events: "not ready" means something ends too late', project);
+    if (t.kind === 'event' && x.textbook.float) note('events: no room to move by the textbook either', project);
+    if (t.kind === 'milestone' && t.needs.some(n => at(n).endDate > x.endDate)) note('events: no milestone is dated before what it waited for', project); }
+  if (latePlanProblem(project, plan)) note('events: every task can wait as long as its float, all at once', project);
+  if (project.tasks.some(t => at(t.id).endDate > plan.finishDate && !at(t.id).short) && !project.tasks.some(t => at(t.id).short)) note('events: the plan ends with its last day', project);
+  if (g) { goals++; const e = project.tasks.find(t => t.id === g.id), rest = project.tasks.filter(t => t.id !== g.id && !g.after.has(t.id));
+    if (project.due && !(e.on <= project.due && E.lastDayOf(e) >= project.due)) note('events: the big day is the due date', project);
+    if (g.short) shorts++;
+    if (g.short ? plan.margin !== -g.short : plan.margin < 0) note('events: short and to spare never mix', project);
+    if (!g.short && !rest.some(t => t.kind === 'event') && rest.some(t => at(t.id).lateStart < plan.margin)) note('events: everybody can stand still for as long as it says and still be ready', project);
+    // Do nothing for that long, then plan again: it should still be ready, whatever happened to the events on the way there.
+    if (!g.short && plan.margin >= D) { idles++; const again = E.makePlan(project, { now: plan.cal.dateOf(Math.floor(plan.margin / D)) }); if (again.goal?.short) missed++; }
+    if (!g.short && rest.some(t => at(t.id).end > g.start)) note('events: ready means everything before it is done, linked or not', project);
+    if (g.short && at(g.id).start !== Math.max(g.start, ...rest.map(t => at(t.id).end))) note('events: the shortfall is how far the work runs past the day', project); }
+  const sp = E.sprintPlan(project, { now: MON, weeks: 1 + (k % 4) }), seen = sp.sprints.flatMap(x => x.items);
+  if (seen.length !== project.tasks.length || new Set(seen).size !== seen.length) note('events: every task is in exactly one sprint', project);
+  if (project.tasks.some(t => t.kind === 'event' && sp.plan.tasks.get(t.id).startDate !== t.on)) note('events: sprints leave them on their day', project);
+  for (const t of project.tasks) if (t.kind === 'event') { const x = sp.plan.tasks.get(t.id), h = sp.plan.goal, first = (h?.id === t.id ? project.tasks.filter(o => o.id !== t.id && !h.after.has(o.id)).map(o => o.id) : t.needs).map(n => sp.plan.tasks.get(n).end);
+    if (x.start !== Math.max(sp.plan.cal.indexOf(t.on) * D, ...first)) note('events: in sprints, only unfinished work makes one "not ready"', project); }
+  if (k % 4 === 0) for (const way of E.waysToFinishSooner(project, MON, 9)) { const again = E.makePlan({ ...project, ...way.change }, { now: MON });
+    if (g ? !(again.margin > plan.margin) || again.margin !== way.margin : !(again.finishDate < plan.finishDate) || again.finishDate !== way.finishDate) note('events: each way out helps as much as it says', project); }
+}
+ok('there were enough big days, ready and not, to mean something', goals > 500 && shorts > 100, `${goals} and ${shorts}`);
+ok('doing nothing for as long as it says still leaves time for the big day, at least 99 times in 100', idles > 300 && missed / idles <= .01, `${missed} of ${idles} weren't ready`);
+for (const what of ['nothing starts before what it needs', 'always shown on their own day', '"ready" means the work is done by then', '"not ready" means something ends too late', 'no milestone is dated before what it waited for',
+  'every task can wait as long as its float, all at once', 'the plan ends with its last day', 'the big day is the due date', 'short and to spare never mix', 'everybody can stand still for as long as it says and still be ready',
+  'ready means everything before it is done, linked or not', 'the shortfall is how far the work runs past the day', 'every task is in exactly one sprint', 'sprints leave them on their day', 'in sprints, only unfinished work makes one "not ready"', 'no room to move by the textbook either', 'each way out helps as much as it says']) ok(`2000 projects with events: ${what}`, !bad[`events: ${what}`], `${bad[`events: ${what}`]} times`);
+
 for (const what of ['every task is planned', 'nothing starts before what it needs', '"not before" is kept', 'nothing ends on a day off', 'float is never below zero without a due date',
   'nobody has two tasks at once', 'the textbook critical path is the longest path', 'the real plan is never shorter than the longest path', 'something is always critical',
   'a critical task always holds something up', 'every task can wait as long as its float, all at once, and the finish holds', 'one person, nothing to wait for: the finish is the sum',
@@ -208,6 +319,15 @@ for (let k = 0; k < 300; k++) {
   if (got === least && k < 150) for (const id of plan.order) { const x = plan.tasks.get(id); if (!x.critical || !x.steps) continue;
     reds++; if (leastFinish(project, id) <= got) falseReds++; }
 }
+// The same for a big day: the days to spare (or short) against the best of every order.
+let bestRoom = 0, roomTries = 0;
+for (let k = 0; k < 200; k++) {
+  const project = makeUp(6, ['Me', 'You']); project.tasks.forEach(t => delete t.notBefore);
+  const least = leastFinish(project), on = E.addDays(MON, 5 + Math.floor(rnd() * 25));
+  const plan = E.makePlan({ ...project, due: on, tasks: [...project.tasks, T('day', 1, [], { kind: 'event', on, who: '' })] }, { now: MON }), most = plan.goal.start - least;
+  roomTries++; if (plan.margin === most) bestRoom++; else if (plan.margin > most) note('impossible: more room than the best order leaves', project);
+}
+ok('the days to spare before an event are the most possible at least 95 times in 100', bestRoom / roomTries >= .95 && !bad['impossible: more room than the best order leaves'], `${bestRoom} of ${roomTries}`);
 ok('a red task that runs late moves the finish, at least 97 times in 100', falseReds / reds <= .03, `${falseReds} of ${reds} had room`);
 ok('the plan is the best possible at least 95 times in 100 on small projects', best / tries >= .95, `${best} of ${tries}`);
 

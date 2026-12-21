@@ -1,7 +1,8 @@
 // Building blocks for every screen: making elements, sheets, short messages, dates in words.
 // Text always goes in as text, never as HTML, so nothing anyone types or pastes can run as code.
 
-import { toNum, weekday } from './engine.js?v=1';
+import { DAY, toNum, weekday, day, daysText } from './engine.js?v=1';
+export { day };
 
 // h('button', { class: 'main', on: { click: … } }, 'Save') makes one element.
 export function h(tag, props, ...kids) {
@@ -50,10 +51,8 @@ export function rich(text) {
 }
 
 // ---------- Dates and counts in words ----------
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 export const LONG_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const thisYear = () => new Date().getFullYear();
-export const day = iso => `${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8)}${Math.abs(+iso.slice(0, 4) - thisYear()) > 1 ? `, ${iso.slice(0, 4)}` : ''}`;
 export const dayWithName = iso => `${DAYS[weekday(iso)]}, ${day(iso)}`;
 export function range(a, b) {
   if (!b || a === b) return day(a);
@@ -62,6 +61,20 @@ export function range(a, b) {
 }
 export function howLongAgo(iso, now) { const n = toNum(now) - toNum(iso); return n === 0 ? 'today' : n === 1 ? 'yesterday' : n > 0 ? `${n} days ago` : n === -1 ? 'tomorrow' : `in ${-n} days`; }
 export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// How a plan stands, in a few words: when it finishes, or, when everything leads up to an event, the room before it.
+// Whole days only: half a day over is nothing to promise, but half a day short is still short.
+const whole = m => count(Math.floor(m / DAY), 'day'), room = m => m < 0 ? `${daysText(m)} short` : m < DAY ? 'Nothing to spare' : `${whole(m)} to spare`;
+export const standing = plan => plan.goal && plan.margin !== null ? room(plan.margin) : `Finishes ${day(plan.finishDate)}`;
+// How much one task can move, in a few words.
+export const slack = (p, plan, a) => a.critical ? 'Can’t slip' : a.past ? `Comes after “${p.tasks.find(t => t.id === plan.goal.id).name}”` : `Can wait until ${day(a.latestEndDate)}`;
+// What a change does: how the plan stands now, and how it stood before if that's different. `better` says which way it went.
+export function moved(was, is) {
+  const now = is.finishDate ? standing(is) : '';
+  if (!now || !was.finishDate || !!was.goal !== !!is.goal || standing(was) === now) return { now, before: '', better: false };
+  const better = is.goal ? is.margin > was.margin : is.finishDate < was.finishDate, m = was.margin;
+  return { now, better, before: is.goal ? `${better ? 'up' : 'down'} from ${m < 0 ? room(m) : m < DAY ? 'nothing' : is.margin < 0 ? room(m) : whole(m)}` : `${better ? 'up from' : 'moved from'} ${day(was.finishDate)}` };
+}
 
 // ---------- Fold-outs. They remember if they were open when the screen is drawn again. ----------
 const folds = new Map();
@@ -85,20 +98,21 @@ let afterClose = null, closing = false;          // closing: already on the way 
 export const sheetIsOpen = () => sheets.length > 0;
 
 export function sheet({ title, body, foot, onClose, cls = '' }) {
-  const box = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-label': typeof title === 'string' ? title : 'Details' });
+  const changing = typeof title === 'function', words = changing ? title() : title;          // a title that follows what's picked inside
+  const box = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-label': typeof words === 'string' ? words : 'Details' });
   const inside = h('div', { class: 'sheet-in' }), feet = foot && h('div', { class: 'sheet-foot' });
   const api = {
     box, onClose,
     close() { if (!closing) { closing = true; history.back(); } },
     draw() {
       const top = inside.scrollTop, key = box.contains(document.activeElement) ? document.activeElement.closest('[data-key]')?.getAttribute('data-key') : null;
-      fill(inside, body(api));
+      fill(inside, body(api)); if (changing) head.firstChild.textContent = title();
       if (foot) { fill(feet, foot(api)); feet.hidden = !feet.childNodes.length; }
       inside.scrollTop = top;
       if (key) inside.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
     },
   };
-  const head = h('div', { class: 'sheet-head' }, h('h2', { tabindex: '-1' }, title), button(icon('close'), api.close, { class: 'icon-button', 'aria-label': 'Close' }));
+  const head = h('div', { class: 'sheet-head' }, h('h2', { tabindex: '-1' }, words), button(icon('close'), api.close, { class: 'icon-button', 'aria-label': 'Close' }));
   box.append(head, inside, ...(foot ? [feet] : []));
   box.addEventListener('cancel', e => { if (e.target !== box) return; e.preventDefault(); api.close(); });      // the Escape key, and Back on newer phones
   box.addEventListener('close', () => { if (sheets.includes(api)) api.close(); });                               // closed by the browser itself

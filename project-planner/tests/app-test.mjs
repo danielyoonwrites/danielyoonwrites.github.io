@@ -142,7 +142,7 @@ const PARTS = {
       await back(); check('closing in the middle keeps it', await toast(), 'Saved so far. You can pick it up where you left off. The finish moves up to Dec 29.');
       await tap('Check the order'); check('and it goes on from there', await page.locator('.kicker').innerText(), '3 of 5');
       await tap('Next'); await tap('Next'); check('a task that nothing waits for is offered', await box('Wait for the permit').count(), 1);
-      await box('Wait for the permit').click(); await tap('Next'); check('the last screen is honest about a later date', [await page.locator('.big-answer').innerText(), await has('It finishes Dec 30 now. That’s later than Dec 29, and closer to the truth.')], ['That’s the order.', true]);
+      await box('Wait for the permit').click(); await tap('Next'); check('the last screen is honest about a later date', [await page.locator('.big-answer').innerText(), await has('Finishes Dec 30, moved from Dec 29. That’s closer to the truth.')], ['That’s the order.', true]);
       await tap('Done'); check('nobody asks about the order again', [(await one()).unsure ?? null, await has('The app assumed')], [null, false]);
       await act('Undo'); check('undo', (await one()).unsure, 'app');
       await tap('Why?'); check('the reason behind the tip', (await title()).length > 5); check('with its source', await (await top()).locator('.quote a').count() > 0);
@@ -190,6 +190,44 @@ const PARTS = {
     await part('fit-musts', { store: saved(project('Paint the walls, 3 days\nPaint the trim, 2 days\nMove the bed back, 1 day', { due: '2026-12-22' })) }, async ({ open, tap, has, check, title, page, one }) => {
       await open('#/p/demo'); await tap('Make it fit'); check('when everything is a must, it says so', await has('Every task is marked as a must.'));
       await tap('Mark what could go'); check('and helps sort them', await title(), 'What could go?'); await page.locator('[data-key^=mark-][data-key$=could]').nth(1).click(); await tap('Close'); check('kept', (await one()).tasks[1].priority, 'could');
+    });
+  },
+
+  // Everything leads up to a day that doesn't move.
+  async event() {
+    const wedding = `1 | Book the hall | 1 day | none | must
+2 | Wait for the invitations to be printed | 5 days | after 1 | must
+3 | Choose the flowers | 1 day | after 1 | could
+4 | Host the wedding | 1 day | after 2, 3 | must
+5 | Return the chairs | 1 day | after 4 | must`, due = '2027-01-30';
+    await part('event', { store: saved(project(wedding, { due, notes: [], unsure: undefined })) }, async ({ page, open, tap, has, check, toast, act, finish, one, task, title, sheets, day }) => {
+      const about = () => page.locator('.finish > p:nth-of-type(3)').innerText(), label = () => page.locator('.finish-label').innerText();
+      await open('#/p/demo'); check('something that sounds like a big day gets a question', await page.locator('.tip p').innerText(), '“Host the wedding” is planned for Dec 29, as soon as it can be. Does it happen on Jan 30?');
+      await tap('Yes, on Jan 30'); check('yes: the day becomes the big date, a Saturday too', [await label(), await finish(), await about(), (await task('Host the wedding')).on], ['Host the wedding', 'Sat, Jan 30', '24 work days to spare.', due]);
+      check('what comes after it isn’t red', await page.locator('.bar.red').count(), 0); check('it has a mark of its own', [await page.locator('.bar.event').count(), await has('Event, on its own day')], [1, true]);
+      await act('Undo'); check('undo', [await label(), (await task('Host the wedding')).kind], ['Finishes', 'work']);
+      await tap('No'); check('no: it doesn’t ask again', [await page.locator('.tip').count(), await page.reload().then(() => page.waitForSelector('.tip')).then(() => has('Does it happen on'))], [0, false]);
+      await open('#/p/demo/coach'); check('and the coach doesn’t either', await has('happen on Jan 30?'), false);
+      const edit = async name => { await open('#/p/demo/tasks'); await tap(new RegExp(`^${name}`), { exact: undefined }); }, more = () => page.locator('[data-key=fold-task-more] summary').click(), foot = () => page.locator('dialog .sheet-foot p').innerText(), on = () => page.getByLabel('What day is it?');
+      await edit('Host the wedding'); await more(); await tap('Event'); check('changing the kind by hand: the due date is filled in, and there’s no “Not before”', [await title(), await on().inputValue(), await page.getByLabel('Not before').count()], ['Event', due, 0]);
+      await tap('Close'); check('it says how that leaves the plan', [await toast(), (await task('Host the wedding')).kind], ['Saved.', 'event']);
+      await edit('Host the wedding'); await on().fill('2027-02-06'); check('the footer has the room before it', await foot(), '29 days to spare, up from 24 days\nClose');
+      await tap('Close'); check('the due date goes along with a new day', [(await one()).due, await toast()], ['2027-02-06', 'Saved. 29 days to spare now.']); await act('Undo'); check('and comes back with it', (await one()).due, due);
+
+      await open('#/p/demo'); await tap('More for this project'); await tap('Name, dates and days off'); await page.getByLabel('Due', { exact: true }).fill('2027-01-02'); check('settings count toward the day too', await page.locator('dialog .sheet-foot b').innerText(), '4 days to spare');
+      await tap('Close'); check('a new due date takes the event along', [(await task('Host the wedding')).on, await toast()], ['2027-01-02', 'Saved. “Host the wedding” moved to Jan 2, too.']);
+      await tap('More for this project'); await tap('Name, dates and days off'); await page.getByLabel('Due', { exact: true }).fill('2026-12-26'); await tap('Close'); check('too close: how much is missing, in red', [await about(), await page.locator('.finish .late').innerText()], ['1 day short. The work before it ends Dec 28.', '1 day short.']);
+      await tap('Make it fit'); const ways = await page.locator('.ways strong').allInnerTexts(); check('a Saturday wedding can move to a later Saturday, not to a Tuesday', ways.at(-1), 'Move “Host the wedding” to Sat, Jan 2'); check('every other way out gets it ready in time', (await page.locator('.ways .gets').allInnerTexts()).slice(0, -1).every(g => g.startsWith('Ready in time')));
+      await tap('Use this: move the event'); check('and the due date moves along', [(await one()).due, (await task('Host the wedding')).on, await about()], ['2027-01-02', '2027-01-02', '4 work days to spare.']);
+
+      await tap('Kanban'); check('an event isn’t a card', await page.locator('.card strong', { hasText: 'Host the wedding' }).count(), 0); await tap('Hybrid'); check('it’s with the firm dates', await page.locator('.stones li').first().innerText(), 'Host the wedding\nEvent, Jan 2'); await tap('Scrum'); check('in sprints', await about(), 'The work before it ends Dec 28.'); await tap('Waterfall');
+      await day('2027-01-04'); check('once the day has passed, it asks', [await about(), await has('short.')], ['That day has passed. Did it happen?', false]); await tap('Yes, it’s done'); check('done, on its own day', [(await task('Host the wedding')).status, (await task('Host the wedding')).doneOn], ['done', '2027-01-02']);
+      check('what’s left isn’t late', [await label(), await about()], ['Finishes', '“Host the wedding” was Jan 2. This comes after it.']);
+    });
+    await part('event-new', { store: saved(project('Write the talk, 3 days', { due: null, notes: [], unsure: undefined })) }, async ({ page, open, tap, has, check, task, one, back }) => {
+      await open('#/p/demo/tasks'); await page.getByLabel('A new task').fill('Give the talk on January 7'); await page.keyboard.press('Enter'); await page.waitForTimeout(80);
+      check('a task typed with “on” and a day is an event', [(await task('Give the talk')).kind, (await task('Give the talk')).on], ['event', '2027-01-07']); check('and says so in the list', await has('Event, Jan 7'));
+      await open('#/p/demo'); check('without a due date, a day that everything leads up to still is the big date', [await page.locator('.finish-label').innerText(), await page.locator('.finish-date').innerText()], (await one()).tasks[1].needs.length ? ['Give the talk', 'Thu, Jan 7'] : ['Finishes', 'Thu, Jan 7']);
     });
   },
 

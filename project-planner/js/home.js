@@ -1,7 +1,7 @@
 // The first screen, making a project, its settings, and the backup file.
 
-import { makePlan, daysText, DAY } from './engine.js?v=1';
-import { h, button, icon, rich, fold, sheet, day, dayWithName, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=1';
+import { makePlan, moveDue, daysText, DAY } from './engine.js?v=1';
+import { h, button, icon, rich, fold, sheet, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=1';
 import { cleanProject, backupText, readBackup, uid } from './store.js?v=1';
 import { readList, makeTasks } from './read.js?v=1';
 import { LESSONS } from './lessons.js?v=1';
@@ -15,9 +15,9 @@ import * as state from './state.js?v=1';
 // ---------- The first screen ----------
 function projectRow(p) {
   const plan = makePlan(p, { now: state.now() }), open = p.tasks.filter(t => t.status !== 'done' && t.status !== 'hold'), doing = open.filter(t => t.status === 'doing');
-  const when = !p.tasks.length ? 'No tasks yet' : plan.allDone ? `Finished ${day(plan.finishDate)}` : plan.finishDate ? `Finishes ${dayWithName(plan.finishDate)}` : 'Everything is on hold';
+  const when = !p.tasks.length ? 'No tasks yet' : plan.allDone ? `Finished ${day(plan.finishDate)}` : plan.goal ? `${plan.goal.passed ? 'It was ' : ''}${dayWithName(plan.goal.on)}` : plan.finishDate ? `Finishes ${dayWithName(plan.finishDate)}` : 'Everything is on hold';
   const late = plan.margin !== null && plan.margin < 0 && !plan.allDone, next = doing[0] || plan.order.map(id => p.tasks.find(t => t.id === id)).find(t => t.status === 'todo');
-  return h('li', {}, h('a', { class: 'line', href: `#/p/${p.id}` }, h('span', {}, h('strong', {}, p.name), h('small', {}, when, late && [', ', h('b', { class: 'late' }, `${daysText(plan.margin)} late`)], next && `. ${doing[0] ? 'Now' : 'Next'}: ${next.name}`)), icon('next', 20)));
+  return h('li', {}, h('a', { class: 'line', href: `#/p/${p.id}` }, h('span', {}, h('strong', {}, p.name), h('small', {}, when, late && [', ', h('b', { class: 'late' }, `${daysText(plan.margin)} ${plan.goal ? 'short' : 'late'}`)], next && `. ${doing[0] ? 'Now' : 'Next'}: ${next.name}`)), icon('next', 20)));
 }
 
 // A small picture of a real plan, from the example.
@@ -85,8 +85,8 @@ export function newScreen(step = 1) {
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), h('span', { class: 'hint' }, 'Only the days you’ll really have for this project.'), dayChips(d.workdays, v => again({ workdays: v }))),
     fold('new-off', 'Days off', daysOffBox(d.daysOff, v => again({ daysOff: v })), { extra: d.daysOff.length ? String(d.daysOff.length) : '' }),
     h('div', { class: 'row-buttons' }, button('Next', () => { if (!d.workdays.length) return missing('Pick at least one day.'); if (d.due && d.due < d.start) return missing('It’s due before it starts. Check the two dates.'); to(3); }, { class: 'main' }))] };
-  return { title: 'What needs doing?', back: '#/new/2', body: [head, listBox({ about: () => ({ ...d, due: d.due || null }), text: d.list, perWeek: d.workdays.length, onInput: v => keep({ list: v }) }),
-    h('div', { class: 'row-buttons' }, button('Make the plan', () => { const read = readList(d.list, { perWeek: d.workdays.length }); if (!read.tasks.length) { missing('Type at least one task.'); return document.querySelector('[data-key="list"]').focus(); }
+  return { title: 'What needs doing?', back: '#/new/2', body: [head, listBox({ about: () => ({ ...d, due: d.due || null }), text: d.list, perWeek: d.workdays.length, from: d.start, onInput: v => keep({ list: v }) }),
+    h('div', { class: 'row-buttons' }, button('Make the plan', () => { const read = readList(d.list, { perWeek: d.workdays.length, from: d.start }); if (!read.tasks.length) { missing('Type at least one task.'); return document.querySelector('[data-key="list"]').focus(); }
       const made = makeTasks(read), p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: notesFrom(read) });
       state.put(p, { quiet: true }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
       if (made.broken || made.lost) toast(made.broken ? `The list went round in a circle, so ${count(made.broken, 'link')} had to go. Check the order.` : `${count(made.lost, 'link')} pointed at a task that isn’t there. Check the order.`); }, { class: 'main' }))] };
@@ -100,13 +100,14 @@ export function openSettings(pid) {
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Name'), h('input', { type: 'text', maxlength: 80, value: p.name, 'data-key': 'name', on: { input: e => { p.name = e.target.value; } } })),
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'It’s done when…'), h('span', { class: 'hint' }, 'Something a friend could check just by looking.'), h('textarea', { rows: 3, maxlength: 600, value: p.goal, 'data-key': 'goal', on: { input: e => { p.goal = e.target.value; } } })),
     h('div', { class: 'two' }, h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Starts'), h('input', { type: 'date', value: p.start, 'data-key': 'start', on: { change: e => { if (e.target.value) set({ start: e.target.value }); } } })),
-      h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), h('input', { type: 'date', value: p.due || '', 'data-key': 'due', on: { change: e => set({ due: e.target.value || null }) } }))),
+      h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), h('input', { type: 'date', value: p.due || '', 'data-key': 'due', on: { change: e => { const due = e.target.value || null; set({ due, tasks: moveDue(was, due).tasks }); } } }))),
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), dayChips(p.workdays, v => { if (v.length) set({ workdays: v }); })),
     fold('settings-off', 'Days off', daysOffBox(p.daysOff, v => set({ daysOff: v })), { extra: p.daysOff.length ? String(p.daysOff.length) : '' }),
     p.baseline && h('div', { class: 'row-buttons' }, button('Remove the baseline', () => set({ baseline: null }), { class: 'plain' })),
     !p.example && h('div', { class: 'row-buttons' }, button('Delete this project', () => { gone = true; closeAll(() => { state.remove(pid); location.replace('#/'); toast(`Deleted “${was.name}.”`, ['Undo', () => state.put(was)]); }); }, { class: 'plain danger' }))],
-    foot: () => { const plan = makePlan(p, { now: state.now() }); return h('p', {}, h('span', {}, plan.finishDate && !plan.allDone ? [h('b', {}, `Finishes ${day(plan.finishDate)}`), plan.margin !== null && (plan.margin < 0 ? `, ${daysText(plan.margin)} late` : `, ${count(Math.floor(plan.margin / DAY), 'day')} to spare`)] : ''), button('Close', () => s.close(), { class: 'main' })); },
+    foot: () => { const plan = makePlan(p, { now: state.now() }); return h('p', {}, h('span', {}, plan.finishDate && !plan.allDone ? [h('b', {}, standing(plan)), !plan.goal && plan.margin !== null && (plan.margin < 0 ? `, ${daysText(plan.margin)} late` : `, ${count(Math.floor(plan.margin / DAY), 'day')} to spare`)] : ''), button('Close', () => s.close(), { class: 'main' })); },
     onClose: () => { if (gone) return; const next = { ...p, name: p.name.trim() || was.name }; if (JSON.stringify(cleanProject(next)) === JSON.stringify(cleanProject(was))) return state.catchUp();
-      const r = state.change(pid, x => ({ ...x, name: next.name, goal: next.goal, start: next.start, due: next.due, workdays: next.workdays, daysOff: next.daysOff, baseline: next.baseline })); toast('Saved.', ['Undo', r.undo]); } });
+      const r = state.change(pid, x => ({ ...moveDue(x, next.due), name: next.name, goal: next.goal, start: next.start, workdays: next.workdays, daysOff: next.daysOff, baseline: next.baseline })), along = r.is.tasks.find(t => was.tasks.some(o => o.id === t.id && o.on !== t.on));
+      toast(along ? `Saved. “${along.name}” moved to ${day(along.on)}, too.` : 'Saved.', ['Undo', r.undo]); } });
   return s;
 }

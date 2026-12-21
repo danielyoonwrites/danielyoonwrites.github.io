@@ -4,7 +4,7 @@
 import { findLoop, isDate, today } from './engine.js?v=1';
 
 const KEY = 'project-planner:v1';
-export const KINDS = ['work', 'wait', 'milestone'];
+export const KINDS = ['work', 'wait', 'milestone', 'event'];
 export const STATUSES = ['todo', 'doing', 'done', 'hold'];
 export const PRIORITIES = ['must', 'should', 'could'];
 export const METHODS = ['waterfall', 'scrum', 'kanban', 'hybrid'];
@@ -24,7 +24,7 @@ const web = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v) ? v.s
 export const cleanDays = v => { const n = Number(v); return v !== null && v !== '' && n > 0 && n <= 400 ? Math.max(0.25, Math.round(n * 4) / 4) : null; };
 
 export function cleanTask(t = {}) {
-  const kind = oneOf(t.kind, KINDS, 'work'), status = oneOf(t.status, STATUSES, 'todo');
+  const kind = oneOf(t.kind, KINDS, 'work'), said = oneOf(t.status, STATUSES, 'todo'), status = kind === 'event' && said === 'doing' ? 'todo' : said;
   const startedOn = status === 'doing' || status === 'done' ? date(t.startedOn) : null;
   return {
     id: line(t.id, 40) || uid('t'),
@@ -33,7 +33,8 @@ export function cleanTask(t = {}) {
     days: kind === 'milestone' ? 0 : cleanDays(t.days),
     who: kind === 'work' ? line(t.who, 40) : '',
     needs: Array.isArray(t.needs) ? [...new Set(t.needs.map(String))] : [],
-    notBefore: date(t.notBefore),
+    notBefore: kind === 'event' ? null : date(t.notBefore),
+    on: kind === 'event' ? date(t.on) : null,          // the day it happens
     target: date(t.target),
     status,
     startedOn,
