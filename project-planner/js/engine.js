@@ -5,6 +5,8 @@
 //   step      a quarter of a work day. A 1-day task is 4 steps. Whole numbers only, so nothing drifts.
 //   needs     the tasks that must finish before this one can start ("finish-to-start" links)
 //   levelled  one person never has two tasks at the same time
+//   float     how long a task can wait before the finish moves, if its person does something else first
+//   critical  no float at all
 
 export const DAY = 4;
 
@@ -174,13 +176,35 @@ export function makePlan(project, options = {}) {
     }
     return { place, finish };
   };
+  // The same plan with everything pushed as late as it will go, without moving the finish ("right justified").
+  // Goes from the last task to the first: each one moves right until it meets what waits for it, or its person's next task.
+  const pushLate = ({ place, finish }) => {
+    const late = new Map(), busy = new Map();
+    const lastFirst = [...node.values()].sort((a, b) => place.get(b.id).end - place.get(a.id).end
+      || place.get(b.id).start - place.get(a.id).start || sorted.indexOf(b.id) - sorted.indexOf(a.id));
+    for (const n of lastFirst) {
+      let end = Math.min(finish, ...n.next.map(s => late.get(s).start));
+      const who = usesPerson(n.task) ? personOf(n.task) : '';
+      if (who && n.steps) {
+        const mine = busy.get(who) || busy.set(who, []).get(who);
+        for (let moved = true; moved;) { moved = false; for (const [a, b] of mine) if (end - n.steps < b && end > a) { end = a; moved = true; } }
+        mine.push([end - n.steps, end]);
+      }
+      late.set(n.id, { start: end - n.steps, end });
+    }
+    return late;
+  };
   let best = null;
+  const keep = tryOut => { if (!best || tryOut.finish < best.finish) best = tryOut; };      // on a tie, the person's own order wins
   for (const name of sprints || options.order === 'list' ? ['list'] : ['list', 'lateStart', 'lateFinish', 'longestTail']) {
-    const tryOut = layOut(rules[name]);
-    if (!best || tryOut.finish < best.finish) best = tryOut;           // on a tie, the person's own order wins
+    const first = layOut(rules[name]);
+    keep(first);
+    // Second try: whatever could least afford to wait goes first. This often finds a shorter plan.
+    if (!sprints && options.order !== 'list') { const late = pushLate(first); keep(layOut(n => late.get(n.id).start)); }
   }
 
-  // 3. Float and critical path on the real layout: links between tasks, plus "the same person is busy next".
+  // 3. Float and critical path on the real layout: how far each task could move right before the finish has to move.
+  // People may do their own tasks in another order, so a small check that can wait isn't "critical" just because it's next.
   const after = new Map([...node.values()].map(n => [n.id, n.next.map(id => ({ id, why: 'needs' }))]));
   const people = new Map();
   for (const n of node.values()) if (usesPerson(n.task) && personOf(n.task)) {
@@ -191,13 +215,7 @@ export function makePlan(project, options = {}) {
   }
   const byStart = [...node.keys()].sort((a, b) => best.place.get(a).start - best.place.get(b).start
     || best.place.get(a).end - best.place.get(b).end || sorted.indexOf(a) - sorted.indexOf(b));
-  // Backward pass: the latest each task could start and end without moving the finish.
-  const latest = new Map();
-  for (const id of [...byStart].reverse()) {
-    const { start, end } = best.place.get(id);
-    const lateEnd = Math.min(best.finish, ...after.get(id).map(x => latest.get(x.id).start));
-    latest.set(id, { start: lateEnd - (end - start), end: lateEnd });
-  }
+  const latest = pushLate(best);
 
   const out = new Map();
   for (const t of all) {
@@ -206,7 +224,7 @@ export function makePlan(project, options = {}) {
     const n = node.get(t.id), p = best.place.get(t.id), float = latest.get(t.id).end - p.end;
     const holds = after.get(t.id).filter(x => best.place.get(x.id).start === p.end && latest.get(x.id).start === latest.get(t.id).end);
     out.set(t.id, {
-      start: p.start, end: p.end, steps: n.steps, float, critical: float === 0,
+      start: p.start, end: p.end, lateStart: latest.get(t.id).start, lateEnd: latest.get(t.id).end, steps: n.steps, float, critical: float === 0,
       startDate: t.status === 'doing' && t.startedOn ? t.startedOn
         : t.kind === 'milestone' && p.start > 0 ? endDate(cal, p.start) : cal.dateOf(Math.floor(p.start / DAY)),
       endDate: endDate(cal, p.end),

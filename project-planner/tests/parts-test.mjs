@@ -1,0 +1,138 @@
+// Tests for the parts without screens: saving, reading a list, the plan as text, the calendar file.
+//   node project-planner/tests/parts-test.mjs
+
+import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup } from '../js/store.js?v=1';
+import { readList, makeTasks, aiRequest, planAsText, calendarFile } from '../js/read.js?v=1';
+import { makePlan, findLoop } from '../js/engine.js?v=1';
+
+let passed = 0; const failed = [];
+const same = (name, got, want) => { const a = JSON.stringify(got), b = JSON.stringify(want); if (a === b) passed++; else failed.push(`${name}\n      got  ${a}\n      want ${b}`); };
+const ok = (name, value, more = '') => { if (value) passed++; else failed.push(`${name} ${more}`); };
+const NOW = '2026-12-21';   // a Monday
+
+// ---------- Reading a list ----------
+const names = r => r.tasks.map(t => t.name), days = r => r.tasks.map(t => t.days), after = r => r.tasks.map(t => t.after);
+{
+  const r = readList('Call the hall\n- Send the invitations 2 days\n* Buy food (half a day)\n3. Cook, 1 day\n• Clean up - 2h\n\n[ ] Pay the hall 1 week');
+  same('a typed list: names', names(r), ['Call the hall', 'Send the invitations', 'Buy food', 'Cook', 'Clean up', 'Pay the hall']);
+  same('a typed list: lengths', days(r), [null, 2, 0.5, 1, 0.25, 5]);
+  same('the numbers in front don’t matter unless something is “after” them', after(r), [null, null, null, null, null, null]);
+}
+same('a length in many spellings', days(readList('A 1d\nB 1.5 days\nC 1½ days\nD two weeks\nE ~3 days\nF 4 hrs\nG 9 hours\nH a day\nI ½ day\nJ a quarter of a day')), [1, 1.5, 1.5, 10, 3, 0.5, 1.25, 1, 0.5, 0.25]);
+same('a week is as long as this project’s week', days(readList('Paint 1 week', { perWeek: 2 })), [2]);
+same('numbers that aren’t lengths stay in the name', names(readList('Send the 40 invitations\nBook room 12\nRead chapter 3\nPlan for 2 people\nBuy 3 day passes')), ['Send the 40 invitations', 'Book room 12', 'Read chapter 3', 'Plan for 2 people', 'Buy 3 day passes']);
+same('a name that is only a length word survives', names(readList('Weekend\nDay care')), ['Weekend', 'Day care']);
+{
+  const r = readList('Guest list:\nWrite the list 1 day\n# Food\nPick a menu\n## 2. Drinks\nBuy juice');
+  same('headings become groups', r.tasks.map(t => t.group), ['Guest list', 'Food', 'Drinks']);
+}
+{
+  const r = readList('Write the list\nSend invitations 2 days after 1\nCook (after 1 and 2)\nServe, 1 day, after 2, 3\nLook after the kids\nSchedule tasks after 5');
+  same('“after 2” at the end of a line', after(r), [null, [1], [1, 2], [2, 3], null, [5]]);
+  same('and the names stay clean', names(r), ['Write the list', 'Send invitations', 'Cook', 'Serve', 'Look after the kids', 'Schedule tasks']);
+  same('with the length too', days(r)[3], 1);
+}
+{
+  const answer = 'Sure! Here’s a plan for you.\n```\n# Guest list\n1 | Write the guest list | 0.5 days | none | must\n2 | Send the invitations | 1 day | after 1 | must\n3 | Wait: replies | 5 days | after 2 | must\n# Food\n4 | Choose a menu | 0.5 days | none | should\n5 | Order the food | 1 day | after 3, 4 | must\n# Finish\n6 | Milestone: everyone has eaten | 0 | after 5 | must\nRisk | The caterer may cancel, so there’d be no food | chance 1 | impact 3 | If they cancel, then order pizza\nAssume | The hall is free that day\n```\nLet me know if you’d like changes.';
+  const r = readList(answer);
+  same('an AI’s answer: names', names(r), ['Write the guest list', 'Send the invitations', 'Replies', 'Choose a menu', 'Order the food', 'Everyone has eaten']);
+  same('kinds', r.tasks.map(t => t.kind), ['work', 'work', 'wait', 'work', 'work', 'milestone']);
+  same('lengths', days(r), [0.5, 1, 5, 0.5, 1, 0]);
+  same('order', after(r), [[], [1], [2], [], [3, 4], [5]]);
+  same('must, should, could', r.tasks.map(t => t.priority), ['must', 'must', 'must', 'should', 'must', 'must']);
+  same('a risk', r.risks, [{ text: 'The caterer may cancel, so there’d be no food', chance: 1, impact: 3, plan: 'If they cancel, then order pizza' }]);
+  same('an assumption', r.assumptions, ['The hall is free that day']);
+}
+{
+  const table = '| # | Task | Days | After | Priority |\n|---|------|------|-------|----------|\n| 1 | **Write the plan** | 2 | - | Must |\n| 2 | Show it to Sam | 1 | 1 | Should |';
+  const r = readList(table);
+  same('a table with a heading row', names(r), ['Write the plan', 'Show it to Sam']);
+  same('a table’s lengths', days(r), [2, 1]); same('a table’s order', after(r), [[], [1]]);
+}
+same('talk around a list in columns is left out', names(readList('Here is the plan:\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1 | must\nHope that helps')), ['Write the plan', 'Show it']);
+same('a code block that was cut off still counts', names(readList('Okay\n```text\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1')), ['Write the plan', 'Show it']);
+same('an empty paste', readList('').tasks, []); same('only lines and dashes', readList('---\n***\n\n   ').tasks, []);
+
+// ---------- Making tasks ----------
+{
+  const { tasks, chained } = makeTasks(readList('A\nB\nC'));
+  ok('no order given: each waits for the one above', chained && !tasks[0].needs.length && tasks[1].needs[0] === tasks[0].id && tasks[2].needs[0] === tasks[1].id);
+  same('they’re mine unless someone else is named', tasks.map(t => t.who), ['Me', 'Me', 'Me']);
+}
+{
+  const { tasks, chained, lost } = makeTasks(readList('1 | A | 1 day | none\n2 | B | 1 day | after 1, 9\n3 | C | 1 day | none'));
+  ok('an order given: nothing else is linked', !chained && !tasks[2].needs.length && tasks[1].needs[0] === tasks[0].id);
+  same('a link to a task that isn’t there is dropped and counted', lost, 1);
+}
+{
+  const { tasks, broken } = makeTasks(readList('1 | A | 1 day | after 3\n2 | B | 1 day | after 1\n3 | C | 1 day | after 2'));
+  ok('a circle is broken and reported', broken === 1 && !findLoop(tasks));
+}
+same('one task isn’t “chained”', makeTasks(readList('A')).chained, false);
+ok('the request asks for exactly the format it can read', (() => {
+  const example = aiRequest({ name: 'X', goal: 'Y', start: NOW, due: null, workdays: [1, 2, 3, 4, 5] }).split('in exactly this format:\n')[1];
+  const r = readList(example.replace('chance 1 to 3', 'chance 2').replace('impact 1 to 3', 'impact 3'));
+  return r.tasks.length === 4 && r.tasks[2].kind === 'wait' && r.tasks[3].kind === 'milestone' && r.risks.length === 1 && r.risks[0].impact === 3 && r.assumptions.length === 1 && !makeTasks(r).lost;
+})());
+
+// ---------- Cleaning ----------
+same('lengths are kept in quarters', [0.1, 0.3, 1.9, 400, 401, 0, -1, '2', 'x', null, ''].map(cleanDays), [0.25, 0.25, 2, 400, null, null, null, 2, null, null, null]);
+same('a milestone has no length and no person', [cleanTask({ name: 'M', kind: 'milestone', days: 3, who: 'Me' })].map(t => [t.days, t.who])[0], [0, '']);
+same('a task that isn’t done has no finish date', cleanTask({ name: 'A', status: 'doing', startedOn: NOW, doneOn: NOW }).doneOn, null);
+same('only https links are kept', ['https://a.org/x', 'http://a.org', 'javascript:alert(1)', 'https://a.org/"><b>'].map(link => cleanTask({ name: 'A', link }).link), ['https://a.org/x', '', '', '']);
+same('a risk keeps its numbers between 1 and 3', [cleanNote({ type: 'risk', text: 'x', chance: 9, impact: 1 })].map(n => [n.chance, n.impact])[0], [2, 1]);
+{
+  const p = cleanProject({ name: '  My   project ', start: 'soon', due: '2026-02-31', workdays: [9, 1, 1, '2'], method: 'magic', wipLimit: 0, sprintWeeks: 9,
+    tasks: [{ id: 'a', name: 'A', needs: ['b', 'gone', 'a'] }, { id: 'b', name: 'B', needs: ['a'] }, { id: 'a', name: 'Same id' }], notes: [{ text: '' }, { text: 'kept', type: 'odd' }], baseline: { on: 'x' } });
+  same('odd input comes out safe', [p.name, p.due, p.workdays, p.method, p.wipLimit, p.sprintWeeks, p.baseline], ['My project', null, [1, 2], 'waterfall', 2, 2, null]);
+  ok('no loops, no missing links, no repeated ids', !findLoop(p.tasks) && new Set(p.tasks.map(t => t.id)).size === 3 && p.tasks.every(t => t.needs.every(n => p.tasks.some(x => x.id === n))));
+  same('notes', p.notes.map(n => [n.type, n.text]), [['note', 'kept']]);
+}
+ok('nothing at all is fine', cleanAll().projects.length === 0 && cleanAll({ projects: 'x', practice: [], read: null }).projects.length === 0);
+{
+  const db = cleanAll({ projects: [{ id: 'p1', name: 'A', start: NOW, tasks: [{ id: 't', name: 'T', days: 2 }] }], practice: { 'q-x': { step: 2, due: NOW } }, read: { path: 1 } });
+  const back = readBackup(backupText(db));
+  same('a backup file brings everything back', [back.projects, back.practice, back.read], [db.projects, db.practice, db.read]);
+  same('another file isn’t mistaken for a backup', [readBackup('{}'), readBackup('hello'), readBackup('{"app":"other","projects":[]}')], [null, null, null]);
+}
+
+// ---------- The plan as text, and the calendar file ----------
+{
+  const p = cleanProject({ id: 'p', name: 'Dinner, part; one', start: '2026-12-14', due: '2026-12-31', tasks: [
+    { id: 'a', name: 'Write the list', days: 1, who: 'Me', status: 'done', startedOn: '2026-12-15', doneOn: '2026-12-16' },
+    { id: 'b', name: 'Send invitations', days: 2, who: 'Me', status: 'doing', startedOn: NOW, needs: ['a'] },
+    { id: 'c', name: 'Cook, then serve', days: 1, who: 'Sam', needs: ['b'] },
+    { id: 'm', name: 'Everyone has eaten', kind: 'milestone', needs: ['c'] }],
+    notes: [{ type: 'issue', text: 'The oven broke\nmore about it', who: 'Sam' }, { type: 'risk', text: 'Snow may keep people home, so food would be left', chance: 2, impact: 3 }, { type: 'risk', text: 'Small thing', chance: 1, impact: 1 }] });
+  const plan = makePlan(p, { now: NOW });
+  same('the plan as text', planAsText(p, plan, NOW), `Dinner, part; one
+Dec 21. Finishes Dec 23. Due Dec 31, with 6 work days to spare.
+
+Done in the last week
+- Write the list (Dec 16)
+
+Going now
+- Send invitations (ends Dec 22)
+
+Next
+- Cook, then serve (Dec 23, Sam)
+- Everyone has eaten (Dec 23)
+
+Problems right now
+- The oven broke, Sam
+
+Biggest risks
+- Snow may keep people home, so food would be left`);
+  const file = calendarFile(p, plan, new Date('2026-12-21T12:00:00Z')), lines = file.split('\r\n');
+  same('one event for each open task, and one for the due date', lines.filter(l => l === 'BEGIN:VEVENT').length, 4);
+  ok('an all-day event ends the day after its last day', file.includes('DTSTART;VALUE=DATE:20261221\r\nDTEND;VALUE=DATE:20261223\r\nSUMMARY:Send invitations'));
+  ok('commas and semicolons are escaped', file.includes('SUMMARY:Cook\\, then serve (Sam)') && file.includes('X-WR-CALNAME:Dinner\\, part\\; one'));
+  const long = cleanProject({ name: 'x', start: NOW, tasks: [{ name: '긴 이름 '.repeat(25), days: 1 }] });
+  const folded = calendarFile(long, makePlan(long, { now: NOW }));
+  ok('no line is longer than 75 bytes', folded.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75));
+  ok('and unfolding gives the name back', folded.replace(/\r\n /g, '').includes(`SUMMARY:${long.tasks[0].name}`));
+}
+
+if (failed.length) console.log('FAILED\n' + failed.map(f => '  ' + f).join('\n'));
+console.log(`${passed} passed, ${failed.length} failed`);
+process.exitCode = failed.length ? 1 : 0;

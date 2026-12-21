@@ -6,7 +6,7 @@
 //   note    what is this app's own idea, or where the sources disagree
 //   words   the terms this lesson uses (terms.js)
 //
-// Every quotation is checked against its source by tests/check-quotes.mjs. Change one, and run that check again.
+// Every quotation is checked against its source by tests/check-trainer.mjs. Change one, and run that check again.
 
 export const STAGES = [
   { id: 'finish', title: 'The finish line', about: 'What you’re making, why, and for whom' },
@@ -241,7 +241,7 @@ export const LESSONS = [
   // ---------- Pick a way of working ----------
   { id: 'fit', stage: 'method', title: 'Choose the method by how much you know',
     why: 'If the steps are known and the order is strict, like building a shed, plan it all up front. That’s waterfall. If you’re making something new and you’ll learn as you go, work in short rounds. That’s Scrum. If requests land all day, keep a board and limit what’s in progress. That’s Kanban.',
-    try: 'Tap “Which one fits?” and answer three questions.',
+    try: 'Tap “Which one fits?” and answer up to three questions.',
     says: [{ text: 'In waterfall projects you typically do detailed planning early on in a project, before the development stage.', from: 'gov-plan' },
       { text: 'particularly useful at times when your team needs to react quickly to changing priorities', from: 'gov-methods', about: 'Kanban' }],
     words: ['waterfall', 'scrum', 'kanban', 'agile'] },

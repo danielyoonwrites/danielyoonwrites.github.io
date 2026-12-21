@@ -1,5 +1,5 @@
 // Where the trainer's quotations come from. Every page here was opened and read on December 21, 2026.
-// tests/check-quotes.mjs compares each quotation in lessons.js and terms.js with the saved text of its source.
+// tests/check-trainer.mjs compares each quotation in lessons.js and terms.js with the saved text of its source.
 //
 //   by     who is speaking (shown under the quotation)
 //   name   the title, for the list of sources

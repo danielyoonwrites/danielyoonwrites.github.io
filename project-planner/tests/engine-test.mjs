@@ -78,6 +78,14 @@ ok('all done says so, with the real finish and no late mark', r.allDone && r.fin
 r = E.makePlan({ start: MON, tasks: [] }, { now: MON });
 ok('an empty project is fine', r.order.length === 0 && r.finishDate === null && !r.allDone);
 
+// Found by trying thousands of small projects: b has to go first, and only the second try (after pushing everything late) sees it.
+r = E.makePlan({ start: MON, tasks: [T('a', 2, [], { who: 'You' }), T('b', 2, [], { who: 'You' }), T('c', 2, [], { who: 'You' }), T('d', 4, ['b']), T('e', 4, ['a', 'b', 'c'])] }, { now: MON });
+same('the second try finds the 10-day plan that the first four rules miss', [r.finish / D, r.tasks.get('b').start], [10, 0]);
+
+// A check that can wait isn't red just because its person does it next.
+r = E.makePlan({ start: MON, tasks: [T('build', 1, [], { who: 'You' }), T('check', .5), T('try', 1, ['build']), T('ship', 3, ['try', 'check'], { who: 'You' })] }, { now: MON });
+ok('a small job done early in a gap is blue, with real room', !r.tasks.get('check').critical && r.tasks.get('try').critical && r.finish === 5 * D, JSON.stringify([...r.tasks.values()].map(x => [x.start, x.end, x.float])));
+
 // ---------- Circles ----------
 const ring = [T('a', 1, ['c']), T('b', 1, ['a']), T('c', 1, ['b'])];
 same('a circle is found and named', [...E.findLoop(ring)].sort(), ['a', 'b', 'c']);
@@ -115,19 +123,19 @@ const makeUp = (size, people) => {
 const slowLongest = project => { const by = new Map(project.tasks.map(t => [t.id, t])), c = E.makeCalendar(project, MON);
   const end = id => { const t = by.get(id); return Math.max(t.notBefore ? c.indexOf(t.notBefore) * D : 0, 0, ...t.needs.map(end)) + (t.kind === 'milestone' ? 0 : Math.max(1, Math.round(t.days * D))); };
   return Math.max(...project.tasks.map(t => end(t.id))); };
-// Push one task later by some steps and let everything behind it move. Order per person stays the same.
-const pushed = (project, plan, id, by) => {
-  const last = new Map(), ends = new Map(); let finish = 0;
-  for (const x of plan.order) {
-    const t = project.tasks.find(k => k.id === x), at = plan.tasks.get(x), who = t.kind === 'work' ? t.who : '';
-    const start = Math.max(at.start, ...t.needs.map(n => ends.get(n)), who ? last.get(who) ?? 0 : 0);
-    const end = start + at.steps + (x === id ? by : 0);
-    ends.set(x, end); if (who) last.set(who, end); finish = Math.max(finish, end);
-  }
-  return finish;
+// The latest plan the engine worked out: is it one that people could really follow, with the same finish?
+const latePlanProblem = (project, plan) => {
+  const at = id => plan.tasks.get(id);
+  for (const t of project.tasks) { const x = at(t.id);
+    if (x.lateStart < x.start || x.lateEnd - x.lateStart !== x.steps || x.lateEnd - x.end !== x.float || x.lateEnd > plan.finish) return 'moves a task the wrong way';
+    if (t.needs.some(n => at(n).lateEnd > x.lateStart)) return 'breaks a link'; }
+  for (const who of new Set(project.tasks.filter(t => t.kind === 'work' && t.who).map(t => t.who))) {
+    const spans = project.tasks.filter(t => t.kind === 'work' && t.who === who).map(t => at(t.id)).sort((a, b) => a.lateStart - b.lateStart);
+    if (spans.some((x, k) => k && x.lateStart < spans[k - 1].lateEnd)) return 'puts somebody in two places'; }
+  return null;
 };
 const bad = {}; const note = (what, project) => { bad[what] = (bad[what] || 0) + 1; if (bad[what] === 1) console.log(what, JSON.stringify(project)); };
-const RUNS = 4000; let floats = 0;
+const RUNS = 4000; let floats = 0, replans = 0;
 for (let k = 0; k < RUNS; k++) {
   const project = makeUp(2 + Math.floor(rnd() * 14), pickOne([['Me'], ['Me', 'You'], ['Me', 'You', ''], ['A', 'B', 'C', 'D']]));
   const plan = E.makePlan(project, { now: MON }), at = id => plan.tasks.get(id);
@@ -146,10 +154,13 @@ for (let k = 0; k < RUNS; k++) {
   if (plan.finish < plan.shortest) note('the real plan is never shorter than the longest path', project);
   if (!plan.order.some(id => at(id).critical)) note('something is always critical', project);
   for (const id of plan.order) if (at(id).critical && at(id).end < plan.finish && !at(id).holds.length) note('a critical task always holds something up', project);
-  for (const id of plan.order.slice(0, 6)) { floats++;
-    if (pushed(project, plan, id, at(id).float) !== plan.finish) note('slipping by the float moves nothing', project);
-    if (pushed(project, plan, id, at(id).float + 1) !== plan.finish + 1) note('slipping one step more moves the finish', project);
-  }
+  if (latePlanProblem(project, plan)) note('every task can wait as long as its float, all at once, and the finish holds', project);
+  // Hold one task back as long as the app says it can wait, then plan again: the finish should stay.
+  for (const id of plan.order.slice(0, 3)) { const x = at(id), day = plan.cal.dateOf(Math.floor(x.lateStart / D));
+    if (!x.steps || x.lateStart < D || day <= x.startDate) continue;
+    floats++;
+    const again = E.makePlan({ ...project, tasks: project.tasks.map(t => t.id === id ? { ...t, notBefore: day } : t) }, { now: MON });
+    if (again.finish > plan.finish) replans++; }
   const alone = project.tasks.every(t => t.kind === 'work' && t.who === 'Me' && !t.notBefore);
   if (alone && plan.finish !== plan.workSteps) note('one person, nothing to wait for: the finish is the sum', project);
 
@@ -171,25 +182,33 @@ for (let k = 0; k < RUNS; k++) {
 }
 for (const what of ['every task is planned', 'nothing starts before what it needs', '"not before" is kept', 'nothing ends on a day off', 'float is never below zero without a due date',
   'nobody has two tasks at once', 'the textbook critical path is the longest path', 'the real plan is never shorter than the longest path', 'something is always critical',
-  'a critical task always holds something up', 'slipping by the float moves nothing', 'slipping one step more moves the finish', 'one person, nothing to wait for: the finish is the sum',
+  'a critical task always holds something up', 'every task can wait as long as its float, all at once, and the finish holds', 'one person, nothing to wait for: the finish is the sum',
   'every task is in exactly one sprint', 'no task runs past its sprint unless it is too big for one', 'no work in a sprint without work days', 'sprints keep the order too', 'sprints follow one another without a gap',
   'each way to finish sooner gives the date it promises']) ok(`${RUNS} projects: ${what}`, !bad[what], `${bad[what]} times`);
+
+ok('a task that waits as long as the app says it can keeps the finish, at least 99 times in 100', replans / floats <= .01, `${replans} of ${floats} moved it`);
 
 // ---------- How close to the best possible? ----------
 // For small projects every order can be tried. The engine tries four rules, not every order, so it is allowed to miss
 // now and then; this keeps count so a change that makes it worse shows up.
 const everyOrder = (list, use, done = []) => { if (!list.length) return use(done); list.forEach((x, i) => { if (x.needs.every(n => done.some(d => d.id === n))) everyOrder([...list.slice(0, i), ...list.slice(i + 1)], use, [...done, x]); }); };
-let best = 0, tries = 0, worst = 1;
-for (let k = 0; k < 300; k++) {
-  const project = makeUp(6, ['Me', 'You']); project.tasks.forEach(t => delete t.notBefore);
-  let least = Infinity;
+// The shortest finish any order gives. `longer` is a task that takes a quarter of a day more than planned.
+const leastFinish = (project, longer) => { let least = Infinity;
   everyOrder(project.tasks, order => { const ends = new Map(), free = new Map(); let f = 0;
     for (const t of order) { const who = t.kind === 'work' ? t.who : ''; const s = Math.max(0, ...t.needs.map(n => ends.get(n)), who ? free.get(who) ?? 0 : 0);
-      const e = s + (t.kind === 'milestone' ? 0 : Math.max(1, Math.round(t.days * D))); ends.set(t.id, e); if (who) free.set(who, e); f = Math.max(f, e); } least = Math.min(least, f); });
-  const got = E.makePlan(project, { now: MON }).finish; tries++;
+      const e = s + (t.kind === 'milestone' ? 0 : Math.max(1, Math.round(t.days * D))) + (t.id === longer ? 1 : 0); ends.set(t.id, e); if (who) free.set(who, e); f = Math.max(f, e); } least = Math.min(least, f); });
+  return least; };
+let best = 0, tries = 0, worst = 1, reds = 0, falseReds = 0;
+for (let k = 0; k < 300; k++) {
+  const project = makeUp(6, ['Me', 'You']); project.tasks.forEach(t => delete t.notBefore);
+  const plan = E.makePlan(project, { now: MON }), least = leastFinish(project), got = plan.finish; tries++;
   if (got === least) best++; else worst = Math.max(worst, got / least);
   if (got < least) note('impossible: better than the best', project);
+  // Red has to mean "no room to run late": make each red task a quarter of a day longer, try every order, and the finish should move.
+  if (got === least && k < 150) for (const id of plan.order) { const x = plan.tasks.get(id); if (!x.critical || !x.steps) continue;
+    reds++; if (leastFinish(project, id) <= got) falseReds++; }
 }
+ok('a red task that runs late moves the finish, at least 97 times in 100', falseReds / reds <= .03, `${falseReds} of ${reds} had room`);
 ok('the plan is the best possible at least 95 times in 100 on small projects', best / tries >= .95, `${best} of ${tries}`);
 
 // ---------- Odd calendars and big projects must not hang ----------
@@ -205,5 +224,5 @@ t0 = performance.now(); E.waysToFinishSooner(makeUp(60, ['A', 'B']), MON); const
 ok('250 tasks plan in under a quarter of a second', one < 250, `${Math.round(one)} ms`);
 ok('ways to finish sooner for 60 tasks in under a second', many < 1000, `${Math.round(many)} ms`);
 
-console.log(`${passed} passed, ${failed} failed  (best possible: ${best} of ${tries} small projects, the others at most ${Math.round((worst - 1) * 100)}% longer; ${floats} floats tested; 250 tasks in ${Math.round(one)} ms)`);
+console.log(`${passed} passed, ${failed} failed  (best possible: ${best} of ${tries} small projects, the others at most ${Math.round((worst - 1) * 100)}% longer; ${falseReds} of ${reds} red tasks had room after all; ${replans} of ${floats} waits moved the finish; 250 tasks in ${Math.round(one)} ms)`);
 process.exitCode = failed ? 1 : 0;
