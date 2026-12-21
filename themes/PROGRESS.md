@@ -9,7 +9,7 @@ Where to see it: the bottom of https://danielyoonwrites.github.io/ ("Try a diffe
   - About is inside every theme, in that theme's look, with the About page's own words: a fifth screen in Loud; four more stops along the painting; a part of the wall in the Dark room.
   - No theme links to the regular About, Projects or Writing page any more. About's "Apps I've built: Projects" goes to the theme's own Projects part. Endings offer "The regular site" only.
   - Home's new bio (his words, the same day; root `DECISIONS.md`) is in every theme: three sentences now, not four.
-- December 21, 2026, fourth round (the pull request after 172): the About page was rewritten for recruiters (root `DECISIONS.md`), and the themes show the new words, still in three paragraphs. Nothing else in the themes changed.
+- December 21, 2026, fourth round (pull request 173): the About page was rewritten for recruiters (root `DECISIONS.md`), and the themes show the new words, still in three paragraphs. Nothing else in the themes changed.
 - Claude's, for Dan to look over: how About looks in each theme (`DECISIONS.md`). The picker's words, where it sits on Home, and the Korean details are still his to judge too.
 
 ## How to run and check it
@@ -21,7 +21,7 @@ Where to see it: the bottom of https://danielyoonwrites.github.io/ ("Try a diffe
 - To retake a picker picture: open the theme in a test browser 400 by 500 pixels (the Dark room: 640 by 800, with the light on the name), hide the corner links, and save it as WebP at 480 by 600 in `images/themes/`. They were not retaken in the third round: each picture shows his name, not the bio or About.
 
 ## Waiting on Dan
-1. Merge the About page's pull request (its link is in `HANDOFF.md`, "Waiting on Dan," item 12).
+1. Merge pull request 173: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/173, the "Conversation" tab, "Merge pull request," then "Confirm merge."
 2. A minute or two later, open https://danielyoonwrites.github.io/about.html and read it as a recruiter would. Then go to the bottom of https://danielyoonwrites.github.io/, "Try a different look," open each theme and choose About: the same words, inside the theme.
 3. Say what he thinks: whether About reads well in each look (the paragraphs are long, so Loud sets them smaller than its other cards); and, still open from the second round, whether Painting feels responsive on his trackpad and reads as Korean, whether the picker sits in the right place with the right words, and whether a theme should stick between visits.
 
