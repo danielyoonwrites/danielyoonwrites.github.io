@@ -51,7 +51,7 @@ function finishBlock(p, plan, plain, now) {
   const due = plan.allDone ? 'Every task is done.' : p.due === null ? [ 'No due date. ', button('Set one', () => openDue(p.id), { class: 'plain', 'data-key': 'set-due' }) ]
     : late ? [h('b', { class: 'late' }, `${daysText(plan.margin)} late.`), ' It’s due ', button(day(p.due), () => openDue(p.id), { class: 'plain' }), '.']
       : [spare < 1 ? 'Nothing to spare.' : `${count(spare, 'work day')} to spare.`, ' It’s due ', button(day(p.due), () => openDue(p.id), { class: 'plain' }), '.'];
-  const b = p.baseline?.finish, slipped = b && !plan.allDone && b !== plan.finishDate && `The baseline said ${day(b)}.`;
+  const b = p.baseline?.finish, slipped = b && (b !== plan.finishDate ? `The baseline said ${day(b)}.` : plan.allDone && 'Right on the baseline.');
   const sprinted = plain && plain.finishDate !== plan.finishDate && `Without sprints it would be ${day(plain.finishDate)}. Here, each task has to fit inside one sprint.`;
   return h('section', { class: 'finish' },
     h('p', { class: 'finish-label' }, plan.allDone ? 'Finished' : 'Finishes'),
@@ -116,7 +116,7 @@ const legend = (p, plan, legendDue) => { const some = f => plan.order.some(id =>
 const doneTasks = p => p.tasks.filter(t => t.status === 'done').sort((a, b) => (b.doneOn || '').localeCompare(a.doneOn || ''));
 function doneLine(p, t) {
   const about = () => { const real = t.startedOn && t.doneOn ? workLength(p, t) : null;
-    return [t.kind === 'milestone' ? day(t.doneOn) : range(t.startedOn || t.doneOn, t.doneOn), t.kind !== 'milestone' && t.days && real && `guess ${daysText(t.days * DAY)}, took ${count(real, 'day')}`, whose(t)].filter(Boolean).join(', '); };
+    return [t.kind === 'milestone' ? day(t.doneOn) : range(t.startedOn || t.doneOn, t.doneOn), t.kind !== 'milestone' && t.days && real && `guess ${daysText(t.days * DAY)}, ${t.startedOn === t.doneOn ? 'done the same day' : `took ${count(real, 'day')}`}`, whose(t)].filter(Boolean).join(', '); };
   return h('li', {}, button([h('span', {}, t.name, h('small', {}, about())), icon('check', 20)], () => openTask(p.id, t.id), { class: 'line' }));
 }
 function finished(p) {
@@ -197,7 +197,7 @@ function kanban(p, plan, now) {
   const stat = (number, word, plain) => h('li', {}, h('strong', {}, number), h('span', {}, rich(word)), h('small', {}, plain));
   return [h('div', { class: 'board' },
     h('section', { class: 'column doing' }, h('div', { class: 'column-head' }, h('h2', {}, 'Doing'), h('span', { class: f.wip > p.wipLimit ? 'late' : '' }, `${f.wip} of `, button(`${p.wipLimit} at most`, () => openLimit(p.id), { class: 'plain', 'data-key': 'limit' }))),
-      list(f.doing.map(d => d.id), id => { const age = f.doing.find(d => d.id === id).age; return card(id, by(id).kind === 'wait' ? `Waiting, day ${age}` : `Day ${age}`, button('Done', () => finishTask(p.id, id), { class: 'small', 'aria-label': `Done: ${by(id).name}` })); }, 'Nothing yet. Pull in the first one.', 'doing', 8)),
+      list(f.doing.map(d => d.id), id => { const age = f.doing.find(d => d.id === id).age; return card(id, by(id).kind === 'wait' ? `Waiting, day ${age}` : `Day ${age}`, button('Done', () => finishTask(p.id, id), { class: 'small', 'aria-label': `Done: ${by(id).name}` })); }, ready.length ? 'Nothing yet. Pull in the first one.' : 'Nothing going on.', 'doing', 8)),
     h('section', { class: 'column' }, h('div', { class: 'column-head' }, h('h2', {}, 'Ready'), h('span', {}, String(ready.length))),
       list(ready, id => card(id, plan.tasks.get(id).critical ? 'Can’t slip' : `Can wait until ${day(plan.tasks.get(id).latestEndDate)}`, button('Start', () => tryToStart(p.id, id), { class: 'small', 'aria-label': `Start: ${by(id).name}` })), 'Nothing is ready to start.', 'ready'),
       blocked.length > 0 && fold(`blocked-${p.id}`, 'Not yet, waiting for something', h('ul', { class: 'cards' }, blocked.map(id => card(id, needs(id)))), { extra: String(blocked.length) })),

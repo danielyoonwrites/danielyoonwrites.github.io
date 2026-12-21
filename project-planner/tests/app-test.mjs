@@ -170,7 +170,7 @@ const PARTS = {
       await tap('Done: Reserve the park shelter');
       for (const name of ['Wait for the permit', 'Make the flyer', 'Hand out flyers', 'Count who is coming', 'Buy plates and drinks', 'Rent a popcorn machine']) { if (await page.getByRole('button', { name: `Start: ${name}` }).count()) await tap(`Start: ${name}`); await tap(`Done: ${name}`); }
       check('the milestone is reached by itself', (await task('The potluck is over and the park is clean')).status, 'done');
-      check('the project is finished', [await page.locator('.finish-label').innerText(), await has('Every task is done.')], ['Finished', true]);
+      check('the project is finished, next to what was planned', [await page.locator('.finish-label').innerText(), await has('Every task is done.'), await has('The baseline said Dec 29.')], ['Finished', true, true]);
       await tap('Write down what you learned'); await page.keyboard.type('start the permit sooner'); await tap('Save'); check('the last note', (await one()).notes[0].text.endsWith('start the permit sooner'));
     });
   },
@@ -325,12 +325,12 @@ const PARTS = {
 
   // The real project on the first screen.
   async example() {
-    await part('example', {}, async ({ page, open, tap, check, store, has, back, sheets, finish, hash }) => {
-      await open(); await tap('Look at a real one', { role: 'link' }); check('it says it’s real', await has('A real project: the video editor on this site.')); const was = await finish();
+    await part('example', {}, async ({ page, open, tap, check, store, has, back, hash }) => {
+      await open(); await tap('Look at a real one', { role: 'link' }); check('it says it’s real', await has('A real project: the video editor on this site.')); const was = await page.locator('.today').innerText();
       await tap('What’s real here?'); check('and what isn’t', await page.locator('dialog h3').allInnerTexts(), ['Real', 'Filled in for this example']); await back();
-      await page.locator('.today').getByRole('button', { name: /^(Start|Done): / }).first().click(); await page.waitForTimeout(80); check('it can be changed', await page.locator('.toast.on').count(), 1); check('but nothing is saved', (await store())?.projects?.length ?? 0, 0);
+      await page.locator('.today').getByRole('button', { name: /^(Start|Done): / }).first().click(); await page.waitForTimeout(80); check('it can be changed', await page.locator('.today').innerText() !== was); check('but nothing is saved', (await store())?.projects?.length ?? 0, 0);
       await page.locator('[data-key=tab-coach]').click(); await page.getByRole('link', { name: /^Words/ }).click(); await page.waitForTimeout(80); await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(120); check('back from the trainer to the example', await hash(), '#/p/example/coach');
-      await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(80); await tap('Look at a real one', { role: 'link' }); check('it starts over once it’s left', await finish(), was);
+      await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(80); await tap('Look at a real one', { role: 'link' }); check('it starts over once it’s left', await page.locator('.today').innerText(), was);
       for (const m of ['Scrum', 'Kanban', 'Hybrid', 'Waterfall']) { await tap(m); check(`${m} draws`, await page.locator('.finish-date').count(), 1); }
     });
   },
@@ -352,6 +352,9 @@ const PARTS = {
       await open('#/p/demo'); const other = await context.newPage(); await other.clock.setFixedTime(new Date(`${TODAY}T10:00:00`)); await other.goto(`${APP}#/p/demo`); await other.waitForSelector('main');
       await other.getByRole('button', { name: 'Start: Pick a date' }).click(); await page.waitForTimeout(200); check('the other tab catches up', await page.getByRole('button', { name: 'Done: Pick a date' }).count(), 1);
       await page.getByRole('button', { name: 'Scrum' }).click(); await page.waitForTimeout(80); const p = await one(); check('and neither one loses the other’s change', [p.method, p.tasks[0].status], ['scrum', 'doing']);
+      // Saved elsewhere, and this tab wasn't told
+      await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.projects[0].name = 'Renamed elsewhere'; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
+      await page.getByRole('button', { name: 'Kanban' }).click(); await page.waitForTimeout(80); check('not even then', [(await one()).name, (await one()).method], ['Renamed elsewhere', 'kanban']);
     });
     await part('safe-lost', {}, async ({ open, check, page }) => { await open('#/p/nobody'); check('an address that isn’t there', await page.locator('h1').innerText(), 'Know what to do today, and when you’ll be done.'); });
   },

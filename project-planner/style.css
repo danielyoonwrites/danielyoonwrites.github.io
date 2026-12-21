@@ -14,7 +14,7 @@
 @media (max-width: 340px) { :root { --side: 15px; } }
 
 * { box-sizing: border-box; }
-html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding: 70px 0 90px; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding: 70px 0 90px; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 400 17px/1.45 "Instrument Sans", system-ui, sans-serif; overflow-wrap: break-word; }
 body:has(dialog[open]) { overflow: hidden; }
 h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; padding: 0; }
@@ -336,7 +336,7 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 
 /* ---------- On a computer ---------- */
 @media (min-width: 900px) {
-  :root { --side: 32px; }
+  :root { --side: 32px; scrollbar-gutter: stable; }
   body { font-size: 17px; }
   .head, .screen, footer { max-width: 1120px; margin-left: auto; margin-right: auto; }
   .head { min-height: 68px; padding: 0 22px; gap: 4px; }
@@ -345,7 +345,12 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
   .tabs { position: static; display: flex; border: 0; gap: 4px; padding: 0; }
   .tabs a { flex-direction: row; gap: 8px; min-height: 44px; font-size: 16px; padding: 0 14px; border-top: 0; border-bottom: 3px solid transparent; margin: 0; }
   .in-project .screen { padding-bottom: 140px; }
-  .screen.page, .screen.tasks, .screen.notes, .screen.coach { max-width: 744px; }
+  .screen.page, body:not(.in-project) .head:not(.home-head) { max-width: 744px; }
+  /* Tasks, Notes and Coach: the list on the left, what the coach says on the right, like on the Plan screen */
+  .screen.tasks, .screen.notes, .screen.coach { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 56px; align-content: start; padding-top: 18px; }
+  .screen.tasks > *, .screen.notes > *, .screen.coach > * { grid-column: 1; }
+  .screen.tasks > .tip, .screen.notes > .tip, .screen.coach > .home-learn { grid-column: 2; grid-row: 1 / span 60; align-self: start; margin-top: 0; }
+  .screen.tasks > .quick-add, .screen.coach > .check { margin-top: 0; }
   .screen.page h1 { font-size: 40px; margin: 10px 0 18px; }
   .is-hero .screen.home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); grid-template-rows: auto 1fr; column-gap: 60px; }
   .is-hero .screen.home > * { grid-column: 1 / -1; }
