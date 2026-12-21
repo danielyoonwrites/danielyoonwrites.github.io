@@ -5,7 +5,7 @@ Where to see it: the bottom of https://danielyoonwrites.github.io/ ("Try a diffe
 ## Where it stands
 - December 21, 2026, first round (pull request 169, merged and published that day): "Five ways in," a separate page with five rooms.
 - December 21, 2026, second round (pull request 170, merged and published that day), after Dan tried it on his laptop: three themes on the main page instead of a separate exhibit. Home has "Try a different look" at the bottom, with three pictures: Loud, Painting, Dark room. Each theme has one "Regular site" link in its corner and no link to another theme. Painting got new scrolling for a trackpad and a mouse, a moon in place of the red sun, and details meant to read as Korean. Dark room got polish.
-- December 21, 2026, third round (this pull request), after Dan tried the themes: "for the themes, I like it, but i think the about page should also match the themes, not take us back to this standard about page when clicked on." Done in this round:
+- December 21, 2026, third round (pull request 172), after Dan tried the themes: "for the themes, I like it, but i think the about page should also match the themes, not take us back to this standard about page when clicked on." Done in this round:
   - About is inside every theme, in that theme's look, with the About page's own words: a fifth screen in Loud; four more stops along the painting; a part of the wall in the Dark room.
   - No theme links to the regular About, Projects or Writing page any more. About's "Apps I've built: Projects" goes to the theme's own Projects part. Endings offer "The regular site" only.
   - Home's new bio (his words, the same day; root `DECISIONS.md`) is in every theme: three sentences now, not four.
@@ -20,7 +20,7 @@ Where to see it: the bottom of https://danielyoonwrites.github.io/ ("Try a diffe
 - To retake a picker picture: open the theme in a test browser 400 by 500 pixels (the Dark room: 640 by 800, with the light on the name), hide the corner links, and save it as WebP at 480 by 600 in `images/themes/`. They were not retaken in the third round: each picture shows his name, not the bio or About.
 
 ## Waiting on Dan
-1. Merge this round's pull request (its link is in `HANDOFF.md`, "Waiting on Dan," item 12): the "Conversation" tab, "Merge pull request," then "Confirm merge."
+1. Merge pull request 172: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/172, the "Conversation" tab, "Merge pull request," then "Confirm merge."
 2. A minute or two later, open https://danielyoonwrites.github.io/ and read the new bio at the top. Then go to the bottom, "Try a different look," open each theme and choose About: it should stay inside the theme.
 3. Say what he thinks: whether About reads well in each look (the three paragraphs are long, so Loud sets them smaller than its other cards); and, still open from the second round, whether Painting feels responsive on his trackpad and reads as Korean, whether the picker sits in the right place with the right words, and whether a theme should stick between visits.
 
