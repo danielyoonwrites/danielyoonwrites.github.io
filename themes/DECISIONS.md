@@ -56,3 +56,19 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - Loud: only its corner link changed. Why: Dan, "I like the Loud menu one's feel and polish."
 - Fonts: Caveat is no longer loaded anywhere (it was the sticky note in the deleted phone room). Fraunces, Inter and Anton stay.
 - The pictures in the picker are real screenshots of each theme (480 by 600, WebP, in `images/themes/`); the Dark room's shows the light on his name, since a picture of the dark would be a black square.
+
+### December 21, 2026: About is inside every theme
+- Decision: "About" in a theme opens About in that theme's look, never the regular About page. Dan, after trying the themes: "for the themes, I like it, but i think the about page should also match the themes, not take us back to this standard about page when clicked on".
+- So themes now cover the front page and About. No theme links to the regular About, Projects or Writing page. Endings offer "The regular site" only.
+- Replaces, from "Claude's choices in the themes round": "Themes cover the front page only, not Writing, Projects or About," and "Endings: About and 'The regular site.'"
+- Also this round: Home's bio changed (his words, the same day; root `DECISIONS.md`), so every theme now shows three sentences, not four.
+
+### December 21, 2026: Claude's choices in the About round, for Dan to look over
+Dan saw screenshots before the pull request. These are Claude's, and he can change any of them.
+- The words are the About page's own, word for word, kept in `content.js` next to Home's: the three paragraphs, "Where to find my work" with its three places, "Say hello" with its line, and his email. Nothing new is written in his voice. The saved check compares `content.js` with `about.html`, so when the About page changes the themes can't fall behind without the check failing.
+- About's "Apps I've built: Projects" goes to the theme's own Projects part (Loud's Projects screen; back along the painting; back up the wall). Why: a link to the regular Projects page would be the same thing he objected to with About. Its other two places (his Substack and GitHub) leave the website, as they do on the regular About page.
+- Loud: About is a fifth screen with its own address, so the phone's Back button (<) steps back to the menu like the other screens. The three paragraphs are in a smaller reading size than Loud's other cards. Why: they are 28, 54 and 39 words long, where Loud's other cards hold a name or a line or two, and long text in heavy capitals is tiring to read (Claude's reading, untested). On a phone 360 pixels wide the stack still scrolls inside the screen. Turned down: cutting the paragraphs down to fit (they are his words).
+- Painting: About is four more stops after Projects (eighteen stops in all, up from fourteen): one for each paragraph, then one with the places and "Say hello." "The end of the painting" comes after it, with "The regular site" only. An address ending in `#about`, `#writing` or `#projects` opens the painting at that chapter.
+- Dark room: after Projects, an "About" sign in the glow paint, the three paragraphs lettered on the wall, then one taped page with the places and "Say hello." The wall still ends with the switch.
+- The picker's pictures on Home were not retaken: each shows his name, which did not change.
+- Not checked: a real Android phone, a real trackpad, the KakaoTalk in-app browser, Safari, an iPhone, the live site.

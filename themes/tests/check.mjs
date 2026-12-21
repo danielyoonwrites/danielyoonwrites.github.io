@@ -4,11 +4,12 @@
 // It serves the repository itself on 127.0.0.1 (nothing leaves this machine) and stops when done.
 //
 // What it checks:
-//   1. The words in themes/content.js are still the words on Home (index.html).
+//   1. The words in themes/content.js are still the words on Home (index.html) and on About (about.html).
 //   2. Home's "Try a different look" has three pictures, and each leads to its theme.
 //   3. Every theme: kept out of search engines, no script errors, nothing scrolling sideways,
-//      Dan's name and four sentences, all three posts, all three projects, About, one
-//      "Regular site" link that goes back to Home, and no link to another theme.
+//      Dan's name and opening, all three posts, all three projects, everything on About,
+//      one "Regular site" link that goes back to Home, and no link to another theme or to
+//      the regular site's other pages (About stays inside the theme).
 //   4. Each theme's own way of moving works (and the phone's Back button, where a theme has levels).
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -93,7 +94,7 @@ let site;
   site = await page.evaluate(() => window.SITE);
   ok(same(site.name, home.name), 'words: the name matches Home');
   ok(same(site.kicker, home.kicker), 'words: the line above the name matches Home');
-  ok(same(site.intro.join(' '), home.intro), 'words: the four sentences, joined, are Home\'s paragraph exactly');
+  ok(same(site.intro.join(' '), home.intro), 'words: the opening sentences, joined, are Home\'s paragraph exactly');
   ok(same(site.writingNote, home.writingNote), 'words: the line under "Writing" matches Home');
   ok(site.posts.length === 3 && home.posts.length === 3, 'words: three posts here and on Home');
   site.posts.forEach((p, i) => {
@@ -106,6 +107,34 @@ let site;
     const there = u => (/^https?:/.test(u) ? u : '../' + u);     // the themes are one folder down from Home
     ok(same(p.label, h.label) && same(p.name, h.name) && same(p.line, h.line) && p.url === there(h.url) && same(p.open, h.open) && p.image === there(h.image), `words: project ${i + 1} ("${p.name}") matches Home`);
   });
+
+  // About: the paragraphs, the list of where to find his work, and the note with his email
+  await page.goto(BASE + '/about.html');
+  const about = await page.evaluate(() => {
+    const t = n => (n ? n.textContent.replace(/\s+/g, ' ').trim() : '');
+    const cards = [...document.querySelectorAll('.about-side .side-card')];
+    return {
+      title: t(document.querySelector('.page-head h1')),
+      paragraphs: [...document.querySelectorAll('.about-text p')].map(t),
+      findTitle: t(cards[0].querySelector('h2')),
+      find: [...cards[0].querySelectorAll('li')].map(li => ({ line: t(li), text: t(li.querySelector('a')), url: li.querySelector('a').getAttribute('href') })),
+      helloTitle: t(cards[1].querySelector('h2')),
+      helloLine: t(cards[1].querySelector('p')),
+      email: t(cards[1].querySelector('a[href^="mailto:"]')),
+      mailto: cards[1].querySelector('a[href^="mailto:"]').getAttribute('href')
+    };
+  });
+  const A = site.about;
+  const there = u => (/^https?:/.test(u) ? u : '../' + u);
+  ok(same(A.title, about.title), 'words: the title "About" matches the About page');
+  ok(A.paragraphs.length === about.paragraphs.length && A.paragraphs.every((p, i) => same(p, about.paragraphs[i])), `words: About's ${about.paragraphs.length} paragraphs match the About page exactly`);
+  ok(same(A.findTitle, about.findTitle) && A.find.length === about.find.length, 'words: "Where to find my work" and the number of places match the About page');
+  A.find.forEach((f, i) => {
+    const h = about.find[i] || {};
+    ok(same(f.label + ': ' + f.text, h.line) && same(f.text, h.text) && f.url === there(h.url), `words: About's place ${i + 1} ("${f.label}") matches the About page`);
+  });
+  ok(same(A.helloTitle, about.helloTitle) && same(A.helloLine, about.helloLine), 'words: "Say hello" and its line match the About page');
+  ok(same(A.email, about.email) && about.mailto === 'mailto:' + A.email, 'words: the email matches the About page');
   await context.close();
 }
 
@@ -162,7 +191,11 @@ for (const size of SIZES) {
       ok(found.words.toLowerCase().includes(p.name.toLowerCase()), `${label}: has the project "${p.name}"`);
       ok(found.links.includes(new URL(p.url, `${BASE}/themes/`).href), `${label}: links to the project "${p.name}"`);
     });
-    ok(found.links.includes(`${BASE}/about.html`), `${label}: links to About`);
+    site.about.paragraphs.forEach((p, i) => ok(found.words.includes(p), `${label}: has paragraph ${i + 1} of About`));
+    ok(found.words.includes(site.about.findTitle) && found.words.includes(site.about.helloTitle) && found.words.includes(site.about.helloLine), `${label}: has About's "Where to find my work" and "Say hello"`);
+    site.about.find.filter(f => !f.inside).forEach(f => ok(found.links.includes(new URL(f.url).href), `${label}: About links to ${f.text}`));
+    ok(found.links.includes('mailto:' + site.about.email), `${label}: About has the email`);
+    ok(!found.links.some(l => /\/(about|projects|writing)\.html/.test(l)), `${label}: About and the rest stay inside the theme (no link to the regular About, Projects or Writing page)`);
     ok(found.corner.length === 1 && found.corner[0] === `Regular site > ${BASE}/index.html`, `${label}: one "Regular site" link in the corner, to Home (${found.corner.join(' | ')})`);
     ok(!found.links.some(l => l.startsWith(`${BASE}/themes/`) && !l.startsWith(`${BASE}/themes/${theme}.html`)), `${label}: no link to another theme`);
     ok(await noSideScroll(page), `${label}: nothing scrolls sideways`);
@@ -185,6 +218,14 @@ for (const size of SIZES) {
     await shot(page, `${k}-loud-projects`);
     await page.goBack(); await page.waitForTimeout(1600);
     ok(await page.evaluate(() => document.getElementById('stage').dataset.at) === 'menu' && page.url().endsWith('loud.html'), `${k} loud: Back returns to the menu, still in the theme`);
+    await page.click('.item:nth-child(4)'); await page.waitForTimeout(1700);
+    ok(await page.evaluate(() => document.getElementById('stage').dataset.at) === 'about' && page.url() === `${BASE}/themes/loud.html#about`, `${k} loud: the fourth choice opens About inside the theme`);
+    await shot(page, `${k}-loud-about`);
+    await page.evaluate(() => document.querySelector('#s-about .find button').click()); await page.waitForTimeout(1700);
+    ok(await page.evaluate(() => document.getElementById('stage').dataset.at) === 'projects', `${k} loud: About's "Projects" opens the theme's own Projects screen`);
+    await page.goBack(); await page.waitForTimeout(1600);
+    await page.goBack(); await page.waitForTimeout(1600);
+    ok(await page.evaluate(() => document.getElementById('stage').dataset.at) === 'menu' && page.url().endsWith('loud.html'), `${k} loud: Back, twice, steps back out to the menu`);
     ok(errors.length === 0, `${k} loud: no script errors (${errors.join('; ')})`);
     await context.close();
   }
@@ -250,12 +291,21 @@ for (const size of SIZES) {
     ok(Math.abs(await slideOf('far')) < Math.abs(await slideOf('near')) && Math.abs(await slideOf('near')) > 50, `${k} painting: the far mountains move less than the near hills (depth)`);
 
     await page.evaluate(() => { const s = document.getElementById('scroll'); s.scrollLeft = s.scrollWidth; }); await page.waitForTimeout(1200);
-    ok(await onScreen(page, '#strip a[href$="about.html"]'), `${k} painting: at the far end the link to About is on screen`);
+    ok(await onScreen(page, '.last a'), `${k} painting: at the far end the way back to the regular site is on screen`);
     const ends = await page.evaluate(() => [...document.querySelectorAll('.last a')].map(a => a.textContent.trim() + ' > ' + a.getAttribute('href')));
-    ok(ends.join(' | ') === 'About > ../about.html | The regular site > ../index.html', `${k} painting: it ends with About and the regular site only (${ends.join(' | ')})`);
+    ok(ends.join(' | ') === 'The regular site > ../index.html', `${k} painting: it ends with the regular site only (${ends.join(' | ')})`);
     await shot(page, `${k}-painting-end`);
-    await page.click('#strip a[href$="about.html"]'); await page.waitForLoadState('load'); await page.waitForTimeout(400);
-    ok(page.url() === `${BASE}/about.html`, `${k} painting: a plain press on About opens it`);
+    // About is a part of the painting: its "Projects" goes back along the painting, not out to the regular page
+    const partAt = id => page.evaluate(i => { const s = document.getElementById('scroll'), el = document.getElementById(i); return Math.max(0, Math.min(s.scrollWidth - s.clientWidth, el.offsetLeft + el.offsetWidth / 2 - s.clientWidth / 2)); }, id);
+    await page.evaluate(() => { const s = document.getElementById('scroll'), el = document.querySelector('.station.reach'); s.scrollLeft = el.offsetLeft + el.offsetWidth / 2 - s.clientWidth / 2; }); await page.waitForTimeout(1200);
+    await shot(page, `${k}-painting-about`);
+    await page.click('.reach a[href="#projects"]'); await page.waitForTimeout(size.touch ? 3500 : 3000);
+    ok(Math.abs(await at() - await partAt('projects')) < 4 && page.url().includes('painting.html'), `${k} painting: About's "Projects" travels back along the painting to Projects`);
+    await page.goto(`${BASE}/themes/painting.html#about`); await page.waitForTimeout(1200);
+    ok(Math.abs(await at() - await partAt('about')) < 4, `${k} painting: an address ending in #about opens the painting at About`);
+    await page.evaluate(() => { const s = document.getElementById('scroll'); s.scrollLeft = s.scrollWidth; }); await page.waitForTimeout(1200);
+    await page.click('.last a'); await page.waitForLoadState('load'); await page.waitForTimeout(400);
+    ok(page.url() === `${BASE}/index.html`, `${k} painting: a plain press on "The regular site" opens Home`);
     ok(errors.length === 0, `${k} painting: no script errors (${errors.join('; ')})`);
     await context.close();
   }
@@ -284,7 +334,7 @@ for (const size of SIZES) {
       return { above, below };
     });
     ok(lean.above > 0 && lean.below < 0, `${k} dark room: the shadow under a taped page leans away from the light (${lean.above}, ${lean.below})`);
-    // Put the About link in the middle of the screen, send the light to the top, then press the link once.
+    // Put the last link on the wall in the middle of the screen, send the light to the top, then press the link once.
     const spot = await page.evaluate(() => { const a = document.querySelector('.ways a'); a.scrollIntoView({ block: 'center' }); const b = a.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
     await page.waitForTimeout(400);
     await page.evaluate(() => { const start = new PointerEvent('pointerdown', { clientX: innerWidth / 2, clientY: -900, pointerType: 'mouse', bubbles: true }); window.dispatchEvent(start); });
@@ -298,13 +348,14 @@ for (const size of SIZES) {
     await page.waitForTimeout(800);
     ok(page.url().endsWith('dark.html'), `${k} dark room: a first press on a link in the dark doesn't leave`);
     const ends = await page.evaluate(() => [...document.querySelectorAll('.ways a')].map(a => a.textContent.trim() + ' > ' + a.getAttribute('href')));
-    ok(ends.join(' | ') === 'About > ../about.html | The regular site > ../index.html', `${k} dark room: the wall ends with About and the regular site only (${ends.join(' | ')})`);
+    ok(ends.join(' | ') === 'The regular site > ../index.html', `${k} dark room: the wall ends with the regular site only (${ends.join(' | ')})`);
+    ok(await page.evaluate(() => { const a = document.getElementById('about'), p = document.getElementById('projects'), e = document.querySelector('.end'); return !!a && a.offsetTop > p.offsetTop && a.offsetTop < e.offsetTop; }), `${k} dark room: About is on the wall, after Projects and before the switch`);
     await page.click('#lights'); await page.waitForTimeout(1000);
     ok(await page.evaluate(() => document.body.classList.contains('lit') && getComputedStyle(document.getElementById('dark')).opacity === '0'), `${k} dark room: the corner switch turns the lights on`);
     ok((await page.textContent('#lights')) === 'Lights off', `${k} dark room: the switch then offers "Lights off"`);
     await shot(page, `${k}-dark-lights-on`);
     await page.click('.ways a'); await page.waitForTimeout(800);
-    ok(page.url() === `${BASE}/about.html`, `${k} dark room: with the lights on, About opens at the first press`);
+    ok(page.url() === `${BASE}/index.html`, `${k} dark room: with the lights on, "The regular site" opens at the first press`);
     ok(errors.length === 0, `${k} dark room: no script errors (${errors.join('; ')})`);
     await context.close();
   }
