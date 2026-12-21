@@ -1,10 +1,10 @@
 # Themes: progress (updated December 21, 2026)
 
-Where to see it, once the pull request below is merged: the bottom of https://danielyoonwrites.github.io/ ("Try a different look"), or straight to https://danielyoonwrites.github.io/themes/loud.html, https://danielyoonwrites.github.io/themes/painting.html and https://danielyoonwrites.github.io/themes/dark.html. Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
+Where to see it, once pull request 170 is merged: the bottom of https://danielyoonwrites.github.io/ ("Try a different look"), or straight to https://danielyoonwrites.github.io/themes/loud.html, https://danielyoonwrites.github.io/themes/painting.html and https://danielyoonwrites.github.io/themes/dark.html. Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
 
 ## Where it stands
 - December 21, 2026, first round (pull request 169, merged and published that day): "Five ways in," a separate page with five rooms.
-- December 21, 2026, second round, after Dan tried it on his laptop: he liked the last three rooms and asked for themes on the main page instead of a separate exhibit. Done in this round:
+- December 21, 2026, second round (pull request 170), after Dan tried it on his laptop: he liked the last three rooms and asked for themes on the main page instead of a separate exhibit. Done in this round:
   - The hall, the phone and the five-doors page are deleted. The folder `exhibit/` is now `themes/`.
   - Home has "Try a different look" at the bottom, with three pictures: Loud, Painting, Dark room.
   - Each theme has one "Regular site" link in its corner. No theme links to another; endings offer About and the regular site only.
@@ -22,7 +22,7 @@ Where to see it, once the pull request below is merged: the bottom of https://da
 - To retake a picker picture: open the theme in a test browser 400 by 500 pixels (the Dark room: 640 by 800, with the light on the name), hide the corner links, and save it as WebP at 480 by 600 in `images/themes/`.
 
 ## Waiting on Dan
-1. Merge the pull request for this round (its number and link are in `HANDOFF.md`, "Waiting on Dan").
+1. Merge pull request 170: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/170, the "Conversation" tab, "Merge pull request," then "Confirm merge."
 2. A minute or two later, on his laptop, open https://danielyoonwrites.github.io/ and go to the bottom: "Try a different look." Try Painting with the trackpad first, since that was the complaint.
 3. Say what he thinks: whether Painting feels responsive now and reads as Korean; whether the picker sits in the right place with the right words; whether a theme should stick between visits.
 
