@@ -72,3 +72,10 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - Dark room: after Projects, an "About" sign in the glow paint, the three paragraphs lettered on the wall, then one taped page with the places and "Say hello." The wall still ends with the switch.
 - The picker's pictures on Home were not retaken: each shows his name, which did not change.
 - Not checked: a real Android phone, a real trackpad, the KakaoTalk in-app browser, Safari, an iPhone, the live site.
+
+### December 21, 2026: About's new words, in the themes too
+- The About page was rewritten for someone weighing Dan's work, such as a recruiter (his ask; root `DECISIONS.md`, "the About page, written for recruiters"). The themes show the same words from `content.js`, as before: nothing was written just for a theme.
+- What changed here because of it: the three paragraphs are new (still three, so Painting keeps its eighteen stops); the places under "Where to find my work" now go Apps, Code, The Shy Korean, so the link to the theme's own Projects part comes first; "Say hello" has a new line.
+- A limit for anyone changing About's words: in Painting on a phone 360 by 740, a paragraph of about 54 words ends just above the moon. Longer ones run into it. Keep each paragraph at about 54 words or fewer, or look at Painting on a phone after changing them.
+- Painting's stop with the places and "Say hello" now always sits high (it used to take its turn in the up-and-down pattern of the other stops), so its last lines clear the moon on a phone.
+- Seen and left: on that phone the last line of the third paragraph touches the moon's edge. It reads clearly.

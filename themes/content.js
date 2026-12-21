@@ -72,7 +72,7 @@ window.SITE = {
     }
   ],
 
-  /* The About page (../about.html), word for word: Dan's paragraphs, the list of where to
+  /* The About page (../about.html), word for word: its paragraphs, the list of where to
      find his work, and the note with his email. A theme shows these itself, in its own look,
      so "About" never leaves the theme (Dan's ask, December 21, 2026).
      "inside" marks a link that, in a theme, goes to the theme's own part of that name
@@ -80,18 +80,18 @@ window.SITE = {
   about: {
     title: 'About',
     paragraphs: [
-      'I’m Daniel Yoon, a Korean American husband, father, and pastor in Southern California. I’m still learning what each one means, and writing is where I work it out.',
-      'I’m a dad of two toddlers, and I’m turning forty next year, which I’m handling with all the calm you’d expect from a professional overthinker. And as I work out the issues in my heart, I write about the things people raised to keep quiet tend to carry alone: doubt, shame, and parenting burnout.',
-      'For about twelve years I’ve pastored and preached, mostly to young adults in the church. I earned my MDiv at Talbot School of Theology. I studied psychology in undergrad, and I still read psych research because I need it.'
+      'I’m Daniel Yoon. I build apps with AI, for me and for people I know: a video editor with no music button, a way to sort too many options into Focus, Park, or Cut, and a Bible reader where my church keeps its own notes. The rest are on the Projects page.',
+      'The AI writes the code. I decide what each app does, what it leaves out, and who it’s for. When my first spam-call guide was too much for seniors, I changed it to show only the steps that fit. For every project, the Projects page gives the problem, what I decided and the trade-off.',
+      'For about twelve years I’ve pastored and preached, mostly to young adults in the church. I earned my MDiv at Talbot School of Theology and studied psychology in undergrad. I write about mental health in my newsletter, The Shy Korean. I’m a Korean American husband and dad of two toddlers in Southern California.'
     ],
     findTitle: 'Where to find my work',
     find: [
-      { label: 'The Shy Korean', text: 'thingsdandoes.substack.com', url: 'https://thingsdandoes.substack.com' },
       { label: 'Apps I’ve built', text: 'Projects', url: '../projects.html', inside: 'projects' },
-      { label: 'Code', text: 'github.com/danielyoonwrites', url: 'https://github.com/danielyoonwrites' }
+      { label: 'Code', text: 'github.com/danielyoonwrites', url: 'https://github.com/danielyoonwrites' },
+      { label: 'The Shy Korean', text: 'thingsdandoes.substack.com', url: 'https://thingsdandoes.substack.com' }
     ],
     helloTitle: 'Say hello',
-    helloLine: 'If something I wrote found you at the right time, I’d love to hear about it.',
+    helloLine: 'I’d love to hear from you about anything I’ve built or written.',
     email: 'thingsdanwrites@gmail.com'
   },
 

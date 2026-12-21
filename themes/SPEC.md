@@ -20,7 +20,7 @@ The same things as Home, and then About, from `content.js`:
 - His opening, as three sentences. Joined together they are Home's paragraph, word for word.
 - "Writing": the line under it, and Home's three posts (tag, title, opening lines, "Read on Substack").
 - "Projects": Home's three projects (label, name, one line, its link, its screenshot).
-- "About": the About page's three paragraphs, word for word; "Where to find my work" with its three places (The Shy Korean, Apps I've built, Code); and "Say hello" with its line and his email. "Apps I've built: Projects" goes to the theme's own Projects part, not to the regular Projects page.
+- "About": the About page's three paragraphs, word for word; "Where to find my work" with its three places (Apps I've built, Code, The Shy Korean); and "Say hello" with its line and his email. "Apps I've built: Projects" goes to the theme's own Projects part, not to the regular Projects page.
 - The way back to the regular site.
 
 Each theme goes in the order of his own sentence: who he is, then "I write…" (Writing), then "I build…" (Projects), then About.
@@ -37,7 +37,7 @@ Each theme goes in the order of his own sentence: who he is, then "I write…" (
 
 ## Loud (`loud.html`), from Dan's "persona style screens"
 
-A menu that shouts: slanted slabs, heavy capitals (Anton), hard cuts and wipes between screens, in black, off-white, lime and pink. Screens: the menu, Hello, Writing, Projects and About. About is a stack of slanted cards like the others: its three paragraphs in a smaller reading size (they are long), then a black box with "Where to find my work" and "Say hello." On a small phone the stack scrolls inside the screen. Each screen has its own address (`loud.html#about`), so the phone's Back button (<) steps back to the menu. Arrow keys move through the menu. On the menu the corner link reads "Regular site"; on the inner screens "Back" takes its place. Its look is its own, not a copy of any game's. Less motion: no wipes.
+A menu that shouts: slanted slabs, heavy capitals (Anton), hard cuts and wipes between screens, in black, off-white, lime and pink. Screens: the menu, Hello, Writing, Projects and About. About is a stack of slanted cards like the others: its paragraphs in a smaller reading size (they are long), then a black box with "Where to find my work" and "Say hello." On a small phone the stack scrolls inside the screen. Each screen has its own address (`loud.html#about`), so the phone's Back button (<) steps back to the menu. Arrow keys move through the menu. On the menu the corner link reads "Regular site"; on the inner screens "Back" takes its place. Its look is its own, not a copy of any game's. Less motion: no wipes.
 
 ## Painting (`painting.html`)
 
@@ -47,7 +47,7 @@ One long ink landscape on old paper that goes sideways, meant to read as Korean.
 - Moving it on a phone: swipe sideways, the phone's own way, resting gently at each stop.
 - Moving it with a mouse or trackpad: two fingers in either direction (up-down or left-right) carry it sideways and it stays exactly where it is left; a mouse wheel glides it; take hold with the mouse and pull, and it keeps going a little when let go; two arrow buttons in the corner and the arrow keys go one stop at a time; Home and End go to the ends.
 - Touches: the picture washes in, far mountains first; each stop comes up softly as it arrives; mist drifts along the feet of the mountains; the boat rocks.
-- After Projects the painting goes on into About: a chapter stop, one stop for each of its three paragraphs, then one stop with "Where to find my work" and "Say hello." Its "Projects" link travels back along the painting to the Projects chapter. An address ending in `#writing`, `#projects` or `#about` opens the painting at that chapter.
+- After Projects the painting goes on into About: a chapter stop, one stop for each of its paragraphs, then one stop with "Where to find my work" and "Say hello." Its "Projects" link travels back along the painting to the Projects chapter. An address ending in `#writing`, `#projects` or `#about` opens the painting at that chapter.
 - It ends with "The end of the painting" and "The regular site."
 - Less motion: the layers stay still, nothing drifts or fades in, and the arrows jump.
 
@@ -62,6 +62,6 @@ A dark room. Everything is lettered or taped along one long indigo wall, and a p
 - After the light is found, "eyes adjust": the dark slowly lets a little of the wall through.
 - Touches: the shadow under each taped page leans away from the light; specks of dust drift through the beam; a fine grain keeps the edge of the light smooth.
 - Two switches turn the room's lights on and off: a small one always in the top right corner ("Lights on"), and a wall switch at the end whose rocker flips. With the lights on, a soft pool of light comes from overhead.
-- After Projects comes About: its sign, its three paragraphs lettered on the wall, then one taped page with "Where to find my work" and "Say hello." Its "Projects" link scrolls back up the wall to the Projects sign.
+- After Projects comes About: its sign, its paragraphs lettered on the wall, then one taped page with "Where to find my work" and "Say hello." Its "Projects" link scrolls back up the wall to the Projects sign.
 - The wall ends with the switch and "The regular site."
 - Less motion: the light jumps instead of gliding, eyes don't adjust, and there is no dust.
