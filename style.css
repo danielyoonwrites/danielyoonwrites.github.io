@@ -804,6 +804,73 @@ nav ul {
 }
 
 
+/* ---------- Home: "Try a different look" ----------
+   Three small pictures at the bottom of Home. Each is a link to the same page in another
+   look (the pages in themes/). Kept small and quiet: it's a bit of fun, not a main section. */
+.themes {
+  padding-top: 2.5rem;
+  padding-bottom: 2.75rem;
+}
+
+.themes-head h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  line-height: 1.15;
+}
+
+.themes-head p {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+/* Three across, even on a small phone, so the page stays short */
+.theme-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  max-width: 27rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.theme-tile {
+  display: block;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.theme-tile img {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.theme-tile span {
+  display: block;
+  margin-top: 0.55rem;
+}
+
+.theme-tile:hover img {
+  transform: translateY(-3px);
+  box-shadow: 0 2px 4px rgba(16, 48, 42, 0.08), 0 14px 30px rgba(16, 48, 42, 0.16);
+}
+
+.theme-tile:hover span {
+  color: var(--celadon);
+}
+
+.theme-tile:focus-visible {
+  outline-offset: 5px;
+  border-radius: 12px;
+}
+
+
 /* ---------- Footer: the same on every page ---------- */
 .site-footer {
   padding-top: 2.25rem;
@@ -931,6 +998,26 @@ nav ul {
   .page-head {
     padding-top: 3.25rem;
     padding-bottom: 4rem;
+  }
+
+  /* Home's "Try a different look": the words on the left, the three pictures on the right */
+  .themes {
+    padding-top: 3.25rem;
+    padding-bottom: 3.5rem;
+  }
+
+  .themes-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+  }
+
+  .theme-list {
+    flex: none;
+    width: 27rem;
+    gap: 1rem;
+    margin-top: 0;
   }
 
   /* Projects: "How I built it" on the left, its fold-outs on the right */

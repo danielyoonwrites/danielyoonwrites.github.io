@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <!-- Makes the page fit phone screens instead of showing a tiny desktop page -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>The loud menu · Five ways in · Daniel Yoon</title>
-  <meta name="description" content="Daniel Yoon's site as a loud, slanted menu: pick one and it answers.">
-  <!-- A hidden page for now: asks search engines not to list it -->
+  <title>Daniel Yoon · the loud theme</title>
+  <meta name="description" content="Daniel Yoon's front page as a loud, slanted menu: pick one and it answers.">
+  <!-- A themed copy of the front page: asks search engines to list the regular one instead -->
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0B0B0C">
 
@@ -14,10 +14,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="shared.css?v=1">
+  <link rel="stylesheet" href="shared.css?v=2">
 
   <style>
-    /* ROOM 3: THE LOUD MENU
+    /* THE LOUD THEME
+       The front page as a game-style menu.
        Everything is slanted, heavy and in a hurry, in the spirit of the bold menus of
        stylish video games, with its own colors and shapes (lime, black, off-white, a hit
        of pink). There are four screens (the menu, Hello, Writing, Projects). Picking one
@@ -252,7 +253,7 @@
     .wipe i:nth-child(2) { background: var(--white); }
     .wipe i:nth-child(3) { background: var(--black); }
 
-    /* The corner link, dressed for this room */
+    /* The corner link, dressed for this theme */
     .way-out {
       border-radius: 0; font: 400 15px/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.06em;
       transform: skewX(-12deg) rotate(-3deg); box-shadow: 4px 4px 0 var(--pink);
@@ -281,7 +282,7 @@
 
   <noscript>
     <div class="no-script">
-      <p>This room is built by a script, and scripts are turned off in this browser.</p>
+      <p>This theme is built by a script, and scripts are turned off in this browser.</p>
       <p><a href="../index.html">Open the regular site</a></p>
     </div>
   </noscript>
@@ -303,10 +304,10 @@
     <div class="wipe" id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
   </main>
 
-  <!-- The way back to the five doors -->
-  <a class="way-out" href="./">Doors</a>
+  <!-- The way back to the regular site -->
+  <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=1"></script>
+  <script src="content.js?v=2"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
