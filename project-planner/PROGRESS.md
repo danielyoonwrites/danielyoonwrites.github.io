@@ -5,7 +5,8 @@ A planner and a trainer in one ("Project planner" is a working name). Live at ht
 ## Where it stands
 - **The first version** (pull request 174, merged December 22, 2026): a new project in three short steps; the plan as Waterfall, Scrum, Kanban or Hybrid with one tap; what to do today, what can't slip, and how to finish sooner; Tasks, Notes and a Coach that checks the plan; the trainer with 60 tips, 89 terms, 41 practice questions and 38 sources; the video editor's real story as the example.
 - **The AI inside the app** (pull request PRNUMBER, Dan's "a"): "Let AI draft it" writes a first list of tasks while you watch, and you look it over before anything is added. 2 free drafts a day for each visitor, 20 for all of them together, 10 for Dan with his passcode, and a stop at $60 a month. It works once Dan has done the setup below; until then the app offers copy and paste, as before.
-- **Checks**, all passing on December 22, 2026: 166 on the dates (with more than 7,000 made-up projects), 155 on reading and saving, 75 on the server, 517 in a test browser at 320, 360 and 1280 pixels, 286 on the trainer. To test the checks themselves, 97 mistakes were put into the new code on purpose, one at a time: 96 were caught, and the last one makes no difference.
+- **A fresh look before it went out**: another AI that hadn't seen the code found twelve problems in the app, none in the spending limits. All twelve are fixed, each with a check of its own (`DECISIONS.md`, the last five entries, has the ones that were choices).
+- **Checks**, all passing on December 22, 2026: 166 on the dates (with more than 7,000 made-up projects), 167 on reading and saving, 81 on the server, 586 in a test browser at 320, 360 and 1280 pixels, 286 on the trainer. To test the checks themselves, 158 mistakes were put into the new code on purpose, one at a time: 157 were caught, and the last one makes no difference.
 - **Tried out**: eleven projects drafted by helpers in Claude's session, standing in for the real AI with exactly its words (`DECISIONS.md`, "what the AI is told").
 - **Not checked**: a real draft, its time and its cost; the server in Dan's own account (its checks also pass in Cloudflare's own program on Claude's computer); a real phone; Safari and Firefox; the KakaoTalk in-app browser; a screen reader; how a phone opens the calendar file; the copied request in a real ChatGPT, Gemini or Claude app.
 
@@ -29,12 +30,15 @@ Button names are from Anthropic's and Cloudflare's own help pages, read December
 
 ## Open questions, one at a time
 1. The name. Claude offers about three, each checked on the web first.
-2. The look: what he likes and what he doesn't.
+2. The words for its card on the Projects page, and where the card goes in the list.
+3. The look: what he likes and what he doesn't.
 
 ## Next step
-Found while testing, and next in line for Claude: **waiting is counted in work days, so it comes out too long.** Paint that dries for 2 days from a Friday evening is dry on Sunday, but the plan says Tuesday. The dates are never too early because of it. Waits should count every day on the calendar; that's its own pull request.
+**On the website, for everyone** (Dan, December 22, 2026: "I want this on the portfolio site, i want everyone to see it because it is impressive"): the name and the card's words, settled with him in chat first (`.claude/rules/website.md`). Then the card on the Projects page, with a picture and a "How I built it" note, and the `noindex` line in `index.html` comes out.
 
-Then whatever Dan finds on his phone. Then the name, a card on the Projects page with a "How I built it" note (the words settled with him in chat first, `.claude/rules/website.md`) and a screenshot, and the `noindex` line in `index.html` comes out. Later ideas are in `SPEC.md`, "Left for later."
+Before the card goes up, its own pull request: **waiting is counted in work days, so it comes out too long.** Paint that dries for 2 days from a Friday evening is dry on Sunday, but the plan says Tuesday. The dates are never too early because of it. Waits should count every day on the calendar.
+
+Then whatever Dan finds on his phone. Later ideas are in `SPEC.md`, "Left for later."
 
 ## How to run and check it
 - See it: from the repository folder, `python3 -m http.server 8123`, then http://127.0.0.1:8123/project-planner/. The server answers only the real website, so the AI button can't be tried there; the checks play the server's part.

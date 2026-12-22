@@ -31,7 +31,7 @@ This repository is public. Keep personal details out of this file.
 ## Where things stand (December 22, 2026)
 
 - Latest: the project planner's first version (pull request 174) and its AI (PRNUMBER). Before them, December 19 to 21, 2026: the website's new look, Bearings, the themes, and no About page (pull requests 163 to 173). Every pull request, with its reason, is in `CHANGELOG.md`; so are the sessions' summaries up to November 5, 2026.
-- Next: the planner's setup in Cloudflare, then what Dan finds when he tries it (and, for Claude, counting waits by the calendar: `project-planner/PROGRESS.md`, "Next step"). Ready to go when he picks one: Idea board's build step 6, the server and signing in; the video editor's build step 8, shape and crop; Living in the Word, where Dan chooses what comes next (the options are in its `PROGRESS.md`).
+- Next: the planner's setup in Cloudflare, then the planner on the website for everyone (Dan's choice, December 22, 2026): its name and its card's words with him first, and waits counted by the calendar before the card goes up (`project-planner/PROGRESS.md`, "Next step"). Ready to go when he picks one: Idea board's build step 6, the server and signing in; the video editor's build step 8, shape and crop; Living in the Word, where Dan chooses what comes next (the options are in its `PROGRESS.md`).
 
 ## Waiting on Dan
 

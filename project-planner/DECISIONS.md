@@ -153,3 +153,8 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 22, 2026: a passcode of at least 12 letters, kept once it has worked
 - Decision: with a shorter one the server gives no drafts to anybody, and its own page says why. The app keeps a passcode only after the server has said it's right. While a kept one doesn't work, Dan gets what any visitor gets, and the app tells him why.
 - Why: the ten wrong tries count for one connection, so somebody with hundreds of connections gets around them. Four random words can't be guessed that way. And before, one wrong try took the free drafts away.
+
+### December 22, 2026: it goes on the website, for everyone (Dan's choice)
+- Decision: the planner gets a card on the Projects page, and search engines may list it.
+- Why, in Dan's words: "I want this on the portfolio site, i want everyone to see it because it is impressive".
+- First, with him in chat: the name (Claude offers about three, each checked on the web) and the card's words.
