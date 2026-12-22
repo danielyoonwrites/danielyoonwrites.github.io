@@ -29,11 +29,23 @@ Each list stops on its last day, and the app keeps the link to the official page
 - The service clubs come from the city's phone directory and haven't been confirmed on their own sites. The app says so in English.
 
 ## Next step
-A new opening screen. Dan, December 22, 2026: "it looks very underwhelming when we open it, can we change it, maybe with a picture of buena park, and things like that to make it look like a real app people might want to use?" Three mock-ups are with him, with one question: which opening picture. The layout is the same in all three: every button on the first screen, 911 in its red bar, and a bar at the bottom with Home, Bus, Call, and Report. Nothing in the app changes until he picks.
+A new opening screen. Dan, December 22, 2026: "it looks very underwhelming when we open it, can we change it, maybe with a picture of buena park, and things like that to make it look like a real app people might want to use?" Three mock-ups are with him, with one question: which opening picture. Nothing in the app changes until he picks.
+
+The layout is the same in all three. From top to bottom:
+1. The picture, across the whole screen. On it: "Unofficial," larger text, the three languages, the date, and the app's name.
+2. Search, over the picture's bottom edge.
+3. 911, alone in its red bar.
+4. The eight choices as colored buttons, four across.
+5. "This week" as cards, then a card for the next bus.
+6. A bar that stays at the bottom: Home, Bus, Phone, and Report.
+
+The picture is 300 pixels tall, and shorter on a short phone, so all eight buttons fit on the first screen (measured from 360 by 640 pixels up). White words on a picture need a contrast of at least 4.5 to 1, so the picture is darkened behind them.
+
+The pictures:
 - A, Claude's pick: the lake at Ralph B. Clark Regional Park, by Fido, taken July 21, 2011, CC BY 2.0: https://www.flickr.com/photos/elfidomx/5964341533. About half of the park is in Fullerton, but the lake is inside Buena Park on the Census Bureau's 2025 map.
 - B: a map of the city's streets, drawn from the Census Bureau's 2025 files, https://www2.census.gov/geo/tiger/TIGER2025/. They're free to use, and the Bureau asks to be named as the source: https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2025/TGRSHP2025_TechDoc_Ch1.pdf.
 - C: Grand Avenue, around 1941, from the Orange County Archives, CC BY 2.0, with the line "Photo courtesy Orange County Archives": https://www.flickr.com/photos/ocarchives/48724404397.
-- In all three, the bus card shows the train station in 2016, by Adam Moss, CC BY-SA 2.0: https://www.flickr.com/photos/roadgeek/30070264140. A changed copy keeps the same license.
+- The next bus card, in all three: the "Buena Park" sign at the train station, by Adam Moss, CC BY-SA 2.0: https://www.flickr.com/photos/roadgeek/30250652672. It's cropped so that nobody is in it. A changed copy of this photo keeps the same license.
 - In the app, every photo needs its credit, a link to its license, and a note of what was changed.
 - Unsplash and Wikimedia Commons stop programs like Claude, so nothing here comes from them. A person can open both.
 
