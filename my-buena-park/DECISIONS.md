@@ -24,6 +24,9 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 ### December 22, 2026: first on the Projects page
 - Decision: it's first there, because the newest app goes first (Dan's rule, pull request 177). It replaces fourth, after the Video editor. Details in the root `DECISIONS.md`.
 
+### December 22, 2026: first on Home too (pull request 182)
+- Decision: Home always shows the three latest projects now (Dan's rule), so My Buena Park is the first of them, and its phone is the one in front. The lake photo in its picture is credited there, too. It replaces "on the Projects page only." Details in the root `DECISIONS.md`.
+
 ### December 22, 2026: an opening screen with real photos (pull request 179)
 - Decision: Home opens on a photo, and the app looks like an app. Dan: "i like the site, but it looks very underwhelming when we open it, can we change it, maybe with a picture of buena park, and things like that to make it look like a real app people might want to use? right now it looks like an outdates text blog." He also asked which free visuals could be used.
 - Which photo: Claude showed three openings in mock-ups (a lake photo, a street map, and Grand Avenue around 1941). Dan: "use the free visuals." He didn't name one, so Claude used its pick, the lake, and told him.
