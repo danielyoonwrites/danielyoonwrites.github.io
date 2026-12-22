@@ -72,6 +72,8 @@ const NUMBERS = String.raw`(?:\s*(?:tasks?|steps?|lines?|and|or|#|&|\+|,|;|–|�
 const afterCell = new RegExp(`^(after|needs|waits for|depends on|predecessors?)\\s*:?(${NUMBERS})\\s*(.*)$`, 'i'), noneCell = /^(?:(?:after|needs|depends on)\s+)?(?:none|nothing|n\/a|-|–|—)$/i;
 const linksIn = c => { const m = c.match(afterCell); if (!m || !/\d/.test(m[2])) return null;                        // “after 3 (once it’s dry)” is a link, “after 5 pm” and “after 2 days” aren't
   return !m[3] || /^[(.]/.test(m[3]) || /^after$/i.test(m[1]) && !/^(?:[ap]\.?m\b|o['’]clock|:\d|\.\d|(?:d|h|w|m)(?:ays?|ours?|rs?|eeks?|ks?|in|onths?)\w*\b)/i.test(m[3]) ? needsIn(m[2]) : null; };
+// What's behind the numbers belongs in the note, unless it only says that they have to be finished: “after 3 (once it's dry),” “after 3 is done”
+const besideLinks = c => c.match(afterCell)[3].replace(/^[\s(.,;]+|[\s).]+$/g, '').replace(/^(?:(?:is|are|has been|have been|gets?)\s+)?(?:done|finished|completed?|ready|over)$/i, '');
 const mostCell = /^(must|should|could)(?:[\s-]+(?:have|do))?(?:\s*[(,;:–—-]\s*(.*?)\)?)?$/i;
 // Somebody: Sam, Ana Lee, Sam and Ana, mom, the caterer. Other small words are more likely a note (“urgent,” “see the folder”).
 const NAME = /^[\p{Lu}\p{Lo}][\p{L}\p{M}'’.-]*(?:\s+(?:(?:and|&)\s+)?[\p{Lu}\p{Lo}][\p{L}\p{M}'’.-]*){0,3}$/u, SOMEBODY = /^(?:(?:my|our|the)\s+)?(?:mom|mum|dad|parents|wife|husband|sister|brother|son|daughter|grand(?:ma|pa|parents)|friends?|neighbors?|boss|team|volunteers?)$|^(?:the|my|our)\s+\p{Ll}+(?:er|or|ist|ian|lord|lady)$/iu;
@@ -84,6 +86,11 @@ const STATUS = { done: /^(?:done|completed?|finished|closed|100 ?%|yes|true|x|[�
 const statusOf = c => Object.keys(STATUS).find(k => STATUS[k].test(c)) || null, statusCell = /^(?:done|completed?|finished|in progress|not (?:yet )?started|on hold|to[ -]?do)$/i;          // the second one is sure enough without a title
 // Nobody's task, but a title for the lines below: “Week 1,” “Monday,” “January 9,” “6 months before,” “Day of the wedding.” In a table, so is a row that only shouts (“DECORATIONS”).
 const SECTION = new RegExp(String.raw`^(?:(?:week|day|month|phase|stage|part|section|sprint)\s*#?(?:\d{1,2}|[a-d]|[ivx]{1,4}|${WORD})|(?:${FIGURE}(?:\s*[-–]\s*${FIGURE})?|${WORD})\s+(?:days?|weeks?|months?)\s+(?:before|after|out|to go|ahead|prior)\b.{0,30}|(?:the )?(?:day|week|month|night|morning) (?:of|before|after)\b.{0,30}|(?:${WEEKDAYS})s?|${DATE})$`, 'i');
+// “3.” and nothing else. (Letters of any language count: “2. 물 사기” is a task.)
+const onlyNumber = /^[^\p{L}\p{N}]*\d{1,3}[^\p{L}\p{N}]*$/u;
+// Words that can be what to do. A day, a time, “Week 1” and “2 days” aren't. One letter is a word in some languages (물).
+const onlyTime = /^\d{1,2}(?:[:.]\d{2})?\s*(?:[ap]\.?m\.?)?(?:\s*[-–]\s*\d{1,2}(?:[:.]\d{2})?\s*(?:[ap]\.?m\.?)?)?$/i, isTime = c => onlyTime.test(c) && /\d:\d|[ap]\.?m/i.test(c);
+const isWords = c => /^\P{N}*(?:\p{L}{2}|\p{Lo})/u.test(c) && !isPlain(c) && !onlyDate.test(c) && !SECTION.test(c) && !isTime(c);
 const shouts = c => !/\p{Ll}/u.test(c) && (c.match(/\p{Lu}/gu) || []).length > 3;
 // What can stand in front of a task: bullets, and a box that may be ticked. (Word puts a tab after a bullet, and a spreadsheet writes its boxes as TRUE and FALSE.)
 const BULLET = '[>*•·‣⁃◦▪▫●○■□➢►▶§–—-]', front = new RegExp(`^(?:\\s|${BULLET}|\\+(?!\\d))*(?:(?:\\[([ x✓]?)\\]|([☐☑☒]))\\s*)?`, 'i'), onlyBullet = new RegExp(`^(?:${BULLET}+|\\+|o)$`, 'i'), box = /^(?:true|false|x|\[[ x✓]?\]|[☐☑☒])$/i, ticked = /^(?:true|x|\[[x✓]\]|[☑☒])$/i;
@@ -99,7 +106,7 @@ const TITLES = Object.entries({
   step: 'steps?|rows?|lines?|order',                                         // numbers, or what to do
   part: 'sub-? ?tasks?(?: names?)?',
   name: String.raw`(?:my )?tasks?(?: names?| titles?)?|activit(?:y|ies)|actions?|action (?:items?|steps?)|work items?|to[ -]?dos?|things to do|what(?: to do| needs (?:to be done|doing))?|jobs?|chores?`,
-  thing: 'items?|titles?|deliverables?|milestones?|events?|subjects?',
+  thing: 'items?|titles?|deliverables?|milestones?|events?|subjects?|goals?|topics?|assignments?',
   called: 'names?',
   about: '(?:task )?descriptions?|summary',
   days: String.raw`(?:(?:work(?:ing)?|planned|est(?:\.|imated)?|# of|nos?\.? of|number of) ?)*(?:days|hours|hrs?|minutes|mins?|weeks|duration|effort|length)(?: needed| required)?|(?:est(?:\.|imated)? )?time needed|estimated time|lengths?|durations?|estimates?|est\.?|how long(?: it takes)?`,
@@ -125,14 +132,17 @@ function titlesIn(cells, first, rows) {
   const kinds = cells.map(titleOf); if (!kinds.some(Boolean) || cells.some(c => /^#?\d/.test(c))) return null;                 // “1 | Paint” is a task
   const under = rows().map(r => cells.map((c, i) => r[i] || '')), has = (i, test) => under.some(r => r[i] && test(r[i])), only = (i, test) => under.every(r => !r[i] || test(r[i])), tick = c => box.test(c) || /^(?:yes|no|[✓✔✅]\ufe0f?)$/i.test(c);
   kinds.forEach((k, i) => {
-    if (k === 'step') kinds[i] = under.filter(r => /\p{L}{2}/u.test(r[i])).length > under.length / 2 ? 'thing' : 'n'; else if (k === 'when') kinds[i] = has(i, c => lengthOnly.test(c)) || /\((?:in )?(?:days?|hours?|hrs?|h|weeks?|min(?:ute)?s?)\)/i.test(cells[i]) ? 'days' : 'other';
+    if (k === 'step') kinds[i] = under.filter(r => /\p{L}{2}|\p{Lo}/u.test(r[i])).length > under.length / 2 ? 'thing' : 'n'; else if (k === 'when') kinds[i] = has(i, c => lengthOnly.test(c)) || /\((?:in )?(?:days?|hours?|hrs?|h|weeks?|min(?:ute)?s?)\)/i.test(cells[i]) ? 'days' : 'other';
     else if (k === 'ticks') kinds[i] = has(i, tick) && only(i, tick) ? 'status' : undefined; else if (!cells[i] && !i && under.length && only(i, c => /^#?\d{1,3}[.)]?$/.test(c))) kinds[i] = 'n';
   });
   const filled = cells.flatMap((c, i) => c ? [i] : []), known = filled.filter(i => kinds[i]), others = known.length > 1 && known.length === filled.length - 1 && !kinds[filled[0]];
-  // Which column has the names? If no title says it: the first one without a known title (“# | Chapter | Days,” “Room | Who | Days”).
-  let at = NAMES.map(k => kinds.indexOf(k)).find(i => i >= 0) ?? -1; if (at < 0 && (kinds[0] === 'n' || others)) at = filled.find(i => !kinds[i]) ?? -1; if (at < 0) return null;
+  // Which column has the names? If no title says it, it's the first one with a title that isn't known (“# | Chapter | Days”). If all of them are known
+  // (“Phase | Who | Days,” “Day | Notes”), it's the first one that has a task's words below it.
+  const every = known.length > 1 && known.length === filled.length, like = kind => filled.find(i => kind.test(kinds[i]) && has(i, isWords));
+  let at = NAMES.map(k => kinds.indexOf(k)).find(i => i >= 0) ?? -1; if (at < 0 && (kinds[0] === 'n' || others)) at = filled.find(i => !kinds[i]) ?? -1;
+  if (at < 0 && first && every) at = like(/^(?:group|other)$/) ?? like(/^note$/) ?? -1; if (at < 0) return null;
   // Two titles that are known are enough, if there's nothing else or the first one is about the task. So is “Task” by itself, above other rows, if the rest could be titles, too.
-  const every = known.length > 1 && known.length === filled.length, sure = every || known.length > 2 || known.length > 1 && (others || ['n', ...NAMES].includes(kinds[filled[0]]));
+  const sure = every || known.length > 2 || known.length > 1 && (others || ['n', ...NAMES].includes(kinds[filled[0]]));
   const alone = under.length > 0 && /^(?:part|name)$/.test(kinds[at]) && filled.length > 1 && filled.every(i => kinds[i] || cells[i].split(/\s+/).length < 4 && !/[\d.!]/.test(cells[i]) && !isPlain(cells[i]));
   if (!every && (!first || !sure && !alone || has(at, c => /^(?:tasks?|milestone|event|wait(?:ing)?)$/i.test(c)))) return null;          // “Task | Paint” above “Wait | It dries” is no title
   // The other ones that could have been the name: what stands before it is what the task is part of, and “Name” is somebody.
@@ -157,7 +167,7 @@ function linesOf(text) {
   const said = inOneLine(String(text || '')).replace(/[\u200b\ufeff]/g, '').split(/\r?\n/).filter(l => l.trim()), pushedIn = l => l === undefined ? 0 : l.search(/\S/);
   // “**Food**” is a heading, and so is “1. **Food**” if its list is pushed in below it.
   const raws = said.map((l, i) => { const m = l.match(/^\s*((?:[-*•]|\d{1,3}[.)])\s+)?(?:\*\*|__)([^*_|]{1,140}?):?(?:\*\*|__):?\s*$/); return m && (!m[1] || pushedIn(said[i + 1]) > pushedIn(l)) ? `# ${m[2].replace(/^\d{1,3}[.)]\s*/, '')}` : l.replace(/\*\*|__/g, ''); }), all = []; let inside = false;
-  const add = line => { if (line.trim() && !/^[-=_*|:\s]+$/.test(line)) all.push({ line, inside }); };
+  const add = line => { if (/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(line)) all.push({ line, inside }); };          // “-----” says nothing
   raws.forEach((raw, i) => {
     const starts = raw.match(/^\s*```(?!.*```)(.*)$/), ends = !starts && inside && raw.match(/^((?:(?!```).)+)```\s*$/); if (!starts && !ends) return add(raw);
     if (ends) add(ends[1]); const word = starts && /^\s*[\w-]*\s*$/.test(starts[1]), [next = '', after = ''] = [...(starts && !word ? [starts[1]] : []), raws[i + 1], raws[i + 2]];
@@ -171,16 +181,16 @@ function linesOf(text) {
 //   'answer'  copied from an AI chat. Any line in that form is enough, and if there's none, it's read like any other list.
 //   'only'    from the button. Nothing but that form counts, so “Sorry, I need to know more” never becomes a task.
 // If an AI writes its tasks with bullets or numbers instead, those count, and not the sentences around them.
-function sortOut(text, form) {
+function sortOut(text, form, blocks) {
   const all = linesOf(text), rows = all.filter(x => ROW.test(x.line)), sides = all.some(x => SIDE.test(x.line)), drafted = form === 'only' || rows.length > 1 || rows.some(x => WHOLE_ROW.test(x.line)) || form === 'answer' && (rows.length > 0 || sides);
   const items = !rows.length && (sides || form === 'answer') && all.some(x => ITEM.test(x.line)), short = /^\s*(?:[^\s:]+\s+){0,2}[^\s:]+:\s*$/;          // “Food and drinks:” is a heading there, and “Here’s what’s still missing:” isn't
-  const theList = rows.length ? ROW : items ? ITEM : drafted ? SIDE : /./, block = all.some(x => x.inside && theList.test(x.line)), counts = x => (!block || x.inside) && (!drafted && !items || x.line.includes('|') || HEADING.test(x.line) || items && (ITEM.test(x.line) || short.test(x.line)));
+  const theList = rows.length ? ROW : items ? ITEM : drafted ? SIDE : /./, block = blocks && all.some(x => x.inside && theList.test(x.line)), counts = x => (!block || x.inside) && (!drafted && !items || x.line.includes('|') || HEADING.test(x.line) || items && (ITEM.test(x.line) || short.test(x.line)));
   return { all: all.map(x => ({ line: x.line, counts: counts(x) })), drafted };
 }
-// A line's cells. In “| 1 | Paint |” the | on the outside isn't a column, unless the row of titles had none there (“ID | Task” above “ | Paint”).
+// A line's cells. In “| 1 | Paint |” the | on the outside isn't a column, unless the row of titles had none there (“Who | Task” above “Ana | ” or “ | Paint”).
 function cellsOf(line, columns) {
-  const s = line.trim(), piped = /^\|/.test(s); if (!s.includes('|')) return { piped, cells: line.split('\t').map(c => c.trim()) };
-  return { piped, cells: (piped && columns?.piped !== false ? s.slice(1) : s).replace(/\|$/, '').split('|').map(c => c.trim()) };
+  const s = line.trim(), piped = /^\|/.test(s), inner = columns?.piped === false; if (!s.includes('|')) return { piped, cells: line.split('\t').map(c => c.trim()) };
+  return { piped, cells: (inner ? s : s.replace(/^\|/, '').replace(/\|$/, '')).split('|').map(c => c.trim()) };
 }
 
 // ---------- One line ----------
@@ -222,7 +232,7 @@ function readCell(t, c, { kind, title, unit = 'd' } = {}, place, note, list) {
   const days = long ? toDays(long[1], long[2], perWeek) : number ? toDays(number[1], unit, perWeek) : null, bare = (kind === 'after' || !kind && !number && !/\d,\d{3}(?!\d)/.test(c)) && onlyLinks(c);
   const links = may('after') && !t.after?.length && (linksIn(c) || bare && (kind || drafted || bare.every(n => own.has(n) && n !== t.n)) && bare), most = may('most') && !t.priority && c.match(mostCell), who = c.match(whoCell);
   if (days !== null) setLength(t, days);
-  else if (links) t.after = links;
+  else if (links) { t.after = links; const more = linksIn(c) && besideLinks(c); if (more) note(more); }
   else if (most) { t.priority = most[1].toLowerCase(); if (most[2]) note(most[2]); }
   else if (!kind && !t.status && statusCell.test(c)) t.status = statusOf(c);
   else if (!kind && !t.who && (who && !/^by\b.*\d/i.test(c) || t.priority && isWho(c) && !statusOf(c))) { t.who = me(who ? who[1] : c); if (t.who.length > 40) note(t.who); }
@@ -266,8 +276,8 @@ function settleKind(t, notes, from) {
 //   unread   the lines of the list that can't be a task, like the total of a table
 //   bare     headings that have nothing under them
 // `from` is the day a date without a year is counted from.
-export function readList(text, { perWeek = 5, from = today(), form = '' } = {}) {
-  const { all, drafted } = sortOut(text, form), lines = all.filter(x => x.counts).map(x => x.line), out = { tasks: [], risks: [], assumptions: [], drafted: drafted || form !== '', rest: all.filter(x => !x.counts).map(x => x.line), unread: [], bare: [] };
+export function readList(text, { perWeek = 5, from = today(), form = '', blocks = true } = {}) {
+  const { all, drafted } = sortOut(text, form, blocks), lines = all.filter(x => x.counts).map(x => x.line), out = { tasks: [], risks: [], assumptions: [], drafted: drafted || form !== '', rest: all.filter(x => !x.counts).map(x => x.line), unread: [], bare: [] };
   // What a number by itself can be, in rows without titles. In a column that has one over 60 in it, none of them is a length (that's money, or how
   // many), and one that isn't a task's own number is no link.
   const own = new Set(), many = new Set();
@@ -295,7 +305,7 @@ export function readList(text, { perWeek = 5, from = today(), form = '' } = {}) 
     if (filled.length === 1 && row.length > 1 && !i && titlesIn(next(), true, () => rowsBelow(1, piped))) return leaveOut();          // the name of the whole table, above its titles
 
     // 2. Lines without a task. “3.” or a row that has only its number or an empty box in it says nothing that anybody would miss.
-    if (row.every((c, k) => !c || noneCell.test(c) || box.test(c) || /^\W*\d{1,3}\W*$/.test(c) && (columns && row.length > 1 ? columns[k]?.kind === 'n' : !k)) && !(row.length < 2 && /[a-z]/i.test(s))) return;
+    if (row.every((c, k) => !c || noneCell.test(c) || box.test(c) || onlyNumber.test(c) && (columns && row.length > 1 ? columns[k]?.kind === 'n' : !k)) && !(row.length < 2 && /\p{L}/u.test(s))) return;
     const t = { n: null, name: '', days: null, kind: 'work', on: null, notBefore: null, group, status: null, after: null, who: '', priority: null, note: '' };
     let cells = row.map((c, place) => ({ c, place }));
     // In front of the first word, there can be a bullet or a box in a cell of its own, or nothing: a line that's only pushed in.
@@ -307,19 +317,22 @@ export function readList(text, { perWeek = 5, from = today(), form = '' } = {}) 
     if (row.length < 2 && isPlain(s)) { const last = !open && out.tasks.at(-1), long = last && last.days === null && s.match(lengthOnly), days = long ? toDays(long[1], long[2], perWeek) : null; if (days) last.days = days; else leaveOut(); return; }
 
     // 3. Which cell is the name?
-    const notes = [], note = (text, title, due) => { notes.push({ text: title ? `${title}: ${text}` : text, due }); }, list = { columns, drafted, own, many, from, perWeek, inColumn };
+    const notes = [], note = (text, title, due) => { notes.push({ text: title && !text.toLowerCase().startsWith(title.toLowerCase()) ? `${title}: ${text}` : text, due }); }, list = { columns, drafted, own, many, from, perWeek, inColumn };
     if (columns && cells.length > 1) {
-      const at = columns.findIndex(x => x.kind === 'name'), its = k => { const c = row[k] || ''; return noneCell.test(c) ? '' : c; }, g = columns.findIndex(x => x.kind === 'group'), below = !its(at) && its(g) && next();
+      const at = columns.findIndex(x => x.kind === 'name'), real = c => !c || noneCell.test(c) ? '' : c, its = k => real(row[k]), g = columns.findIndex(x => x.kind === 'group'), below = !its(at) && its(g) && next();
       // “Food” in a row of its own, and its tasks in the rows below. What else is in that row (often how long all of it takes) has no place, so that's said.
-      if (below && !below[g] && below[at]) { inColumn(its(g), true); if (row.some((c, k) => k !== g && c && !noneCell.test(c))) leaveOut(); return; }
-      if (at && g && row.every((c, k) => !k === !!c) && /\p{L}/u.test(row[0]) && !isPlain(row[0])) return under(row[0]);          // a row that has nothing but words in front: a title for the rows below
+      if (below && !real(below[g]) && real(below[at])) { inColumn(its(g), true); if (row.some((c, k) => k !== g && c && !noneCell.test(c))) leaveOut(); return; }
+      // A row that has nothing but words in front is a title for the rows below. If it has a length, too, that's said. But below “Who,” it's somebody without a task.
+      if (at && g && columns[0].kind !== 'who' && /\p{L}/u.test(row[0]) && !isPlain(row[0]) && row.every((c, k) => !k || isPlain(c) || bareLength.test(c))) { under(row[0]); if (row.some((c, k) => k && c && !noneCell.test(c))) leaveOut(); return; }
       // Without a name, what the task would be part of is the name, or what stands in another column that could have been the one with the names.
       const named = its(at) ? at : its(g) ? g : columns.findIndex((x, k) => x.named && its(k)); t.name = its(named); if (named === g) t.group = group = section; if (/^(?:(?:grand |sub-? ?)?totals?|sum)\s*:?$/i.test(t.name)) return leaveOut();
       cells.forEach(({ c, place }) => { if (c && place !== at && place !== named) readCell(t, c, columns[place], place, note, list); }); cells = [];
     } else {
       if (cells.length > 1 && /^#?\d{1,3}[.)]?$/.test(cells[0].c)) { t.n = numbersIn(cells.shift().c)[0]; skipFront(); }
-      // The first cell that isn't clearly something else is the name: “2 days | Paint the wall.” And “Milestone | The plan is done” says what kind it is.
-      const take = () => { const at = cells.findIndex(({ c }) => !isPlain(c) && !onlyDate.test(c)); return at < 0 ? '' : cells.splice(at, 1)[0].c; }, first = cells[0].c;
+      // “Week 1 | Choose a topic,” “Monday | Buy ice”: the first cell is a title, and it stands for the rows below as well if they have nothing there.
+      if (!drafted && SECTION.test(cells[0].c) && !onlyDate.test(cells[0].c) && cells.some(({ c }) => isWords(c) && !whoCell.test(c) && !statusCell.test(c))) t.group = inColumn(cells.shift().c);
+      // The first cell that isn't clearly something else is the name: “2 days | Paint the wall,” “9:00 am | Set up.” And “Milestone | The plan is done” says what kind it is.
+      const take = () => { const at = cells.findIndex(({ c }) => !isPlain(c) && !onlyDate.test(c) && !isTime(c)); return at < 0 ? '' : cells.splice(at, 1)[0].c; }, first = cells[0].c;
       t.name = take() || cells.splice(Math.max(0, cells.findIndex(x => x.c)), 1)[0].c;
       if (t.name === first && /^(?:tasks?|milestone|event|wait(?:ing)?)$/i.test(first)) { const real = take(); if (real) t.name = /^task/i.test(first) ? real : `${first}: ${real}`; }
     }
@@ -330,10 +343,11 @@ export function readList(text, { perWeek = 5, from = today(), form = '' } = {}) 
     for (const { c, place } of cells) if (c) readCell(t, c, undefined, place, note, list);
     readEnd(t, list, n => n <= out.tasks.length || out.tasks.some(x => x.n === n));
     if (!settleKind(t, notes, from)) return leaveOut();
-    t.note = notes.map(x => x.text).join('\n'); out.tasks.push(t); open = unused = null;
+    t.note = notes.map(x => x.text).join('\n'); out.tasks.push(t); open = null; if (row.length > 1) unused = null;
   });
   closes(); if (unused) out.unread.push(unused);
-  return out;
+  // Nothing could be read, and there are other lines: then the code block (sortOut) wasn't the list, and everything counts.
+  return blocks && out.rest.length && !out.tasks.length && !out.risks.length && !out.assumptions.length ? readList(text, { perWeek, from, form, blocks: false }) : out;
 }
 
 // The number each task goes by (“after 2”): the one in the list first, then its place in it.

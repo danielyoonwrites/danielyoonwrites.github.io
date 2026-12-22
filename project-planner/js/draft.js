@@ -217,7 +217,7 @@ function textBox(key, from, { label, hint, example, how, write, then }) {
 }
 // About a list that has everything, an AI says just that, as something it assumes: “Assume | Nothing is missing.” (Or in another language, and then it's
 // the only line.) Anything else it wrote is still worth reading, so then its box isn't emptied.
-const SAYS_SO = /^nothing(?: else)?(?: is|['’]s) missing\W*$/i, onlyThat = r => r.assumptions.length === 1 && !r.risks.length && !r.rest.length && !r.unread.length;
+const SAYS_SO = /^nothing(?: else)?(?: is|['’]s) missing[^\p{L}\p{N}]*$/iu, onlyThat = r => r.assumptions.length === 1 && !r.risks.length && !r.rest.length && !r.unread.length;
 const nothingNew = (key, r) => !isNew(key) && !r.tasks.length && (onlyThat(r) || r.assumptions.some(a => SAYS_SO.test(a)));
 // From a box to the look-over. False: there's nothing in it to look at.
 function lookAt(key, from, how) {

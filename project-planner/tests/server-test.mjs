@@ -34,7 +34,8 @@ let ai = () => writing(events()), asked = [];
 const theAI = async request => { asked.push({ url: request.url, headers: Object.fromEntries(request.headers), body: await request.json() }); return ai(asked.length); };
 
 // ---------- The server, here or in Cloudflare's runtime ----------
-const PASS = 'a long passcode', secrets = { ANTHROPIC_API_KEY: 'key-for-tests\n', PASSCODE: PASS }, file = fileURLToPath(new URL('../server/worker.js', import.meta.url));
+// The key has a space in front of it and a line end behind it, the way things get copied.
+const PASS = 'a long passcode', secrets = { ANTHROPIC_API_KEY: ' key-for-tests\n', PASSCODE: PASS }, file = fileURLToPath(new URL('../server/worker.js', import.meta.url));
 let send, fresh, book, clock = null, close = () => {}, waiting = [];
 if (!real) {
   // Stand-ins for what Cloudflare brings along
