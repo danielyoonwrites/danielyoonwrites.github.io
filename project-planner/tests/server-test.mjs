@@ -181,6 +181,9 @@ if (!real) {
   check('given back after midnight: the new day isn’t touched', [await status(), (await owner()).today, (await owner()).month], [[2, ''], { yours: 0, visitors: 0 }, { drafts: 0, cents: 0 }]);
   await fresh(); clock = Date.parse('2027-03-01T07:59:59Z'); ai = () => { clock = Date.parse('2027-03-01T08:00:05Z'); return writing(events({ used: [1500, 7000] })); }; await draft();
   check('paid after the month is over: the new month isn’t touched', (await owner()).month, { drafts: 0, cents: 0 });
+  // Something breaks in the server itself: here, the counts can't be saved any more once the draft has begun
+  await fresh(); ai = () => refuse(529); const put = book.set.bind(book); let puts = 0; book.set = (...x) => { if (++puts > 1) throw new Error('the storage broke'); return put(...x); };
+  check('a mistake in the server: the phone still gets an answer', await Promise.race([draft().then(d => [d.status, d.error]), wait(1500).then(() => 'nothing')]), [500, 'server']);
 }
 await close();
 console.log(failures.length ? `\n${failures.map(f => `  ✗ ${f}`).join('\n')}\n` : '', `${real ? 'In Cloudflare’s runtime: ' : ''}${passed} passed, ${failures.length} failed`);

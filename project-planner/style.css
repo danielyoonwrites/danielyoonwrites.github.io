@@ -315,6 +315,7 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 /* ---------- A draft from the AI ---------- */
 .ask-ai { margin-top: 16px; }
 .sheet .ask-ai { margin-top: 4px; }
+.ask-ai > .state { margin: 0 0 16px; }
 .ask-ai > .second { margin-bottom: 9px; }
 .ask-ai .hint + .hint { margin-top: 6px; }
 .ask-ai .hint .plain { color: var(--ink); }

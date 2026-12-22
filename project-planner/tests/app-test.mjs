@@ -635,6 +635,18 @@ const PARTS = {
     check('a project with more tasks than it can read says how many it reads', n > 300 && n < 450); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForTimeout(60); check('and that’s what’s sent', await page.evaluate(() => window.sent[0].project.have.length), n);
   }),
 
+  // A plan that was half typed with the version before this one, which gave it no id
+  'ai-before': () => part('ai-before', { ai: { ...AI, draft: said(PARTY) }, store: JSON.stringify({ v: 1, projects: [], draft: { name: 'Sam’s birthday', goal: '', start: TODAY, due: '2026-12-31', workdays: [1, 2, 3, 4, 5], daysOff: [], list: 'Bake a cake' } }) }, async kit => { const { page, open, check, has, store } = kit;
+    await open('#/new/3'); await draftIt(page); await looks(page); check('it gets its draft', [await has('Here’s a draft'), Object.keys((await store()).answers).join() === (await store()).draft.id], [true, true]); await page.reload(); await looks(page); check('and keeps it', await has('Here’s a draft'));
+  }),
+
+  // A slow connection
+  'ai-slow': () => part('ai-slow', { ai: { ...AI, draft: { error: 'busy' } }, broken: 'Failed to load resource' }, async kit => { const { page, tap, check, sees, toast, server } = kit;
+    server.wait = 900; await fill(kit); server.wait = 0; server.status = { left: 1, why: '' }; await draftIt(page); await kit.sign(); check('how many are left', await sees('1 free draft left today.')); await page.waitForTimeout(950);
+    await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(60); await tap('Next'); check('an older number that came later doesn’t count', await sees('1 free draft left today.'));
+    server.wait = 1500; await draftIt(page); await tap('Stop'); check('stopped before the server had said anything', [await toast(), await page.locator('[data-key=draft-it]').count(), await page.locator('.ask-ai .trouble').count()], ['Stopped before the AI began. It may still count as one of today’s drafts.', 1, 0]);
+  }),
+
   // Trouble belongs to one project
   'ai-old': () => part('ai-old', { ai: { ...AI, draft: { error: 'busy' } }, broken: 'Failed to load resource' }, async kit => { const { page, tap, check, open, sign } = kit;
     await fill(kit, 'Bake a cake'); await draftIt(page); check('it didn’t work', (await sign()).slice(0, 35), 'The AI has too much to do right now'); await tap('Make the plan'); await page.waitForSelector('.finish-date');
@@ -654,13 +666,19 @@ const PARTS = {
   }),
 
   // The same app in two tabs
-  'ai-tabs': () => part('ai-tabs', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, another, one, title, sheets, hash, store } = kit, b = await another(), say = byHandSay(page), link = k => k.page.locator('main [data-key=ai]').innerText(), later = (ms = 150) => b.page.waitForTimeout(ms), before = 9;
+  'ai-tabs': () => part('ai-tabs', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, another, one, title, sheets, hash, store } = kit, b = await another(), say = byHandSay(page), asked = () => kit.server.asked.filter(x => x[0] === 'draft').length, link = k => k.page.locator('main [data-key=ai]').innerText(), later = (ms = 150) => b.page.waitForTimeout(ms), before = 9;
     const begin = async () => { await page.evaluate(() => { window.ai = null; }); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await later(); }, away = on => page.evaluate(v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, on);
+    await b.page.addInitScript(() => addEventListener('storage', e => { if (window.deaf) e.stopImmediatePropagation(); }, true));
     await page.addInitScript(byHand); await open('#/p/demo/tasks'); await b.open('#/p/demo/tasks'); await tap('Let AI draft it'); await begin(); check('the other tab knows', await link(b), 'The AI is writing');
     await b.tap('The AI is writing'); check('and waits for it', [await b.title(), await b.words(b.page.locator('dialog .sheet-in'))], ['Writing your draft', 'In another tab. It’ll be here, too, as soon as it’s finished.']);
     await say('text', '1 | Borrow trash cans | 0.5 days | none | must\n2 | Clean'); await away(true); await later(400); check('it doesn’t take the first half for all of it', await b.title(), 'Writing your draft'); await away(false);
     await say('text', ' the park | 1 day | after 1 | must\n'); await say('end'); await later(); check('then it’s there in both', [await title(), await b.title()], ['Here’s a draft', 'Here’s a draft']);
     await b.tap('Add these'); await later(); check('used in one, it’s used up in the other', [await title(), (await one()).tasks.length], ['Let AI draft it', before + 2]);
+    // Finished while nobody was looking, and used in the other tab by the time somebody comes back
+    await begin(); await tap('Close'); await say('text', '1 | Rake the leaves | 0.5 days | none | must\n'); await away(true); await say('end'); await later(); await b.tap('Look at the AI’s draft'); await b.tap('Add these'); await later(); await away(false); check('no news about something that’s used up', [await kit.toast(), (await one()).tasks.length], ['', before + 3]);
+    // Both tabs at the same moment: the second one doesn't know yet, because nothing it hears from the first one gets through
+    await b.page.evaluate(() => { window.deaf = true; }); await tap('Let AI draft it'); await begin(); await b.tap('Let AI draft it'); await b.page.locator('dialog [data-key=draft-it]').click(); await later(); check('only one of them asks', asked(), 0);
+    await b.page.evaluate(k => { window.deaf = false; dispatchEvent(new StorageEvent('storage', { key: k, storageArea: localStorage })); }, KEY); check('and the other one waits', await b.title(), 'Writing your draft'); await b.tap('Close'); await tap('Stop');
     await begin(); await say('text', '1 | Sweep the path | 0.5 days | none | must\n2 | Wa'); await away(true); await page.close(); await b.sees('Look at the AI’s draft'); check('a tab that’s closed: the other one gets what had come', await link(b), 'Look at the AI’s draft'); await b.tap('Look at the AI’s draft'); check('and says so', await b.words(b.page.locator('dialog .trouble')), 'The connection broke off, so the end may be missing.');
     const c = await another(); await c.open('#/p/demo/tasks'); await c.tap('Look at the AI’s draft'); await b.tap('Close'); await b.tap('More for this project'); await b.tap('Name, dates and days off'); await b.tap('Delete this project'); await later(300); check('its project is deleted in another tab', [await c.sheets(), await c.hash()], [0, '#/']);
     // One that's still being typed in
@@ -673,6 +691,7 @@ const PARTS = {
     const begin = async () => { await page.evaluate(() => { window.ai = null; }); await page.locator('[data-key=draft-it]').focus(); await page.keyboard.press('Enter'); await page.waitForFunction(() => window.ai); await page.waitForTimeout(40); };
     await begin(); await page.keyboard.press('Tab'); check('one step to Stop', await at(), 'stop'); await page.keyboard.press('Enter'); await page.waitForTimeout(60); check('after Stop, back on the button', await at(), 'draft-it');
     await begin(); await say('breakOff'); await page.waitForTimeout(60); check('and after it broke off', await at(), 'draft-it');
+    await begin(); await page.getByRole('link', { name: 'Back' }).focus(); await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); await page.waitForTimeout(150); check('somebody who’s somewhere else on the screen stays there, and hears it', [await page.evaluate(() => document.activeElement.ariaLabel), await page.locator('body > [role=status].visually-hidden').textContent()], ['Back', 'Here’s a draft, 1 task.']);
     await open('#/p/demo/tasks'); await tap('Let AI draft it'); await begin(); await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); await page.waitForTimeout(150); check('in a sheet, it’s said that the draft is there', [await voice(), await at(), await page.getByRole('dialog', { name: 'Here’s a draft' }).count()], ['Here’s a draft, 1 task.', 'H2', 1]);
   }),
 
@@ -680,7 +699,7 @@ const PARTS = {
   'ai-no': () => part('ai-no', { ai: AI, broken: 'Failed to load resource' }, async kit => { const { page, check, words, server, open, has } = kit; await fill(kit);
     const again = async () => { await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(60); await draftIt(page); await page.waitForTimeout(120); return [await page.locator('.ask-ai .trouble').count() ? await words(page.locator('.ask-ai .trouble')) : await words(page.locator('.ask-ai > p').first()), await page.locator('[data-key=draft-it]').count()]; };
     const OTHER = 'The AI isn’t answering right now. This one didn’t count. Try again later, or use your own AI chat.';
-    for (const [draft, text, button] of [[{ error: 'busy' }, 'The AI has too much to do right now. Try again in a minute. This one didn’t count.', 1], [{ error: 'key' }, OTHER, 1], [{ error: 'server' }, OTHER, 1], [said('', 'refusal'), 'The AI wouldn’t answer this one. Other words may help. It still counts as one of today’s drafts.', 1], [said('Sorry, I need to know more.'), 'There were no tasks in the AI’s answer. Say more about what done looks like, then try again. This one still counts.', 1], [said('1 | Half a li', 'max_tokens'), 'The AI ran out of room before it wrote any tasks. Describe a smaller piece of the project, then try again. This one still counts.', 1],
+    for (const [draft, text, button] of [[{ error: 'busy' }, 'The AI has too much to do right now. Try again in a minute. This one didn’t count.', 1], [{ error: 'key' }, OTHER, 1], [{ error: 'server' }, OTHER, 1], [said('', 'refusal'), 'The AI wouldn’t answer this one. Other words may help. It still counts as one of today’s drafts.', 1], [said('Sorry, I need to know more.'), 'There were no tasks in the AI’s answer. Say more about what done looks like, then try again. This one still counts.', 1], [said('Assume | It’s for about 12 people'), 'There were no tasks in the AI’s answer. Say more about what done looks like, then try again. This one still counts.', 1], [said('1 | Half a li', 'max_tokens'), 'The AI ran out of room before it wrote any tasks. Describe a smaller piece of the project, then try again. This one still counts.', 1],
       [{ error: 'you' }, 'Today’s two free AI drafts are used up. There are two more tomorrow.', 0], [{ error: 'everyone' }, 'Today’s free AI drafts are used up. There are more tomorrow.', 0], [{ error: 'month' }, 'This month’s AI drafts are used up. There are more next month.', 0], [{ error: 'credit' }, 'The AI drafts are used up for now.', 0]]) { server.draft = draft; await page.reload(); check(typeof draft === 'string' ? text.slice(0, 40) : draft.error, await again(), [text, button]); }
     check('copy and paste is still there', await page.locator('.ask-ai .fold-name').innerText(), 'Use your own AI chat\nClaude, ChatGPT, Gemini or another one');
     server.draft = { error: 'setup' }; await page.reload(); await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(60); server.status = { left: 0, why: 'setup' }; await draftIt(page); await page.waitForTimeout(120); check('the server isn’t set up', [await words(page.locator('.ask-ai .trouble')), await page.locator('.ask-ai .fold-name').innerText()], [OTHER, 'Let AI draft it\nFor when you don’t know where to start']);
@@ -700,8 +719,8 @@ const PARTS = {
 
   // Nothing left today, for a project that has a list: copy and paste is the one way, so it's open already. And typing isn't interrupted.
   'ai-none-left': () => part('ai-none-left', { ai: { status: { left: 0, why: 'you' } }, store: saved(project()) }, async ({ page, open, tap, check, words, server }) => {
-    server.wait = 500; await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.locator('dialog .fold summary').click(); const box = page.locator('dialog [data-key=list]'); await box.fill('Borrow tables'); await page.waitForTimeout(700);
-    check('the answer about how many are left doesn’t interrupt somebody who’s typing', [await box.inputValue(), await page.evaluate(() => document.activeElement.dataset.key)], ['Borrow tables', 'list']);
+    server.wait = 500; await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.locator('dialog .fold summary').click(); const box = page.locator('dialog [data-key=list]'); await box.fill('Borrow tables'); await box.evaluate(e => { e.same = true; }); await page.waitForTimeout(700);
+    check('the answer about how many are left doesn’t interrupt somebody who’s typing', [await box.inputValue(), await page.evaluate(() => [document.activeElement.dataset.key, document.activeElement.same])], ['Borrow tables', ['list', true]]);
     server.wait = 0; await page.reload(); await page.waitForSelector('main'); await tap('Let AI draft it'); await page.waitForTimeout(80); check('it says so, and the other way is open', [await words(page.locator('dialog .ask-ai > p').first()), await page.locator('dialog [data-key=draft-it]').count(), await page.locator('dialog .fold').evaluate(e => e.open), await page.locator('dialog [data-key=list]').count()], ['Today’s two free AI drafts are used up. There are two more tomorrow.', 0, true, 1]);
   }),
 

@@ -131,3 +131,25 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Decision: `js/ask.js` holds every word the AI gets, one version for the button and for copy and paste.
 - How it was tried: Claude's session has no key to the real AI, so helpers in the session stood in for it, with exactly the same words. Seven projects (moving a food pantry, a potluck with a list, a website in five days, a birthday in Korean, taxes with only a name, a new tool at an office, and a visitor who tried to make it write a poem), and then four more with better rules.
 - What changed because of it: the AI had planned a five-day website for two people, though the app plans for one, so it came out a day late. Now the rules say that the app plans for one person unless the project names somebody, and that the work has to fit the work days there are. Names are kept under 10 words.
+
+### December 22, 2026: what somebody typed beats what the AI wrote
+- Decision: when a task in the draft has the name you gave it, your length, person, day, priority, note and "done" stay. With other words for the same task, only your note goes along. Risks and guesses you typed are kept next to the AI's.
+- Why: the AI's form has no place for a note, and an AI may change a length. In a check by fresh eyes, typed notes disappeared without a word.
+
+### December 22, 2026: what happens with a long list
+- Decision: up to 3,000 letters in the box, the AI writes the list out again and adds to it. For more, the app asks you to make the plan first; then the AI reads the tasks' names (up to 12,000 letters) and writes only what's missing. The app says so when it can't read all of them.
+- Why: writing a long list out again would use up all the room an answer has (8,000 tokens). Before, a long list was cut off without a word.
+- Turned down: more room for an answer. It would raise what a draft can cost.
+
+### December 22, 2026: one tab writes, the others wait
+- Decision: with the app open in two tabs, only one can ask for a project's draft. The other says "In another tab" and shows it when it's finished. If the first tab is closed, the other one gets what had come.
+- How: the browser's own locks. It takes them back by itself when a tab closes, so nothing waits forever.
+- Why: before, both could ask, which used two drafts, and one overwrote the other.
+
+### December 22, 2026: no AI button on the example
+- Decision: the button isn't there. "Paste a list" still is.
+- Why: nothing on the example is saved, so a draft was lost on the way back to Home, and it had still used up one of the day's two.
+
+### December 22, 2026: a passcode of at least 12 letters, kept once it has worked
+- Decision: with a shorter one the server gives no drafts to anybody, and its own page says why. The app keeps a passcode only after the server has said it's right. While a kept one doesn't work, Dan gets what any visitor gets, and the app tells him why.
+- Why: the ten wrong tries count for one connection, so somebody with hundreds of connections gets around them. Four random words can't be guessed that way. And before, one wrong try took the free drafts away.

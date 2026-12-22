@@ -249,7 +249,7 @@ export function linesFor(typed, list) {
   const mine = typed.map((t, i) => at[i] >= 0 ? number(list[at[i]], at[i]) : plain(t.name) ? ++last : null);
   return typed.flatMap((t, i) => {
     if (at[i] >= 0 || !mine[i]) return []; const after = (t.after || []).map(n => mine[places.get(n)]).filter(n => n && n !== mine[i]);
-    return [[mine[i], `${{ milestone: 'Milestone: ', event: 'Event: ' }[t.kind] || ''}${t.name}`, t.days === null ? '' : `${t.days} days`, after.length ? `after ${after.join(', ')}` : 'none', t.priority || 'must', t.who, t.on && `on ${t.on}`, t.notBefore && `not before ${t.notBefore}`].filter(x => x || x === '').join(' | ')];
+    return [[mine[i], `${{ milestone: 'Milestone: ', event: 'Event: ' }[t.kind] || ''}${t.name}`, t.days === null ? '' : `${t.days} days`, after.length ? `after ${after.join(', ')}` : 'none', t.priority || 'must', t.who || null, t.on && `on ${t.on}`, t.notBefore && `not before ${t.notBefore}`].filter(x => x || x === '').join(' | ')];
   });
 }
 

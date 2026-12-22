@@ -2,8 +2,8 @@
 //   node project-planner/tests/parts-test.mjs
 
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
-import { readList, makeTasks, addTasks, notThere, planAsText, calendarFile } from '../js/read.js?v=1';
-import { aiRequest, rules, question, centsFor } from '../js/ask.js?v=1';
+import { readList, makeTasks, addTasks, findTyped, notThere, keepTyped, linesFor, planAsText, calendarFile } from '../js/read.js?v=1';
+import { aiRequest, rules, question, centsFor, whatFits, MOST } from '../js/ask.js?v=1';
 import { listener } from '../js/ai.js?v=1';
 import { makePlan, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
 import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
@@ -127,6 +127,24 @@ for (const [typed, list, there] of [
   ['Buy plates and rent chairs', [['Buy plates'], ['Rent chairs']], false], ['Paint the kitchen wall', [['Paint the bathroom wall']], false], ['Call the hall', [['Call the baker'], ['Clean the hall']], false], ['Go to the DMV', [['Go to the bank']], false], ['Buy food', [['Buy plates and drinks']], false],
   ['식당 예약', [['식당 예약하기']], true], ['식당 예약', [['초대장 보내기']], false], ['订餐厅', [['预订餐厅']], true], ['…', [['Anything']], true]])
   same(`“${typed}” in ${list.map(x => x.join(', for ')).join(' and ')}`, !notThere([{ name: typed }], list.map(([name, who]) => ({ name, who }))).length, there);
+same('the same name comes first, then one that holds it, then the closest one', findTyped([{ name: 'Order the cake' }, { name: 'Call Ana' }, { name: 'Send the invites' }, { name: 'Sing' }], [{ name: 'Order the cake stand' }, { name: 'Order the cake' }, { name: 'Call Ana’s baker' }, { name: 'Send the bill' }, { name: 'Send the invitations' }]), [1, 2, 4, -1]);
+{
+  // What somebody typed about a task stays, whatever the AI made of it
+  const both = (typed, drafted) => keepTyped(readList(typed, { from: NOW }), readList(drafted, { from: NOW })), of = t => [t.name, t.kind, t.days, t.who, t.on, t.notBefore, t.priority, t.status || '', t.note];
+  const r = both('Name | Days | Who | Priority | Status | Notes\nPaint the wall | 3 | Ana | should | In progress | Two coats\nBuy paint | | | | | Blue', '1 | Buy paint | 0.5 days | none | must\n2 | Paint the wall | 1 day | after 1 | must | Sam\n3 | Paint the door | 1 day | after 1 | could');
+  same('the same name: all of it', r.tasks.map(of), [['Buy paint', 'work', .5, '', null, null, 'must', '', 'Blue'], ['Paint the wall', 'work', 3, 'Ana', null, null, 'should', 'doing', 'Two coats'], ['Paint the door', 'work', 1, '', null, null, 'could', '', '']]);
+  same('other words for it: only the note', both('Task | Days | Notes\nAna paints the wall | 3 | Two coats', '1 | Paint the wall | 1 day | none | must | Ana').tasks.map(t => [t.name, t.days, t.note]), [['Paint the wall', 1, 'Two coats']]);
+  same('a day somebody set', both('Party, on April 17\nSign, 1 day, not before April 2', '1 | Sign | 0.5 days | none | must\n2 | Party | 1 day | after 1 | must').tasks.map(t => [t.name, t.kind, t.days, t.on, t.notBefore]), [['Sign', 'work', 1, null, '2027-04-02'], ['Party', 'event', 1, '2027-04-17', null]]);
+  const risks = both('Risk | It rains | 2 | 2 | Rent a tent\nAssume | We have chairs', 'Risk | it rains. | 1 | 1 | Stay home\nRisk | Nobody comes | 1 | 3 | Call them\nAssume | The hall is free'); same('typed risks and guesses are there once', [risks.risks.map(x => [x.text, x.plan]), risks.assumptions], [[['it rains.', 'Stay home'], ['Nobody comes', 'Call them']], ['The hall is free', 'We have chairs']]);
+  same('nothing typed changes nothing', both('', '1 | Sign | 0.5 days | none | must').tasks.map(of).length, 1);
+
+  // Added back at the end, in the draft's own numbers. What comes out has to read the way it went in.
+  const add = (typed, drafted) => linesFor(readList(typed, { from: NOW }).tasks, readList(drafted, { from: NOW }).tasks);
+  same('what comes first is said in the draft’s numbers', add('1 | Sand | 1 day\n2 | Paint | 2 days | after 1\n3 | Hang the lamp | 0.25 days | after 1, 2', '5 | Paint | 1 day | none | must\n9 | Clean | 1 day | after 5 | must'), ['10 | Sand | 1 days | none | must', '11 | Hang the lamp | 0.25 days | after 10, 5 | must']);
+  same('nothing is missing: nothing to add', add('Paint', '1 | Paint | 1 day | none | must'), []);
+  const odd = 'Wait for the permit, 2 weeks\nParty, on April 17\nMilestone: the room is ready\nCall Sam at 3 pm (twice)\nBuy 2 lamps - blue\nSign the lease, 1 day, not before April 2\nFix it, 1½ days\nClean room 2\n“Quote” the price\n植物に水をやる, 2 days\nPick a name', facts = t => [t.name, t.kind, t.days, t.on, t.notBefore, t.who];
+  same('and it’s read the way it was typed', readList(`1 | Something else | 1 day | none | must\n${add(odd, '1 | Something else | 1 day | none | must').join('\n')}`, { from: NOW }).tasks.slice(1).map(facts), readList(odd, { from: NOW }).tasks.map(facts));
+}
 
 // ---------- Asking an AI ----------
 {
@@ -140,6 +158,11 @@ for (const [typed, list, there] of [
   same('the button keeps the rules and what was typed apart', [question(more), rules(more).includes('Call Sam')], [`<project>\nProject: X\nIt’s done when: Y\nStarts: 2026-12-21. Due: 2027-04-17. That’s 3 work days.\nWork days: Monday, Tuesday, Wednesday, Thursday, Friday.\nThese tasks are on my list already. Leave them out, and write only what’s missing:\n- Buy paint\n- Paint\nWhat I’ve written down so far. Keep every task in it, in my words, and add what’s missing:\nCall Sam\n</project>`, false]);
   same('what an answer costs', [centsFor({ input_tokens: 1400, output_tokens: 3000 }), centsFor({}), centsFor()], [6.56, 0, 0]);
 
+  // How many names of a list it can read
+  const list = (n, letters) => Array.from({ length: n }, () => 'x'.repeat(letters)), room = names => names.reduce((n, x) => n + x.length + 3, 0);
+  same('a list that fits is sent whole', [whatFits([]).length, whatFits(['A', 'B']), whatFits(list(120, 97)).length], [0, ['A', 'B'], 120]);
+  const long = [...list(119, 97), 'y'.repeat(98), 'z']; same('a longer one from the top, without a hole in it', [whatFits(long).length, whatFits(long).at(-1)[0], room(whatFits(long)) <= MOST.have && room(long.slice(0, 120)) > MOST.have], [119, 'x', true]);
+
   // The AI's events, cut into pieces anywhere, the way a network does it
   const events = [{ type: 'message_start', message: { usage: { input_tokens: 9, output_tokens: 1 } } }, { type: 'ping' }, { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'Looking at the dates\n' } }, { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: '' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: '# Café\n1 | ' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Bake “bread”' } }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 70 } }, { type: 'message_stop' }];
   const wire = events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
@@ -151,6 +174,7 @@ for (const [typed, list, there] of [
 {
   const kept = v => cleanAll({ answers: v }).answers;
   same('a draft that isn’t used yet is kept as it came', kept({ new: { text: 'A', end: 'cut', out: [2, 0], seconds: 41, cents: 6.5, on: 7 } }), { new: { text: 'A', end: 'cut', out: [2, 0], seconds: 41, cents: 6.5, on: 7 } });
+  same('one that another tab is writing, too', kept({ p1: { text: '', end: 'writing', out: [], seconds: 0, cents: null, on: 7 } }), { p1: { text: '', end: 'writing', out: [], seconds: 0, cents: null, on: 7 } });
   same('and nothing odd gets in', kept({ a: 7, b: { text: 5 }, c: { text: 'A', end: 'x', out: ['1', -1, 1.5, 3, 3], seconds: 'x', cents: 'x' } }), { c: { text: 'A', end: 'lost', out: [3], seconds: 0, cents: null, on: 0 } });
   ok('it isn’t part of a backup', !backupText(cleanAll({ answers: { new: { text: 'SECRET' } }, draft: { name: 'SECRET' } })).includes('SECRET'));
 }

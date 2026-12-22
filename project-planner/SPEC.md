@@ -52,13 +52,15 @@ All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
 
 "Let AI draft it" writes a first list: the tasks, what has to finish first, how long each takes, what could go wrong, and what it had to guess. It never writes when things happen; the app works that out.
 
-- **Where.** In the last step of a new project, and on Tasks. A project that has a list already gets only what's missing from it.
+- **Where.** In the last step of a new project, and on Tasks. A project that has a list already gets only what's missing from it. The example has no button: nothing on it is saved, so a draft would be lost.
 - **What the AI sees.** The project's name, what done looks like, its dates and work days, what's been typed into the box, and the names of the tasks already on the list. Nothing else, and nothing before the tap. "What's sent?" says so on the screen, and what Anthropic keeps and for how long.
-- **While it writes.** The parts and their tasks appear as they come, with the seconds and a "Stop" button. It goes on while you look at another screen, and a message says when it's ready. After a reload, what had come is still there.
+- **While it writes.** The parts and their tasks appear as they come, with the seconds and a "Stop" button. It goes on while you look at another screen, and a message says when it's ready. After a reload, what had come is still there. If the app is open in a second tab, that one says it's being written in the other, and shows it when it's finished.
 - **You look it over first.** Nothing is added before that. Each part opens, so you can leave tasks out. The draft says whether it fits the due date, lists what it guessed, and asks about anything you typed that isn't in it.
-- **How many.** 2 free drafts a day for each visitor (one internet connection, so people on the same Wi-Fi share them) and 20 a day for all visitors together. The app says how many are left.
+- **What you typed counts.** Your notes, lengths, people, days and what's done already stay the way you typed them, whatever the AI wrote. A task you add back keeps what comes before it.
+- **Long lists.** The box takes any list, but the AI can write out only about 3,000 letters of it again. For a longer one the app says so: make the plan first, then let the AI add what's missing. There it reads the names of your tasks from the top, 12,000 letters of them (about 400 short names), and the app says so when that's not all of them.
+- **How many.** 2 free drafts a day for each visitor (one internet connection, so people on the same Wi-Fi share them) and 20 a day for all visitors together. The app says how many are left. When something goes wrong, it says what happened and whether the draft still counts.
 - **Your own AI chat.** Always there, and the only way when the free drafts are used up or the server doesn't answer: the app writes the request, you paste it into any AI chat and bring the answer back. The app never sees your AI account.
-- **Dan's own.** At `#/owner` he types his passcode once. That gives him 10 drafts a day of his own, and a page with what was used today, what this month has cost, and what went wrong last. Under each draft he also sees how long it took and what it cost. Nothing in the app links there.
+- **Dan's own.** At `#/owner` he types his passcode once. That gives him 10 drafts a day of his own, and a page with what was used today, what this month has cost, and what went wrong last. Under each draft he also sees how long it took and what it cost. Nothing in the app links there. The browser keeps the passcode once it has worked. If it stops working (it was changed, or ten wrong ones came from his connection), the app says so and gives him what any visitor gets.
 - After an AI's list, or a list whose order the app assumed, the app asks you to go through the order once.
 
 What leaves the app: a project's words when you tap "Let AI draft it," and the plan as text, a calendar file or a backup file when you tap for one. Asking how many drafts are left sends nothing you typed.
@@ -70,8 +72,8 @@ The key to the AI can't be in the website, because anyone can read a website's c
 - It takes only the fields listed above, cuts them to a length, and writes the request itself (`js/ask.js`). What a visitor types is marked as theirs and can't change the rules, so it's no use as a free chat.
 - It asks Claude Opus 5.6, at medium effort, for 8,000 tokens at most, and passes the answer on as it's written.
 - It counts, one request at a time, so two people can't take the same last draft. It keeps numbers only: how many drafts today and this month, what they cost, what went wrong last, and a scrambled code of each connection that used one today. The code changes every day. Never what somebody typed, and never what the AI wrote.
-- When a month's drafts have cost $60, it stops until the next month, for Dan, too. After 10 wrong passcodes in a day from one connection, it takes none from there until the next day. A day starts at midnight in California.
-- A draft that never came doesn't count. One that was stopped or broke off does, because the AI had started writing.
+- When a month's drafts have cost $60, it stops until the next month, for Dan, too. After 10 wrong passcodes in a day from one connection, it takes none from there until the next day. The passcode needs at least 12 letters. Until it has that many, the server gives no drafts, and its own page says why. A day starts at midnight in California.
+- A draft that never came doesn't count. One that was stopped or broke off does, because the AI had started writing. That holds when somebody closes the app, too.
 - If the AI declines a project, the app says so. No other AI takes over.
 
 ## The plan check
@@ -90,12 +92,12 @@ Where a number comes from a source, the tip says which. Where it's this app's ow
 
 ## The example
 
-The real story of the video editor on this website: its finished steps with their dates from GitHub, its decisions, and what's left. "What's real here?" lists what was filled in to make a plan of it (how long the remaining steps take, what waits for what, the days off, the numbers on the risks). Anything can be tried in it, and nothing is saved.
+The real story of the video editor on this website: its finished steps with their dates from GitHub, its decisions, and what's left. "What's real here?" lists what was filled in to make a plan of it (how long the remaining steps take, what waits for what, the days off, the numbers on the risks). Anything can be tried in it except the AI, and nothing is saved.
 
 ## Keeping plans
 
 - Only in this browser, on this device. The server never gets a plan to keep. A backup file saves everything and opens on another device; if a plan is newer here, the app asks which copy to keep.
-- A draft you haven't used yet is kept in this browser, too, until you add it or throw it away.
+- A draft you haven't used yet is kept in this browser, too, until you add it or throw it away. If you delete its project and tap "Undo," both come back.
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.
 - At most 500 tasks in one project. The app says so before anything is lost.

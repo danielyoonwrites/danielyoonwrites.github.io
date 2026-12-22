@@ -51,7 +51,6 @@ function finish(job, { end, why, seconds, cents }) {
   over(job); state.setAnswer(key, end === 'stopped' ? null : got);
   // An answer without any tasks can be the right one: about a list that has everything, the AI says just that, as something it assumes.
   if (!got && end !== 'stopped') trouble.set(key, end === 'none' ? why : end !== 'done' ? end : !isNew(key) && assumptions.length ? 'nothing' : 'empty');
-  if (gone(key)) return;
   if (end === 'stopped') { redraw(key); return toast(why ? 'Stopped before the AI began. It may still count as one of today’s drafts.' : 'Stopped. It still counts as one of today’s drafts.', got && ['Keep what came', () => { state.setAnswer(key, got); redraw(key); }]); }
   if (!redraw(key, { say: got && `${TITLE.look}, ${count(tasks.length, 'task')}.` })) news(key);
 }
