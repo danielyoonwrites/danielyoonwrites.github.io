@@ -35,7 +35,7 @@ const theAI = async request => { asked.push({ url: request.url, headers: Object.
 
 // ---------- The server, here or in Cloudflare's runtime ----------
 const PASS = 'a long passcode', secrets = { ANTHROPIC_API_KEY: 'key-for-tests\n', PASSCODE: PASS }, file = fileURLToPath(new URL('../server/worker.js', import.meta.url));
-let send, fresh, clock = null, close = () => {}, waiting = [];
+let send, fresh, book, clock = null, close = () => {}, waiting = [];
 if (!real) {
   // Stand-ins for what Cloudflare brings along
   registerHooks({ resolve: (name, context, next) => name === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }', shortCircuit: true } : next(name, context) });
@@ -43,7 +43,7 @@ if (!real) {
   const { default: worker, Counts } = await import('../server/worker.js'), now = Date.now; Date.now = () => clock ?? now();
   globalThis.fetch = (url, init) => theAI(new Request(url, init));
   let env; const loud = console.error; console.error = (...x) => { if (process.env.LOUD) loud(...x); };
-  fresh = (more = {}) => { const kept = new Map(), one = new Counts({ storage: { kv: { get: k => structuredClone(kept.get(k)), put: (k, v) => kept.set(k, structuredClone(v)) } } }); env = { ...secrets, ...more, COUNTS: { getByName: () => new Proxy(one, { get: (o, k) => async (...a) => structuredClone(o[k](...structuredClone(a))) }) } }; };
+  fresh = (more = {}) => { const kept = book = new Map(), one = new Counts({ storage: { kv: { get: k => structuredClone(kept.get(k)), put: (k, v) => kept.set(k, structuredClone(v)) } } }); env = { ...secrets, ...more, COUNTS: { getByName: () => new Proxy(one, { get: (o, k) => async (...a) => structuredClone(o[k](...structuredClone(a))) }) } }; };
   send = (url, init) => worker.fetch(new Request(url, init), env, { waitUntil: p => waiting.push(p) });
 } else {
   // Cloudflare's own test server. It reads the same wrangler.jsonc that puts the server online. What the server asks the AI comes back here, to the stand-in.
@@ -133,6 +133,7 @@ for (const [what, body] of [['no project', {}], ['no name', { project: { ...part
   const words = asked[0].body.messages[0].content;
   check('nobody closes the project early', [words.match(/<\/?project>/g), words.includes('secret'), words.includes('nobody')], [['<project>', '</project>'], false, false]);
   check('everything is cut to size', [/^Project: (.*)$/m.exec(words)[1].length, /^It’s done when: (.*)$/m.exec(words)[1].length <= 600, /^z+$/m.exec(words)[0].length < 3000, words.length < 7800], [80, true, true, true]);
+  await draft({ project: { ...party, name: `${'x'.repeat(79)}😀`, typed: `${'z'.repeat(2999)}😀` } }); check('no letter is cut in half', asked[1].body.messages[0].content.isWellFormed());
   check('what isn’t a day or a number is left out', [words.includes('Due: no due date.'), words.includes('Work days: Tuesday, Saturday.'), words.includes('- One\n- Two lines\n- www')], [true, true, true]); }
 
 // ---------- Who may ask, and where ----------
@@ -163,10 +164,14 @@ if (!real) {
   ai = () => writing(events({ used: [0, 2000] })); await draft({ passcode: PASS });
   check('then nobody gets another one, not even Dan', [(await owner()).month.cents <= 6000, await status({ ip: '192.0.2.3' }), (await draft({ passcode: PASS })).error], [true, [0, 'month'], 'month']);
   clock = Date.parse('2027-02-01T08:01:00Z'); check('and starts over in February', [(await owner()).month, await status()], [{ drafts: 0, cents: 0 }, [2, '']]);
+  // What it keeps
+  await fresh(); ai = () => writing(events()); clock = Date.parse('2027-02-10T20:00:00Z'); await draft(); await owner('guess'); const codes = () => { const p = book.get('page'); return [Object.keys(p.people), Object.keys(p.wrong)]; }, [[one], [same]] = codes(), all = JSON.stringify([...book]);
+  check('only numbers and a scrambled code are kept', [/^[0-9a-f]{20}$/.test(one), one === same, ['203.0', 'birthday', 'cake', PASS, 'guess'].filter(x => all.includes(x))], [true, true, []]);
+  clock = Date.parse('2027-02-11T20:00:00Z'); await draft(); check('and the code is another one the next day', [codes()[0].length, codes()[0][0] === one], [1, false]);
   // Started before midnight, finished after it
   await fresh(); clock = Date.parse('2027-02-10T07:59:59Z'); ai = () => { clock = Date.parse('2027-02-10T08:00:05Z'); return refuse(529); }; await draft();
   check('given back after midnight: the new day isn’t touched', [await status(), (await owner()).today, (await owner()).month], [[2, ''], { yours: 0, visitors: 0 }, { drafts: 0, cents: 0 }]);
-  await fresh(); clock = Date.parse('2027-03-01T07:59:59Z'); ai = () => { clock = Date.parse('2027-03-01T08:00:05Z'); return writing(events()); }; await draft();
+  await fresh(); clock = Date.parse('2027-03-01T07:59:59Z'); ai = () => { clock = Date.parse('2027-03-01T08:00:05Z'); return writing(events({ used: [1500, 7000] })); }; await draft();
   check('paid after the month is over: the new month isn’t touched', (await owner()).month, { drafts: 0, cents: 0 });
 }
 await close();

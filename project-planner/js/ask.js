@@ -15,8 +15,9 @@ export const MOST = { name: 80, goal: 600, typed: 3000, have: 3000, each: 140 };
 // A project that has a list already gets only what's missing.
 const HOW = p => `How to break it down:
 - Start from the deliverables, the things that will exist at the end. Split each one into tasks.
-- Start every task with a verb. Each name has to make sense on its own.
+- Start every task with a verb. Keep its name under 10 words, and clear on its own.
 - People will do this work, not an AI. Give the time each task takes a person, in days of full work. Two hours is 0.25.
+- The app plans for one person, who does one thing at a time. If the project names somebody else for a task, put that name at the end of its line. Their work goes on alongside.
 - Keep tasks between a quarter of a day and 5 days. Split anything bigger.
 - Waiting (an approval, a delivery, paint drying) gets its own line that starts with “Wait for.”
 - Something that happens on a set day (a wedding, a class, an inspection) is an event. Everything it needs comes before it.
@@ -24,7 +25,7 @@ const HOW = p => `How to break it down:
 - Mark each task must, should or could.
 - ${p.have?.length ? 'The list has its own finish, so don’t write a milestone.' : 'End with one milestone that waits for the last tasks.'}
 - Give lengths, not dates. Only events, and tasks that can’t start until a set day, get a date.
-- Fit the work to the time there is. If it’s tight, plan a simpler way to get there, and say so on an “Assume” line.
+- Fit the work to the time there is. What one person does can’t add up to more than the work days from the start to the due date. Waiting doesn’t count. If it’s tight, plan a simpler way to get there, and say so on an “Assume” line.
 - Don’t make up facts about the project or the people in it. If you have to guess something, put it on an “Assume” line.
 - Write in the language the project is described in. The words of the format itself (days, after, none, must, Wait for, Milestone, Event, Risk, Assume) stay in English.
 - ${p.have?.length ? 'Write only what’s really missing, 20 tasks at most. If nothing is, answer with one line: Assume | Nothing is missing' : 'Use between 8 and 30 tasks.'}`;

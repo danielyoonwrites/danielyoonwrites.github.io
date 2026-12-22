@@ -215,6 +215,15 @@ export function makeTasks(read, { who = 'Me' } = {}) {
   return { tasks, unsure: tasks.length < 2 ? undefined : chained ? 'app' : read.drafted ? 'draft' : undefined, lost, broken };
 }
 
+// Which of the typed tasks an AI's list doesn't have. One is there when a single task has most of its words, so “Ana puts up the shelves”
+// is found in “Put up the shelves,” for Ana. What was reworded more than that, or split in two, counts as not there.
+const SMALL = /^(?:a|an|the|to|for|of|and|in|on|at|with|from|my|our)$/, plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), wordsOf = s => plain(s).split(' ').filter(w => !SMALL.test(w));
+const alike = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; const short = Math.min(a.length, b.length); return a === b || i >= Math.max(i === short ? 2 : 4, short * .7); };      // “puts” is like “put,” and “invites” like “invitations”
+export function notThere(typed, list) {
+  const has = list.map(t => [plain(t.name), wordsOf(`${t.name} ${t.who || ''}`)]);
+  return typed.filter(t => { const n = plain(t.name), words = wordsOf(t.name); return n && !has.some(([name, its]) => name.includes(n) || words.filter(w => its.some(i => alike(w, i))).length >= words.length * .7); });
+}
+
 // Where new tasks go in a project that has some already: above the finish line, if the list ends with a milestone or an event.
 // While the order is still the app's guess (each task waits for the one above it), the guess goes on for them, too.
 export function addTasks(p, made) {

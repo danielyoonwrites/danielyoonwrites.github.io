@@ -33,15 +33,14 @@ export function look({ again = false } = {}) {
 
 // ---------- One draft ----------
 // Reads the AI's events out of whatever pieces the network brings (https://platform.claude.com/docs/en/build-with-claude/streaming).
-// `got` fills up with how much was used and how it stopped.
+// `got` fills up with how much was used and how it stopped. No word about how it stopped means that it broke off.
 export function listener({ onTitle = () => {}, onText = () => {} } = {}) {
-  let rest = ''; const got = { stop: '', broke: false, usage: {} };
+  let rest = ''; const got = { stop: '', usage: {} };
   const event = e => {
     if (e.type === 'message_start') got.usage = { ...e.message.usage };
     else if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') onText(e.delta.text);
     else if (e.type === 'content_block_delta' && e.delta.type === 'thinking_delta' && e.delta.thinking.trim()) onTitle(e.delta.thinking.trim());
     else if (e.type === 'message_delta') { got.stop = e.delta.stop_reason; got.usage = { ...got.usage, ...e.usage }; }
-    else if (e.type === 'error') got.broke = true;
   };
   const take = piece => { const lines = (rest + piece).split('\n'); rest = lines.pop(); for (const l of lines) if (l.startsWith('data:')) { let e; try { e = JSON.parse(l.slice(5)); } catch { continue; } event(e); } };
   return { take, got };
@@ -64,5 +63,5 @@ export async function getDraft(project, { stop, onTitle, onText }) {
   known = null;                                 // one less now: the next look asks how many are left, and why if there are none
   const { take, got } = listener({ onTitle, onText }), reader = answer.body.getReader(), words = new TextDecoder();
   try { for (;;) { const { value, done } = await reader.read(); if (done) break; still = 0; take(words.decode(value, { stream: true })); } } catch { /* the connection broke off, or somebody tapped Stop */ }
-  return after({ end: stopped() ? 'stopped' : got.broke || !got.stop ? 'lost' : got.stop === 'refusal' ? 'declined' : got.stop === 'max_tokens' ? 'cut' : 'done', cents: got.stop ? centsFor(got.usage) : null });
+  return after({ end: stopped() ? 'stopped' : !got.stop ? 'lost' : got.stop === 'refusal' ? 'declined' : got.stop === 'max_tokens' ? 'cut' : 'done', cents: got.stop ? centsFor(got.usage) : null });
 }

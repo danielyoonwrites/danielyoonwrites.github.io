@@ -4,7 +4,7 @@
 import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=3';
 import { h, fill, button, link, rich, fold, sheet, day, standing, count, toast, closeAll, copyText } from './ui.js?v=3';
 import { cleanProject } from './store.js?v=3';
-import { readList, makeTasks, addTasks } from './read.js?v=3';
+import { readList, makeTasks, addTasks, notThere } from './read.js?v=3';
 import { aiRequest, MOST } from './ask.js?v=3';
 import { getDraft, look, lastLook, passcode } from './ai.js?v=3';
 import { tell, full } from './actions.js?v=3';
@@ -99,9 +99,10 @@ function askBlock(key, { about, how, hint, own }) {
     const s = lastLook(), off = s?.why === 'off' || s?.why === 'setup', can = !s || s.left > 0, bad = trouble.get(key);
     fill(el, bad && !NONE_LEFT[bad] && h('p', { class: 'trouble', role: 'alert' }, whatHappened(key, bad)),
       can && [button('Let AI draft it', () => start(key, about, how), { class: 'second', 'data-key': 'draft-it' }), hint, h('p', { class: 'hint' }, s && `${s.left}${passcode() ? '' : ' free'} ${s.left === 1 ? 'draft' : 'drafts'} left today. `, button('What’s sent?', openSent, { class: 'plain', 'data-key': 'sent' }))],
-      !can && !off && h('p', {}, NONE_LEFT[s.why]?.() || WENT_WRONG.other), own(off));
+      !can && !off && h('p', {}, NONE_LEFT[s.why]?.() || WENT_WRONG.other), own(off, !can));
   };
-  draw(); const was = lastLook(); look().then(s => { if (s !== was && el.isConnected) draw(); });
+  draw(); const was = lastLook(), typing = () => el.contains(document.activeElement) && document.activeElement.matches('textarea');
+  look().then(s => { if (s !== was && el.isConnected && !typing()) draw(); });
   return el;
 }
 export const openSent = () => sheet({ title: 'What’s sent?', body: () => [
@@ -151,16 +152,13 @@ function writingView(job) {
 // ---------- Looking it over ----------
 const HOW_IT_ENDED = { cut: 'The AI ran out of room, so the end may be missing.', lost: 'The connection broke off, so the end may be missing.', stopped: 'You stopped it, so the end is missing.' };
 const facts = t => [t.kind === 'milestone' ? 'Milestone' : t.kind === 'event' ? (t.on ? `Event, ${day(t.on)}` : 'Event') : t.days === null ? 'No length' : t.kind === 'wait' ? `${daysText(t.days * DAY)} of waiting` : daysText(t.days * DAY), t.who && t.who !== 'Me' && t.who, t.priority && t.priority !== 'must' && t.priority].filter(Boolean).join(', ');
-// Did the AI drop something that was typed? It compares the words, so a task that was reworded or split shows up here, too.
-const plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-const dropped = (typed, tasks, how) => { const has = tasks.map(t => plain(t.name)).filter(Boolean); return readList(typed, how).tasks.filter(t => { const n = plain(t.name); return n && !has.some(x => x.includes(n) || n.includes(x)); }); };
-const asLine = (t, n) => [n, `${{ milestone: 'Milestone: ', event: 'Event: ' }[t.kind] || ''}${t.name}`, t.days === null ? '' : `${t.days} days`, 'none', t.priority || 'must', t.who, t.on && `on ${t.on}`, t.notBefore && `not before ${t.notBefore}`].filter(x => x || x === '').join(' | ');
+const asLine = t => [`${{ milestone: 'Milestone: ', event: 'Event: ' }[t.kind] || ''}${t.name}`, t.days === null ? '' : `${t.days} days`, 'none', t.priority || 'must', t.who, t.on && `on ${t.on}`, t.notBefore && `not before ${t.notBefore}`].filter(x => x || x === '').join(' | ');
 
 // `ends` says in a few words what kind of plan it makes. `typed` is what was in the box before.
 function lookView(key, how, { ends, typed = '' } = {}) {
   const a = state.answer(key), { tasks, risks, assumptions } = readDraft(a.text, how), out = new Set(a.out), left = tasks.filter((t, i) => !out.has(i)).length, id = `${key}-${a.on}`;
-  const set = change => { state.setAnswer(key, { ...a, ...change }); redraw(key); }, gone = dropped(typed, tasks, how), one = gone.length === 1;
-  const addBack = () => { const n = Math.max(tasks.length, ...tasks.map(t => t.n || 0)); set({ text: `${a.text.trimEnd()}\n# What you typed\n${gone.map((t, i) => asLine(t, n + 1 + i)).join('\n')}\n` }); };
+  const set = change => { state.setAnswer(key, { ...a, ...change }); redraw(key); }, gone = notThere(readList(typed, how).tasks, tasks), one = gone.length === 1;
+  const addBack = () => set({ text: `${a.text.trimEnd()}\n# What you typed\n${gone.map(asLine).join('\n')}\n` });
   const row = ({ t, i }) => h('li', {}, h('label', { class: `pick ${out.has(i) ? 'off' : ''}` }, h('input', { type: 'checkbox', checked: !out.has(i), 'data-key': `keep-${i}`, on: { change: () => set({ out: out.has(i) ? a.out.filter(x => x !== i) : [...a.out, i] }) } }), h('span', {}, t.name, h('small', {}, facts(t)))));
   const list = items => h('ul', { class: 'dots' }, items.map(x => h('li', {}, x)));
   return h('section', { class: 'draft' }, heading(key, [ends !== undefined && h('p', {}, `${count(left, 'task')}. `, ends), h('p', { class: 'hint' }, 'Open a part to leave something out.')]),
@@ -192,15 +190,15 @@ export function openAdd(pid, ai) {
   const p = state.project(pid), now = state.now(), how = { perWeek: p.workdays.length, from: now }, about = () => { const x = state.project(pid); return forAI(x, x.start > now ? x.start : now); }; let text = '';
   const add = drafted => {
     const made = drafted ? fromDraft(pid, how) : fromList(text, how), n = made.tasks.length, was = state.answer(pid);
-    if (!n) return drafted ? toast('Keep at least one task.') : s.box.querySelector('textarea').focus(); if (full(state.project(pid), n)) return;
+    if (!n) return s.box.querySelector('textarea')?.focus(); if (full(state.project(pid), n)) return;
     closeAll(() => { if (drafted) state.setAnswer(pid, null); const r = state.change(pid, x => ({ ...x, tasks: addTasks(x, made), notes: [...x.notes, ...made.notes], unsure: x.unsure || made.unsure }));
       tell({ ...r, undo: () => { if (drafted) state.setAnswer(pid, was); r.undo(); } }, [`Added ${count(n, 'task')}.`, aboutLinks(made)].filter(Boolean).join(' ')); });
   };
   const typeIt = () => listField({ text, how, onInput: v => { text = v; } });
   const s = ai ? sheet({ title: () => TITLE[stage(pid)], onClose: () => { open = null; dispatchEvent(new Event('redraw')); },
     body: () => ({ write: () => writingView(writing.get(pid)), look: () => [lookView(pid, how), h('div', { class: 'row-buttons' }, throwAway(pid))],
-      ask: () => askBlock(pid, { about, how, hint: h('p', { class: 'hint' }, 'It reads what you’ve told the app about this project and writes what’s missing from the list. You look it over before anything is added.'), own: off => ownChat({ about, off, open: off, more: [typeIt(), h('div', { class: 'row-buttons' }, button('Add these', () => add(false), { class: 'main' }))] }) }) })[stage(pid)](),
-    foot: () => stage(pid) === 'look' ? h('p', {}, h('span', {}, count(fromDraft(pid, how).tasks.length, 'task')), button('Add these', () => add(true), { class: 'main' })) : null })
+      ask: () => askBlock(pid, { about, how, hint: h('p', { class: 'hint' }, 'It reads what you’ve told the app about this project and writes what’s missing from the list. You look it over before anything is added.'), own: (off, only) => ownChat({ about, off, open: only, more: [typeIt(), h('div', { class: 'row-buttons' }, button('Add these', () => add(false), { class: 'main' }))] }) }) })[stage(pid)](),
+    foot: () => { const n = stage(pid) === 'look' && fromDraft(pid, how).tasks.length; return n === false ? null : h('p', {}, h('span', {}, n ? count(n, 'task') : 'Everything is left out.'), n > 0 && button('Add these', () => add(true), { class: 'main' })); } })
     : sheet({ title: 'Paste a list', body: typeIt, foot: () => h('p', {}, h('span', {}, ''), button('Add these', () => add(false), { class: 'main' })) });
   if (ai) open = { key: pid, s };
   return s;

@@ -80,7 +80,7 @@ Assume | About 12 people are coming`;
 // In the page: a draft that comes piece by piece, whenever the test says so.
 const byHand = () => { const real = window.fetch; window.fetch = (url, more) => !String(url).endsWith('/draft') ? real(url, more) : new Promise((yes, no) => {
   let c; const bytes = new TextEncoder(), body = new ReadableStream({ start: x => { c = x; } }), stop = () => { const e = new DOMException('stopped', 'AbortError'); c.error(e); no(e); };
-  if (more.signal.aborted) return stop(); more.signal.addEventListener('abort', stop); const say = e => c.enqueue(bytes.encode(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`));
+  if (more.signal.aborted) return stop(); more.signal.addEventListener('abort', stop); const say = e => { const all = bytes.encode(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`); for (let i = 0; i < all.length; i += 2) c.enqueue(all.slice(i, i + 2)); };
   window.ai = { title: t => say({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: `${t}\n` } }), text: t => say({ type: 'content_block_delta', delta: { type: 'text_delta', text: t } }), end: (stop = 'end_turn') => { say({ type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: 3000 } }); c.close(); }, breakOff: () => c.error(new TypeError('network')) };
   yes(new Response(body, { headers: { 'content-type': 'text/event-stream' } })); }); };
 
@@ -96,7 +96,7 @@ async function part(name, { width = 360, height = 740, store = null, day = TODAY
   await page.clock.setFixedTime(new Date(`${day}T10:00:00`));
   const server = { ...ai, asked: [], gone: !ai };
   await page.route(`${SERVER}/**`, async r => {
-    const what = new URL(r.request().url()).pathname.slice(1), a = server[what]; server.asked.push([what, r.request().postDataJSON()]); if (server.gone) return r.abort();
+    const what = new URL(r.request().url()).pathname.slice(1), a = server[what]; server.asked.push([what, r.request().postDataJSON()]); if (server.wait) await new Promise(yes => setTimeout(yes, server.wait)); if (server.gone) return r.abort();
     await r.fulfill({ status: what === 'draft' && a?.error ? 429 : 200, headers: { 'access-control-allow-origin': '*' }, contentType: typeof a === 'string' ? 'text/event-stream' : 'application/json', body: typeof a === 'string' ? a : JSON.stringify(a ?? { error: 'address' }) });
   });
 
@@ -130,6 +130,12 @@ async function part(name, { width = 360, height = 740, store = null, day = TODAY
 }
 
 // ---------- The parts ----------
+// For the AI's parts: a new project, typed in up to its last step, and what's on the screen there
+const fill = async ({ page, open, tap }, list = '', due = '2026-12-31') => { await open('#/new'); await page.getByLabel('Name').fill('Sam’s birthday'); await page.locator('main textarea').fill('everyone has eaten cake'); await tap('Next'); await page.getByLabel('Due').fill(due); await tap('Next'); if (list) await page.locator('[data-key=list]').fill(list); };
+// Moves the draft that's written by hand: say('title' | 'text' | 'end' | 'breakOff', words)
+const byHandSay = page => (what, x) => page.evaluate(([w, x]) => { window.ai[w](x); }, [what, x]).then(() => page.waitForTimeout(40));
+const heads = page => page.locator('.draft .fold-name, .draft .part .fold-name').allInnerTexts(), draftIt = page => page.locator('[data-key=draft-it]').click(), looks = page => page.locator('.draft [type=checkbox]').first().waitFor({ state: 'attached' });
+
 const PARTS = {
   // Somebody new makes a first plan.
   async first() {
@@ -530,95 +536,114 @@ const PARTS = {
   },
 
   // “Let AI draft it”: asking, watching it write, looking it over.
-  async ai() {
-    const fill = async ({ page, open, tap }, list = '') => { await open('#/new'); await page.getByLabel('Name').fill('Sam’s birthday'); await page.locator('main textarea').fill('everyone has eaten cake'); await tap('Next'); await page.getByLabel('Due').fill('2026-12-31'); await tap('Next'); if (list) await page.locator('[data-key=list]').fill(list); };
-    const heads = page => page.locator('.draft .fold-name, .draft .part .fold-name').allInnerTexts(), draftIt = page => page.locator('[data-key=draft-it]').click(), looks = page => page.locator('.draft [type=checkbox]').first().waitFor({ state: 'attached' });
+  'ai-new': () => part('ai-new', { ai: { ...AI, draft: said(PARTY) } }, async kit => { const { page, tap, check, one, store, server, words, has, toast, act, hash } = kit;
+    const typed = 'Order the cake, 1 day\nAsk Mom for the big table, half a day\nSam sends the invitations'; await fill(kit, typed);
+    check('how many are left', await has('2 free drafts left today.')); check('what it will do with a list that’s started', await has('It keeps what you’ve typed and adds what’s missing. You look it over before anything is added.'));
+    check('nothing that was typed has gone out yet', server.asked, [['status', null]]);
+    await draftIt(page); await looks(page);
+    check('what’s sent, and nothing else', server.asked.filter(x => x[0] === 'draft'), [['draft', { project: { name: 'Sam’s birthday', goal: 'everyone has eaten cake', start: TODAY, due: '2026-12-31', workdays: [1, 2, 3, 4, 5], room: 9, typed, have: [] } }]]);
+    check('when it would be done', await words(page.locator('.draft-head')), 'Here’s a draft\n5 tasks. Finishes Dec 23, 6 days to spare.\nOpen a part to leave something out.');
+    check('what it cost is Dan’s to know', await has(/Only you see this/), false);
+    check('the focus is on the news', await page.evaluate(() => document.activeElement.className), 'draft-title');
+    check('its parts', await heads(page), ['What it guessed\nIs any of this wrong?', 'The food\nChoose a cake, Order the cake, Wait for the cake', 'The people\nSend the invitations', 'Finish\nEveryone has eaten cake', 'What could go wrong\nWith a plan for each']);
+    check('what was typed and isn’t in it', await words(page.locator('.draft .state')), 'You typed “Ask Mom for the big table.” The draft doesn’t have it in those words.\nAdd it');
+    await tap('Add it'); check('goes in with one tap', [await has('6 tasks.'), (await heads(page)).at(-2), await page.locator('.draft .state').count()], [true, 'What you typed\nAsk Mom for the big table', 0]);
+    await page.locator('.draft summary', { hasText: 'The food' }).click(); const cake = page.getByRole('checkbox', { name: 'Order the cake' }); await cake.click(); await cake.click(); check('left out, and back in', await has('6 tasks.')); await cake.click(); check('one left out', [await has('5 tasks.'), await page.locator('.draft summary', { hasText: 'The food' }).innerText()], [true, 'The food\nChoose a cake, Wait for the cake\n2 of 3']);
+    await page.reload(); await looks(page); check('a reload changes nothing', [await has('5 tasks.'), server.asked.filter(x => x[0] === 'draft').length], [true, 1]);
+    await tap('Throw it away'); check('thrown away: what was typed is back', [await page.locator('[data-key=list]').inputValue(), await toast()], [typed, 'The draft is gone.']); await act('Undo'); check('and so is the draft, with an undo', await has('5 tasks.'));
+    await tap('Make the plan'); await page.waitForSelector('.finish-date'); const p = await one(), id = n => p.tasks.find(t => t.name === n)?.id;
+    check('the plan has what was kept, and what waited for the one left out waits for the one before it', p.tasks.map(t => [t.name, t.days, t.who, t.priority, t.needs.map(x => p.tasks.find(y => y.id === x).name)]), [['Choose a cake', .5, 'Me', 'must', []], ['Wait for the cake', 2, '', 'must', ['Choose a cake']], ['Send the invitations', 1, 'Sam', 'should', []], ['Everyone has eaten cake', 0, '', 'must', ['Wait for the cake', 'Send the invitations']], ['Ask Mom for the big table', .5, 'Me', 'must', []]]);
+    check('the risk and the guess are in the notes', p.notes.map(n => [n.type, n.text]), [['risk', 'The baker may be full, so there might be no cake'], ['note', 'We’re assuming: About 12 people are coming']]); check('somebody still has to check the order', [p.unsure, !!id('Choose a cake')], ['draft', true]);
+    check('and nothing is left behind', [(await store()).draft, (await store()).answers], [null, {}]);
+  }),
 
-    await part('ai-new', { ai: { ...AI, draft: said(PARTY) } }, async kit => { const { page, tap, check, one, store, server, words, has, toast, act, hash } = kit;
-      await fill(kit, 'Order the cake, 1 day\nAsk Mom for the big table, half a day');
-      check('how many are left', await has('2 free drafts left today.')); check('what it will do with a list that’s started', await has('It keeps what you’ve typed and adds what’s missing. You look it over before anything is added.'));
-      check('nothing that was typed has gone out yet', server.asked, [['status', null]]);
-      await draftIt(page); await looks(page);
-      check('what’s sent, and nothing else', server.asked.filter(x => x[0] === 'draft'), [['draft', { project: { name: 'Sam’s birthday', goal: 'everyone has eaten cake', start: TODAY, due: '2026-12-31', workdays: [1, 2, 3, 4, 5], room: 9, typed: 'Order the cake, 1 day\nAsk Mom for the big table, half a day', have: [] } }]]);
-      check('when it would be done', await words(page.locator('.draft-head')), 'Here’s a draft\n5 tasks. Finishes Dec 23, 6 days to spare.\nOpen a part to leave something out.');
-      check('the focus is on the news', await page.evaluate(() => document.activeElement.className), 'draft-title');
-      check('its parts', await heads(page), ['What it guessed\nIs any of this wrong?', 'The food\nChoose a cake, Order the cake, Wait for the cake', 'The people\nSend the invitations', 'Finish\nEveryone has eaten cake', 'What could go wrong\nWith a plan for each']);
-      check('what was typed and isn’t in it', await words(page.locator('.draft .state')), 'You typed “Ask Mom for the big table.” The draft doesn’t have it in those words.\nAdd it');
-      await tap('Add it'); check('goes in with one tap', [await has('6 tasks.'), (await heads(page)).at(-2), await page.locator('.draft .state').count()], [true, 'What you typed\nAsk Mom for the big table', 0]);
-      await page.locator('.draft summary', { hasText: 'The food' }).click(); await page.getByRole('checkbox', { name: 'Order the cake' }).click(); check('one left out', [await has('5 tasks.'), await page.locator('.draft summary', { hasText: 'The food' }).innerText()], [true, 'The food\nChoose a cake, Wait for the cake\n2 of 3']);
-      await page.reload(); await looks(page); check('a reload changes nothing', [await has('5 tasks.'), server.asked.filter(x => x[0] === 'draft').length], [true, 1]);
-      await tap('Throw it away'); check('thrown away: what was typed is back', [await page.locator('[data-key=list]').inputValue(), await toast()], ['Order the cake, 1 day\nAsk Mom for the big table, half a day', 'The draft is gone.']); await act('Undo'); check('and so is the draft, with an undo', await has('5 tasks.'));
-      await tap('Make the plan'); await page.waitForSelector('.finish-date'); const p = await one(), id = n => p.tasks.find(t => t.name === n)?.id;
-      check('the plan has what was kept, and what waited for the one left out waits for the one before it', p.tasks.map(t => [t.name, t.days, t.who, t.priority, t.needs.map(x => p.tasks.find(y => y.id === x).name)]), [['Choose a cake', .5, 'Me', 'must', []], ['Wait for the cake', 2, '', 'must', ['Choose a cake']], ['Send the invitations', 1, 'Sam', 'should', []], ['Everyone has eaten cake', 0, '', 'must', ['Wait for the cake', 'Send the invitations']], ['Ask Mom for the big table', .5, 'Me', 'must', []]]);
-      check('the risk and the guess are in the notes', p.notes.map(n => [n.type, n.text]), [['risk', 'The baker may be full, so there might be no cake'], ['note', 'We’re assuming: About 12 people are coming']]); check('somebody still has to check the order', [p.unsure, !!id('Choose a cake')], ['draft', true]);
-      check('and nothing is left behind', [(await store()).draft, (await store()).answers], [null, {}]);
-    });
+  'ai-writing': () => part('ai-writing', { ai: AI }, async kit => { const { page, tap, check, has, toast, act, words, hash, back, store, server } = kit; const say = byHandSay(page);
+    await page.addInitScript(byHand); await fill(kit); await draftIt(page); await page.waitForFunction(() => window.ai);
+    check('before the first word', (await words(page.locator('.draft-head'))).replace(/\d+ s/, '0 s'), 'Writing your draft\nReading your project\n0 s\nStop'); check('the focus is there', await page.evaluate(() => document.activeElement.className), 'draft-title');
+    await say('title', 'Working out what’s first'); check('what it’s thinking about', await has('Working out what’s first'));
+    await say('text', '# The food\n1 | Choose a cake | 0.5 days | none | must\n2 | Order the'); check('only whole lines are shown', [await has('1 task so far'), await heads(page)], [true, ['The food\nChoose a cake']]);
+    await say('text', ' cake | 1 day | after 1 | must\n# The people\n3 | Send the invitations | 1 day | none | must\n'); await page.waitForFunction(() => document.querySelector('.draft-side span').textContent !== '0 s'); check('it grows', [await has('3 tasks so far'), await heads(page)], [true, ['The food\nChoose a cake, Order the cake', 'The people\nSend the invitations']]);
+    await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(60); check('Back while it writes', await hash(), '#/new/2');
+    await say('text', '4 | Bake bread | 1 day | after 3 | must'); await say('end'); check('it goes on, and says when it’s ready', await toast(), 'The draft for “Sam’s birthday” is ready.');
+    await act('Look at it'); await looks(page); check('all of it is there', [await hash(), await has('4 tasks.')], ['#/new/3', true]);
+    await tap('Throw it away'); await page.waitForTimeout(60); check('it asks again how many are left', server.asked.filter(x => x[0] === 'status').length, 2);
+    await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Eat'); await tap('Stop');
+    check('stopped', [await toast(), await page.locator('[data-key=draft-it]').count(), (await store()).answers], ['Stopped. It still counts as one of today’s drafts.', 1, {}]);
+    await act('Keep what came'); check('what came can be kept, without a promise about the finish', [await words(page.locator('.draft-head')), await words(page.locator('.draft .trouble'))], ['Here’s a draft\n1 task.\nOpen a part to leave something out.', 'You stopped it, so the end is missing.']);
+    await tap('Throw it away'); await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Order it | 1 day | after 1 | must\n3 | Wa'); await say('breakOff');
+    check('it breaks off', [await has('2 tasks.'), await words(page.locator('.draft .trouble'))], [true, 'The connection broke off, so the end may be missing.']);
+    await tap('Throw it away'); await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Order it | 1 day | after 1 | must\n3 | Wa'); await page.reload(); await looks(page);
+    check('the page is closed while it writes: what came is still there', [await has('2 tasks.'), await words(page.locator('.draft .trouble'))], [true, 'The connection broke off, so the end may be missing.']);
+    await tap('Throw it away'); await draftIt(page); await page.waitForFunction(() => window.ai); await page.reload(); await page.waitForSelector('[data-key=draft-it]'); check('nothing had come yet', await words(page.locator('.ask-ai .trouble')), 'The connection broke off before any tasks came. It still counts as one of today’s drafts.');
+  }),
 
-    await part('ai-writing', { ai: AI }, async kit => { const { page, tap, check, has, toast, act, words, hash, back, store } = kit; const say = (what, x) => page.evaluate(([w, x]) => { window.ai[w](x); }, [what, x]).then(() => page.waitForTimeout(40));
-      await page.addInitScript(byHand); await fill(kit); await draftIt(page); await page.waitForFunction(() => window.ai);
-      check('before the first word', (await words(page.locator('.draft-head'))).replace(/\d+ s/, '0 s'), 'Writing your draft\nReading your project\n0 s\nStop'); check('the focus is there', await page.evaluate(() => document.activeElement.className), 'draft-title');
-      await say('title', 'Working out what comes first'); check('what it’s thinking about', await has('Working out what comes first'));
-      await say('text', '# The food\n1 | Choose a cake | 0.5 days | none | must\n2 | Order the'); check('only whole lines are shown', [await has('1 task so far'), await heads(page)], [true, ['The food\nChoose a cake']]);
-      await say('text', ' cake | 1 day | after 1 | must\n# The people\n3 | Send the invitations | 1 day | none | must\n'); check('it grows', [await has('3 tasks so far'), await heads(page)], [true, ['The food\nChoose a cake, Order the cake', 'The people\nSend the invitations']]);
-      await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(60); check('Back while it writes', await hash(), '#/new/2');
-      await say('text', '4 | Bake bread | 1 day | after 3 | must'); await say('end'); check('it goes on, and says when it’s ready', await toast(), 'The draft for “Sam’s birthday” is ready.');
-      await act('Look at it'); await looks(page); check('all of it is there', [await hash(), await has('4 tasks.')], ['#/new/3', true]);
-      await tap('Throw it away'); await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Eat'); await tap('Stop');
-      check('stopped', [await toast(), await page.locator('[data-key=draft-it]').count(), (await store()).answers], ['Stopped. It still counts as one of today’s drafts.', 1, {}]);
-      await act('Keep what came'); check('what came can be kept, without a promise about the finish', [await words(page.locator('.draft-head')), await words(page.locator('.draft .trouble'))], ['Here’s a draft\n1 task.\nOpen a part to leave something out.', 'You stopped it, so the end is missing.']);
-      await tap('Throw it away'); await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Order it | 1 day | after 1 | must\n3 | Wa'); await say('breakOff');
-      check('it breaks off', [await has('2 tasks.'), await words(page.locator('.draft .trouble'))], [true, 'The connection broke off, so the end may be missing.']);
-      await tap('Throw it away'); await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Order it | 1 day | after 1 | must\n3 | Wa'); await page.reload(); await looks(page);
-      check('the page is closed while it writes: what came is still there', [await has('2 tasks.'), await words(page.locator('.draft .trouble'))], [true, 'The connection broke off, so the end may be missing.']);
-      await tap('Throw it away'); await draftIt(page); await page.waitForFunction(() => window.ai); await page.reload(); await page.waitForSelector('[data-key=draft-it]'); check('nothing had come yet', await words(page.locator('.ask-ai .trouble')), 'The connection broke off before any tasks came. It still counts as one of today’s drafts.');
-    });
+  // A project that has a list already
+  'ai-more': () => part('ai-more', { ai: AI, store: saved(project(POTLUCK, { start: '2026-12-14', unsure: undefined })) }, async kit => { const { page, open, tap, check, has, toast, act, one, title, sheets, words, server } = kit; const say = byHandSay(page), link = () => page.locator('main [data-key=ai]').innerText();
+    await page.addInitScript(byHand); await page.addInitScript(() => { const now = window.fetch; window.sent = []; window.fetch = (url, more) => { if (more?.body) window.sent.push(JSON.parse(more.body)); return now(url, more); }; }); await open('#/p/demo/tasks'); const before = (await one()).tasks.length;
+    await tap('Let AI draft it'); check('the sheet', [await title(), await has('It reads what you’ve told the app about this project and writes what’s missing from the list.')], ['Let AI draft it', true]);
+    await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); check('it’s told what’s on the list', await page.evaluate(() => { const { have, typed, start, due, room } = window.sent[0].project; return [have.length, have[0], have.at(-1), typed, start, due, room]; }), [9, 'Pick a date', 'The potluck is over and the park is clean', '', TODAY, null, 0]);
+    check('its title says what’s going on', await title(), 'Writing your draft'); await tap('Close'); await page.waitForTimeout(80); check('closed: it goes on, and the button says so', [await sheets(), await link()], [0, 'The AI is writing']);
+    await say('text', '# Clean-up\n1 | Borrow trash cans | 0.5 days | none | must\n2 | Clean the park | 1 day | after 1 | must\nAssume | The city lends trash cans\n'); await say('end'); check('ready', [await toast(), await link()], ['The draft for “Neighborhood potluck” is ready.', 'Look at the AI’s draft']);
+    await act('Look at it'); await page.waitForTimeout(100); check('the sheet opens again', [await title(), await words(page.locator('dialog .sheet-foot'))], ['Here’s a draft', '2 tasks\nAdd these']);
+    await tap('Add these'); await page.waitForTimeout(80); check('added, above the finish line', [(await one()).tasks.length, (await one()).tasks.slice(-3).map(t => t.name), (await toast()).split('.')[0]], [before + 2, ['Borrow trash cans', 'Clean the park', 'The potluck is over and the park is clean'], 'Added 2 tasks']); check('its guess is in the notes, and the order waits to be checked', [(await one()).notes.map(n => n.text).slice(1), (await one()).unsure], [['We’re assuming: The city lends trash cans'], 'draft']); check('and it’s used up', await link(), 'Let AI draft it');
+    await act('Undo'); check('undo takes them out and brings the draft back', [(await one()).tasks.length, (await one()).notes.length, await link()], [before, 1, 'Look at the AI’s draft']);
+    await tap('Look at the AI’s draft'); await page.locator('dialog .draft summary', { hasText: 'Clean-up' }).click(); for (const n of ['Borrow trash cans', 'Clean the park']) await page.getByRole('checkbox', { name: n }).click(); check('nothing at all can’t be added', await words(page.locator('dialog .sheet-foot')), 'Everything is left out.');
+    await tap('Throw it away'); check('thrown away', [await title(), await toast()], ['Let AI draft it', 'The draft is gone.']);
+    await page.evaluate(() => { window.ai = null; }); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await say('text', 'Assume | Nothing is missing'); await say('end'); check('nothing is missing', await words(page.locator('dialog .trouble')), 'The AI looked at your list and found nothing that’s missing.');
+  }),
 
-    // A project that has a list already
-    await part('ai-more', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, has, toast, act, one, title, sheets, words, server } = kit; const say = (what, x) => page.evaluate(([w, x]) => { window.ai[w](x); }, [what, x]).then(() => page.waitForTimeout(40)), link = () => page.locator('main [data-key=ai]').innerText();
-      await page.addInitScript(byHand); await page.addInitScript(() => { const now = window.fetch; window.sent = []; window.fetch = (url, more) => { if (more?.body) window.sent.push(JSON.parse(more.body)); return now(url, more); }; }); await open('#/p/demo/tasks'); const before = (await one()).tasks.length;
-      await tap('Let AI draft it'); check('the sheet', [await title(), await has('It reads what you’ve told the app about this project and writes what’s missing from the list.')], ['Let AI draft it', true]);
-      await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); check('it’s told what’s on the list', await page.evaluate(() => { const { have, typed, due, room } = window.sent[0].project; return [have.length, have[0], have.at(-1), typed, due, room]; }), [9, 'Pick a date', 'The potluck is over and the park is clean', '', null, 0]);
-      check('its title says what’s going on', await title(), 'Writing your draft'); await tap('Close'); await page.waitForTimeout(80); check('closed: it goes on, and the button says so', [await sheets(), await link()], [0, 'The AI is writing']);
-      await say('text', '# Clean-up\n1 | Borrow trash cans | 0.5 days | none | must\n2 | Clean the park | 1 day | after 1 | must\nAssume | The city lends trash cans\n'); await say('end'); check('ready', [await toast(), await link()], ['The draft for “Neighborhood potluck” is ready.', 'Look at the AI’s draft']);
-      await act('Look at it'); await page.waitForTimeout(100); check('the sheet opens again', [await title(), await words(page.locator('dialog .sheet-foot'))], ['Here’s a draft', '2 tasks\nAdd these']);
-      await tap('Add these'); await page.waitForTimeout(80); check('added, above the finish line', [(await one()).tasks.length, (await one()).tasks.slice(-3).map(t => t.name), (await toast()).split('.')[0]], [before + 2, ['Borrow trash cans', 'Clean the park', 'The potluck is over and the park is clean'], 'Added 2 tasks']); check('and it’s used up', await link(), 'Let AI draft it');
-      await act('Undo'); check('undo takes them out and brings the draft back', [(await one()).tasks.length, (await one()).notes.length, await link()], [before, 1, 'Look at the AI’s draft']);
-      await tap('Look at the AI’s draft'); await tap('Throw it away'); check('thrown away', [await title(), await toast()], ['Let AI draft it', 'The draft is gone.']);
-      await page.evaluate(() => { window.ai = null; }); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await say('text', 'Assume | Nothing is missing'); await say('end'); check('nothing is missing', await words(page.locator('dialog .trouble')), 'The AI looked at your list and found nothing that’s missing.');
-    });
+  'ai-late': () => part('ai-late', { ai: { ...AI, draft: { error: 'busy' } }, broken: 'Failed to load resource' }, async kit => { const { page, tap, check, words, server } = kit;
+    await fill(kit, '', '2026-12-22'); await draftIt(page); await page.waitForTimeout(80); check('it didn’t work', await page.locator('.ask-ai .trouble').count(), 1); server.draft = said(PARTY); await draftIt(page); await looks(page);
+    check('a draft that’s late says so, in red', [await words(page.locator('.draft-head')), await page.locator('.draft-head b.late').count()], ['Here’s a draft\n5 tasks. Finishes Dec 23, ¾ day late.\nOpen a part to leave something out.', 1]);
+    await tap('Throw it away'); check('the old trouble is over', await page.locator('.ask-ai .trouble').count(), 0);
+  }),
 
-    // Every way it can say no
-    await part('ai-no', { ai: AI, broken: 'Failed to load resource' }, async kit => { const { page, check, words, server, open, has } = kit; await fill(kit);
-      const again = async () => { await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(60); await draftIt(page); await page.waitForTimeout(120); return [await page.locator('.ask-ai .trouble').count() ? await words(page.locator('.ask-ai .trouble')) : await words(page.locator('.ask-ai > p').first()), await page.locator('[data-key=draft-it]').count()]; };
-      const OTHER = 'The AI isn’t answering right now. This one didn’t count. Try again later, or use your own AI chat.';
-      for (const [draft, text, button] of [[{ error: 'busy' }, 'The AI has too much to do right now. Try again in a minute. This one didn’t count.', 1], [{ error: 'key' }, OTHER, 1], [{ error: 'server' }, OTHER, 1], [said('', 'refusal'), 'The AI wouldn’t answer this one. Other words may help. It still counts as one of today’s drafts.', 1], [said('Sorry, I need to know more.'), 'There were no tasks in the AI’s answer. Say more about what done looks like, then try again.', 1], [said('1 | Half a li', 'max_tokens'), 'The AI ran out of room before it wrote any tasks. Describe a smaller piece of the project, then try again.', 1],
-        [{ error: 'you' }, 'Today’s two free AI drafts are used up. There are two more tomorrow.', 0], [{ error: 'everyone' }, 'Today’s free AI drafts are used up. There are more tomorrow.', 0], [{ error: 'month' }, 'This month’s AI drafts are used up. There are more next month.', 0], [{ error: 'credit' }, 'The AI drafts are used up for now.', 0]]) { server.draft = draft; await page.reload(); check(typeof draft === 'string' ? text.slice(0, 40) : draft.error, await again(), [text, button]); }
-      check('copy and paste is still there', await page.locator('.ask-ai .fold-name').innerText(), 'Use your own AI chat\nClaude, ChatGPT, Gemini or another one');
-      server.draft = { error: 'setup' }; await page.reload(); await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(60); await draftIt(page); await page.waitForTimeout(120); check('the server isn’t set up', [await words(page.locator('.ask-ai .trouble')), await page.locator('.ask-ai .fold-name').innerText()], [OTHER, 'Let AI draft it\nFor when you don’t know where to start']);
-      await page.reload(); await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(80); server.gone = true; check('no connection', await again(), ['The app couldn’t reach its server. Check your connection, then try again.', 1]);
-      await page.reload(); await page.waitForTimeout(150); check('no connection from the start: the way it was before', [await page.locator('[data-key=draft-it]').count(), await page.locator('.ask-ai .fold-name').innerText()], [0, 'Let AI draft it\nFor when you don’t know where to start']);
-    });
+  // Nothing comes for 45 seconds, or the project is deleted before the draft is there
+  'ai-quiet': () => part('ai-quiet', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, has, words, toast, store } = kit, say = byHandSay(page), wait = s => page.clock.runFor(s * 1000).then(() => page.waitForTimeout(40));
+    await page.addInitScript(byHand); await fill(kit); await draftIt(page); await page.waitForFunction(() => window.ai); await wait(40); await say('title', 'Counting the guests'); await wait(40); check('a sound every now and then is enough', await has('Counting the guests'));
+    await wait(10); check('silence means it broke off', await words(page.locator('.ask-ai .trouble')), 'The connection broke off before any tasks came. It still counts as one of today’s drafts.');
+    await page.evaluate(() => { window.ai = null; }); await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await tap('Close'); await tap('More for this project'); await tap('Name, dates and days off'); await tap('Delete this project'); await page.waitForTimeout(150);
+    await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); check('a draft for a project that’s gone', [(await store()).answers, await toast()], [{}, 'Deleted “Neighborhood potluck.”']);
+  }),
 
-    await part('ai-copy', { store: saved(project()), more: { permissions: ['clipboard-read', 'clipboard-write'] } }, async ({ page, open, tap, check, one, toast }) => {
-      await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.waitForTimeout(80); if (!await page.locator('dialog .fold').evaluate(e => e.open)) await page.locator('dialog .fold summary').click(); await tap('Copy the request'); const ask = await page.evaluate(() => navigator.clipboard.readText());
-      check('the request has the project in it, and its list', [ask.includes('Neighborhood potluck'), ask.includes('forty neighbors have eaten together'), ask.includes('- Hand out flyers\n')], [true, true, true]);
-      check('three AI chats, by their own addresses', await page.locator('dialog .steps a').evaluateAll(a => a.map(x => x.href)), ['https://claude.ai/', 'https://chatgpt.com/', 'https://gemini.google.com/']);
-      await page.locator('dialog [data-key=list]').fill('```\n1 | Borrow tables | 1 day | none | must\n2 | Return tables | 1 day | after 1 | must\n```'); await tap('Add these'); check('the answer comes back in the same place', [(await one()).tasks.length, (await toast()).split('.')[0]], [11, 'Added 2 tasks']);
-    });
+  // Every way it can say no
+  'ai-no': () => part('ai-no', { ai: AI, broken: 'Failed to load resource' }, async kit => { const { page, check, words, server, open, has } = kit; await fill(kit);
+    const again = async () => { await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(60); await draftIt(page); await page.waitForTimeout(120); return [await page.locator('.ask-ai .trouble').count() ? await words(page.locator('.ask-ai .trouble')) : await words(page.locator('.ask-ai > p').first()), await page.locator('[data-key=draft-it]').count()]; };
+    const OTHER = 'The AI isn’t answering right now. This one didn’t count. Try again later, or use your own AI chat.';
+    for (const [draft, text, button] of [[{ error: 'busy' }, 'The AI has too much to do right now. Try again in a minute. This one didn’t count.', 1], [{ error: 'key' }, OTHER, 1], [{ error: 'server' }, OTHER, 1], [said('', 'refusal'), 'The AI wouldn’t answer this one. Other words may help. It still counts as one of today’s drafts.', 1], [said('Sorry, I need to know more.'), 'There were no tasks in the AI’s answer. Say more about what done looks like, then try again.', 1], [said('1 | Half a li', 'max_tokens'), 'The AI ran out of room before it wrote any tasks. Describe a smaller piece of the project, then try again.', 1],
+      [{ error: 'you' }, 'Today’s two free AI drafts are used up. There are two more tomorrow.', 0], [{ error: 'everyone' }, 'Today’s free AI drafts are used up. There are more tomorrow.', 0], [{ error: 'month' }, 'This month’s AI drafts are used up. There are more next month.', 0], [{ error: 'credit' }, 'The AI drafts are used up for now.', 0]]) { server.draft = draft; await page.reload(); check(typeof draft === 'string' ? text.slice(0, 40) : draft.error, await again(), [text, button]); }
+    check('copy and paste is still there', await page.locator('.ask-ai .fold-name').innerText(), 'Use your own AI chat\nClaude, ChatGPT, Gemini or another one');
+    server.draft = { error: 'setup' }; await page.reload(); await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(60); await draftIt(page); await page.waitForTimeout(120); check('the server isn’t set up', [await words(page.locator('.ask-ai .trouble')), await page.locator('.ask-ai .fold-name').innerText()], [OTHER, 'Let AI draft it\nFor when you don’t know where to start']);
+    await page.reload(); await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(80); server.gone = true; check('no connection', await again(), ['The app couldn’t reach its server. Check your connection, then try again.', 1]);
+    await page.reload(); await page.waitForTimeout(150); check('no connection from the start: the way it was before', [await page.locator('[data-key=draft-it]').count(), await page.locator('.ask-ai .fold-name').innerText()], [0, 'Let AI draft it\nFor when you don’t know where to start']);
+  }),
 
-    // Dan's own page
-    await part('ai-owner', { ai: AI }, async ({ page, open, tap, check, has, words, server, store }) => { const stats = () => page.locator('.stats li').allInnerTexts(), pass = () => page.evaluate(() => localStorage.getItem('project-planner:passcode'));
-      server.owner = { left: 0, why: 'passcode' }; await open('#/owner'); check('nobody sees anything without the passcode', [await words(page.locator('main')), server.asked], ['AI drafts\nFor the person who runs this app.\nPasscode\nOpen', []]);
-      await page.getByLabel('Passcode').fill('guess'); await tap('Open'); await page.waitForTimeout(80); check('a wrong one isn’t kept', [await words(page.locator('.trouble')), await pass()], ['That isn’t the passcode.', null]);
-      server.owner = { left: 9, why: '', today: { yours: 1, visitors: 3 }, month: { drafts: 12, cents: 74.4 }, most: { yours: 10, visitors: 20, cents: 6000 }, trouble: { why: 'credit', on: '2026-12-20' } };
-      await page.getByLabel('Passcode').fill(' the right one '); await tap('Open'); await page.waitForTimeout(80); check('the numbers', [await stats(), server.asked.at(-1)], [['1\nyours today\n10 at most', '3\nvisitors’ today\n20 at most', '$0.74\nthis month\n$60.00 at most', '12\ndrafts this month\n6.2 cents each'], ['owner', { passcode: 'the right one' }]]);
-      check('what went wrong last', await words(page.locator('.trouble')), 'The API credit was used up on Dec 20. See what’s left.');
-      server.draft = said(PARTY); await open('#/new'); await page.getByLabel('Name').fill('Mine'); await tap('Next'); await tap('Next'); await page.waitForTimeout(80); check('his own drafts', await has('9 drafts left today.')); await draftIt(page); await looks(page); check('what one cost, only for him', [server.asked.at(-1)[1].passcode, await has(/^Only you see this: it took \d+ seconds? and cost 6\.56 cents\.$/)], ['the right one', true]);
-      check('the passcode stays out of what the app saves and backs up', JSON.stringify(await store()).includes('the right one'), false);
-      await open('#/owner'); await page.waitForTimeout(80); await tap('Forget the passcode here'); check('forgotten', [await pass(), await page.getByLabel('Passcode').count()], [null, 1]);
-      server.owner = { left: 0, why: 'setup', error: 'setup', missing: ['PASSCODE'] }; await page.getByLabel('Passcode').fill('x'); await tap('Open'); await page.waitForTimeout(80); check('a secret is missing', await words(page.locator('main .reading')), 'The server is running, but it still needs PASSCODE. Add it in Cloudflare: project-planner, “Settings,” “Variables and Secrets.”');
-    });
-  },
+  'ai-copy': () => part('ai-copy', { store: saved(project()), more: { permissions: ['clipboard-read', 'clipboard-write'] } }, async ({ page, open, tap, check, one, toast }) => {
+    await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.waitForTimeout(80); if (!await page.locator('dialog .fold').evaluate(e => e.open)) await page.locator('dialog .fold summary').click(); await tap('Copy the request'); const ask = await page.evaluate(() => navigator.clipboard.readText());
+    check('the request has the project in it, and its list', [ask.includes('Neighborhood potluck'), ask.includes('forty neighbors have eaten together'), ask.includes('- Hand out flyers\n')], [true, true, true]);
+    check('three AI chats, by their own addresses', await page.locator('dialog .steps a').evaluateAll(a => a.map(x => x.href)), ['https://claude.ai/', 'https://chatgpt.com/', 'https://gemini.google.com/']);
+    await page.locator('dialog [data-key=list]').fill('```\n1 | Borrow tables | 1 day | none | must\n2 | Return tables | 1 day | after 1 | must\n```'); await tap('Add these'); check('the answer comes back in the same place', [(await one()).tasks.length, (await toast()).split('.')[0]], [11, 'Added 2 tasks']);
+  }),
+
+  // Nothing left today, for a project that has a list: copy and paste is the one way, so it's open already. And typing isn't interrupted.
+  'ai-none-left': () => part('ai-none-left', { ai: { status: { left: 0, why: 'you' } }, store: saved(project()) }, async ({ page, open, tap, check, words, server }) => {
+    server.wait = 500; await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.locator('dialog .fold summary').click(); const box = page.locator('dialog [data-key=list]'); await box.fill('Borrow tables'); await page.waitForTimeout(700);
+    check('the answer about how many are left doesn’t interrupt somebody who’s typing', [await box.inputValue(), await page.evaluate(() => document.activeElement.dataset.key)], ['Borrow tables', 'list']);
+    server.wait = 0; await page.reload(); await page.waitForSelector('main'); await tap('Let AI draft it'); await page.waitForTimeout(80); check('it says so, and the other way is open', [await words(page.locator('dialog .ask-ai > p').first()), await page.locator('dialog [data-key=draft-it]').count(), await page.locator('dialog .fold').evaluate(e => e.open), await page.locator('dialog [data-key=list]').count()], ['Today’s two free AI drafts are used up. There are two more tomorrow.', 0, true, 1]);
+  }),
+
+  // Dan's own page
+  'ai-owner': () => part('ai-owner', { ai: AI }, async ({ page, open, tap, check, has, words, server, store }) => { const stats = () => page.locator('.stats li').allInnerTexts(), pass = () => page.evaluate(() => localStorage.getItem('project-planner:passcode'));
+    server.owner = { left: 0, why: 'passcode' }; await open('#/owner'); check('nobody sees anything without the passcode', [await words(page.locator('main')), server.asked], ['AI drafts\nFor the person who runs this app.\nPasscode\nOpen', []]);
+    await page.getByLabel('Passcode').fill('guess'); await tap('Open'); await page.waitForTimeout(80); check('a wrong one isn’t kept', [await words(page.locator('.trouble')), await pass()], ['That isn’t the passcode.', null]);
+    server.owner = { left: 9, why: '', today: { yours: 1, visitors: 3 }, month: { drafts: 12, cents: 74.4 }, most: { yours: 10, visitors: 20, cents: 6000 }, trouble: { why: 'credit', on: '2026-12-20' } };
+    await page.getByLabel('Passcode').fill(' the right one '); await tap('Open'); await page.waitForTimeout(80); check('the numbers', [await stats(), server.asked.at(-1)], [['1\nyours today\n10 at most', '3\nvisitors’ today\n20 at most', '$0.74\nthis month\n$60.00 at most', '12\ndrafts this month\n6.2 cents each'], ['owner', { passcode: 'the right one' }]]);
+    check('what went wrong last', await words(page.locator('.trouble')), 'The API credit was used up on Dec 20. See what’s left.');
+    server.draft = said(PARTY); await open('#/new'); await page.getByLabel('Name').fill('Mine'); await tap('Next'); await tap('Next'); await page.waitForTimeout(80); check('his own drafts', await has('9 drafts left today.')); await draftIt(page); await looks(page); check('what one cost, only for him', [server.asked.find(x => x[0] === 'draft')[1].passcode, await has(/^Only you see this: it took \d+ seconds? and cost 6\.56 cents\.$/)], ['the right one', true]);
+    check('the passcode stays out of what the app saves and backs up', JSON.stringify(await store()).includes('the right one'), false);
+    await open('#/owner'); await page.waitForTimeout(80); await tap('Forget the passcode here'); check('forgotten', [await pass(), await page.getByLabel('Passcode').count()], [null, 1]);
+    server.owner = { left: 0, why: 'setup', error: 'setup', missing: ['PASSCODE'] }; await page.getByLabel('Passcode').fill('x'); await tap('Open'); await page.waitForTimeout(80); check('a secret is missing', await words(page.locator('main .reading')), 'The server is running, but it still needs PASSCODE. Add it in Cloudflare: project-planner, “Settings,” “Variables and Secrets.”');
+  }),
 
   // The real project on the first screen.
   async example() {
@@ -726,7 +751,7 @@ for (const width of [320, 360, 1280]) {
 }
 
 // ---------- Go ----------
-const began = Date.now(), wanted = process.argv.slice(2), jobs = Object.entries(PARTS).filter(([n]) => !wanted.length || wanted.includes(n));
+const began = Date.now(), wanted = process.argv.slice(2), jobs = Object.entries(PARTS).filter(([n]) => !wanted.length || wanted.some(w => n === w || n.startsWith(`${w}-`)));
 if (!wanted.length) { let out = ''; try { out = execFileSync('node', [fileURLToPath(new URL('new-version.mjs', import.meta.url)), '--check'], { encoding: 'utf8' }); passed++; } catch (e) { failures.push(`versions: ${e.stdout || out}`); } }
 const queue = [...jobs]; await Promise.all(Array.from({ length: 5 }, async () => { for (let j; (j = queue.shift());) await j[1](); }));
 await browser.close(); server.close();

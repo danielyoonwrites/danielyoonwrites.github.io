@@ -2,7 +2,7 @@
 //   node project-planner/tests/parts-test.mjs
 
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
-import { readList, makeTasks, addTasks, planAsText, calendarFile } from '../js/read.js?v=1';
+import { readList, makeTasks, addTasks, notThere, planAsText, calendarFile } from '../js/read.js?v=1';
 import { aiRequest, rules, question, centsFor } from '../js/ask.js?v=1';
 import { listener } from '../js/ai.js?v=1';
 import { makePlan, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
@@ -121,6 +121,13 @@ same('a task that would wait for itself is a link that can’t be made', [makeTa
 same('one task has no order to check', makeTasks(readList('A')).unsure, undefined);
 same('an order somebody typed needs no check', makeTasks(readList('Buy paint, 1 day\nPaint, 2 days, after 1')).unsure, undefined);
 same('waiting, written the way people write it', readList('Wait for the permit, 5 days waiting\nLet the paint dry, 1 day of waiting\nPermit, wait 2 weeks\nWait for Sam, 3 days\nWait tables at the fair, 1 day').tasks.map(t => [t.name, t.kind, t.days]), [['Wait for the permit', 'wait', 5], ['Let the paint dry', 'wait', 1], ['Permit', 'wait', 10], ['Wait for Sam', 'wait', 3], ['Wait tables at the fair', 'work', 1]]);
+// ---------- Is what somebody typed in the AI's list? ----------
+for (const [typed, list, there] of [
+  ['Order the cake', [['Order the cake from the bakery']], true], ['Ana puts up the shelves', [['Put up the shelves', 'Ana']], true], ['Send invites', [['Send the invitations']], true], ['Marcus signs the contract', [['Sign the contract', 'Marcus']], true], ['Marcus signs the contract', [['Sign the contract']], false],
+  ['Buy plates and rent chairs', [['Buy plates'], ['Rent chairs']], false], ['Paint the kitchen wall', [['Paint the bathroom wall']], false], ['Call the hall', [['Call the baker'], ['Clean the hall']], false], ['Go to the DMV', [['Go to the bank']], false], ['Buy food', [['Buy plates and drinks']], false],
+  ['식당 예약', [['식당 예약하기']], true], ['식당 예약', [['초대장 보내기']], false], ['订餐厅', [['预订餐厅']], true], ['…', [['Anything']], true]])
+  same(`“${typed}” in ${list.map(x => x.join(', for ')).join(' and ')}`, !notThere([{ name: typed }], list.map(([name, who]) => ({ name, who }))).length, there);
+
 // ---------- Asking an AI ----------
 {
   const p = { name: 'X', goal: 'Y', start: NOW, due: '2027-04-17', workdays: [1, 2, 3, 4, 5] }, sample = words => readList(words.split('in exactly this format:\n')[1]);
@@ -136,10 +143,10 @@ same('waiting, written the way people write it', readList('Wait for the permit, 
   // The AI's events, cut into pieces anywhere, the way a network does it
   const events = [{ type: 'message_start', message: { usage: { input_tokens: 9, output_tokens: 1 } } }, { type: 'ping' }, { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'Looking at the dates\n' } }, { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: '' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: '# Café\n1 | ' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Bake “bread”' } }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 70 } }, { type: 'message_stop' }];
   const wire = events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
-  const hear = (words, size) => { let text = ''; const titles = [], { take, got } = listener({ onTitle: t => titles.push(t), onText: t => { text += t; } }); for (let i = 0; i < words.length; i += size) take(words.slice(i, i + size)); return [text, titles, got]; }, all = ['# Café\n1 | Bake “bread”', ['Looking at the dates'], { stop: 'end_turn', broke: false, usage: { input_tokens: 9, output_tokens: 70 } }];
+  const hear = (words, size) => { let text = ''; const titles = [], { take, got } = listener({ onTitle: t => titles.push(t), onText: t => { text += t; } }); for (let i = 0; i < words.length; i += size) take(words.slice(i, i + size)); return [text, titles, got]; }, all = ['# Café\n1 | Bake “bread”', ['Looking at the dates'], { stop: 'end_turn', usage: { input_tokens: 9, output_tokens: 70 } }];
   for (const size of [1, 7, 64, 1e5]) same(`the answer is read right in pieces of ${size}`, hear(wire, size), all);
   same('with Windows line ends, too', hear(wire.replaceAll('\n\n', '\r\n\r\n').replace(/^(event: \w+)\n/gm, '$1\r\n'), 5), all);
-  same('an error in the middle, and a line that makes no sense', hear(`data: {oops\n\ndata: ${JSON.stringify({ type: 'error', error: { type: 'overloaded_error' } })}\n\n`, 9)[2], { stop: '', broke: true, usage: {} });
+  same('an error in the middle, and a line that makes no sense', hear(`data: {oops\n\ndata: ${JSON.stringify({ type: 'error', error: { type: 'overloaded_error' } })}\n\n`, 9)[2], { stop: '', usage: {} });
 }
 {
   const kept = v => cleanAll({ answers: v }).answers;
