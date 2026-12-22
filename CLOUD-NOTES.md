@@ -100,7 +100,7 @@ When Dan says "do the rest," Claude works through the build plan one pull reques
 Each is a Cloudflare Worker in Dan's account, deployed by Cloudflare's tool Wrangler after every merge, with its settings in its own `wrangler.jsonc` and its secrets only in Cloudflare's dashboard:
 
 - `living-in-the-word` (`living-in-the-word/server/`): connected.
-- `project-planner` (`project-planner/server/`): connected December 22, 2026; its setup is under way (`project-planner/PROGRESS.md`, "Waiting on Dan").
+- `project-planner` (`project-planner/server/`): connected December 22, 2026, with both of its secrets in place since that day. Its own address says so, and what's missing if something is.
 - `video-editor-captions` (`video-editor/server/`, November 4, 2026): the captions are off for now, so it isn't connected or deployed.
 
 ### Connecting a new server
