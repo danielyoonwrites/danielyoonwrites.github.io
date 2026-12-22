@@ -491,6 +491,14 @@ ok('nothing at all is fine', cleanAll().projects.length === 0 && cleanAll({ proj
   same('a backup file brings everything back', [back.projects, back.practice, back.read], [db.projects, db.practice, db.read]);
   const P = (id, changed, name = id) => cleanProject({ id, name, start: NOW, changed }), file = { projects: [P('gone', 5), P('same', 1), P('late', 9, 'Changed there'), P('early', 1, 'Changed here'), P('tie', 0, 'Differs')] };
   same('a backup next to what’s here: missing, newer in the file, newer here, or the same', Object.values(compare(file, [P('same', 7), P('late', 3), P('early', 4), P('tie', 0)])).map(l => l.map(p => p.id)), [['gone'], ['late'], ['early', 'tie']]);
+  // What the first version saved: it counted waiting in work days
+  const waits = (days, more) => ({ id: 'p', name: 'A', start: NOW, ...more, tasks: days.map((n, i) => ({ id: `t${i}`, name: 'Wait', kind: 'wait', days: n })) }), kept = (v, p) => cleanAll({ v, projects: [p] }).projects[0].tasks.map(t => t.days);
+  same('from the first version: weeks and months of waiting stay that long, and any other number is still what was typed', kept(1, waits([5, 10, 22, 43, 65, 400, 0.5, 2, 7, 12, null])), [7, 14, 30, 61, 91, 400, 0.5, 2, 7, 12, null]);
+  same('a week was longer in a longer work week', kept(1, waits([6, 12, 26, 5], { workdays: [1, 2, 3, 4, 5, 6] })), [7, 14, 30, 5]);
+  same('in a short work week, 2 days are 2 days', kept(1, waits([1, 2, 5], { workdays: [6, 0] })), [1, 2, 7]);
+  same('work and events stay as they are', kept(1, { ...waits([]), tasks: [{ name: 'Paint', days: 5 }, { name: 'Fair', kind: 'event', days: 5, on: NOW }] }), [5, 5]);
+  same('and so does what this version saved', kept(2, waits([5, 10, 22])), [5, 10, 22]);
+  same('a backup file from the first version, and one from this version', [JSON.stringify({ app: 'project-planner', v: 1, projects: [waits([5])] }), backupText(cleanAll({ v: 2, projects: [waits([5])] }))].map(f => readBackup(f).projects[0].tasks[0].days), [7, 5]);
   same('another file isn’t mistaken for a backup', [readBackup('{}'), readBackup('hello'), readBackup('{"app":"other","projects":[]}')], [null, null, null]);
 }
 

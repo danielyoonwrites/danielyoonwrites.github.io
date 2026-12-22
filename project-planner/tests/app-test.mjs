@@ -61,7 +61,7 @@ function project(text = POTLUCK, more = {}) {
   return { id: 'demo', name: 'Neighborhood potluck', goal: 'forty neighbors have eaten together and the park is clean', start: TODAY, due: null, tasks: made.tasks, unsure: made.unsure,
     notes: read.risks.map(r => ({ id: uid('n'), type: 'risk', ...r, on: TODAY })), ...more };
 }
-const saved = (...projects) => JSON.stringify({ v: 1, ...cleanAll({ projects }) });
+const saved = (...projects) => JSON.stringify({ v: 2, ...cleanAll({ projects }) });
 
 // ---------- The AI server's stand-in: nothing is sent anywhere, and nothing costs money ----------
 // `ai` says what it answers: { status, owner, draft }, or null when it can't be reached. Unless a part says otherwise, there's no AI yet.
@@ -378,6 +378,13 @@ const PARTS = {
     await part('wait-typed', { store: saved(project('1 | Buy paint | 1 day | none | must', { notes: [], unsure: undefined })) }, async ({ page, open, check, toast, one }) => {
       await open('#/p/demo/tasks'); await page.locator('[data-key=quick-add]').fill('Paint the wall, 1 day, then wait 2 days'); await page.keyboard.press('Enter'); const says = await toast();
       check('one line, two tasks, and both are named', [says, await one().then(p => p.tasks.slice(-2).map(t => [t.name, t.kind, t.days, t.needs.length]))], ['Added “Paint the wall” and “Wait.”', [['Paint the wall', 'work', 1, 0], ['Wait', 'wait', 2, 1]]]);
+    });
+    // The first version counted waiting in work days, and kept a week of it as 5.
+    const first = JSON.parse(saved(project('1 | Paint the wall | 1 day | none | must\n2 | Wait for the shelves | 5 days | after 1 | must\n3 | Hang the shelves | 1 day | after 2 | must', { notes: [], unsure: undefined }))); first.v = 1;
+    await part('wait-first', { store: JSON.stringify(first) }, async ({ page, open, tap, check, store, finish, one }) => {
+      const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('project-planner:v1'))).then(d => [d.v, d.projects[0].tasks[1].days]);
+      await open('#/p/demo'); check('a plan from the first version keeps its finish', await finish(), 'Tue, Dec 29'); await open('#/p/demo/tasks'); await tap(/^Wait for the shelves/, { exact: undefined }); check('a week of waiting is a week', await page.locator('dialog .field').first().getByRole('button', { pressed: true }).getAttribute('aria-label'), '7 days, a week');
+      await tap('Close'); await open('#/p/demo'); await tap('Start: Paint the wall'); check('and it’s kept that way', await kept(), [2, 7]); await page.reload(); await page.waitForTimeout(80); check('once', [await finish(), (await one()).tasks[1].days], ['Tue, Dec 29', 7]);
     });
   },
   // Everything leads up to a day that doesn't move.
@@ -1138,7 +1145,7 @@ const behind = () => { const el = document.createElement('div'); el.className = 
 const LONG = project(POTLUCK + '\n10 | A task with averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces and then some more words after it | 12 days | after 9 | could | Bartholomew Featherstonehaugh', { due: '2026-12-28', name: 'The spring neighborhood potluck and block party with everybody on our street' });
 // With a project that's being typed in, and an AI's draft with long words in it
 const HALF = { id: 'half', name: LONG.name, goal: '', start: TODAY, due: '2026-12-28', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' }, WORDY = { text: `${PARTY}\n${POTLUCK}\n12 | Pay for averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces | 3 days | none | could | Bartholomew Featherstonehaugh`, end: 'cut', out: [1], seconds: 40, cents: 6.5, on: 1 };
-const LONGER = JSON.stringify({ v: 1, ...cleanAll({ projects: [LONG], draft: HALF, answers: { demo: WORDY } }) }), DRAFTED = JSON.stringify({ v: 1, ...cleanAll({ draft: HALF, answers: { half: WORDY } }) });
+const LONGER = JSON.stringify({ v: 2, ...cleanAll({ projects: [LONG], draft: HALF, answers: { demo: WORDY } }) }), DRAFTED = JSON.stringify({ v: 2, ...cleanAll({ draft: HALF, answers: { half: WORDY } }) });
 // The dates above the chart, for plans of many lengths and many due dates: do two of them touch, or are there too few to read it by?
 const axes = async () => {
   const { timeline } = await import('./js/plan.js?v=1'), { planFor, addDays } = await import('./js/engine.js?v=1'), chart = document.querySelector('.timeline'), now = '2026-12-21', out = []; let seen = 0;

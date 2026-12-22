@@ -131,9 +131,17 @@ const wordsIn = d => [d?.name, d?.goal, d?.list, d?.answer].map(x => (x || '').t
 export const typedIn = d => wordsIn(d).some(Boolean), sameWords = (a, b) => wordsIn(a).join('\n') === wordsIn(b).join('\n');
 const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };
 
+// The first version (it saved with v: 1) counted waiting in work days: a week of it was kept as 5 of them, or as many as a longer work week has, and a month
+// as 22. Now a wait's days are days on the calendar. So weeks and months of waiting stay weeks and months. Any other number stays the way it was typed.
+const MONTH = 52 / 12;      // how many weeks it has: read.js counts the same
+function waitsByCalendar(p) {
+  const week = Math.max(5, weekdays(p.workdays).length), most = 400;
+  const days = n => { const months = Math.round(n / week / MONTH); return n % week === 0 ? n / week * 7 : Math.round(months * week * MONTH) === n ? Math.round(months * 7 * MONTH) : n; };
+  return { ...p, tasks: items(p.tasks).map(t => t.kind === 'wait' ? { ...t, days: Math.min(most, days(Number(t.days))) } : t) };
+}
 export function cleanAll(raw = {}) {
   return {
-    projects: items(raw.projects).map(cleanProject),
+    projects: items(raw.projects).map(p => cleanProject(raw.v === 1 ? waitsByCalendar(p) : p)),
     practice: cleanCounts(raw.practice),      // which questions come back when
     read: cleanFlags(raw.read),               // lessons already opened
     got: cleanFlags(raw.got),                 // yellow tips already put away
@@ -150,14 +158,14 @@ export function load() {
   return cleanAll(raw && typeof raw === 'object' ? raw : {});
 }
 export function save(db) {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 1, ...db })); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 2, ...db })); return true; } catch { return false; }
 }
 export const isMine = event => event.key === KEY || event.key === null;
 
 // ---------- Backup ----------
 // Everything that somebody typed, made or learned, even if it isn't used yet: the project that's still being typed in, what's in the boxes, and a draft
 // that nobody has looked over. (The passcode isn't in here at all: ai.js keeps it by itself.)
-export const backupText = ({ projects, practice, read, draft, answers, boxes }) => JSON.stringify({ app: 'project-planner', v: 1, savedOn: today(), projects, practice, read, draft, answers, boxes }, null, 1);
+export const backupText = ({ projects, practice, read, draft, answers, boxes }) => JSON.stringify({ app: 'project-planner', v: 2, savedOn: today(), projects, practice, read, draft, answers, boxes }, null, 1);
 export function readBackup(text) {
   let raw; try { raw = JSON.parse(text); } catch { return null; }
   if (!raw || raw.app !== 'project-planner' || !Array.isArray(raw.projects)) return null;

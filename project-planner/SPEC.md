@@ -136,6 +136,7 @@ The real story of the video editor on this website: its finished steps with thei
 - Only in this browser, on this device. The server never gets a plan to keep.
 - A backup file has everything: the plans, a project you're in the middle of, what's in the boxes, and drafts you haven't used. It opens on another device. If a plan is newer here, the app asks which copy to keep, and what you've typed here is never written over.
 - A draft you haven't used yet is kept in this browser, too, until you add it or throw it away, and so is what's in the two boxes. If you delete the project and tap "Undo," all of it comes back.
+- A plan from the app's first version, or a backup file from it, opens with its weeks and months of waiting as they were. That version counted waiting in work days.
 - A half-typed project waits for you. "Start over" on its first step drops it, with an "Undo."
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.
