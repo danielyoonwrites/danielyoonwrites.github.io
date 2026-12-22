@@ -1,15 +1,15 @@
 // The Plan screen: the same tasks, shown four ways.
 
-import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday } from './engine.js?v=1';
-import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=1';
-import { tipFor, tipContext, nextUp } from './coach.js?v=1';
-import { openLesson } from './learn.js?v=1';
-import { openTask, openPriorities, openOrder } from './tasks.js?v=1';
-import { openNote } from './notes.js?v=1';
-import { openSettings } from './home.js?v=1';
-import { REAL, NOT_REAL } from './example.js?v=1';
-import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=1';
-import * as state from './state.js?v=1';
+import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday } from './engine.js?v=3';
+import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=3';
+import { tipFor, tipContext, nextUp } from './coach.js?v=3';
+import { openLesson } from './learn.js?v=3';
+import { openTask, openPriorities, openOrder } from './tasks.js?v=3';
+import { openNote } from './notes.js?v=3';
+import { openSettings } from './home.js?v=3';
+import { REAL, NOT_REAL } from './example.js?v=3';
+import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=3';
+import * as state from './state.js?v=3';
 
 export const METHODS = {
   waterfall: ['Waterfall', 'One plan from start to finish.'],
@@ -216,7 +216,7 @@ export function tryToStart(pid, id) {
   if (p.method !== 'kanban' || f.wip < p.wipLimit) return startTask(pid, id);
   const s = sheet({ title: `You already have ${f.wip} going`, body: () => [
     h('p', { class: 'reading' }, `Your limit is ${p.wipLimit}. Finish one of these first, or find out what it’s stuck on.`),
-    h('ul', { class: 'items' }, f.doing.map(d => { const t = p.tasks.find(x => x.id === d.id); return h('li', {}, h('span', { class: 'today-name' }, h('strong', {}, t.name), h('small', {}, `Day ${d.age}`)), button('Done', () => closeAll(() => finishTask(pid, t.id)), { class: 'small' })); })),
+    h('ul', { class: 'items' }, f.doing.map(d => { const t = p.tasks.find(x => x.id === d.id); return h('li', {}, h('span', { class: 'today-name' }, h('strong', {}, t.name), h('small', {}, `Day ${d.age}`)), button('Done', () => closeAll(() => finishTask(pid, t.id)), { class: 'small', 'aria-label': `Done: ${t.name}` })); })),
     h('div', { class: 'row-buttons' }, button('Start it anyway', () => closeAll(() => startTask(pid, id)), { class: 'second' }), button('Why have a limit?', () => openLesson('finish-first'), { class: 'plain' }))] });
   return s;
 }
@@ -307,7 +307,7 @@ function openWhich(pid) {
 }
 
 const writer = (title, hint, value, save, label = 'Save', rows = 3) => { let text = value || '';
-  const s = sheet({ title, body: () => [h('label', { class: 'field' }, h('span', { class: 'hint' }, hint), h('textarea', { rows, value: text, on: { input: e => { text = e.target.value; } } })), h('div', { class: 'row-buttons' }, button(label, () => closeAll(() => save(text.trim())), { class: 'main' }))] });
+  const s = sheet({ title, body: () => [h('label', { class: 'field' }, h('span', { class: 'hint' }, hint), h('textarea', { rows, value: text, maxlength: 600, on: { input: e => { text = e.target.value; } } })), h('div', { class: 'row-buttons' }, button(label, () => closeAll(() => save(text.trim())), { class: 'main' }))] });
   s.box.querySelector('textarea').focus(); return s; };
 const openGoal = (pid, sprint) => writer('Sprint goal', 'Finish the sentence: after this sprint, we’ll be able to…', state.project(pid).sprintGoals[sprint.startDate], text => state.change(pid, p => { const g = { ...p.sprintGoals }; if (text) g[sprint.startDate] = text; else delete g[sprint.startDate]; return { ...p, sprintGoals: g }; }), 'Save', 2);
 const openDoneRule = pid => writer('Definition of Done', 'What has to be true of every task before you call it done? One thing per line.', state.project(pid).doneRule, text => state.change(pid, p => ({ ...p, doneRule: text })), 'Save', 4);

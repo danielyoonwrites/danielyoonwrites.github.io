@@ -1,0 +1,15 @@
+// How Cloudflare puts worker.js online, after every merge. No secret ever goes in this file: the repository is public.
+// The two secrets (ANTHROPIC_API_KEY and PASSCODE) are added in Cloudflare's dashboard, and "keep_vars" leaves them alone.
+{
+  "name": "project-planner",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  // Only errors are written down, for finding out what broke. Never who asked, or what for.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } },
+  // The counts of drafts: one small record that Cloudflare makes by itself the first time.
+  "durable_objects": { "bindings": [{ "name": "COUNTS", "class_name": "Counts" }] },
+  "exports": { "Counts": { "type": "durable-object", "storage": "sqlite" } }
+}

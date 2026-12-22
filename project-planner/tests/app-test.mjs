@@ -63,38 +63,83 @@ function project(text = POTLUCK, more = {}) {
 }
 const saved = (...projects) => JSON.stringify({ v: 1, ...cleanAll({ projects }) });
 
+// ---------- The AI server's stand-in: nothing is sent anywhere, and nothing costs money ----------
+// `ai` says what it answers: { status, owner, draft }, or null when it can't be reached. Unless a part says otherwise, there's no AI yet.
+const SERVER = 'https://project-planner.danyoonsignup.workers.dev', NO_AI = { status: { left: 0, why: 'setup' } }, AI = { status: { left: 2, why: '' } };
+const said = (text, stop = 'end_turn') => [{ type: 'message_start', message: { usage: { input_tokens: 1400, output_tokens: 1 } } }, { type: 'content_block_delta', delta: { type: 'text_delta', text } }, ...(stop ? [{ type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: 3000 } }] : [])].map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+const PARTY = `# The food
+1 | Choose a cake | 0.5 days | none | must
+2 | Order the cake | 0.25 days | after 1 | must
+3 | Wait for the cake | 2 days | after 2 | must
+# The people
+4 | Send the invitations | 1 day | none | should | Sam
+# Finish
+5 | Milestone: everyone has eaten cake | 0 | after 3, 4 | must
+Risk | The baker may be full, so there might be no cake | chance 2 | impact 3 | Bake one
+Assume | About 12 people are coming`;
+// In the page: a draft that comes piece by piece, whenever the test says so.
+const byHand = () => { const real = window.fetch; window.fetch = (url, more) => !String(url).endsWith('/draft') ? real(url, more) : new Promise((yes, no) => {
+  let c; const bytes = new TextEncoder(), body = new ReadableStream({ start: x => { c = x; } }), stop = () => { const e = new DOMException('stopped', 'AbortError'); c.error(e); no(e); };
+  if (more.signal.aborted) return stop(); more.signal.addEventListener('abort', stop); const say = e => { const all = bytes.encode(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`); for (let i = 0; i < all.length; i += 2) c.enqueue(all.slice(i, i + 2)); };
+  window.ai = { title: t => say({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: `${t}\n` } }), text: t => say({ type: 'content_block_delta', delta: { type: 'text_delta', text: t } }), end: (stop = 'end_turn') => { say({ type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: 3000 } }); c.close(); }, breakOff: () => c.error(new TypeError('network')) };
+  yes(new Response(body, { headers: { 'content-type': 'text/event-stream' } })); }); };
+
 // ---------- One part: its own browser window, nothing shared with the others ----------
 const browser = await chromium.launch();
-async function part(name, { width = 360, height = 740, store = null, day = TODAY, more = {}, broken = null } = {}, run) {
-  const context = await browser.newContext({ viewport: { width, height }, ...(width < 900 ? { hasTouch: true, isMobile: true } : {}), acceptDownloads: true, ...more });
-  const page = await context.newPage(), bad = [];
-  page.setDefaultTimeout(4000);
-  page.on('pageerror', e => bad.push(`error on the page: ${e.message}`));
-  page.on('console', m => { if (m.type() === 'error' && !(broken && m.text().includes(broken))) bad.push(`in the console: ${m.text()}`); });      // broken: words of an error this part makes on purpose
-  if (store) await page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; localStorage.setItem(k, v); } }, [KEY, store]);
-  await page.clock.setFixedTime(new Date(`${day}T10:00:00`));
-
-  const check = (what, got, want = true) => { if (same(got, want)) passed++; else failures.push(`${name}: ${what}\n      got  ${JSON.stringify(got)}\n      want ${JSON.stringify(want)}`); };
-  const top = async () => (await page.locator('dialog[open]').count()) ? page.locator('dialog[open]').last() : page.locator('body');
-  const settle = () => page.waitForTimeout(60), words = async at => (await at.innerText()).replace(/\s*\n\s*/g, '\n').trim();
-  const kit = {
-    page, context, check, top, settle, words,
-    open: async (hash = '') => { await page.goto(APP + hash); await page.waitForSelector('main'); },
-    tap: async (label, { exact = true, n = 0, role = 'button' } = {}) => { await (await top()).getByRole(role, { name: label, exact }).nth(n).click(); await settle(); },
-    has: async (text, { exact = false } = {}) => (await (await top()).getByText(text, { exact }).count()) > 0,
-    finish: async () => (await page.locator('.finish-date').innerText()).trim(),
-    toast: async () => { await page.waitForSelector('.toast.on', { timeout: 1500 }).catch(() => {}); return await page.locator('.toast.on').count() ? page.locator('.toast.on span').innerText() : ''; },
-    act: async label => { await page.locator('.toast.on').getByRole('button', { name: label, exact: true }).click(); await settle(); },
-    title: async () => (await page.locator('dialog[open]').count()) ? page.locator('dialog[open] h2').last().innerText() : '',
-    sheets: () => page.locator('dialog[open]').count(),
-    store: () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY),
-    one: async () => (await kit.store()).projects[0],
-    task: async n => (await kit.one()).tasks.find(t => t.name === n),
-    hash: () => page.evaluate(() => location.hash),
-    back: async () => { await page.goBack({ timeout: 2000 }).catch(() => {}); await settle(); },
-    day: async d => { await page.clock.setFixedTime(new Date(`${d}T10:00:00`)); await page.reload(); await page.waitForSelector('main'); },
+// Two quick taps on one spot count as one for the app (js/ui.js, "Two quick taps"). Somebody who means both of them takes longer than that, and so do
+// the checks: before a click near the last one, they wait. (page.mouse.click doesn't wait.)
+const lastTap = () => addEventListener('click', e => { if (e.detail) window.lastTap = [e.timeStamp, e.clientX, e.clientY]; }, true);
+{
+  const page = await browser.newPage(), locator = Object.getPrototypeOf(page.locator('body')), click = locator.click; await page.close();
+  locator.click = async function (...more) {
+    for (let tries = 0; ; tries++) try { await this.scrollIntoViewIfNeeded(); break; } catch (e) { if (tries > 4 || !/not attached/.test(e.message)) throw e; }          // drawn again just now
+    const b = await this.boundingBox(), [ago, x, y] = await this.page().evaluate(() => window.lastTap ? [performance.now() - lastTap[0], lastTap[1], lastTap[2]] : [1e9]);
+    if (b && ago < 520 && Math.abs(b.x + b.width / 2 - x) < 40 && Math.abs(b.y + b.height / 2 - y) < 120) await new Promise(yes => setTimeout(yes, 520 - ago));
+    await click.apply(this, more);
   };
-  try { await run(kit); } catch (e) {
+}
+async function part(name, { width = 360, height = 740, store = null, day = TODAY, more = {}, broken = null, ai = NO_AI } = {}, run) {
+  const context = await browser.newContext({ viewport: { width, height }, ...(width < 900 ? { hasTouch: true, isMobile: true } : {}), acceptDownloads: true, ...more }), bad = [], server = { ...ai, asked: [], gone: !ai };
+  const newTab = async store => {
+    const page = await context.newPage(); page.setDefaultTimeout(4000); await page.addInitScript(lastTap);
+    page.on('pageerror', e => bad.push(`error on the page: ${e.message}`));
+    page.on('console', m => { if (m.type() === 'error' && !(broken && m.text().includes(broken))) bad.push(`in the console: ${m.text()}`); });      // broken: words of an error this part makes on purpose
+    if (store) await page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; localStorage.setItem(k, v); } }, [KEY, store]);
+    await page.clock.setFixedTime(new Date(`${day}T10:00:00`));
+    await page.route(`${SERVER}/**`, async r => {
+      const what = new URL(r.request().url()).pathname.slice(1), body = r.request().postDataJSON(), a = typeof server[what] === 'function' ? server[what](body) : server[what]; server.asked.push([what, body]); if (server.wait) await (server.wait.then ? server.wait : new Promise(yes => setTimeout(yes, server.wait))); if (server.gone) return r.abort();
+      await r.fulfill({ status: what === 'draft' && a?.error ? 429 : 200, headers: { 'access-control-allow-origin': '*' }, contentType: typeof a === 'string' ? 'text/event-stream' : 'application/json', body: typeof a === 'string' ? a : JSON.stringify(a ?? { error: 'address' }) });
+    });
+    return page;
+  };
+  const check = (what, got, want = true) => { if (same(got, want)) passed++; else failures.push(`${name}: ${what}\n      got  ${JSON.stringify(got)}\n      want ${JSON.stringify(want)}`); };
+  const kitFor = page => {
+    const top = async () => (await page.locator('dialog[open]').count()) ? page.locator('dialog[open]').last() : page.locator('body');
+    const settle = () => page.waitForTimeout(60), words = async at => (await at.innerText()).replace(/\s*\n\s*/g, '\n').trim();
+    const kit = {
+      page, context, check, top, settle, words, server,
+      another: async () => kitFor(await newTab()),                        // the same app in a second tab
+      open: async (hash = '') => { await page.goto(APP + hash); await page.waitForSelector('main'); },
+      tap: async (label, { exact = true, n = 0, role = 'button' } = {}) => { await (await top()).getByRole(role, { name: label, exact }).nth(n).click(); await settle(); },
+      has: async (text, { exact = false } = {}) => (await (await top()).getByText(text, { exact }).count()) > 0,
+      sees: async text => (await top()).getByText(text).first().waitFor().then(() => true, () => false),          // the same, for something that may take a moment
+      sign: async (at = '.ask-ai .trouble') => { await page.locator(at).first().waitFor().catch(() => {}); return await page.locator(at).count() ? words(page.locator(at).first()) : ''; },
+      finish: async () => (await page.locator('.finish-date').innerText()).trim(),
+      toast: async () => { await page.waitForSelector('.toast.on', { timeout: 1500 }).catch(() => {}); return await page.locator('.toast.on').count() ? page.locator('.toast.on span').innerText() : ''; },
+      act: async label => { await page.locator('.toast.on').getByRole('button', { name: label, exact: true }).click(); await settle(); },
+      title: async () => (await page.locator('dialog[open]').count()) ? page.locator('dialog[open] h2').last().innerText() : '',
+      sheets: () => page.locator('dialog[open]').count(),
+      store: () => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY),
+      one: async () => (await kit.store()).projects[0],
+      task: async n => (await kit.one()).tasks.find(t => t.name === n),
+      hash: () => page.evaluate(() => location.hash),
+      back: async () => { await page.goBack({ timeout: 2000 }).catch(() => {}); await settle(); },
+      day: async d => { await page.clock.setFixedTime(new Date(`${d}T10:00:00`)); await page.reload(); await page.waitForSelector('main'); },
+    };
+    return kit;
+  };
+  const page = await newTab(store);
+  try { await run(kitFor(page)); } catch (e) {
     const file = path.join(shots, `${name}.png`); await page.screenshot({ path: file }).catch(() => {});
     const at = (e.stack || '').split('\n').find(l => l.includes('app-test.mjs') && !l.includes(' part ')) || '';
     failures.push(`${name}: stopped: ${e.message.replace(/\u001b\[\d+m/g, '').split('\n').slice(0, 9).join(' ')}\n      ${at.trim()}\n      picture: ${file}`);
@@ -104,6 +149,22 @@ async function part(name, { width = 360, height = 740, store = null, day = TODAY
 }
 
 // ---------- The parts ----------
+// For the AI's parts: a new project, typed in up to its last step, and what's on the screen there
+const fill = async ({ page, open, tap }, list = '', due = '2026-12-31') => { await open('#/new'); await page.getByLabel('Name').fill('Sam’s birthday'); await page.locator('main textarea').fill('everyone has eaten cake'); await tap('Next'); await page.getByLabel('Due').fill(due); await tap('Next'); if (list) await page.locator('[data-key=list]').fill(list); };
+// Moves the draft that's written by hand: say('title' | 'text' | 'end' | 'breakOff', words)
+const byHandSay = page => (what, x) => page.evaluate(([w, x]) => { window.ai[w](x); }, [what, x]).then(() => page.waitForTimeout(40));
+// All the windows share one clipboard, so only one part at a time may use it. copied() gives what's in it after something is pressed.
+let turn = Promise.resolve(); const alone = work => { const mine = turn.then(work); turn = mine.catch(() => {}); return mine; }, copied = (page, press) => alone(async () => { await press(); return page.evaluate(() => navigator.clipboard.readText()); });
+// For what's pasted: the box, what it says it has read, the button that uses the list, and where the cursor or the focus is
+const CLIPBOARD = { permissions: ['clipboard-read', 'clipboard-write'] }, ANSWER = `Sure! Here’s a plan:\n\n\`\`\`\n${PARTY}\n\`\`\`\n\nTell me if you want fewer tasks.`;
+const boxes = ({ page, tap }, where = 'main') => { const box = which => page.locator(`${where} [data-key=${which}]`); return { box, count: async which => (await page.locator(`${where} [data-key=said-${which}]`).innerText()).trim(), main: () => page.locator(`${where} [data-key=use-list]`).innerText(), at: () => page.evaluate(() => { const e = document.activeElement; return e.dataset.key || e.className || e.tagName; }), use: async label => { await page.waitForTimeout(520); await tap(label); },          // right after “Look it over,” a tap doesn't count yet
+  paste: async (which, text, over) => { await box(which).focus(); await box(which).evaluate((e, all) => e.setSelectionRange(all ? 0 : e.value.length, e.value.length), over === 'all'); await alone(async () => { await page.evaluate(x => navigator.clipboard.writeText(x), text); await page.keyboard.press('ControlOrMeta+v'); await page.waitForTimeout(30); }); await page.waitForTimeout(50); } }; };
+// Two quick taps on one spot, whatever the first one puts there
+const twoTaps = async (page, at, times = 2) => { await at.scrollIntoViewIfNeeded(); await page.waitForTimeout(520); const b = await at.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; for (let i = 0; i < times; i++) { await page.mouse.click(x + 3 * i, y - 2 * i); await page.waitForTimeout(110); } };
+// A file of the app with a mistake in it, put there on purpose
+const breaks = async (page, file, from, to) => page.route(`**/js/${file}*`, async r => { const text = await readFile(path.join(root, 'project-planner/js', file), 'utf8'); if (!text.includes(from)) throw new Error(`${file} has no “${from}”`); await r.fulfill({ contentType: 'text/javascript', body: text.replace(from, to) }); });
+const heads = page => page.locator('.draft .fold-name, .draft .part .fold-name').allInnerTexts(), draftIt = page => page.locator('[data-key=draft-it]').click(), looks = page => page.locator('.draft [type=checkbox]').first().waitFor({ state: 'attached' });
+
 const PARTS = {
   // Somebody new makes a first plan.
   async first() {
@@ -116,7 +177,7 @@ const PARTS = {
       await page.getByLabel('Due').fill('2027-01-16'); await tap('Saturday'); await tap('Next');
       await tap('Make the plan'); check('a task is needed', await toast(), 'Type at least one task.');
       await page.locator('[data-key=list]').fill('Pick a date, ½ day\nReserve the park shelter, 1 day\nWait for the permit, 5 days\nMake the flyer\nHost the potluck, 1 day');
-      check('it says what it read', (await page.locator('.read-count').innerText()).trim(), '5 tasks read, 4 lengths. 1 without a length.');
+      check('it says what it read', (await page.locator('[data-key=said-list]').innerText()).trim(), '5 tasks read, 4 lengths. 1 without a length.');
       await page.reload(); await page.waitForSelector('main'); check('a half-made plan is still there after a reload', (await page.locator('[data-key=list]').inputValue()).split('\n').length, 5);
       await tap('Make the plan'); await page.waitForSelector('.finish-date');
       // ½ + 1 + 5 + 1 + 1 = 8½ work days from December 21, Monday to Saturday
@@ -128,6 +189,33 @@ const PARTS = {
       await tap('Plan another', { role: 'link' }); check('another one starts empty', await page.getByLabel('Name').inputValue(), '');
     });
   },
+
+  // A new project that somebody doesn't want after all, and two quick taps on a slow phone
+  'over': () => Promise.all([part('over', { ai: { ...AI, draft: said(PARTY) } }, async kit => { const { page, open, tap, check, toast, act, store, hash, words } = kit, again = () => page.getByRole('button', { name: 'Start over' }), name = page.getByLabel('Name');
+    await open('#/new'); check('nothing typed yet: nothing to start over', await again().count(), 0); await fill(kit, 'Bake a cake'); await draftIt(page); await looks(page); await page.evaluate(() => { location.hash = '#/new'; }); await page.waitForTimeout(60); await again().click(); await page.waitForTimeout(80);
+    check('everything is gone, and what the AI wrote, too', [await name.inputValue(), await toast(), (await store()).draft, (await store()).answers, await again().count()], ['', '“Sam’s birthday” is gone.', null, {}, 0]); await act('Undo'); check('undo brings it back', [await name.inputValue(), Object.keys((await store()).answers).length], ['Sam’s birthday', 1]); await tap('Next'); await tap('Next'); check('with its draft', [await hash(), (await words(page.locator('.draft-head'))).split('.')[0]], ['#/new/3', 'Here’s a draft\n5 tasks']);
+  }), part('over-broken', { store: JSON.stringify({ v: 1, projects: [], draft: { id: 'half', name: 'Bad', goal: '', start: TODAY, due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], list: 'Bake a cake' } }), broken: 'boom' }, async ({ page, open, tap, check, words, toast, store }) => {
+    await breaks(page, 'ask.js', 'export function withoutRequest(text) {', 'export function withoutRequest(text) { throw new Error("boom");'); await open('#/new/3'); check('a last step that doesn’t open has a way out', (await words(page.locator('main'))).split('\n'), ['This screen didn’t open', 'The app made a mistake here. Your plans are still saved.', 'Save a backup file', 'Your projects', 'Start over']);
+    await tap('Start over'); await page.waitForTimeout(80); check('and it leads to an empty first step', [await page.locator('h1').innerText(), await page.getByLabel('Name').inputValue(), await toast(), (await store()).draft], ['What’s the project?', '', '“Bad” is gone.', null]);
+  }), part('over-twice', {}, async kit => { const { page, tap, check, store } = kit, twice = key => page.locator(key).evaluate(b => { b.click(); b.click(); });
+    await fill(kit, 'Bake a cake, 1 day'); await twice('[data-key=use-list]'); await page.waitForSelector('.finish-date'); check('two taps on “Make the plan” make one plan', (await store()).projects.length, 1);
+    await kit.open('#/p/' + (await store()).projects[0].id + '/tasks'); await tap('Paste a list'); await page.locator('dialog [data-key=list]').fill(PARTY); await twoTaps(page, page.locator('dialog [data-key=use-list]')); await page.waitForTimeout(80); check('and two on “Look it over” don’t add anything yet', [await kit.title(), (await store()).projects[0].tasks.length], ['Here’s a draft', 1]);
+    await tap('Add these'); await page.waitForTimeout(80); await page.locator('.toast.on button').evaluate(b => { b.click(); b.click(); }); await page.waitForTimeout(80); check('and two on “Undo” undo it once', [(await store()).projects[0].tasks.length, await page.locator('.toast.on').count()], [1, 0]);
+  }), part('over-quick', { ai: AI, store: saved(project('A one, 1 day\nB two, 1 day\nC three, 1 day\nD four, 1 day')) }, async kit => { const { page, open, tap, check, store, one, title, hash, sheets } = kit, button = name => page.getByRole('button', { name, exact: true }).last(), days = async () => (await store()).draft.workdays;
+    // Two quick taps on one spot are one, whatever the first one has put there
+    await fill(kit, `Buy ice\n${PARTY}`); await tap('Look it over'); await looks(page); await twoTaps(page, button('Add it')); check('two on “Add it” add it, and make no plan yet', [await hash(), (await store()).projects.length, await kit.has('6 tasks.')], ['#/new/3', 1, true]);
+    const food = page.locator('.draft details', { hasText: 'The food' }), cake = food.locator('.pick', { hasText: 'Choose a cake' }); await twoTaps(page, food.locator('summary')); check('two on a part open it', await food.evaluate(e => e.open), true); await twoTaps(page, cake.locator('span').first()); check('two on a task leave it out', [await cake.locator('input').isChecked(), await kit.has('5 tasks.')], [false, true]);
+    await twoTaps(page, page.getByRole('link', { name: 'Back' })); check('two on “Back” go back twice', await hash(), '#/new'); await twoTaps(page, button('Next')); check('two on “Next” don’t skip a step', await hash(), '#/new/2');
+    const saturday = button('Saturday'); await twoTaps(page, saturday); check('two on a day turn it on', [await saturday.getAttribute('aria-pressed'), await days()], ['true', [1, 2, 3, 4, 5, 6]]); await twoTaps(page, saturday, 3); check('and three turn it off', await days(), [1, 2, 3, 4, 5]);
+    await saturday.focus(); for (const key of ['Enter', 'Tab', 'Enter']) { await page.keyboard.press(key); await page.waitForTimeout(80); } check('quick keys all count', await days(), [0, 1, 2, 3, 4, 5, 6]);
+    { const b = await saturday.boundingBox(); await page.waitForTimeout(520); for (let i = 0; i < 3; i++) { await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(290); } check('somebody who goes on tapping, three times a second: the third one counts again', await days(), [0, 1, 2, 3, 4, 5, 6]); }
+    const at = await button('Next').boundingBox(), x = at.x + at.width / 2; await page.waitForTimeout(520); await page.mouse.click(x, at.y - 6); await page.waitForTimeout(80); await page.mouse.click(x, at.y + 6); await page.waitForTimeout(80); check('a tap beside a button, and right after it one on it: that one counts', await hash(), '#/new/3');
+    await open('#/p/demo'); await twoTaps(page, button('Start: A one')); check('two on “Start” don’t finish the task, too', (await one()).tasks[0].status, 'doing'); await tap('Done: A one'); check('and after a moment “Done” works', (await one()).tasks[0].status, 'done');
+    await open('#/p/demo/tasks'); for (const name of ['Paste a list', 'Let AI draft it']) { await twoTaps(page, page.locator('main').getByRole('button', { name, exact: true }), 3); check(`three on “${name}” leave it open`, [await title(), (await one()).tasks.length], [name, 4]); await tap('Close'); await page.waitForTimeout(80); }
+    await tap('Check the order'); await twoTaps(page, button('Next')); check('two on “Next” don’t skip a question', await page.locator('.kicker').innerText(), '2 of 2'); await twoTaps(page, page.locator('dialog .sheet-head button')); await page.waitForTimeout(80); check('and two on the way out close only that', [await sheets(), await hash()], [0, '#/p/demo/tasks']);
+    const back = await page.getByRole('link', { name: 'Back' }).boundingBox(); await tap('More for this project'); await page.waitForTimeout(520); for (let i = 0; i < 2; i++) { await page.mouse.click(back.x + 20, back.y + 20); await page.waitForTimeout(130); } check('two beside a sheet close it, and don’t go back from there', [await sheets(), await hash()], [0, '#/p/demo/tasks']);
+    await twoTaps(page, page.getByRole('button', { name: /^B two/ }).first()); check('two on a task open it, and change nothing in it', [await title(), await page.locator('dialog .task-name').inputValue(), (await one()).tasks[1].status], ['Task', 'B two', 'todo']);
+  })]),
 
   // The most important habit: what really has to come first?
   async order() {
@@ -246,7 +334,7 @@ const PARTS = {
       await open('#/p/demo');
       await tap('Scrum'); check('Scrum', [(await one()).method, await page.locator('.sprint h2').innerText()], ['scrum', 'This sprint']);
       await tap('1 week'); check('one-week sprints', [(await one()).sprintWeeks, await page.locator('.sprint-head span').innerText()], [1, 'Dec 21–27']);
-      await tap('Write it'); check('a sprint goal', await title(), 'Sprint goal'); await page.locator('dialog textarea').fill('invite everybody on the street'); await tap('Save'); check('kept with its sprint', (await one()).sprintGoals, { [TODAY]: 'invite everybody on the street' });
+      await tap('Write it'); check('a sprint goal, no longer than what’s kept', [await title(), await page.locator('dialog textarea').getAttribute('maxlength'), cleanAll({ projects: [{ name: 'A', sprintGoals: { [TODAY]: 'x'.repeat(900) } }] }).projects[0].sprintGoals[TODAY].length], ['Sprint goal', '600', 600]); await page.locator('dialog textarea').fill('invite everybody on the street'); await tap('Save'); check('kept with its sprint', (await one()).sprintGoals, { [TODAY]: 'invite everybody on the street' });
       await tap('Write it'); await page.locator('dialog textarea').fill('Somebody else has checked it'); await tap('Save'); check('the Definition of Done', (await one()).doneRule, 'Somebody else has checked it');
       await tap('Kanban'); check('Kanban', await page.locator('.column-head h2').allInnerTexts(), ['Doing', 'Ready', 'Done']);
       await tap('2 at most'); await tap('1'); check('the limit', (await one()).wipLimit, 1);
@@ -273,7 +361,7 @@ const PARTS = {
       await page.locator('[data-key=tab-plan]').click(); await page.waitForTimeout(60); await page.locator('[data-key=tab-tasks]').click(); await page.waitForTimeout(60); check('and after a look at the plan', await box.inputValue(), 'Find a gri');
       await box.press('End'); await page.keyboard.type('ll, 1 day'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('once it’s added, the box is empty', [await box.inputValue(), (await one()).tasks.some(t => t.name === 'Find a grill' && t.days === 1)], ['', true]);
       await box.fill('Hang the lights, 1 day, after 30'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('a link that can’t be made is mentioned', await toast(), 'Added “Hang the lights.” 1 link pointed at a task that isn’t there. Check the order.');
-      await tap('Paste a list'); await page.locator('dialog [data-key=list]').fill('1 | Borrow tables | 1 day | after 2\n2 | Return tables | 1 day | after 1, 9'); await tap('Add these'); check('in a pasted list, too', (await toast()).replace(/ The finish.*/, ''), 'Added 2 tasks. The list went round in a circle, so 1 link had to go. 1 link pointed at a task that isn’t there. Check the order.');
+      await tap('Paste a list'); await page.locator('dialog [data-key=list]').fill('Borrow tables, 1 day, after 2\nReturn tables, 1 day, after 1, 9'); await tap('Add these'); check('in a pasted list, too', (await toast()).replace(/ The finish.*/, ''), 'Added 2 tasks. The list went round in a circle, so 1 link had to go. 1 link pointed at a task that isn’t there. Check the order.');
     });
     await part('keep-round', {}, async ({ page, open, tap, check }) => {
       const at = async () => [await page.locator('.practice .kicker').innerText(), await page.locator('.question h2').innerText()];
@@ -382,6 +470,14 @@ const PARTS = {
       check('the arrow on a trainer page goes back to the project', await hash(), '#/p/demo/coach');
       const other = await page.context().newPage(); await other.goto(`${APP}#/practice`); await other.waitForSelector('main'); await other.getByRole('link', { name: 'Back' }).click(); await other.waitForTimeout(120); check('and opened on its own, to the trainer’s first page', await other.evaluate(() => location.hash), '#/learn');
     });
+    // Opened by a link right to it: Back leads up to the first screen, and never around in a circle or out of the app
+    await part('back-link', { store: JSON.stringify({ v: 1, projects: [], draft: { id: 'half', name: 'Bad', goal: '', start: TODAY, due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], list: 'Bake a cake' } }) }, async ({ page, check, store, tap }) => { const arrow = page.getByRole('link', { name: 'Back', exact: true });
+      const from = async hash => { await page.goto(`${APP}style.css`); await page.goto(APP + hash); await page.waitForSelector('main'); await page.waitForTimeout(80); }, way = async () => { const out = []; while (out.length < 6 && await arrow.count()) { await arrow.click(); await page.waitForTimeout(100); out.push(await page.evaluate(() => location.hash)); } return out; };
+      for (const [hash, up] of [['#/new/3', ['#/new/2', '#/new/1', '#/']], ['#/practice', ['#/learn', '#/']], ['#/owner', ['#/']], ['#/nowhere', []]]) { await from(hash); check(`up from ${hash}`, await way(), up); }
+      await from('#/learn'); await page.getByRole('link', { name: /^Tips/ }).click(); await page.waitForTimeout(80); check('down one, and up again', await way(), ['#/learn', '#/']); await from('#/new/2'); await page.reload(); await page.waitForSelector('main'); check('after a reload, too', await way(), ['#/new/1', '#/']);
+      await from('#/new/3'); await tap('Make the plan'); await page.waitForSelector('.finish-date'); await page.locator('[data-key=tab-coach]').click(); await page.waitForTimeout(80); await page.getByRole('link', { name: /^Practice/ }).click(); await page.waitForTimeout(80); await arrow.click(); await page.waitForTimeout(120); check('from a trainer page back to a plan that was made a moment ago', await page.evaluate(() => location.hash), `#/p/${(await store()).projects[0].id}/coach`);
+      await from('#/new/3'); check('a last step with nothing typed is the first one', [await page.locator('h1').innerText(), await way(), (await store()).draft], ['What’s the project?', ['#/'], null]);
+    });
   },
 
   // One tip at a time, and gone for good once it's put away.
@@ -475,14 +571,14 @@ const PARTS = {
 
   // Getting plans out, and back in.
   async files() {
-    await part('files', { store: saved(project(POTLUCK, { due: '2027-01-08' })), more: { permissions: ['clipboard-read', 'clipboard-write'] } }, async ({ page, open, tap, check, toast, act, store, one, has }) => {
+    await part('files', { store: saved(project(POTLUCK, { due: '2027-01-08' })), more: CLIPBOARD }, async ({ page, open, tap, check, toast, act, store, one, has }) => {
       const grab = async press => { const [d] = await Promise.all([page.waitForEvent('download'), press()]); return [d.suggestedFilename(), await readFile(await d.path(), 'utf8')]; };
       await open(); await page.locator('[data-key=fold-backup] summary').click(); const [name, backup] = await grab(() => tap('Save a backup file')); check('a backup file with today’s date', name, `project-planner-${TODAY}.json`);
       await page.evaluate(k => localStorage.removeItem(k), KEY); await page.reload(); await page.waitForSelector('main'); check('everything is gone', await page.locator('h1').innerText(), 'Know what to do today, and when you’ll be done.');
       const give = async text => { await page.locator('[data-key=fold-backup] summary').click(); const [chooser] = await Promise.all([page.waitForEvent('filechooser'), tap('Open a backup file')]); await chooser.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) }); await page.waitForTimeout(150); };
       await give('{"hello": 1}'); check('a wrong file is turned away', await toast(), 'That isn’t a backup from this app.'); await page.reload(); await page.waitForSelector('main');
       await give(backup); check('and the right one brings it all back', [await toast(), (await one()).name, (await one()).tasks.length, (await one()).due], ['1 project brought back.', 'Neighborhood potluck', 9, '2027-01-08']);
-      await open('#/p/demo'); await tap('More for this project'); await tap(/^Copy the plan as text/, { exact: undefined }); const text = await page.evaluate(() => navigator.clipboard.readText());
+      await open('#/p/demo'); await tap('More for this project'); const text = await copied(page, () => tap(/^Copy the plan as text/, { exact: undefined }));
       check('the plan as text', [text.includes('Neighborhood potluck'), text.includes('Hand out flyers'), text.includes('Sam'), text.includes('undefined')], [true, true, true, false]);
       await tap('More for this project'); const [cal, ics] = await grab(() => tap(/^Save it as a calendar file/, { exact: undefined })); check('a calendar file with one event for each task and one for the due date', [cal, (ics.match(/BEGIN:VEVENT/g) || []).length, ics.startsWith('BEGIN:VCALENDAR\r\n')], ['neighborhood-potluck.ics', 10, true]);
       await tap('More for this project'); await tap('Name, dates and days off'); await page.getByLabel('Name').fill('Block party'); await tap('Wednesday'); check('the finish answers right away', await page.locator('dialog .sheet-foot b').innerText(), 'Finishes Dec 31'); await tap('Close'); check('settings', [(await one()).name, (await one()).workdays], ['Block party', [1, 2, 4, 5]]);
@@ -501,18 +597,364 @@ const PARTS = {
       await give([set(one, 'One, old', -3)]); await tap('Use the one from the file'); check('or take the old one, on purpose', [await toast(), await now()], ['“One, old” is back to how the file has it.', ['One, old', 'Two']]); await act('Undo'); check('and back', await now(), ['One, today', 'Two']);
       await give([set(one, 'One, old', -3), set(two, 'Two, old', -3), { ...one, id: 'three', name: 'Three' }]); check('more than one', [await title(), await page.locator('dialog .reading').innerText()], ['Which ones do you want?', '2 projects in that file are here, too: “One, old” and “Two, old.” The ones here were changed later.']); await tap('Keep the ones here'); check('the missing one still comes back', [await toast(), await now()], ['1 project brought back.', ['Three', 'One, today', 'Two']]);
     });
-    await part('ai', { store: saved(project()), more: { permissions: ['clipboard-read', 'clipboard-write'] } }, async ({ page, open, tap, check }) => {
-      await open('#/p/demo/tasks'); await tap('Let AI draft it'); await tap('Copy the request'); const ask = await page.evaluate(() => navigator.clipboard.readText());
-      check('the request has the project in it', [ask.includes('Neighborhood potluck'), ask.includes('forty neighbors have eaten together')], [true, true]);
-      check('three AI chats, by their own addresses', await page.locator('dialog .steps a').evaluateAll(a => a.map(x => x.href)), ['https://claude.ai/', 'https://chatgpt.com/', 'https://gemini.google.com/']);
-    });
   },
+
+  // The backup file has everything in it that somebody typed, and opening one never writes over anything
+  'files-typed': () => part('files-typed', { store: saved(project(POTLUCK, { id: 'one', name: 'One' })), more: CLIPBOARD }, async kit => { const { page, open, tap, check, toast, act, store } = kit, box = page.locator('dialog [data-key=list]');
+    const openFold = async () => { await open(); const f = page.locator('[data-key=fold-backup]'); if (!await f.evaluate(e => e.open)) await f.locator('summary').click(); }, give = async text => { await openFold(); const [chooser] = await Promise.all([page.waitForEvent('filechooser'), tap('Open a backup file')]); await chooser.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) }); await page.waitForTimeout(180); };
+    const here = async db => { await page.evaluate(([k, v]) => { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); }, [KEY, db && JSON.stringify(db)]); await page.reload(); await page.waitForSelector('main'); }, now = async () => { const s = await store(); return [s.projects.map(p => p.name), s.draft?.name ?? null, s.draft?.list ?? null, s.boxes]; };
+    await fill(kit, 'Bake a cake, 1 day'); await open('#/p/one/tasks'); await tap('Paste a list'); await box.fill('Buy ice'); await tap('Close'); await page.evaluate(() => localStorage.setItem('project-planner:passcode', 'four secret words here')); await page.reload(); await openFold(); const [file] = await Promise.all([page.waitForEvent('download'), tap('Save a backup file')]), text = await readFile(await file.path(), 'utf8'), all = await store();
+    const ALL = [['One'], 'Sam’s birthday', 'Bake a cake, 1 day', { one: { list: 'Buy ice', answer: '' } }]; check('what’s saved, and the passcode isn’t in the file', [await now(), text.includes('Buy ice'), text.includes('Bake a cake'), text.includes('secret')], [ALL, true, true, false]);
+    await here(null); await give(text); check('opened where there’s nothing: all of it is back', [await toast(), await now()], ['1 project brought back, and the one you’d started.', ALL]); await act('Undo'); check('and gone again with one undo', await now(), [[], null, null, {}]);
+    await here(all); await give(text); check('opened where everything is: nothing happens', [await toast(), await now()], ['Everything in that file is already here.', ALL]);
+    await here({ ...all, draft: null, boxes: {} }); await give(text); check('only what was typed is missing', [await toast(), await now()], ['The project you’d started is back. What you’d typed for “One” is back, too.', ALL]); await act('Undo'); check('undone', await now(), [['One'], null, null, {}]);
+    const other = { ...all.draft, id: 'other', name: 'Another one', list: 'Buy tape' }; await here({ ...all, draft: other, boxes: { one: { list: 'Call Sam', answer: '' } } }); await give(text); check('something else has been typed here since: that stays', [await toast(), await now()], ['The file has a project you’d started, too. Finish the one here, and then open the file again.', [['One'], 'Another one', 'Buy tape', { one: { list: 'Call Sam', answer: '' } }]]);
+    await here({ ...all, projects: [], boxes: {} }); await openFold(); check('a project that’s only been started can be saved, too', await page.getByRole('button', { name: 'Save a backup file' }).count(), 1); await here(null); await openFold(); check('and nothing can’t', await page.getByRole('button', { name: 'Save a backup file' }).count(), 0);
+  }),
+
+  // “Let AI draft it”: asking, watching it write, looking it over.
+  'ai-new': () => part('ai-new', { ai: { ...AI, draft: said(`${PARTY}\n# Later\n# | Task | Length | After | Priority`) } }, async kit => { const { page, tap, check, one, store, server, words, has, toast, act, hash } = kit;
+    const typed = 'Order the cake, 1 day\nAsk Mom for the big table, half a day\nSam sends the invitations'; await fill(kit, typed);
+    check('how many are left', await has('2 free drafts left today.')); check('what it will do with a list that’s started', await has('It keeps what you’ve typed and adds what’s missing. You look it over before anything is added.'));
+    check('nothing that was typed has gone out yet', server.asked, [['status', null]]);
+    await draftIt(page); await looks(page);
+    check('what’s sent, and nothing else', server.asked.filter(x => x[0] === 'draft'), [['draft', { project: { name: 'Sam’s birthday', goal: 'everyone has eaten cake', start: TODAY, due: '2026-12-31', workdays: [1, 2, 3, 4, 5], room: 9, typed, have: [] } }]]);
+    check('when it would be done', await words(page.locator('.draft-head')), 'Here’s a draft\n5 tasks. Finishes Dec 24, 5 days to spare.\nOpen a part to leave something out.');
+    check('what it cost is Dan’s to know', await has(/Only you see this/), false);
+    check('the focus is on the news', await page.evaluate(() => document.activeElement.className), 'draft-title');
+    check('its parts', await heads(page), ['What it guessed\nIs any of this wrong?', 'The food\nChoose a cake, Order the cake, Wait for the cake', 'The people\nSend the invitations', 'Finish\nEveryone has eaten cake', 'What could go wrong\nWith a plan for each']);
+    check('a heading or titles with nothing under them are no news', await page.locator('.draft > .hint').count(), 0); check('what was typed and isn’t in it', await words(page.locator('.draft .state')), 'You typed “Ask Mom for the big table.” The draft doesn’t have it in those words.\nAdd it');
+    await tap('Add it'); check('goes in with one tap', [await has('6 tasks.'), (await heads(page)).at(-2), await page.locator('.draft .state').count()], [true, 'What you typed\nAsk Mom for the big table', 0]);
+    await page.locator('.draft summary', { hasText: 'The food' }).click(); const cake = page.getByRole('checkbox', { name: 'Order the cake' }); await cake.click(); await cake.click(); check('left out, and back in', await has('6 tasks.')); await cake.click(); check('one left out', [await has('5 tasks.'), await page.locator('.draft summary', { hasText: 'The food' }).innerText()], [true, 'The food\nChoose a cake, Wait for the cake\n2 of 3']);
+    await page.reload(); await looks(page); check('a reload changes nothing', [await has('5 tasks.'), server.asked.filter(x => x[0] === 'draft').length], [true, 1]);
+    await tap('Throw it away'); check('thrown away: what was typed is back', [await page.locator('[data-key=list]').inputValue(), await toast()], [typed, 'The draft is gone.']); await act('Undo'); check('and so is the draft, with an undo', await has('5 tasks.'));
+    await tap('Make the plan'); await page.waitForSelector('.finish-date'); const p = await one(), id = n => p.tasks.find(t => t.name === n)?.id;
+    check('the plan has what was kept, and what waited for the one left out waits for the one before it', p.tasks.map(t => [t.name, t.days, t.who, t.priority, t.needs.map(x => p.tasks.find(y => y.id === x).name)]), [['Choose a cake', .5, 'Me', 'must', []], ['Wait for the cake', 2, '', 'must', ['Choose a cake']], ['Send the invitations', 1, 'Sam', 'should', []], ['Everyone has eaten cake', 0, '', 'must', ['Wait for the cake', 'Send the invitations']], ['Ask Mom for the big table', .5, 'Me', 'must', []]]);
+    check('the risk and the guess are in the notes', p.notes.map(n => [n.type, n.text]), [['risk', 'The baker may be full, so there might be no cake'], ['note', 'We’re assuming: About 12 people are coming']]); check('somebody still has to check the order', [p.unsure, !!id('Choose a cake')], ['draft', true]);
+    check('and nothing is left behind', [(await store()).draft, (await store()).answers], [null, {}]);
+  }),
+
+  'ai-writing': () => part('ai-writing', { ai: AI }, async kit => { const { page, tap, check, has, toast, act, words, hash, back, store, server } = kit; const say = byHandSay(page);
+    await page.addInitScript(byHand); await fill(kit); await draftIt(page); await page.waitForFunction(() => window.ai);
+    check('before the first word', (await words(page.locator('.draft-head'))).replace(/\d+ s/, '0 s'), 'Writing your draft\nReading your project\n0 s\nStop'); check('the focus is there', await page.evaluate(() => document.activeElement.className), 'draft-title');
+    await say('title', 'Working out what’s first'); check('what it’s thinking about', await has('Working out what’s first'));
+    await say('text', '# The food\n1 | Choose a cake | 0.5 days | none | must\n2 | Order the'); check('only whole lines are shown', [await has('1 task so far'), await heads(page)], [true, ['The food\nChoose a cake']]);
+    await say('text', ' cake | 1 day | after 1 | must\n# The people\n3 | Send the invitations | 1 day | none | must\n'); await page.waitForFunction(() => document.querySelector('.draft-side span').textContent !== '0 s'); check('it grows', [await has('3 tasks so far'), await heads(page)], [true, ['The food\nChoose a cake, Order the cake', 'The people\nSend the invitations']]);
+    await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(60); check('Back while it writes', await hash(), '#/new/2'); await page.evaluate(() => { location.hash = '#/new'; }); await page.waitForTimeout(60); check('nobody can start over meanwhile', [await page.getByRole('button', { name: 'Next' }).count(), await page.getByRole('button', { name: 'Start over' }).count()], [1, 0]);
+    await say('text', '4 | Bake bread | 1 day | after 3 | must'); await say('end'); check('it goes on, and says when it’s ready', await toast(), 'The draft for “Sam’s birthday” is ready.');
+    await act('Look at it'); await looks(page); check('all of it is there', [await hash(), await has('4 tasks.')], ['#/new/3', true]);
+    await tap('Throw it away'); await page.waitForTimeout(60); check('it asks again how many are left', server.asked.filter(x => x[0] === 'status').length, 2);
+    await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Eat'); await tap('Stop');
+    check('stopped', [await toast(), await page.locator('[data-key=draft-it]').count(), (await store()).answers], ['Stopped. It still counts as one of today’s drafts.', 1, {}]);
+    await act('Keep what came'); check('what came can be kept, without a promise about the finish', [await words(page.locator('.draft-head')), await words(page.locator('.draft .trouble'))], ['Here’s a draft\n1 task.\nOpen a part to leave something out.', 'You stopped it, so the end is missing.']);
+    await tap('Throw it away'); await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Order it | 1 day | after 1 | must\n3 | Wa'); await say('breakOff');
+    check('it breaks off', [await has('2 tasks.'), await words(page.locator('.draft .trouble'))], [true, 'It broke off, so the end may be missing.']);
+    await tap('Throw it away'); await page.evaluate(() => { window.ai = null; }); await draftIt(page); await page.waitForFunction(() => window.ai); await say('text', '1 | Choose a cake | 1 day | none | must\n2 | Order it | 1 day | after 1 | must\n3 | Wa'); await page.reload(); await looks(page);
+    check('the page is closed while it writes: what came is still there', [await has('2 tasks.'), await words(page.locator('.draft .trouble'))], [true, 'It broke off, so the end may be missing.']);
+    await tap('Throw it away'); await draftIt(page); await page.waitForFunction(() => window.ai); await page.reload(); await page.waitForSelector('[data-key=draft-it]'); check('nothing had come yet', await words(page.locator('.ask-ai .trouble')), 'It broke off before any tasks came. It still counts as one of today’s drafts.');
+  }),
+
+  // A project that has a list already
+  'ai-more': () => part('ai-more', { ai: AI, store: saved(project(POTLUCK, { start: '2026-12-14', unsure: undefined })) }, async kit => { const { page, open, tap, check, has, toast, act, one, title, sheets, words, server } = kit; const say = byHandSay(page), link = () => page.locator('main [data-key=ai]').innerText();
+    await page.addInitScript(byHand); await page.addInitScript(() => { const now = window.fetch; window.sent = []; window.fetch = (url, more) => { if (more?.body) window.sent.push(JSON.parse(more.body)); return now(url, more); }; }); await open('#/p/demo/tasks'); const before = (await one()).tasks.length;
+    await tap('Let AI draft it'); check('the sheet', [await title(), await has('It reads what you’ve told the app about this project and writes what’s missing from the list.')], ['Let AI draft it', true]);
+    await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); check('it’s told what’s on the list', await page.evaluate(() => { const { have, typed, start, due, room } = window.sent[0].project; return [have.length, have[0], have.at(-1), typed, start, due, room]; }), [9, 'Pick a date', 'The potluck is over and the park is clean', '', TODAY, null, 0]);
+    check('its title says what’s going on, to a screen reader, too', [await title(), await page.getByRole('dialog', { name: 'Writing your draft' }).count()], ['Writing your draft', 1]); await tap('Close'); await page.waitForTimeout(80); check('closed: it goes on, and the button says so', [await sheets(), await link()], [0, 'The AI is writing']);
+    await say('text', '# Clean-up\n1 | Borrow trash cans | 0.5 days | none | must\n2 | Clean the park | 1 day | after 1 | must\nAssume | The city lends trash cans\n'); await say('end'); check('ready', [await toast(), await link()], ['The draft for “Neighborhood potluck” is ready.', 'Look at the AI’s draft']);
+    await act('Look at it'); await page.waitForTimeout(100); check('the sheet opens again', [await title(), await words(page.locator('dialog .sheet-foot'))], ['Here’s a draft', '2 tasks\nAdd these']);
+    await tap('Add these'); await page.waitForTimeout(80); check('added, above the finish line', [(await one()).tasks.length, (await one()).tasks.slice(-3).map(t => t.name), (await toast()).split('.')[0]], [before + 2, ['Borrow trash cans', 'Clean the park', 'The potluck is over and the park is clean'], 'Added 2 tasks']); check('its guess is in the notes, and the order waits to be checked', [(await one()).notes.map(n => n.text).slice(1), (await one()).unsure], [['We’re assuming: The city lends trash cans'], 'draft']); check('and it’s used up', await link(), 'Let AI draft it');
+    await act('Undo'); check('undo takes them out and brings the draft back', [(await one()).tasks.length, (await one()).notes.length, await link()], [before, 1, 'Look at the AI’s draft']);
+    await tap('Look at the AI’s draft'); await page.locator('dialog .draft summary', { hasText: 'Clean-up' }).click(); for (const n of ['Borrow trash cans', 'Clean the park']) await page.getByRole('checkbox', { name: n }).click(); check('nothing at all can’t be added', await words(page.locator('dialog .sheet-foot')), 'Everything is left out.');
+    await tap('Throw it away'); check('thrown away', [await title(), await toast()], ['Let AI draft it', 'The draft is gone.']);
+    await page.evaluate(() => { window.ai = null; }); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await say('text', 'Assume | Nothing is missing'); await say('end'); check('nothing is missing, which isn’t trouble', [await words(page.locator('dialog .ask-ai > .state')), await page.locator('dialog .trouble').count()], ['The AI looked at your list and found nothing that’s missing.', 0]);
+    await page.evaluate(() => { window.ai = null; }); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await say('text', 'What kind of potluck is it?'); await say('end'); check('an answer that isn’t about the list doesn’t mean that nothing is missing', [await words(page.locator('dialog .trouble')), await page.locator('dialog .ask-ai > .state').count()], ['There were no tasks in the AI’s answer. Say more about what done looks like, then try again. This one still counts.', 0]);
+    await tap('Close'); await tap('Let AI draft it'); check('closed and opened again: that’s over', await page.locator('dialog .trouble').count(), 0);
+  }),
+
+  'ai-late': () => part('ai-late', { ai: { ...AI, draft: { error: 'busy' } }, broken: 'Failed to load resource' }, async kit => { const { page, tap, check, words, server } = kit;
+    await fill(kit, '', '2026-12-22'); await draftIt(page); check('it didn’t work', !!await kit.sign()); server.draft = said(PARTY); await draftIt(page); await looks(page);
+    check('a draft that’s late says so, in red', [await words(page.locator('.draft-head')), await page.locator('.draft-head b.late').count()], ['Here’s a draft\n5 tasks. Finishes Dec 23, ¾ day late.\nOpen a part to leave something out.', 1]);
+    await tap('Throw it away'); check('the old trouble is over', await page.locator('.ask-ai .trouble').count(), 0);
+  }),
+
+  // Nothing comes for 45 seconds, or the project is deleted before the draft is there
+  'ai-quiet': () => part('ai-quiet', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, has, words, toast, store } = kit, say = byHandSay(page), wait = s => page.clock.runFor(s * 1000).then(() => page.waitForTimeout(40));
+    await page.addInitScript(byHand); await fill(kit); await draftIt(page); await page.waitForFunction(() => window.ai); await wait(40); await say('title', 'Counting the guests'); await wait(40); check('a sound every now and then is enough', await has('Counting the guests'));
+    await wait(10); check('silence means it broke off', await words(page.locator('.ask-ai .trouble')), 'It broke off before any tasks came. It still counts as one of today’s drafts.');
+    await page.evaluate(() => { window.ai = null; }); await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await tap('Close'); await tap('More for this project'); await tap('Name, dates and days off'); await tap('Delete this project'); await page.waitForTimeout(150);
+    await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); check('a draft for a project that’s gone', [(await store()).answers, await toast()], [{}, 'Deleted “Neighborhood potluck.”']);
+  }),
+
+  // What was typed counts more than what the AI makes of it: its notes, its lengths, what's done already, and what comes first
+  'ai-keeps': () => part('ai-keeps', { ai: { ...AI, draft: said(PARTY) } }, async kit => { const { page, tap, check, one, words } = kit;
+    await fill(kit, 'Task\tDays\tAfter\tNotes\tStatus\nOrder the cake\t1\t\tNo nuts\tDone\nBlow up balloons\t0.5\t\tAsk Dad\nHang the balloons\t0.25\t2\nClean the hall\t1\t1, 3\nRisk | It may rain, so nobody can sit outside | 2 | 2 | Rent a tent'); await draftIt(page); await looks(page);
+    check('what the draft doesn’t have', await words(page.locator('.draft .state')), 'You typed “Blow up balloons,” “Hang the balloons” and “Clean the hall.” The draft doesn’t have them in those words.\nAdd them'); await tap('Add them');
+    await page.locator('.draft summary', { hasText: 'The food' }).click(); check('the draft shows what was typed', await words(page.locator('.draft .pick', { hasText: 'Order the cake' })), 'Order the cake\n1 day, with a note');
+    await tap('Make the plan'); await page.waitForSelector('.finish-date'); const p = await one(), of = n => p.tasks.find(t => t.name === n), after = n => of(n).needs.map(x => p.tasks.find(t => t.id === x).name);
+    check('the length, the note and what’s done are the typed ones', [of('Order the cake').days, of('Order the cake').note, of('Order the cake').status, after('Order the cake')], [1, 'No nuts', 'done', ['Choose a cake']]);
+    check('what was added back has its note and its place', [of('Blow up balloons').note, after('Blow up balloons'), after('Hang the balloons'), after('Clean the hall')], ['Ask Dad', [], ['Blow up balloons'], ['Order the cake', 'Hang the balloons']]);
+    check('and the typed risk is there with the other one', p.notes.filter(n => n.type === 'risk').map(n => [n.text, n.plan]), [['The baker may be full, so there might be no cake', 'Bake one'], ['It may rain, so nobody can sit outside', 'Rent a tent']]);
+  }),
+
+  // Two rooms with the same task, two meetings, and an event that nobody gave a length
+  'ai-doubles': () => part('ai-doubles', { ai: AI }, async kit => { const { page, tap, check, one, words, server } = kit, plan = async () => (await one()).tasks.map(t => [t.name, t.days, t.who, t.status, t.group]), parts = async () => { await page.locator('.draft summary').evaluateAll(all => all.forEach(s => { s.parentElement.open = true; })); return (await page.locator('.draft .pick').allInnerTexts()).map(x => x.replace(/\s*\n\s*/g, ': ')); };
+    server.draft = said('# Kitchen\n1 | Paint the walls | 2 days | none | must\n# Bathroom\n2 | Paint the walls | 2 days | none | must\n# Finish\n3 | Milestone: both rooms are painted | 0 | after 1, 2 | must'); await fill(kit, 'Phase\tTask\tDays\tOwner\tStatus\nKitchen\tPaint the walls\t3\tSam\t\nBathroom\tPaint the walls\t1\tAna\tDone'); await draftIt(page); await looks(page);
+    check('one name in two rooms: the draft shows what was typed about each', [await parts(), await page.locator('.draft .state').count()], [['Paint the walls: 3 days, Sam', 'Paint the walls: 1 day, Ana', 'Both rooms are painted: Milestone'], 0]); await tap('Make the plan'); await page.waitForSelector('.finish-date'); check('and so does the plan', (await plan()).slice(0, 2), [['Paint the walls', 3, 'Sam', 'todo', 'Kitchen'], ['Paint the walls', 1, 'Ana', 'done', 'Bathroom']]);
+    await kit.open(); server.draft = said('1 | Event: Church retreat | 3 days | none | must | on 2027-03-05\n2 | Team meeting | 0.5 days | none | must\n3 | Clean the cabins | 0.5 days | after 1 | must'); await fill(kit, 'Church retreat on March 5\nTeam meeting\nTeam meeting, 1 hour\n🎂', '2027-03-31'); await draftIt(page); await looks(page);
+    check('an event keeps the AI’s three days, and the draft says how long it is', (await parts())[0], 'Church retreat: Event, Mar 5, 3 days');
+    check('two meetings, and the draft has one', await words(page.locator('.draft .state')), 'You typed “🎂.” The draft doesn’t have it in those words. You typed “Team meeting” more often than the draft has it.\nAdd them'); await tap('Add them'); check('now it has both', [(await parts()).slice(3), await page.locator('.draft .state').count()], [['Team meeting: ¼ day', '🎂: No length'], 0]);
+  }),
+
+  // An answer from somebody's own AI chat has a box of its own. It stays in there until it's used, and it's looked over before anything is added.
+  'ai-paste': () => part('ai-paste', { ai: { status: { left: 0, why: 'everyone' } }, more: CLIPBOARD }, async kit => { const { page, open, tap, check, has, one, store, words, hash, back } = kit, { box, count, paste, main, at, use } = boxes(kit), fold = page.locator('.ask-ai .fold'), warns = () => words(page.locator('.draft .state')), typed = 'Order the cake, 1 day\nAsk Mom for the big table, half a day';
+    await fill(kit, typed); await fold.locator('summary').click(); check('the steps say what happens then', await page.locator('.ask-ai .steps li').last().locator('span').first().textContent(), 'Come back and paste the answer here. You look it over before anything is added.');
+    check('nothing in it yet: the button only goes to the box', [await count('answer'), await main()], ['', 'Make the plan']); await page.locator('[data-key=use-answer]').click(); await page.waitForTimeout(60); check('and nothing else happens', [await at(), await page.locator('.draft').count(), await kit.toast()], ['answer', 0, '']);
+    await paste('answer', ANSWER); check('pasted: it says what it read, and nothing has changed around it', [await count('answer'), await box('answer').inputValue(), await box('list').inputValue(), await page.locator('.draft').count()], ['5 tasks read, 5 lengths, 1 risk. 2 other lines left out.', ANSWER, typed, 0]);
+    check('the button below the list takes the answer along', await main(), 'Look it over'); await page.reload(); await page.waitForSelector('main'); check('a reload keeps it, and the way to it is open', [await box('answer').inputValue(), await fold.evaluate(e => e.open)], [ANSWER, true]);
+    const LOOK = 'Here’s a draft\n5 tasks. Finishes Dec 24, 5 days to spare.\nOpen a part to leave something out.', TYPED = 'You typed “Ask Mom for the big table.” The draft doesn’t have it in those words.\nAdd it'; await page.locator('[data-key=use-answer]').click(); await looks(page);
+    check('the look-over', [await words(page.locator('.draft-head')), await at(), await warns()], [LOOK, 'draft-title', TYPED]); check('its guess and its risk are there to look at', (await heads(page)).filter(x => /^What /.test(x)).length, 2); await tap('Add it'); check('the focus goes on at the top', [await at(), await has('6 tasks.')], ['draft-title', true]);
+    await tap('Back to the answer'); check('back: both boxes are the way they were', [await box('answer').inputValue(), await box('list').inputValue(), await at(), await page.locator('[data-key=use-answer]').evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })], [ANSWER, typed, 'use-answer', true]);
+    await fold.locator('summary').click(); await box('list').fill(`${typed}\nBuy ice`); await page.locator('[data-key=use-list]').click(); await looks(page); check('what’s typed in the meantime counts, from the other button, too', [await words(page.locator('.draft-head')), await warns()], [LOOK, 'You typed “Ask Mom for the big table” and “Buy ice.” The draft doesn’t have them in those words.\nAdd them']); await tap('Back to the answer'); check('and the way to the answer is open again', [await fold.evaluate(e => e.open), await at()], [true, 'use-answer']);
+    await tap('Look it over'); await tap('Add them'); await page.locator('.draft summary', { hasText: 'What you typed' }).click(); await page.getByRole('checkbox', { name: 'Buy ice' }).click(); await use('Make the plan'); await page.waitForSelector('.finish-date'); check('the plan has both, without what was left out', (await one()).tasks.map(t => [t.name, t.days]), [['Choose a cake', .5], ['Order the cake', 1], ['Wait for the cake', 2], ['Send the invitations', 1], ['Everyone has eaten cake', 0], ['Ask Mom for the big table', .5]]);
+    check('and nothing is left behind', [(await store()).draft, (await store()).answers, (await store()).boxes], [null, {}, {}]);
+    await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify({ ...d, draft: { id: 'half', name: 'Another one', goal: '', start: '2026-12-21', due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], list: 'Bake a cake', answer: '1 | Buy tape | 1 day | none | must' }, answers: { half: { text: '1 | Buy tents | 1 day | none | must', end: 'done', out: [], on: 1 } } })); }, KEY); await page.reload(); await page.waitForSelector('main'); await open('#/new/3'); await looks(page); await tap('Make the plan'); await page.waitForSelector('.finish-date'); check('a plan from the button’s draft: an answer that’s still in its box goes along', [(await one()).tasks.map(t => t.name), (await store()).boxes[(await one()).id]], [['Buy tents'], { list: '', answer: '1 | Buy tape | 1 day | none | must' }]);
+    // The request instead of the answer, a whole chat, and an answer with a single task
+    await open(); await fill(kit, 'Order the cake | 1 day | who: Sam'); await fold.locator('summary').click(); const ask = await copied(page, () => tap('Copy the request')); await paste('answer', ask); check('the request pasted back: it says so', [await count('answer'), await main()], ['That’s the request. Paste it into an AI chat, and copy what the AI answers.', 'Make the plan']); await page.locator('[data-key=use-answer]').click(); check('and there’s nothing to look over', await page.locator('.draft').count(), 0);
+    await paste('answer', `${ask}\n\n${ANSWER}`, 'all'); check('a whole chat, with the request at its top', await count('answer'), '5 tasks read, 5 lengths, 1 risk. 2 other lines left out.');
+    await paste('answer', '- Buy tape, 1 day\n- Call Sam', 'all'); check('a plain list is read, too', [await count('answer'), await main()], ['2 tasks read, 1 length. 1 without a length.', 'Look it over']);
+    await paste('answer', '1 | Buy tape | 1 day | none | must\nLet me know if you need more!', 'all'); check('one task is enough', await count('answer'), '1 task read, 1 length. 1 other line left out.'); await tap('Look it over'); check('and it’s looked over like any other', (await heads(page)).at(-1), 'Everything else\nBuy tape');
+    await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(60); await tap('Next'); check('after a look at the dates it’s still there', [await hash(), await has('Here’s a draft')], ['#/new/3', true]); await use('Make the plan'); await page.waitForSelector('.finish-date'); check('and it makes the plan', (await one()).tasks.map(t => t.name), ['Buy tape']);
+  }),
+
+  // An AI's answer that ends up in the box for somebody's own list, with other lines around it. No line goes missing without a word.
+  'ai-list': () => part('ai-list', { ai: AI, more: CLIPBOARD }, async kit => { const { page, open, tap, check, one, words, store } = kit, { box, count, paste, main, at, use } = boxes(kit), warns = () => words(page.locator('.draft .state')), plan = async () => (await one()).tasks.map(t => t.name), again = async list => { await open(); await fill(kit, list); };
+    await fill(kit, 'Order the cake, 1 day\nAsk Mom for the big table, half a day\n'); await paste('list', ANSWER); check('it stays in the box', [await box('list').inputValue(), await count('list'), await main()], [`Order the cake, 1 day\nAsk Mom for the big table, half a day\n${ANSWER}`, '5 tasks read, 5 lengths, 1 risk. 4 other lines left out.', 'Look it over']);
+    await tap('Look it over'); await looks(page); check('the lines around it are shown', [await warns(), await at()], ['“Ask Mom for the big table” and “Tell me if you want fewer tasks” aren’t in the draft. They looked different from the other lines.\nAdd them', 'draft-title']); await tap('Back to the list'); check('back: the list is the way it was', [await box('list').inputValue().then(x => x.endsWith('fewer tasks.')), await at()], [true, 'use-list']);
+    await tap('Look it over'); await use('Make the plan'); await page.waitForSelector('.finish-date'); check('what was typed about a task counts here, too', (await one()).tasks.map(t => [t.name, t.days])[1], ['Order the cake', 1]);
+    await again('| # | Task | Days |\n|---|---|---|\n| 1 | Book the band | 1 |\n| 2 | Send the invites | 2 |\n\nAlso to do:\n- Buy ice\n- Ask Joe for the speakers\n- Return the keys'); check('a table with loose lines under it', [await count('list'), await main()], ['2 tasks read, 2 lengths. 4 other lines left out.', 'Look it over']); await tap('Look it over'); check('they’re all there', await warns(), '“Buy ice,” “Ask Joe for the speakers” and “Return the keys” aren’t in the draft. They looked different from the other lines.\nAdd them'); await tap('Add them'); await use('Make the plan'); await page.waitForSelector('.finish-date'); check('and go in with one tap', await plan(), ['Book the band', 'Send the invites', 'Buy ice', 'Ask Joe for the speakers', 'Return the keys']);
+    await again('Team meeting\nTeam meeting, 1 hour\n1 | Team meeting | 0.5 days | none | must\n2 | Clean the hall | 1 day | after 1 | must'); await tap('Look it over'); check('one that’s there twice', await warns(), '“Team meeting” is on your list more often than in the draft.\nAdd it'); await tap('Add it'); await use('Make the plan'); await page.waitForSelector('.finish-date'); check('gets in there twice', await plan(), ['Team meeting', 'Clean the hall', 'Team meeting']);
+    await again('Buy ice\n```\nBuy tape, 1 day\nCall Sam, 1 day\n```\nSweep'); check('a code block with a plain list in it, and lines around it', [await count('list'), await main()], ['2 tasks read, 2 lengths. 2 other lines left out.', 'Look it over']); await tap('Look it over'); check('the lines around it are named', await warns(), '“Buy ice” and “Sweep” aren’t in the draft. They looked different from the other lines.\nAdd them');
+    await again(''); await box('list').evaluate((e, text) => { e.value = text; e.dispatchEvent(new Event('input', { bubbles: true })); }, Array.from({ length: 501 }, (_, i) => `${i + 1} | Task ${i + 1} | 1 day | none | must`).join('\n')); await tap('Look it over'); check('more than fits: it says so before anybody looks it over', [await kit.toast(), await page.locator('.draft').count(), (await box('list').inputValue()).length > 9000], ['That would make 501 tasks, and the app can plan 500 in one project. Put the rest in another one.', 0, true]);
+    // The one that once locked somebody out: a table with an empty row, and an answer under it
+    await again('Task | Days\nBook the band | 1\nSend the invites | 2\nRisks | '); check('a row that only says “Risks” isn’t a risk, and that’s said', await count('list'), '2 tasks read, 2 lengths. “Risks” has no tasks under it.'); await paste('list', `\n${PARTY}`); await tap('Look it over'); await looks(page); await page.reload(); await page.waitForSelector('[data-key=use-list]'); check('the screen opens again', await count('list'), '7 tasks read, 7 lengths, 1 risk.'); await tap('Look it over'); await use('Make the plan'); await page.waitForSelector('.finish-date'); check('and the plan is made', (await plan()).length, 7);
+    // In two parts, and changed by hand after that
+    const half = PARTY.indexOf('# The people'); await again(''); await paste('list', PARTY.slice(0, half)); check('the first part', await count('list'), '3 tasks read, 3 lengths.'); await paste('list', PARTY.slice(half)); check('the second part goes below it', [await box('list').inputValue(), await count('list')], [PARTY, '5 tasks read, 5 lengths, 1 risk.']);
+    await box('list').evaluate(e => { const i = e.value.indexOf('2 | Order'); e.setSelectionRange(i, e.value.indexOf('\n', i) + 1); }); await alone(() => page.keyboard.press('ControlOrMeta+x')); check('a line that’s cut out of it', [await count('list'), await at()], ['4 tasks read, 4 lengths, 1 risk.', 'list']); await page.keyboard.press('ControlOrMeta+z'); check('comes back with the keyboard’s own undo', await count('list'), '5 tasks read, 5 lengths, 1 risk.');
+    await paste('list', 'Task\tDays\nBuy tape\t1\nHang the lamp\t2', 'all'); check('a list from a spreadsheet needs no look', [await count('list'), await main()], ['2 tasks read, 2 lengths.', 'Make the plan']); await tap('Make the plan'); await page.waitForSelector('.finish-date'); check('and nothing is left behind', [await plan(), (await store()).draft, (await store()).boxes], [['Buy tape', 'Hang the lamp'], null, {}]);
+  }),
+
+  // What isn't a task is told, and what's long stays whole
+  'ai-lines': () => part('ai-lines', { ai: AI, more: CLIPBOARD }, async kit => { const { page, open, tap, check, words, one } = kit, { box, count, main } = boxes(kit), warns = () => words(page.locator('.draft .state')), again = async list => { await open(); await fill(kit, list); }; await fill(kit);
+    const put = text => box('list').evaluate((e, text) => { e.value = text; e.dispatchEvent(new Event('input', { bubbles: true })); }, text); await put(`${Array.from({ length: 520 }, (_, i) => `Something somebody said ${i + 1}`).join('\n')}\n${PARTY}`); check('a long chat around a draft', await count('list'), '5 tasks read, 5 lengths, 1 risk. 520 other lines left out.'); await tap('Look it over'); await looks(page); check('is no reason to turn it away', await warns(), '“Something somebody said 1,” “Something somebody said 2” and 518 more aren’t in the draft. They looked different from the other lines.\nAdd them'); await tap('Add them'); check('but all of it is too much', [await kit.toast(), await words(page.locator('.draft-head')).then(x => x.split('\n')[1].split('.')[0])], ['That would make 525 tasks, and the app can plan 500 in one project. Put the rest in another one.', '5 tasks']);
+    await again('WEDDING\t\t\nTask\tDays\tWho\nBook the band\t1\tAna\nTotal\t1\t\nMusic:'); check('lines that can’t be tasks are counted', [await count('list'), await main()], ['1 task read, 1 length. 2 other lines left out. “Music” has no tasks under it.', 'Look it over']); await tap('Look it over'); check('and named', await words(page.locator('.draft > .hint')), '“WEDDING” and “Total 1” aren’t tasks, so they’re left out. “Music” has no tasks under it.');
+    await again(`${'Tell everybody where to park. '.repeat(4)}\nTask | Days\nBook the band | 1\nTotal | 1\n\`\`\`\n${PARTY}\n\`\`\``); await tap('Look it over'); check('a long one is cut, and a | is a space', [await warns(), await words(page.locator('.draft > .hint'))], ['“Tell everybody where to park. Tell everybody where to park. Tell…” and “Book the band” aren’t in the draft. They looked different from the other lines.\nAdd them', '“Total 1” isn’t a task, so it’s left out.']);
+    // The request itself, in the wrong box
+    await again('Buy ice'); await page.locator('.ask-ai .fold summary').click(); const ask = await copied(page, () => tap('Copy the request')); await put(ask); check('the request is no list', [await count('list'), await main()], ['That’s the request. Paste it into an AI chat, and copy what the AI answers.', 'Make the plan']); await tap('Make the plan'); check('and makes no plan', [await kit.toast(), await kit.hash(), await box('list').inputValue()], ['Type at least one task.', '#/new/3', ask]);
+    await put('Buy ice'); await box('answer').evaluate((e, text) => { e.value = text; e.dispatchEvent(new Event('input', { bubbles: true })); }, ask); await tap('Make the plan'); await page.waitForSelector('.finish-date'); check('and in the box for the answer, it doesn’t go along with the plan', [(await one()).tasks.map(t => t.name), (await kit.store()).boxes], [['Buy ice'], {}]); await again('Buy ice');
+    // A note that's longer than a screen
+    const long = 'Ask about the chairs. '.repeat(200).trim(), note = page.locator('dialog [data-key=note]'); await put(`Task\tDays\tNotes\nCall the hall\t1\t${long}\nEat\t1\t`); await tap('Make the plan'); await page.waitForSelector('.finish-date'); await open(`#/p/${(await one()).id}/tasks`); await page.getByRole('button', { name: /^Call the hall/ }).first().click(); const more = page.locator('dialog [data-key=fold-task-more]'); if (!await more.evaluate(e => e.open)) await more.locator('summary').click();
+    check('a long note is whole', await note.inputValue(), long); await note.focus(); await page.keyboard.press('ControlOrMeta+End'); await page.keyboard.type(' Twice.'); await tap('Close'); await page.waitForTimeout(80); check('and stays that way when somebody adds to it', (await one()).tasks[0].note, `${long} Twice.`);
+  }),
+
+  // The two boxes of a project that has a list already
+  'ai-boxes': () => part('ai-boxes', { ai: AI, store: saved(project()), more: CLIPBOARD }, async kit => { const { page, open, tap, check, act, toast, title, words, store, one, sheets } = kit, { box, count, paste, main, at, use } = boxes(kit, 'dialog'), foot = () => words(page.locator('dialog .sheet-foot')), text = '# Tables\n1 | Borrow tables | 1 day | none | must\n2 | Return tables | 1 day | after 1 | must\nAssume | The church has tables', typed = 'Borrow tables, 2 days\nCall the city\n', tasks = async () => (await one()).tasks.length, mine = async () => { const { list = '', answer = '' } = (await store()).boxes.demo || {}; return list || answer ? { list, answer } : null; };
+    await open('#/p/demo/tasks'); const before = await tasks(); await tap('Paste a list'); await box('list').fill(typed); await kit.back(); await tap('Paste a list'); check('typed, and closed with Back: it’s still there', await box('list').inputValue(), typed);
+    await page.waitForTimeout(80); await page.mouse.click(180, 10); await page.waitForTimeout(100); await page.reload(); await page.waitForSelector('main'); await tap('Paste a list'); check('after a tap beside the sheet and a reload, too', [await box('list').inputValue(), await main()], [typed, 'Add these']);
+    await paste('list', text); check('an AI’s lines under it', [await count('list'), await main()], ['2 tasks read, 2 lengths. 2 other lines left out.', 'Look it over']); await tap('Look it over'); check('the look-over', [await title(), await words(page.locator('dialog .state')), await at(), await foot()], ['Here’s a draft', '“Call the city” isn’t in the draft. It looked different from the other lines.\nAdd it', 'H2', '2 tasks\nAdd these']);
+    await tap('Back to the list'); check('and back', [await title(), await box('list').inputValue(), await at()], ['Paste a list', typed + text, 'use-list']); await tap('Look it over'); await tap('Close'); await page.waitForTimeout(80); check('closed: the button for the AI’s own draft says nothing about it', await page.locator('main [data-key=ai]').innerText(), 'Let AI draft it');
+    await tap('Paste a list'); check('and the list is still in its box', await box('list').inputValue(), typed + text); await tap('Look it over'); await tap('Add it'); check('it goes in without a heading of its own', (await heads(page)).at(-1), 'Everything else\nCall the city'); await use('Add these'); await page.waitForTimeout(80); check('added, with what was typed about it', [(await one()).tasks.slice(-4).map(t => [t.name, t.days]), (await toast()).split('.')[0], await mine()], [[['Borrow tables', 2], ['Return tables', 1], ['Call the city', null], ['The potluck is over and the park is clean', 0]], 'Added 3 tasks', null]);
+    await act('Undo'); check('undone: the list is back in its box', [await tasks(), (await mine()).list], [before, typed + text]); await tap('Paste a list'); await box('list').fill('Buy tape'); await tap('Add these'); await page.waitForTimeout(80); check('a plain list goes right in', [await tasks(), await toast(), await mine()], [before + 1, 'Added 1 task.', null]);
+    await tap('Paste a list'); await box('list').fill('Hang the lamp'); await page.keyboard.press('Escape'); await page.waitForTimeout(80); check('the message about the last one is still there', await toast(), 'Added 1 task.'); await act('Undo'); check('an undo doesn’t take the place of what’s been typed since', [await tasks(), (await mine()).list], [before, 'Buy tape\nHang the lamp']);
+    // The answer from an AI chat
+    await tap('Let AI draft it'); await page.locator('dialog .fold summary').click(); check('its box is empty: that’s another one', await box('answer').inputValue(), ''); await paste('answer', 'Assume | Nothing is missing.'); check('an answer without tasks', await count('answer'), 'No new tasks in it.'); await tap('Look it over'); check('nothing is missing, and it says so', [await words(page.locator('dialog .ask-ai > .state')), await box('answer').inputValue(), await at()], ['The AI looked at your list and found nothing that’s missing.', '', 'H2']);
+    const more = 'You could rent a tent, too.\nAssume | Nothing is missing.'; await paste('answer', 'What kind of tables are they?\nAssume | The church has tables'); check('an answer that asks back', await count('answer'), 'No tasks in it yet.'); await paste('answer', more, 'all'); await tap('Look it over'); check('an answer that says more than that stays in its box', [await words(page.locator('dialog .ask-ai > .state')), await box('answer').inputValue()], ['The AI looked at your list and found nothing that’s missing.', more]); await box('answer').fill('');
+    await paste('answer', `Here you go:\n${text}`); await tap('Close'); await page.waitForTimeout(80); await tap('Let AI draft it'); check('one with tasks is still there after closing, and the way to it is open', [await box('answer').inputValue(), await page.locator('dialog .fold').evaluate(e => e.open)], [`Here you go:\n${text}`, true]); await tap('Look it over'); check('looked over', [await title(), await page.locator('dialog .state').count(), await foot()], ['Here’s a draft', 0, '2 tasks\nAdd these']);
+    await use('Add these'); await page.waitForTimeout(80); check('added: the answer is used up, and the other box is the way it was', [await tasks(), (await one()).notes.at(-1).text, await mine()], [before + 2, 'We’re assuming: The church has tables', { list: 'Buy tape\nHang the lamp', answer: '' }]);
+    // Gone and back with its project
+    await tap('More for this project'); await tap('Name, dates and days off'); await tap('Delete this project'); await page.waitForTimeout(150); check('deleted: nothing of it is left', (await store()).boxes, {}); await act('Undo'); check('brought back with what was in its boxes', await mine(), { list: 'Buy tape\nHang the lamp', answer: '' });
+    // The example is never saved, but its boxes work the same
+    await open('#/p/example/tasks'); await tap('Paste a list'); await paste('list', `Buy tape\n${PARTY}`); await tap('Close'); await page.waitForTimeout(80); await tap('Paste a list'); check('the example', [await count('list'), await main(), Object.keys((await store()).boxes)], ['5 tasks read, 5 lengths, 1 risk. 1 other line left out.', 'Look it over', ['demo']]); await tap('Look it over'); await tap('Add it'); check('looks it over, too', [await title(), await foot(), await sheets()], ['Here’s a draft', '6 tasks\nAdd these', 1]);
+  }),
+
+  // A draft that's still being written, or waits to be used, and a pasted list: neither gets in the other's way
+  'ai-both': () => part('ai-both', { ai: AI, store: saved(project()), more: CLIPBOARD }, async kit => { const { page, open, tap, check, act, toast, title, words, store, one, another } = kit, { box, paste, use } = boxes(kit, 'dialog'), say = byHandSay(page), foot = () => words(page.locator('dialog .sheet-foot')), link = () => page.locator('main [data-key=ai]').innerText(), OWN = '1 | Buy tape | 1 day | none | must\n2 | Hang the lamp | 1 day | after 1 | must';
+    await page.addInitScript(byHand); await open('#/p/demo/tasks'); const before = (await one()).tasks.length; await tap('Let AI draft it'); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await tap('Close'); await page.waitForTimeout(80); await tap('Paste a list'); check('while the AI writes, a list can go in', await title(), 'Paste a list'); await paste('list', OWN); await tap('Look it over');
+    await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); check('the AI is finished, and what’s being looked over stays', [await toast(), await foot()], ['The draft for “Neighborhood potluck” is ready.', '2 tasks\nAdd these']); await use('Add these'); await page.waitForTimeout(80); check('the list goes in, and the AI’s draft still waits', [(await one()).tasks.length, (await toast()).split('.')[0], await link()], [before + 2, 'Added 2 tasks', 'Look at the AI’s draft']);
+    await tap('Paste a list'); await paste('list', OWN); await tap('Look it over'); await tap('Back to the list'); check('back to a list isn’t back to the AI’s draft', [await title(), await box('list').inputValue(), Object.values((await store()).answers).map(a => a.text)], ['Paste a list', OWN, ['1 | Clean the park | 1 day | none | must\n']]);
+    // The same list in another tab
+    const b = await another(); await b.open('#/p/demo/tasks'); await b.tap('Paste a list'); check('it’s there in another tab', await b.page.locator('dialog [data-key=list]').inputValue(), OWN); await tap('Look it over'); await b.tap('Look it over'); await b.page.waitForTimeout(520); await b.tap('Add these'); await page.waitForTimeout(150); check('used over there: it’s used up here, and can’t go in twice', [await title(), await box('list').inputValue(), (await one()).tasks.length], ['Paste a list', '', before + 4]);
+    await box('list').focus(); await b.tap('Paste a list'); await b.page.locator('dialog [data-key=list]').fill('Rake the leaves'); await page.waitForTimeout(150); check('typed over there while the cursor is in the box here: it’s here, too', [await box('list').inputValue(), await words(page.locator('dialog [data-key=said-list]'))], ['Rake the leaves', '1 task read.']);
+    await b.page.locator('dialog [data-key=list]').fill(OWN); await page.waitForTimeout(150); await tap('Look it over'); await b.tap('Look it over'); await page.waitForTimeout(520); const at = await page.locator('dialog .sheet-foot .main').boundingBox(); await page.mouse.move(at.x + 20, at.y + 10); await page.mouse.down(); await b.tap('Add these'); await page.waitForTimeout(150); await page.mouse.up(); await page.waitForTimeout(100); check('pressed here while it’s being used over there: it goes in once', [(await one()).tasks.length, await title(), await box('list').inputValue()], [before + 6, 'Paste a list', '']); await b.page.close();
+    await tap('Close'); await page.waitForTimeout(80); await tap('Look at the AI’s draft'); await tap('Add these'); await page.waitForTimeout(80); check('and in the end, the AI’s', [(await one()).tasks.length, (await store()).answers], [before + 7, {}]);
+    // It doesn't work out while a list is looked over
+    const fails = async () => { await page.evaluate(() => { window.ai = null; }); await tap('Let AI draft it'); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await tap('Close'); await page.waitForTimeout(80); await tap('Paste a list'); await box('list').fill(OWN); await tap('Look it over'); await say('breakOff'); }, WHY = 'It broke off before any tasks came. It still counts as one of today’s drafts.';
+    await fails(); check('the AI’s draft breaks off meanwhile', [await toast(), await title()], ['The draft for “Neighborhood potluck” didn’t work out.', 'Here’s a draft']); await act('See why'); await page.waitForTimeout(150); check('and that’s why', [await title(), await words(page.locator('dialog .trouble'))], ['Let AI draft it', WHY]); await tap('Close'); await page.waitForTimeout(80);
+    await fails(); await tap('Close'); await page.waitForTimeout(80); await tap('Let AI draft it'); check('whoever doesn’t ask then sees it later', await words(page.locator('dialog .trouble')), WHY); await tap('Close'); await page.waitForTimeout(80); await tap('Let AI draft it'); check('once', await page.locator('dialog .trouble').count(), 0);
+  }),
+
+  // More than the AI can read or write
+  'ai-long': () => part('ai-long', { ai: AI, store: saved(project(Array.from({ length: 450 }, (_, i) => `Bring a chair to table number ${i + 1}, 1 day`).join('\n'))) }, async kit => { const { page, open, tap, check, has, words } = kit, box = page.locator('main [data-key=list]'), line = 'Send the invitations to everybody on this street, 1 day\n';
+    await fill(kit, line.repeat(40)); check('a list that fits', await page.locator('[data-key=draft-it]').count(), 1); await box.focus(); await box.evaluate(e => { e.setSelectionRange(e.value.length, e.value.length); }); await page.keyboard.insertText(line.repeat(20)); await page.waitForTimeout(40);
+    check('one that’s too long: it says what to do instead', [await page.locator('[data-key=draft-it]').count(), await words(page.locator('.ask-ai > .hint').first()), await page.evaluate(() => document.activeElement.dataset.key)], [0, 'Your list is too long for the AI to write out again. Make the plan first. Then tap “Let AI draft it” on Tasks, and it adds what’s missing.', 'list']);
+    await page.keyboard.press('Control+A'); await page.keyboard.insertText('Bake a cake'); await page.waitForTimeout(40); check('shorter again', [await page.locator('[data-key=draft-it]').count(), await has('It keeps what you’ve typed and adds what’s missing.')], [1, true]);
+    await page.addInitScript(() => { const now = window.fetch; window.sent = []; window.fetch = (url, more) => { if (more?.body) window.sent.push(JSON.parse(more.body)); return now(url, more); }; }); await page.reload(); await open('#/p/demo/tasks'); await tap('Let AI draft it'); const hint = await words(page.locator('dialog .ask-ai > .hint').first()), n = +hint.match(/first (\d+) of your 450 tasks/)?.[1];
+    check('a project with more tasks than it can read says how many it reads', n > 300 && n < 450); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForTimeout(60); check('and that’s what’s sent', await page.evaluate(() => window.sent[0].project.have.length), n);
+  }),
+
+  // A plan that was half typed with the version before this one, which gave it no id
+  'ai-before': () => part('ai-before', { ai: { ...AI, draft: said(PARTY) }, store: JSON.stringify({ v: 1, projects: [], draft: { name: 'Sam’s birthday', goal: '', start: TODAY, due: '2026-12-31', workdays: [1, 2, 3, 4, 5], daysOff: [], list: 'Bake a cake' } }) }, async kit => { const { page, open, check, has, store } = kit;
+    await open('#/new/3'); await draftIt(page); await looks(page); check('it gets its draft', [await has('Here’s a draft'), Object.keys((await store()).answers).join() === (await store()).draft.id], [true, true]); await page.reload(); await looks(page); check('and keeps it', await has('Here’s a draft'));
+  }),
+
+  // A slow connection
+  'ai-slow': () => part('ai-slow', { ai: { ...AI, draft: { error: 'busy' } }, broken: 'Failed to load resource' }, async kit => { const { page, tap, check, sees, toast, server } = kit;
+    server.wait = 900; await fill(kit); server.wait = 0; server.status = { left: 1, why: '' }; await draftIt(page); await kit.sign(); check('how many are left', await sees('1 free draft left today.')); await page.waitForTimeout(950);
+    await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(60); await tap('Next'); check('an older number that came later doesn’t count', await sees('1 free draft left today.'));
+    server.wait = 1500; await draftIt(page); await tap('Stop'); check('stopped before the server had said anything', [await toast(), await page.locator('[data-key=draft-it]').count(), await page.locator('.ask-ai .trouble').count()], ['Stopped before the AI began. It may still count as one of today’s drafts.', 1, 0]);
+  }),
+
+  // Trouble belongs to one project
+  'ai-old': () => part('ai-old', { ai: { ...AI, draft: { error: 'busy' } }, broken: 'Failed to load resource' }, async kit => { const { page, tap, check, open, sign } = kit;
+    await fill(kit, 'Bake a cake'); await draftIt(page); check('it didn’t work', (await sign()).slice(0, 35), 'The AI has too much to do right now'); await tap('Make the plan'); await page.waitForSelector('.finish-date');
+    await open(); await fill(kit); check('the next project starts without it', await page.locator('.ask-ai .trouble').count(), 0);
+    // An AI's draft that belongs to another project
+    await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify({ ...d, answers: { another: { text: '1 | Buy tents | 1 day | none | must', end: 'done', out: [], on: 1 } } })); }, KEY); await page.reload(); await page.waitForSelector('.ask-ai'); check('and never gets another one’s draft', await page.locator('[data-key=draft-it]').count(), 1);
+  }),
+
+  // Deleted and brought back, and so is its draft
+  'ai-undo': () => part('ai-undo', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, act, store, hash } = kit, say = byHandSay(page), link = async () => { await open('#/p/demo/tasks'); return page.locator('main [data-key=ai]').innerText(); };
+    const begin = async () => { await page.evaluate(() => { window.ai = null; }); await tap('Let AI draft it'); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await tap('Close'); }, remove = async () => { await tap('More for this project'); await tap('Name, dates and days off'); await tap('Delete this project'); await page.waitForTimeout(150); };
+    await page.addInitScript(byHand); await open('#/p/demo/tasks'); await begin(); await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); await remove(); check('gone with its project', [await hash(), (await store()).answers], ['#/', {}]);
+    await act('Undo'); check('and back with it', [(await store()).projects.length, await link()], [1, 'Look at the AI’s draft']); await tap('Look at the AI’s draft'); await tap('Throw it away'); await tap('Close');
+    await begin(); await remove(); await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); await act('Undo'); check('finished while it was gone', [Object.values((await store()).answers).map(a => a.end), await link()], [['done'], 'Look at the AI’s draft']);
+    await tap('Look at the AI’s draft'); await tap('Throw it away'); await tap('Close'); await begin(); await remove(); await act('Undo'); await page.evaluate(() => { location.hash = '#/p/demo/tasks'; }); await page.waitForTimeout(60); check('brought back while it’s still being written', await page.locator('main [data-key=ai]').innerText(), 'The AI is writing');
+    await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); check('and it gets there', await page.locator('main [data-key=ai]').innerText(), 'Look at the AI’s draft');
+  }),
+
+  // Thrown away, more typed, and brought back
+  'ai-back': () => part('ai-back', { ai: { ...AI, draft: said(PARTY) } }, async kit => { const { page, tap, check, act, one, words, server } = kit, warns = () => words(page.locator('.draft .state')), list = page.locator('main [data-key=list]'), message = () => page.locator('.toast.on').count();
+    await fill(kit, 'Order the cake\nBuy ice'); await draftIt(page); await looks(page); await tap('Add it'); await page.locator('.draft summary', { hasText: 'What you typed' }).click(); await page.getByRole('checkbox', { name: 'Buy ice' }).click(); await tap('Throw it away');
+    await list.fill('Order the cake\nBuy ice\nCall Mom'); await act('Undo'); check('a draft that’s back asks about everything that has been typed by now', await warns(), 'You typed “Buy ice” and “Call Mom.” The draft doesn’t have them in those words.\nAdd them');
+    await tap('Add them'); await tap('Make the plan'); await page.waitForSelector('.finish-date'); check('and with one tap, all of it is in there', (await one()).tasks.slice(-2).map(t => t.name), ['Buy ice', 'Call Mom']);
+    await kit.open(); await fill(kit); await draftIt(page); await looks(page); await tap('Throw it away'); check('the message with its “Undo”', await message(), 1); await list.fill(PARTY); await tap('Look it over'); check('goes away once something else is looked over', [await message(), await page.locator('.draft').count()], [0, 1]);
+    // The AI's draft breaks off, and an answer from another chat takes its place
+    await tap('Back to the list'); await list.fill(''); server.draft = said('Sorry'); await draftIt(page); await page.locator('.ask-ai .trouble').waitFor(); await page.locator('.ask-ai .fold summary').click(); await page.locator('main [data-key=answer]').fill(PARTY); await page.locator('[data-key=use-answer]').click(); await looks(page); await tap('Back to the answer'); check('what went wrong before isn’t said again', await page.locator('.trouble').count(), 0);
+  }),
+
+  // No free drafts left. On a project, there's only one way then, so it's open from the start.
+  'ai-only': () => part('ai-only', { ai: { status: { left: 0, why: 'everyone' } }, store: saved(project()) }, async kit => { const { page, open, tap, check, sees } = kit;
+    await open('#/p/demo/tasks'); await tap('Let AI draft it'); check('used up for today: the other way is open', [await sees('Today’s free AI drafts are used up. There are more tomorrow.'), await page.locator('dialog .fold').evaluate(e => e.open), await page.locator('dialog [data-key=draft-it]').count()], [true, true, 0]);
+  }),
+
+  // The same app in two tabs
+  'ai-tabs': () => part('ai-tabs', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, another, one, title, sheets, hash, store } = kit, b = await another(), say = byHandSay(page), asked = () => kit.server.asked.filter(x => x[0] === 'draft').length, link = k => k.page.locator('main [data-key=ai]').innerText(), later = (ms = 150) => b.page.waitForTimeout(ms), before = 9;
+    const begin = async () => { await page.evaluate(() => { window.ai = null; }); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await later(); }, away = on => page.evaluate(v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, on);
+    await b.page.addInitScript(() => addEventListener('storage', e => { if (window.deaf) e.stopImmediatePropagation(); }, true));
+    await page.addInitScript(byHand); await open('#/p/demo/tasks'); await b.open('#/p/demo/tasks'); await tap('Let AI draft it'); await begin(); check('the other tab knows', await link(b), 'The AI is writing');
+    await b.tap('The AI is writing'); check('and waits for it', [await b.title(), await b.words(b.page.locator('dialog .sheet-in'))], ['Writing your draft', 'In another tab. It’ll be here, too, as soon as it’s finished.']);
+    await say('text', '1 | Borrow trash cans | 0.5 days | none | must\n2 | Clean'); await away(true); await later(400); check('it doesn’t take the first half for all of it', await b.title(), 'Writing your draft'); await away(false);
+    await say('text', ' the park | 1 day | after 1 | must\n'); await say('end'); await later(); check('then it’s there in both', [await title(), await b.title()], ['Here’s a draft', 'Here’s a draft']);
+    await b.tap('Add these'); await later(); check('used in one, it’s used up in the other', [await title(), (await one()).tasks.length], ['Let AI draft it', before + 2]);
+    // Finished while nobody was looking, and used in the other tab by the time somebody comes back
+    await begin(); await tap('Close'); await say('text', '1 | Rake the leaves | 0.5 days | none | must\n'); await away(true); await say('end'); await later(); await b.tap('Look at the AI’s draft'); await b.tap('Add these'); await later(); await away(false); check('no news about something that’s used up', [await kit.toast(), (await one()).tasks.length], ['', before + 3]);
+    // Both tabs at the same moment: the second one doesn't know yet, because nothing it hears from the first one gets through
+    await b.page.evaluate(() => { window.deaf = true; }); await tap('Let AI draft it'); await begin(); await b.tap('Let AI draft it'); await b.page.locator('dialog [data-key=draft-it]').click(); await later(); check('only one of them asks', asked(), 0);
+    await b.page.evaluate(k => { window.deaf = false; dispatchEvent(new StorageEvent('storage', { key: k, storageArea: localStorage })); }, KEY); check('and the other one waits', await b.title(), 'Writing your draft'); await b.tap('Close'); await tap('Stop');
+    await begin(); await say('text', '1 | Sweep the path | 0.5 days | none | must\n2 | Wa'); await away(true); await page.close(); await b.sees('Look at the AI’s draft'); check('a tab that’s closed: the other one gets what had come', await link(b), 'Look at the AI’s draft'); await b.tap('Look at the AI’s draft'); check('and says so', await b.words(b.page.locator('dialog .trouble')), 'It broke off, so the end may be missing.');
+    const c = await another(); await c.open('#/p/demo/tasks'); await c.tap('Look at the AI’s draft'); await b.tap('Close'); await b.tap('More for this project'); await b.tap('Name, dates and days off'); await b.tap('Delete this project'); await later(300); check('its project is deleted in another tab', [await c.sheets(), await c.hash()], [0, '#/']);
+    // One that's still being typed in
+    await c.page.addInitScript(byHand); await c.page.reload(); await fill(c); await draftIt(c.page); await c.page.waitForFunction(() => window.ai); await b.open('#/new/3'); await later(); check('a new project, too', await b.words(b.page.locator('main .draft')), 'Writing your draft\nIn another tab. It’ll be here, too, as soon as it’s finished.'); await c.page.close(); check('and what became of it', await b.sign(), 'It broke off before any tasks came. It still counts as one of today’s drafts.');
+  }),
+
+  // Two tabs that get in each other's way
+  'ai-two': () => part('ai-two', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, act, toast, another, store } = kit, b = await another(), say = byHandSay(page), later = (ms = 150) => page.waitForTimeout(ms), link = k => k.page.locator('main [data-key=ai]').innerText(), DRAFT = '1 | Borrow trash cans | 0.5 days | none | must\n2 | Clean the park | 1 day | after 1 | must\n', tasks = async () => (await store()).projects[0].tasks.length;
+    const begin = async () => { await page.evaluate(() => { window.ai = null; }); await tap('Let AI draft it'); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); await later(); }, remove = async k => { await k.tap('More for this project'); await k.tap('Name, dates and days off'); await k.tap('Delete this project'); await later(); };
+    await page.addInitScript(byHand); await open('#/p/demo/tasks'); await b.open('#/p/demo/tasks'); const before = await tasks();
+    // Deleted over there while it's being written here
+    await begin(); await tap('Close'); await remove(b); await say('text', DRAFT); await say('end'); await later(); check('finished while its project is gone', (await store()).answers, {}); await b.act('Undo'); await later(500); await b.page.evaluate(() => { location.hash = '#/p/demo/tasks'; }); await later(); check('brought back over there: the whole draft is there, too', [await link(b), Object.values((await store()).answers).map(a => [a.end, a.text])], ['Look at the AI’s draft', [['done', DRAFT]]]);
+    // An undo that can't be done
+    await open('#/p/demo/tasks'); await tap('Look at the AI’s draft'); await tap('Add these'); await later(); await b.page.getByRole('button', { name: /^Pick a date/ }).click(); await b.page.locator('dialog .task-name').fill('Pick the date'); await b.tap('Close'); await later(); await act('Undo'); check('it has changed over there: no undo, and no draft that could be added twice', [await toast(), await link(kit), (await store()).answers, await tasks()], ['It has changed again since, so that can’t be undone.', 'Let AI draft it', {}, before + 2]);
+    // An older one never comes back over a newer one
+    await begin(); await say('text', DRAFT); await say('end'); await later(); await tap('Throw it away'); kit.server.draft = said('1 | Rake the leaves | 1 day | none | must'); await later(); await b.tap('Let AI draft it'); await b.page.locator('dialog [data-key=draft-it]').click(); await looks(b.page); await later(); await act('Undo'); check('there’s a newer one by now', [await toast(), Object.values((await store()).answers).map(a => a.text.slice(4, 19))], ['There’s a newer draft now, so this one can’t come back.', ['Rake the leaves']]); await tap('Close'); await b.tap('Throw it away'); await b.tap('Close'); await later();
+    await begin(); await say('text', DRAFT); await say('end'); await tap('Throw it away'); check('one was thrown away', await toast(), 'The draft is gone.'); await page.evaluate(() => { window.ai = null; }); await page.locator('dialog [data-key=draft-it]').click(); await page.waitForFunction(() => window.ai); check('a new one has begun here: the old message is gone', await page.locator('.toast.on').count(), 0); await tap('Stop'); await tap('Close');
+    // An open sheet over there, whatever it's about, doesn't keep that tab in the past
+    await b.tap('More for this project'); await begin(); await tap('Close'); await say('text', DRAFT); await say('end'); await later(); await b.tap('Close'); await later(); check('closing a sheet shows what has happened in the meantime', await link(b), 'Look at the AI’s draft'); await tap('Look at the AI’s draft'); await tap('Throw it away'); await tap('Close'); await later();
+    // A tab that holds on
+    const hold = () => b.page.evaluate(() => { navigator.locks.request('project-planner:draft:demo', () => new Promise(yes => { window.letGo = yes; })); }), asked = () => kit.server.asked.filter(x => x[0] === 'draft').length, slow = asked(); await hold(); await later(); await page.evaluate(() => { window.ai = null; }); await tap('Let AI draft it'); await page.locator('dialog [data-key=draft-it]').click(); await later(300); await b.page.evaluate(() => window.letGo()); await page.waitForFunction(() => window.ai); check('for a moment: it waits, and begins', await kit.title(), 'Writing your draft'); await tap('Stop'); await later();
+    await hold(); await later(); await page.locator('dialog [data-key=draft-it]').click(); check('for longer: it says so', [await kit.sign('dialog .trouble'), await kit.title(), asked() - slow], ['Another tab with this app is still busy with this project. Close that tab, then try again. This one didn’t count.', 'Let AI draft it', 0]);
+    await page.locator('dialog [data-key=draft-it]').click(); await later(100); await tap('Stop'); await later(400); check('stopped while it waits: nothing to say', [await kit.title(), await page.locator('dialog .trouble').count()], ['Let AI draft it', 0]); await b.page.evaluate(() => window.letGo());
+  }),
+
+  // Somebody who uses the keyboard, or listens to the screen
+  'ai-keys': () => part('ai-keys', { ai: AI, store: saved(project()) }, async kit => { const { page, open, tap, check, has, server } = kit, say = byHandSay(page), at = () => page.evaluate(() => { const e = document.activeElement; return e.dataset.key || e.className || e.tagName; }), voice = () => page.locator('dialog > [role=status].visually-hidden').textContent();
+    let answer; await page.addInitScript(byHand); server.wait = new Promise(yes => { answer = yes; }); await fill(kit); await page.locator('[data-key=draft-it]').focus(); check('not there yet', await has(/left today/), false); answer(); server.wait = 0; check('the number comes, and the button keeps the focus', [await kit.sees('2 free drafts left today.'), await at()], [true, 'draft-it']);
+    const begin = async () => { await page.evaluate(() => { window.ai = null; }); await page.locator('[data-key=draft-it]').focus(); await page.keyboard.press('Enter'); await page.waitForFunction(() => window.ai); await page.waitForTimeout(40); };
+    await begin(); await page.keyboard.press('Tab'); check('one step to Stop', await at(), 'stop'); await page.keyboard.press('Enter'); await page.waitForTimeout(60); check('after Stop, back on the button', await at(), 'draft-it');
+    await begin(); await say('breakOff'); await page.waitForTimeout(60); check('and after it broke off', await at(), 'draft-it');
+    await begin(); await page.getByRole('link', { name: 'Back' }).focus(); await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); await page.waitForTimeout(150); check('somebody who’s somewhere else on the screen stays there, and hears it', [await page.evaluate(() => document.activeElement.ariaLabel), await page.locator('body > [role=status].visually-hidden').textContent()], ['Back', 'Here’s a draft, 1 task.']);
+    await open('#/p/demo/tasks'); await tap('Let AI draft it'); await begin(); await say('text', '1 | Clean the park | 1 day | none | must\n'); await say('end'); await page.waitForTimeout(150); check('in a sheet, it’s said that the draft is there', [await voice(), await at(), await page.getByRole('dialog', { name: 'Here’s a draft' }).count()], ['Here’s a draft, 1 task.', 'H2', 1]);
+    await page.locator('dialog [data-key=throw-away]').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(60); check('thrown away: it goes on at the title, and not nowhere', [await at(), await kit.title()], ['H2', 'Let AI draft it']); await page.locator('.toast.on button').focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(60); check('and after Undo, too', [await at(), await kit.title()], ['H2', 'Here’s a draft']);
+  }),
+
+  // Every way it can say no
+  'ai-no': () => part('ai-no', { ai: AI, broken: 'Failed to load resource' }, async kit => { const { page, check, words, server, open, has } = kit; await fill(kit);
+    const again = async () => { await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(60); await draftIt(page); await page.waitForTimeout(120); return [await page.locator('.ask-ai .trouble').count() ? await words(page.locator('.ask-ai .trouble')) : await words(page.locator('.ask-ai > p').first()), await page.locator('[data-key=draft-it]').count()]; };
+    const OTHER = 'The AI isn’t answering right now. This one didn’t count. Try again later, or use your own AI chat.';
+    for (const [draft, text, button] of [[{ error: 'busy' }, 'The AI has too much to do right now. Try again in a minute. This one didn’t count.', 1], [{ error: 'key' }, OTHER, 1], [{ error: 'server' }, OTHER, 1], [said('', 'refusal'), 'The AI wouldn’t answer this one. Other words may help. It still counts as one of today’s drafts.', 1], [said('Sorry, I need to know more.'), 'There were no tasks in the AI’s answer. Say more about what done looks like, then try again. This one still counts.', 1], [said('Assume | It’s for about 12 people'), 'There were no tasks in the AI’s answer. Say more about what done looks like, then try again. This one still counts.', 1], [said('1 | Half a li', 'max_tokens'), 'The AI ran out of room before it wrote any tasks. Describe a smaller piece of the project, then try again. This one still counts.', 1],
+      [{ error: 'you' }, 'Today’s two free AI drafts are used up. There are two more tomorrow.', 0], [{ error: 'everyone' }, 'Today’s free AI drafts are used up. There are more tomorrow.', 0], [{ error: 'month' }, 'This month’s AI drafts are used up. There are more next month.', 0], [{ error: 'credit' }, 'The AI drafts are used up for now.', 0]]) { server.draft = draft; await page.reload(); check(typeof draft === 'string' ? text.slice(0, 40) : draft.error, await again(), [text, button]); }
+    check('copy and paste is still there', await page.locator('.ask-ai .fold-name').innerText(), 'Use your own AI chat\nClaude, ChatGPT, Gemini or another one');
+    server.draft = { error: 'setup' }; await page.reload(); await page.locator('.ask-ai').waitFor(); await page.waitForTimeout(60); server.status = { left: 0, why: 'setup' }; await draftIt(page); await page.waitForTimeout(120); check('the server isn’t set up', [await words(page.locator('.ask-ai .trouble')), await page.locator('.ask-ai .fold-name').innerText()], [OTHER, 'Let AI draft it\nFor when you don’t know where to start']);
+    server.status = AI.status; await page.reload(); check('two left', await kit.sees('2 free drafts left today.')); server.gone = true;
+    check('no connection', [...await again(), await has(/left today/), await page.locator('.ask-ai .fold-name').innerText()], ['The connection broke before the AI could answer, so this one may still count. Check it, then try again.', 1, false, 'Use your own AI chat\nClaude, ChatGPT, Gemini or another one']);
+    server.gone = false; server.draft = { error: 'busy' }; server.status = { left: 1, why: '' }; check('it did count: the number says so', [(await again())[1], await kit.sees('1 free draft left today.')], [1, true]);
+    server.gone = true;
+    await page.reload(); await page.waitForTimeout(150); check('no connection from the start: the way it was before', [await page.locator('[data-key=draft-it]').count(), await page.locator('.ask-ai .fold-name').innerText()], [0, 'Let AI draft it\nFor when you don’t know where to start']);
+  }),
+
+  'ai-copy': () => part('ai-copy', { store: saved(project()), more: CLIPBOARD }, async ({ page, open, tap, check, one, toast }) => {
+    await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.waitForTimeout(80); if (!await page.locator('dialog .fold').evaluate(e => e.open)) await page.locator('dialog .fold summary').click(); const ask = await copied(page, () => tap('Copy the request'));
+    check('the request has the project in it, and its list', [ask.includes('Neighborhood potluck'), ask.includes('forty neighbors have eaten together'), ask.includes('- Hand out flyers\n')], [true, true, true]);
+    check('three AI chats, by their own addresses', await page.locator('dialog .steps a').evaluateAll(a => a.map(x => x.href)), ['https://claude.ai/', 'https://chatgpt.com/', 'https://gemini.google.com/']);
+    await page.locator('dialog [data-key=answer]').fill('```\n1 | Borrow tables | 1 day | none | must\n2 | Return tables | 1 day | after 1 | must\n```'); await tap('Look it over'); await page.waitForTimeout(520); await tap('Add these'); check('the answer comes back in the same place', [(await one()).tasks.length, (await toast()).split('.')[0]], [11, 'Added 2 tasks']);
+  }),
+
+  // Nothing left today, for a project that has a list: copy and paste is the one way, so it's open already. And typing isn't interrupted.
+  'ai-none-left': () => part('ai-none-left', { ai: { status: { left: 0, why: 'you' } }, store: saved(project()) }, async ({ page, open, tap, check, words, server }) => {
+    server.wait = 500; await open('#/p/demo/tasks'); await tap('Let AI draft it'); await page.locator('dialog .fold summary').click(); const box = page.locator('dialog [data-key=answer]'); await box.fill('Borrow tables'); await box.evaluate(e => { e.same = true; }); await page.waitForTimeout(700);
+    check('the answer about how many are left doesn’t interrupt somebody who’s typing', [await box.inputValue(), await page.evaluate(() => [document.activeElement.dataset.key, document.activeElement.same])], ['Borrow tables', ['answer', true]]);
+    server.wait = 0; await page.reload(); await page.waitForSelector('main'); await tap('Let AI draft it'); await page.waitForTimeout(80); check('it says so, and the other way is open', [await words(page.locator('dialog .ask-ai > p').first()), await page.locator('dialog [data-key=draft-it]').count(), await page.locator('dialog .fold').evaluate(e => e.open), await page.locator('dialog [data-key=answer]').inputValue()], ['Today’s two free AI drafts are used up. There are two more tomorrow.', 0, true, 'Borrow tables']);
+  }),
+
+  // Dan's own page
+  'ai-owner': () => part('ai-owner', { ai: AI }, async kit => { const { page, open, tap, check, has, words, server, store } = kit; const stats = () => page.locator('.stats li').allInnerTexts(), pass = () => page.evaluate(() => localStorage.getItem('project-planner:passcode'));
+    server.owner = { left: 0, why: 'passcode' }; await open('#/owner'); check('nobody sees anything without the passcode', [await words(page.locator('main')), server.asked], ['AI drafts\nFor the person who runs this app.\nPasscode\nOpen', []]);
+    await page.getByLabel('Passcode').fill('guess'); await tap('Open'); await page.waitForTimeout(80); check('a wrong one isn’t kept', [await words(page.locator('.trouble')), await pass()], ['That isn’t the passcode.', null]);
+    server.owner = { left: 0, why: 'too-many-tries' }; await page.getByLabel('Passcode').fill('guess'); await tap('Open'); check('ten wrong ones', await kit.sees('Too many wrong tries today.') && await words(page.locator('.trouble')), 'Too many wrong tries today. The right one works again tomorrow.');
+    await fill({ page, open: async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(60); }, tap }); check('somebody who only guessed still gets the free ones', [await kit.sees('2 free drafts left today.'), await page.locator('.ask-ai .trouble').count()], [true, 0]); await page.evaluate(() => { location.hash = '#/owner'; }); await page.waitForTimeout(60); check('and the page has forgotten the guess', await page.locator('.trouble').count(), 0);
+    server.owner = { left: 9, why: '', today: { yours: 1, visitors: 3 }, month: { drafts: 12, cents: 74.4 }, most: { yours: 10, visitors: 20, cents: 6000 }, trouble: { why: 'credit', on: '2026-12-20' } };
+    await page.getByLabel('Passcode').fill(' the right one '); await tap('Open'); await page.waitForTimeout(80); check('the numbers', [await stats(), server.asked.at(-1)], [['1\nyours today\n10 at most', '3\nvisitors’ today\n20 at most', '$0.74\nthis month\n$60.00 at most', '12\ndrafts this month\n6.2 cents each'], ['owner', { passcode: 'the right one' }]]);
+    check('what went wrong last', await words(page.locator('.trouble')), 'The API credit was used up on Dec 20. See what’s left.');
+    server.draft = said(PARTY); await open('#/new'); await page.getByLabel('Name').fill('Mine'); await tap('Next'); await tap('Next'); await page.waitForTimeout(80); check('his own drafts', await has('9 drafts left today.')); await draftIt(page); await looks(page); check('what one cost, only for him', [server.asked.find(x => x[0] === 'draft')[1].passcode, await has(/^Only you see this: it took \d+ seconds? and cost 6\.56 cents\.$/)], ['the right one', true]);
+    check('the passcode stays out of what the app saves and backs up', JSON.stringify(await store()).includes('the right one'), false);
+    await open('#/owner'); await page.waitForTimeout(80); await tap('Forget the passcode here'); check('forgotten', [await pass(), await page.getByLabel('Passcode').count()], [null, 1]);
+    server.owner = { left: 0, why: 'setup', error: 'setup', missing: ['a PASSCODE with at least 12 letters'] }; await page.getByLabel('Passcode').fill('x'); await tap('Open'); await page.waitForTimeout(80); check('a secret is missing', await words(page.locator('main .reading')), 'The server is running, but it still needs a PASSCODE with at least 12 letters. Put it in Cloudflare: project-planner, “Settings,” “Variables and Secrets.”');
+  }),
+  // A passcode that this browser has kept, and that doesn't work right now
+  'ai-passcode': () => part('ai-passcode', { ai: { ...AI, draft: { error: 'credit' }, owner: { left: 9, why: '', today: { yours: 1, visitors: 0 }, month: { drafts: 1, cents: 6 }, most: { yours: 10, visitors: 20, cents: 6000 }, trouble: { why: 'credit', on: '2026-12-21' } } }, broken: 'Failed to load resource' }, async kit => { const { page, tap, check, sees, sign, words, server } = kit, go = h => page.evaluate(x => { location.hash = x; }, h), pass = () => page.evaluate(() => localStorage.getItem('project-planner:passcode'));
+    await page.addInitScript(() => { if (!sessionStorage.once) { sessionStorage.once = '1'; localStorage.setItem('project-planner:passcode', 'the old one, long'); } }); const right = server.owner;
+    await fill(kit); check('it works', await sees('9 drafts left today.')); await draftIt(page); await sees('The AI drafts are used up for now.'); await go('#/owner'); check('the credit is gone: his page says so, and doesn’t ask for the passcode again', [await sign('main .trouble'), await page.getByLabel('Passcode').count()], ['The API credit was used up on Dec 21. See what’s left.', 0]);
+    server.owner = { left: 0, why: 'too-many-tries' }; server.draft = { error: 'busy' }; await page.reload(); await fill(kit); check('ten wrong ones from this connection: the free ones are there, and it’s kept for tomorrow', [await sign(), await sees('2 free drafts left today.'), await pass()], ['Too many wrong passcodes today. Yours works again tomorrow.', true, 'the old one, long']);
+    await draftIt(page); await sees('The AI has too much to do right now.'); check('it isn’t sent along then', server.asked.filter(x => x[0] === 'draft').map(x => x[1].passcode), ['the old one, long', undefined]);
+    server.owner = right; await page.reload(); check('the next day', await sees('9 drafts left today.'));
+    server.owner = { left: 0, why: 'passcode' }; await page.reload(); check('it has changed', [await sign(), await sees('2 free drafts left today.'), await pass()], ['Your passcode has changed. Type the new one.', true, null]);
+    await page.getByRole('link', { name: 'Type the new one' }).click(); await sees('For the person who runs this app.'); check('and there he can type it', await words(page.locator('main')), 'AI drafts\nFor the person who runs this app.\nThe passcode has changed. Type the new one.\nPasscode\nOpen'); server.owner = right; await page.getByLabel('Passcode').fill('the new one, long'); await tap('Open'); await page.locator('.stats').waitFor(); check('it’s kept', [await pass(), await page.locator('.stats li').count()], ['the new one, long', 4]);
+  }),
 
   // The real project on the first screen.
   async example() {
     await part('example', {}, async ({ page, open, tap, check, store, has, back, hash }) => {
       await open(); await tap('Look at a real one', { role: 'link' }); check('it says it’s real', await has('A real project: the video editor on this site.')); const was = await page.locator('.today').innerText();
-      await tap('What’s real here?'); check('and what isn’t', await page.locator('dialog h3').allInnerTexts(), ['Real', 'Filled in for this example']); await back();
+      await tap('What’s real here?'); check('and what isn’t', await page.locator('dialog h3').allInnerTexts(), ['Real', 'Filled in for this example']); await back(); await page.locator('[data-key=tab-tasks]').click(); await page.waitForTimeout(60); check('no AI for a plan that isn’t kept', [await page.locator('[data-key=ai]').count(), await page.getByRole('button', { name: 'Paste a list' }).count()], [0, 1]); await page.locator('[data-key=tab-plan]').click(); await page.waitForTimeout(60);
       await page.locator('.today').getByRole('button', { name: /^(Start|Done): / }).first().click(); await page.waitForTimeout(80); check('it can be changed', await page.locator('.today').innerText() !== was); check('but nothing is saved', (await store())?.projects?.length ?? 0, 0);
       await page.locator('[data-key=tab-coach]').click(); await page.getByRole('link', { name: /^Words/ }).click(); await page.waitForTimeout(80); await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(120); check('back from the trainer to the example', await hash(), '#/p/example/coach');
       await open('#/p/example'); const first = await page.locator('.today').innerText(); await page.locator('.today').getByRole('button', { name: /^(Start|Done): / }).first().click(); await page.waitForTimeout(80); await page.locator('.toast.on').getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(80); check('undo works in the example', await page.locator('.today').innerText(), first);
@@ -542,7 +984,6 @@ const PARTS = {
       await full(false); await page.locator('[data-key=quick-add]').fill('Find a grill'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('once it can save again, everything is saved and the note goes', [await strip(), (await one()).tasks[0].status, (await one()).tasks.some(t => t.name === 'Find a grill')], [0, 'done', true]);
     });
     // Something in the app itself breaks
-    const breaks = async (page, file, from, to) => page.route(`**/js/${file}*`, async r => { const text = await readFile(path.join(root, 'project-planner/js', file), 'utf8'); if (!text.includes(from)) throw new Error(`${file} has no “${from}”`); await r.fulfill({ contentType: 'text/javascript', body: text.replace(from, to) }); });
     await part('safe-broken', { store: saved(project()), broken: 'boom' }, async ({ page, open, check, words }) => {
       await breaks(page, 'coach.js', 'export function nextUp(', 'export function nextUp() { throw new Error("boom"); }\nfunction unused(');
       await open('#/p/demo'); check('a screen that can’t be drawn isn’t blank', await words(page.locator('main')), 'Neighborhood potluck: Plan\nThis screen didn’t open\nThe app made a mistake here. Your plans are still saved. The other tabs may still work.\nSave a backup file\nYour projects');
@@ -569,8 +1010,8 @@ const PARTS = {
 };
 
 // ---------- Every screen, at three widths: nothing sticks out, everything can be tapped and has a name ----------
-const SCREENS = [['', 'home'], ['#/new', 'new'], ['#/learn', 'learn'], ['#/tips/schedule', 'tips'], ['#/words', 'words'], ['#/practice', 'practice'], ['#/sources', 'sources'], ['#/p/demo/tasks', 'task list'], ['#/p/demo/notes', 'note list'], ['#/p/demo/coach', 'coach']];
-const SHEETS = [['#/p/demo', 'Make it fit'], ['#/p/demo', 'Which one fits?'], ['#/p/demo', 'More for this project'], ['#/p/demo', 'Why?'], ['#/p/demo/tasks', 'Paste a list'], ['#/p/demo/tasks', 'Check the order'], ['#/p/demo/notes', 'Risk'], ['#/p/demo/tasks', /^Pick a date/]];
+const SCREENS = [['', 'home'], ['#/new', 'new'], ['#/learn', 'learn'], ['#/tips/schedule', 'tips'], ['#/words', 'words'], ['#/practice', 'practice'], ['#/sources', 'sources'], ['#/p/demo/tasks', 'task list'], ['#/p/demo/notes', 'note list'], ['#/p/demo/coach', 'coach'], ['#/new/3', 'the last step'], ['#/owner', 'Dan’s page']];
+const SHEETS = [['#/new/3', 'What’s sent?'], ['#/p/demo/tasks', 'Look at the AI’s draft'], ['#/p/demo', 'Make it fit'], ['#/p/demo', 'Which one fits?'], ['#/p/demo', 'More for this project'], ['#/p/demo', 'Why?'], ['#/p/demo/tasks', 'Paste a list'], ['#/p/demo/tasks', 'Check the order'], ['#/p/demo/notes', 'Risk'], ['#/p/demo/tasks', /^Pick a date/]];
 const look = () => {
   const box = document.querySelector('dialog[open]:last-of-type') || document.body, seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; }, out = [];
   if (document.documentElement.scrollWidth > innerWidth) out.push(`the page is ${document.documentElement.scrollWidth} wide`);
@@ -583,7 +1024,12 @@ const look = () => {
   for (const e of box.querySelectorAll('p, small, span, button, a, li, label')) if (seen(e) && e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13) out.push(`“${e.textContent.trim().slice(0, 30)}” is only ${getComputedStyle(e).fontSize}`);
   return [...new Set(out)].slice(0, 6);
 };
+// With a message at the bottom of the screen: is anything that can be tapped stuck behind it, even with the page scrolled all the way down?
+const behind = () => { const el = document.createElement('div'); el.className = 'toast on'; el.innerHTML = '<span>The draft for “Neighborhood potluck” didn’t work out.</span><button type="button">See why</button>'; document.body.append(el); scrollTo(0, 1e6); const t = el.getBoundingClientRect(); const out = [...document.querySelectorAll('main button, main a, main input, main textarea, main summary')].filter(e => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.bottom > t.top && r.top < t.bottom && r.right > t.left && r.left < t.right; }).map(e => e.textContent.trim().slice(0, 30)); el.remove(); scrollTo(0, 0); return out; };
 const LONG = project(POTLUCK + '\n10 | A task with averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces and then some more words after it | 12 days | after 9 | could | Bartholomew Featherstonehaugh', { due: '2026-12-28', name: 'The spring neighborhood potluck and block party with everybody on our street' });
+// With a project that's being typed in, and an AI's draft with long words in it
+const HALF = { id: 'half', name: LONG.name, goal: '', start: TODAY, due: '2026-12-28', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' }, WORDY = { text: `${PARTY}\n${POTLUCK}\n12 | Pay for averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces | 3 days | none | could | Bartholomew Featherstonehaugh`, end: 'cut', out: [1], seconds: 40, cents: 6.5, on: 1 };
+const LONGER = JSON.stringify({ v: 1, ...cleanAll({ projects: [LONG], draft: HALF, answers: { demo: WORDY } }) }), DRAFTED = JSON.stringify({ v: 1, ...cleanAll({ draft: HALF, answers: { half: WORDY } }) });
 // The dates above the chart, for plans of many lengths and many due dates: do two of them touch, or are there too few to read it by?
 const axes = async () => {
   const { timeline } = await import('./js/plan.js?v=1'), { planFor, addDays } = await import('./js/engine.js?v=1'), chart = document.querySelector('.timeline'), now = '2026-12-21', out = []; let seen = 0;
@@ -598,19 +1044,21 @@ const axes = async () => {
 };
 for (const width of [320, 360, 1280]) {
   PARTS[`size${width}`] = () => Promise.all([
-    part(`size${width}`, { width, height: width > 900 ? 900 : 640, store: saved(LONG) }, async ({ page, open, check, tap }) => {
+    part(`size${width}`, { width, height: width > 900 ? 900 : 640, store: LONGER, ai: AI }, async ({ page, open, check, tap }) => {
       await open('#/p/demo'); check(`the dates above the chart at ${width}`, await page.evaluate(axes), [140, []]);
-      for (const [hash, name] of SCREENS) { await open(hash); check(`${name} at ${width}`, await page.evaluate(look), []); }
+      for (const [hash, name] of SCREENS) { await open(hash); check(`${name} at ${width}`, [await page.evaluate(look), await page.evaluate(behind)], [[], []]); }
       for (const m of ['Waterfall', 'Scrum', 'Kanban', 'Hybrid']) { await open('#/p/demo'); await tap(m); check(`${m} at ${width}`, await page.evaluate(look), []); }
     }),
-    part(`size${width}-sheets`, { width, height: width > 900 ? 900 : 640, store: saved(LONG) }, async ({ page, open, check, tap }) => {
+    part(`size${width}-sheets`, { width, height: width > 900 ? 900 : 640, store: LONGER, ai: AI }, async ({ page, open, check, tap }) => {
       for (const [hash, press] of SHEETS) { await open(hash); await page.waitForTimeout(30); await tap(press, { exact: typeof press === 'string' }); await page.waitForTimeout(260); check(`“${press}” at ${width}`, [await page.locator('dialog[open]').count(), await page.evaluate(look)], [1, []]); await page.goBack(); await page.waitForTimeout(60); }
       await open(); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('main'); check(`the first visit at ${width}`, await page.evaluate(look), []); await open('#/p/example'); check(`the example at ${width}`, await page.evaluate(look), []);
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, DRAFTED]); await page.reload(); await open('#/new/3'); await page.waitForSelector('.draft'); await page.evaluate(() => document.querySelectorAll('.draft details').forEach(d => { d.open = true; })); check(`a draft, all of it open, at ${width}`, [await page.locator('.draft').count(), await page.evaluate(look)], [1, []]);
     })]);
 }
 
 // ---------- Go ----------
-const began = Date.now(), wanted = process.argv.slice(2), jobs = Object.entries(PARTS).filter(([n]) => !wanted.length || wanted.includes(n));
+const began = Date.now(), wanted = process.argv.slice(2), jobs = Object.entries(PARTS).filter(([n]) => !wanted.length || wanted.some(w => n === w || n.startsWith(`${w}-`))), unknown = wanted.filter(w => !Object.keys(PARTS).some(n => n === w || n.startsWith(`${w}-`)));
+if (unknown.length) { console.log(`No part is called ${unknown.join(' or ')}. There are: ${Object.keys(PARTS).join(', ')}`); process.exit(1); }
 if (!wanted.length) { let out = ''; try { out = execFileSync('node', [fileURLToPath(new URL('new-version.mjs', import.meta.url)), '--check'], { encoding: 'utf8' }); passed++; } catch (e) { failures.push(`versions: ${e.stdout || out}`); } }
 const queue = [...jobs]; await Promise.all(Array.from({ length: 5 }, async () => { for (let j; (j = queue.shift());) await j[1](); }));
 await browser.close(); server.close();

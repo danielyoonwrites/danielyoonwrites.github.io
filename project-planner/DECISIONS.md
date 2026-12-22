@@ -6,8 +6,11 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 
 One line each; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
-- Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps.
-- How it works (Claude's): dates never come from an AI; AI by copy and paste until Dan decides who may use a button; plain files, no server, saved in the browser; one person does one task at a time; events stay on their day; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
+- Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps; the AI inside the app is for him with a passcode, and for visitors 2 free drafts a day each, 20 a day for all of them together.
+- How it works (Claude's): dates never come from an AI; plain files, saved in the browser; one person does one task at a time; events stay on their day; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
+- The AI draft (Claude's): a small server of its own that keeps numbers only; 10 drafts a day for Dan, and a stop at $60 a month for everyone; the draft shows while it's written; nothing is added before someone looks it over; copy and paste with any AI chat is always there; if the AI declines, no other AI takes over.
+- Lists and boxes (Claude's): what's in a box stays there until it's used, and only a tap leads on; an AI's answer is always looked over first; nothing from a list goes missing without a word; when in doubt, the words stay in the task's name; the backup file holds everything that's typed, never the passcode.
+- Getting around (Claude's): two quick taps on one spot count as one, except on the Back arrow; Back never leads around in a circle.
 - How it teaches (Claude's): one tip at a time; every tip shows who says so, and the app's own picks are labeled; every way to finish sooner shows its price.
 - How it looks (Claude's): "Red pen, blue pen." Not on the website yet.
 
@@ -27,11 +30,19 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Turned down: an event, and anything about his own life.
 - Which app: the video editor (Claude's). It has the most finished steps with dates, decisions that changed the plan, and steps still ahead.
 
+### December 22, 2026: who can use the AI inside the app
+- Decision: Dan's answer was "a," the option Claude had put to him like this: "you with a passcode, plus 2 free drafts a day for each visitor and 20 a day for all visitors together." For visitors, these are the numbers Living in the Word has.
+- Why it was recommended: anyone can see what the app does without having an AI account, and the most it can cost is known. The drafts are paid from the $100 a month of API credit in Dan's Max plan (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, read December 22, 2026). If visitors hit the limits every single day, this app and Living in the Word would use about $85 of it (Claude's estimate).
+- Turned down: only Dan, with a passcode; nobody, with copy and paste as the only way.
+- Nothing was thrown away: copy and paste stays, for everyone.
+- Replaces "AI by copy and paste first" (December 21, 2026).
+
 ## Log: Claude's, for Dan to look over
 
 ### December 21, 2026: the dates never come from an AI
 - Decision: an AI may draft the tasks and what comes first. The app works out every date itself.
 - Why: in a 2026 preprint, the plans that four AI models wrote were right 97.5% of the time with 5 steps and 44.5% with 100, on average, and the mistakes came mainly from what has to come before what (https://arxiv.org/abs/2606.00981). A stronger model in the same study got 98%; Claude wasn't tested. So the app does the arithmetic, and asks you to check the order.
+- Correction (December 22, 2026): "mainly" was too strong. The study says the errors come mainly from the map of the steps the AI draws, which holds what comes first and how long each step takes. In its breakdown of 1,000 such maps, 7.5% got the order wrong and 6.2% a length. So the app now says "most often," and names the lengths, too.
 
 ### December 21, 2026: plain files, no server, saved in the browser
 - Decision: no build step, no framework, no accounts. A security line in the page keeps it from sending anything anywhere.
@@ -40,6 +51,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 21, 2026: AI by copy and paste first
 - Decision: the app writes the request, you paste it into any AI chat and bring the answer back.
 - Why: a button inside the app needs a server on Dan's Cloudflare account and costs him money for every draft. Who may use it is his choice, so it waits for his answer. Copy and paste is free, and works with whatever AI someone already has.
+- Correction (December 22, 2026): it wouldn't be a new bill. The drafts would be paid from the $100 a month of API credit in Dan's Max plan, which Living in the Word already uses. When it's used up, requests stop until the next month's credit arrives (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, read December 22, 2026).
 
 ### December 21, 2026: one person, one task at a time
 - Decision: the plan counts people, not only links. Two tasks that could run side by side still take turns if one person does both.
@@ -87,3 +99,120 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 
 ### December 22, 2026: not on the website yet
 - Decision: the page isn't linked from the website and asks search engines not to list it, until Dan has tried it and chosen its name. Then a card on the Projects page, a "How I built it" note, and a screenshot.
+
+### December 22, 2026: the AI draft has a small server of its own
+- Decision: a Cloudflare Worker named `project-planner` in Dan's account, next to Living in the Word's.
+- Why: the key to the AI can't be in the website, because anyone can read a website's code. And a server of its own is what Dan chose for the video editor on November 3, 2026 (his "A"): a mistake in one can't break Living in the Word, whose server holds people's emails.
+- How it counts: in a Durable Object, a small record that Cloudflare makes by itself. It handles one request at a time, so two people can't take the same last draft, and Dan has no database to create.
+- Turned down: a new address on Living in the Word's server (nothing to set up, but one mistake could break both). Letting Cloudflare reach Anthropic without a stored key ("federated credentials" in Cloudflare's docs, https://developers.cloudflare.com/workers/configuration/federated-credentials/anthropic/, read from their source on GitHub, version of December 21, 2026): a key can't run out or leak that way, but Dan would have to copy five IDs between two dashboards, three of them into this public folder. A workspace of its own in the Claude Console with a spend limit: more steps, and the server stops at $60 by itself.
+
+### December 22, 2026: three numbers Dan didn't pick
+- Decision: 10 drafts a day with the passcode; 10 wrong passcodes a day from one connection; and when a month's drafts have cost $60, no more until the next month, for Dan, too.
+- Why: the $60 is what makes "about $85 of the $100" hold. 20 drafts a day for 30 days, at 10 cents to be safe, is $60. What a real draft costs isn't measured yet; the estimate is 4 to 8 cents. While a draft is being written, 10 cents are set aside for it, and then its real cost is counted.
+- Raising any of them is Dan's decision: it's his credit. They're at the top of `server/worker.js`.
+
+### December 22, 2026: the server keeps numbers, never words
+- Decision: it counts drafts and cents, and keeps a scrambled code of each connection that used one today, which changes every day. It never keeps what somebody typed or what the AI wrote, and its log holds errors only.
+- What Anthropic does is said on the screen before anyone taps, under "What's sent?": it keeps what's sent for 30 days, or longer if its safety checks flag something, and says it won't train an AI on it without permission (https://platform.claude.com/docs/en/manage-claude/api-and-data-retention, read December 22, 2026). So the app asks people to leave out anything private.
+
+### December 22, 2026: the draft shows while it's being written
+- Decision: the parts and their tasks appear as they come, with the seconds and a "Stop" button, and it goes on while you look at another screen.
+- Why: a draft is long. About the 13.6 seconds in Living in the Word, Dan said on November 3, 2026: "I feel like this is not a usable speed." A wait feels shorter when something happens (Claude's guess, not tested).
+- The AI: Claude (which one is a line in `js/ask.js`) at medium effort, the setting Anthropic's page says to start with (https://platform.claude.com/docs/en/build-with-claude/effort, read December 22, 2026). If it feels slow, "low" is one word in `server/worker.js`; the drafts could get worse.
+
+### December 22, 2026: nothing is added before you look it over
+- Decision: a draft is a proposal. It says whether it fits the due date, lists what the AI guessed, and lets you leave out parts or single tasks. If something you typed isn't in it, the app says so and offers to add it: a false alarm is better than a task that goes missing without a word.
+- Why: the AI writes the first list, and the person decides. It's also the moment to learn from it.
+- A stopped draft counts. Claude found nothing in Anthropic's pages that says stopping one saves its cost (December 22, 2026).
+
+### December 22, 2026: if the AI declines, no other AI takes over
+- Decision: the app says that the AI wouldn't answer, and offers other words or the person's own AI chat.
+- Why: Living in the Word works this way since October 26, 2026, after a security review: an automatic second try on another AI mostly helps people who misuse an app.
+
+### December 22, 2026: what the AI is told, after trying it out
+- Decision: `js/ask.js` holds every word the AI gets, one version for the button and for copy and paste.
+- How it was tried: Claude's session has no key to the real AI, so helpers in the session stood in for it, with exactly the same words. Fourteen projects in three rounds: seven at first (moving a food pantry, a potluck with a list, a website in five days, a birthday in Korean, taxes with only a name, a new tool at an office, and a visitor who tried to make it write a poem), four more with better rules, and three with teams in them (an office move, a charity run, a second bakery).
+- What changed because of it: the AI had planned a five-day website for two people, though the app plans for one, so it came out a day late. Now the rules say that the app plans for one person unless the project names somebody, and that the work has to fit the work days there are. Names are kept under 10 words.
+
+### December 22, 2026: what somebody typed beats what the AI wrote
+- Decision: a task in the draft is yours if it says the same: "Order cake" and "Order the cake," or "Ana paints the wall" and "Paint the wall" with Ana as the person. Then your length, person, day, priority, note and "done" stay. If the AI put more into it ("Buy balloons and streamers") or used other words, only your note goes along. Two rooms with the same task each keep their own. Risks and guesses you typed are kept next to the AI's.
+- If the app isn't sure, it asks: a typed task that only sounds like another one counts as missing.
+- Why: the AI's form has no place for a note, and an AI may change a length. In two checks by fresh eyes, typed notes disappeared without a word, one room got the other room's length, and "ice" was found in "prices."
+- Turned down: comparing whole names only. An AI often adds a small word, and then everything typed about that task would be lost.
+
+### December 22, 2026: what's in a box stays there until it's used
+- Decision: there are two boxes, one for your own list and one for an answer from an AI chat, in the last step of a new project and on Tasks. What's in them is saved with every letter and stays until you use it. The app doesn't guess whether something was typed or pasted.
+- Why: before, there was one box, and the app watched for an AI's answer in it, took it out and turned it into a draft. That guessing caused most of the eight problems a third check by fresh eyes found: typed lines were gone after "Back," a spreadsheet was taken for an AI's answer, and "Undo" put the wrong text back.
+- What went away: all of the code that guessed.
+
+### December 22, 2026: the button under a box says what comes next
+- Decision: "Make the plan" or "Add these" when the whole list can be read as it is. "Look it over" when something needs your eyes first: an AI's answer, always, and a list with lines in it that look different from the others.
+- An answer from an AI chat is looked over on the same screen as a draft from the button, and what you typed counts the same way. One way to look a draft over is easier to learn than two, and before, what an AI had guessed went into the notes before anybody had seen it.
+- In the last step of a new project, the button takes an answer that's still waiting in its box along. Turned down: making the plan from the list alone. The answer's tasks would be missing, and nobody would say so.
+- After a look, "Back to the list" or "Back to the answer" leads to the box, with everything still in it. "Throw it away" is only for the button's draft, with an "Undo," because there are only two a day. Turned down: a "Clear" button for each box, one more thing on the screen.
+
+### December 22, 2026: nothing from a list goes missing without a word
+- Decision: what the app can't use from a list is said before anything is added. Lines that look different from the others come with "Add them." Lines that can't be a task by themselves, like the total of a table, and headings with nothing under them are named. For an AI's answer the other lines are only counted ("2 other lines left out."), because an AI often writes a sentence before and after its list.
+- Why: in the fourth check by fresh eyes, rows with an empty name cell went missing, and long paragraphs were cut off.
+- Room for long things: a note holds up to 20,000 letters, a heading 140, a sprint goal and the Definition of Done 600. A name that's too long keeps its beginning, and all of it goes into the task's note. Only tasks count toward the 500, not the sentences around them.
+- Not said, on purpose: a big heading right above a smaller one ("# Party," then "## Food"), an AI's own empty headings, and lines without a word in them, like dashes or a number alone.
+- How it stays that way: each run of `tests/parts-test.mjs` makes up 3,000 lists and tables, some with Korean words, and looks for every word in the plan or in what's said.
+
+### December 22, 2026: a table is read by its titles, or by what's in it
+- Decision: if no title says "task," the tasks are in the first column with a title the app doesn't know ("Chapter"), or else in the first one with words in it ("Phase | Who | Days"). "Week 1" or "Monday" in front of a task is its heading. In the middle of a table, only a row in which every title is known starts a new one.
+- Why: people plan in tables like these. Before, "Phase" became the first task of the plan, and "Monday" the name of another one.
+- Turned down: asking which column is which. That's one more screen for every paste, and a wrong guess shows right away in the list.
+
+### December 22, 2026: when in doubt, the words stay in the name
+- Decision: only what's clearly a length, a link, a day or a person moves out of a task's name. "Call Mom after 5" and "Buy 7,521 cups" keep all their words.
+- Why: a name with a word too many is easy to see and to fix. A word that's gone isn't.
+
+### December 22, 2026: the app knows its own request
+- Decision: the request that's copied for an AI chat never becomes tasks, whichever box it lands in. The app says what it is and what to do with it. And it says that the AI found nothing missing only if the answer says just that; only then is the box emptied.
+- Why: the request has sample tasks in it, and they ended up in a plan. An answer that did have new tasks, in another form, was thrown away with "nothing that's missing."
+
+### December 22, 2026: "Start over"
+- Decision: once something is typed, the first step of a new project offers "Start over," with an "Undo." A last step that doesn't open offers it, too.
+- Why: a pasted table with an empty "Risks" row broke the last step for good, and nothing in the app led out of it. That mistake is fixed. The way out stays, for the next one nobody knows about yet.
+
+### December 22, 2026: two quick taps on one spot count as one
+- Decision: in the whole app, a second tap within half a second on the same spot does nothing. Only the Back arrow takes two, because it's on every screen and "Back, Back" means two screens. A tap that missed the button isn't a first one, and keys on a keyboard always count.
+- Why: after a tap, another button often comes up in the same place, so two quick taps on "Add it" made the plan, too. And for somebody who taps twice out of habit, a part of the list opened and closed again.
+- Turned down: a guard on single buttons ("Make the plan" and "Add these" had one, and the next double tap was on another button), and stopping only a tap that lands on something else ("Next" is on every question of "Check the order," so a double tap skipped one).
+- Tried by tapping every kind of button on every screen once and then twice, in a test browser, not on a phone yet. The half second and the size of the spot (24 pixels) are Claude's own pick.
+
+### December 22, 2026: Back leads up, never around
+- Decision: in a project, the Back arrow leads to the list of projects. Everywhere else it goes to the screen somebody came from, and if a link led right to this one, to the one above it, up to the first screen.
+- Why: opened at step 3 of a new project, Back led to step 2 and then back to step 3, again and again.
+
+### December 22, 2026: the backup file holds everything somebody typed
+- Decision: besides the plans, the file has the project somebody is in the middle of, what's in the boxes, and drafts that aren't used yet. Never the passcode. Opening a file never writes over something that's typed here: with a started project in both, the one here stays, and the app says so.
+- Why: when the browser doesn't save, the app tells people to keep their work in a file, and that file left out what they had just typed.
+
+### December 22, 2026: the AI says who does a task with "who:"
+- Decision: it ends a line with "who: IT dept," and not only with "IT dept."
+- Why: without the label, the app has to guess whether that's a person or a note. "IT dept" and "mary" don't look like names to it, so their work would have counted as yours, and the plan would have come out too long.
+- Tried on three projects with teams: every person and every team ("building services," "HR / Finance," "my sister-in-law") was read as the one who does the task.
+
+### December 22, 2026: what happens with a long list
+- Decision: up to 3,000 letters in the box, the AI writes the list out again and adds to it. For more, the app asks you to make the plan first; then the AI reads the tasks' names (up to 12,000 letters) and writes only what's missing. The app says so when it can't read all of them.
+- Why: writing a long list out again would use up all the room an answer has (8,000 tokens). Before, a long list was cut off without a word.
+- Turned down: more room for an answer. It would raise what a draft can cost.
+
+### December 22, 2026: one tab writes, the others wait
+- Decision: with the app open in two tabs, only one can ask for a project's draft. The other says "In another tab" and shows it when it's finished. If the first tab is closed, the other one gets what had come.
+- How: the browser's own locks. It takes them back by itself when a tab closes, so nothing waits forever.
+- Why: before, both could ask, which used two drafts, and one overwrote the other.
+
+### December 22, 2026: no AI button on the example
+- Decision: the button isn't there. "Paste a list" still is.
+- Why: nothing on the example is saved, so a draft was lost on the way back to Home, and it had still used up one of the day's two.
+
+### December 22, 2026: a passcode of at least 12 letters, kept once it has worked
+- Decision: with a shorter one the server gives no drafts to anybody, and its own page says why. The app keeps a passcode only after the server has said it's right. While a kept one doesn't work, Dan gets what any visitor gets, and the app tells him why.
+- Why: the ten wrong tries count for one connection, so somebody with hundreds of connections gets around them. Four random words can't be guessed that way. And before, one wrong try took the free drafts away.
+
+### December 22, 2026: it goes on the website, for everyone (Dan's choice)
+- Decision: the planner gets a card on the Projects page, and search engines may list it.
+- Why, in Dan's words: "I want this on the portfolio site, i want everyone to see it because it is impressive".
+- First, with him in chat: the name (Claude offers about three, each checked on the web) and the card's words.

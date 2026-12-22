@@ -2,16 +2,18 @@
 //
 //   #/            the first screen            #/learn, #/tips, #/words, #/practice, #/sources   the trainer
 //   #/new/1…3     a new project               #/p/<id>, …/tasks, …/notes, …/coach               one project
+//   #/owner       only Dan's: his passcode for AI drafts, and what they've cost
 
-import { planFor } from './engine.js?v=1';
-import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold } from './ui.js?v=1';
-import { homeScreen, newScreen, saveBackup } from './home.js?v=1';
-import { planScreen, openMenu, go } from './plan.js?v=1';
-import { tasksScreen } from './tasks.js?v=1';
-import { notesScreen } from './notes.js?v=1';
-import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=1';
-import { checkPlan, STAYS } from './coach.js?v=1';
-import * as state from './state.js?v=1';
+import { planFor } from './engine.js?v=3';
+import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=3';
+import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=3';
+import { planScreen, openMenu, go } from './plan.js?v=3';
+import { tasksScreen } from './tasks.js?v=3';
+import { notesScreen } from './notes.js?v=3';
+import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=3';
+import { ownerScreen } from './owner.js?v=3';
+import { checkPlan, STAYS } from './coach.js?v=3';
+import * as state from './state.js?v=3';
 
 const app = document.getElementById('app');
 
@@ -37,7 +39,8 @@ function screen() {
   if (first === 'words') return wordsScreen();
   if (first === 'practice') return practiceScreen();
   if (first === 'sources') return sourcesScreen();
-  if (first !== undefined && first !== '') queueMicrotask(() => location.replace('#/'));
+  if (first === 'owner') return ownerScreen();
+  if (first !== undefined && first !== '') queueMicrotask(() => goInstead('#/'));
   return homeScreen();
 }
 // If a screen can't be drawn, it says so and leaves the ways out open. Never a blank page.
@@ -45,7 +48,7 @@ const stillSaved = () => state.notSaving() ? '' : ' Your plans are still saved.'
 function screenThatFailed(e) {
   console.error(e); const [, first, id, tab] = location.hash.split('/'), p = first === 'p' && state.project(id), words = 'This screen didn’t open';
   return { title: words, back: '#/', ...(p ? { project: p, tab: TABS.some(t => t[0] === tab) ? tab : 'plan' } : {}), body: [p && h('h2', { class: 'big-answer' }, words),
-    h('p', { class: 'reading' }, `The app made a mistake here.${stillSaved()}${p ? ' The other tabs may still work.' : ''}`), h('div', { class: 'row-buttons' }, button('Save a backup file', saveBackup, { class: 'main' }), h('a', { class: 'second', href: '#/' }, 'Your projects'))] };
+    h('p', { class: 'reading' }, `The app made a mistake here.${stillSaved()}${p ? ' The other tabs may still work.' : ''}`), h('div', { class: 'row-buttons' }, button('Save a backup file', saveBackup, { class: 'main' }), h('a', { class: 'second', href: '#/' }, 'Your projects'), first === 'new' && state.draft() && button('Start over', startOver, { class: 'plain' }))] };
 }
 // Shown on every screen for as long as the browser won't save. Only the first time, a screen reader reads it out.
 function savingStrip(news) {
@@ -61,7 +64,7 @@ function draw() {
   const p = s.project;
   const tabs = p && h('nav', { class: 'tabs', 'aria-label': 'This project' }, TABS.map(([key, name, path]) => h('a', { href: `#/p/${p.id}${path}`, 'aria-current': key === s.tab ? 'page' : null, 'data-key': `tab-${key}` }, icon(key), h('span', {}, name))));
   const head = h('header', { class: `head ${s.home ? 'home-head' : ''}` },
-    s.home ? h('span', { class: 'brand' }, h('i'), 'Project planner') : h('a', { class: 'icon-button', href: s.back, 'aria-label': 'Back', on: { click: e => { if (!p && cameFromHere()) { e.preventDefault(); history.back(); } } } }, icon('back')),
+    s.home ? h('span', { class: 'brand' }, h('i'), 'Project planner') : h('a', { class: 'icon-button', href: s.back, 'aria-label': 'Back', on: { click: e => { if (!p) { e.preventDefault(); goBack(s.back); } } } }, icon('back')),
     p && h('span', { class: 'head-name' }, p.name), p && tabs, p && button(icon('more'), () => openMenu(p.id), { class: 'icon-button menu', 'aria-label': 'More for this project' }));
   document.title = s.home ? 'Project planner' : `${s.title}, Project planner`;
   document.body.className = p ? 'in-project' : s.hero ? 'is-hero' : '';
@@ -78,24 +81,17 @@ function redraw() {
 state.onChange(redraw);
 addEventListener('redraw', redraw);
 
-// Every address gets a number in the browser's history, so the Back arrow knows whether there's a screen of this app
-// behind it (then it goes there) or not (then it goes to the screen above).
-const number = () => history.state?.n || 0, cameFromHere = () => number() > 0;
-let count = number();
-const countIt = () => { if (history.state) count = number(); else history.replaceState({ n: ++count }, ''); };
-
 // Going somewhere new starts at the top. Going back returns to where you were.
 const places = new Map(); let here = location.hash, forward = false;
 addEventListener('click', e => { if (!e.defaultPrevented && e.target.closest?.('a[href^="#"]')) forward = true; });
 addEventListener('hashchange', () => {
-  countIt();
+  countScreen();
   places.set(here, lastY); const isNew = forward || !places.has(location.hash); forward = false; here = location.hash;
   if (here === '' || here === '#/') state.forgetExample();                          // back on the first screen: the example starts over
   hideOldToast(); draw(); scrollTo(0, isNew ? 0 : places.get(here)); app.querySelector('h1')?.focus({ preventScroll: true });
 });
 let lastY = 0; addEventListener('scroll', () => { lastY = scrollY; }, { passive: true });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-if (history.state?.sheet) history.replaceState({ n: 0 }, '');
 
 // Something in the app broke while a button was doing its work: say so, instead of nothing at all. Other pages' scripts don't count.
 const HERE = new URL('.', import.meta.url).href, sayBroken = () => toast(`That didn’t work.${stillSaved()}`);

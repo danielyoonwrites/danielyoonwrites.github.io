@@ -7,7 +7,7 @@
 // Each rule belongs to a lesson (lessons.js), where the reason and its source are.
 // Where a number is this app's own pick and not a source's, the comment says so.
 
-import { DAY, addDays, day, daysText, quoted, flow, isSet, stillWaitingFor, workDaysBetween, personOf } from './engine.js?v=1';
+import { DAY, addDays, day, daysText, quoted, flow, isSet, stillWaitingFor, workDaysBetween, personOf } from './engine.js?v=3';
 
 const list = (tasks, end) => quoted(tasks.map(t => t.name), { end });
 const some = (n, one, many) => n === 1 ? one : many.replace('#', n);
@@ -74,7 +74,7 @@ export function checkPlan(project, plan, now) {
   if (noLength.length) add('length', 'last', some(noLength.length, 'One task has no length yet', '# tasks have no length yet'), 'The plan counts each of them as one day until you say more.', { label: 'Set the lengths', go: 'tasks' }, noLength);
 
   if (project.unsure && active.length > 1) add('order', ...(project.unsure === 'app' ? ['first', 'Does every task really wait for the one above it?', 'The app assumed so. If two can happen at the same time, the finish may move up.']
-    : ['draft', 'Has anybody checked the order?', 'If an AI drafted this list, what has to come first is where it slips most.']), { label: 'Check the order', go: 'order' });
+    : ['draft', 'Has anybody checked the order?', 'If an AI drafted this list, what has to come first is where it slips most often.']), { label: 'Check the order', go: 'order' });
 
   const stuck = open('held', all.filter(t => t.status === 'todo' && at(t.id).hold)), behind = [...new Set(stuck.map(t => at(t.id).by))];
   if (stuck.length) add('held', 'first', `${list(stuck)} ${stuck.length > 1 ? 'wait' : 'waits'} for ${behind.length > 1 ? 'something that’s on hold' : `“${all.find(t => t.id === behind[0]).name},” which is on hold`}`, `So ${stuck.length > 1 ? 'they’re' : 'it’s'} out of the plan for now, too. If ${stuck.length > 1 ? 'one of them' : 'it'} can go ahead anyway, take the link away.`, { label: 'Look at it', go: 'task', id: stuck[0].id }, stuck);
@@ -153,7 +153,7 @@ const shortest = plan => daysText(plan.shortest), real = plan => daysText(plan.f
 const TIPS = [
   { id: 'event', lesson: 'fixed', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.event, text: c => `“${c.event.name}” is planned for ${c.date(c.plan.tasks.get(c.event.id).startDate)}, as soon as it can be. Does it happen on ${c.date(c.project.due)}?`, act: c => ({ label: `Yes, on ${c.date(c.project.due)}`, go: 'event', id: c.event.id }), no: c => `event:${c.event.id}` },
   { id: 'order', lesson: 'first', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.unsure === 'app', text: () => 'The app assumed each task waits for the one above it. Go through them once, and the finish may move up.', act: { label: 'Check the order', go: 'order' } },
-  { id: 'draft', lesson: 'draft', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.unsure === 'draft', text: () => 'If an AI drafted this list, go through the order once. What has to come first is where it slips most.', act: { label: 'Check the order', go: 'order' } },
+  { id: 'draft', lesson: 'draft', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.unsure === 'draft', text: () => 'If an AI drafted this list, go through the order once. What has to come first is where it slips most often.', act: { label: 'Check the order', go: 'order' } },
   { id: 'dayless', lesson: 'fixed', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.dayless, text: c => `“${c.dayless.name}” has no day yet, so the plan puts it as early as it can.`, act: c => ({ label: 'Set the day', go: 'task', id: c.dayless.id }) },
   { id: 'length', lesson: 'last', on: ['waterfall', 'scrum', 'hybrid'], when: c => c.noLength > 0, text: c => `${some(c.noLength, 'One task has', '# tasks have')} no length yet, so the plan counts ${c.noLength > 1 ? 'each' : 'it'} as one day.`, act: { label: 'Set the lengths', go: 'tasks' } },
   { id: 'late', lesson: 'late', on: ['waterfall', 'scrum', 'hybrid'], when: c => c.plan.margin !== null && c.plan.margin < 0, text: c => `${c.goal ? `The work runs past “${c.goal.name}.”` : 'This plan ends after it’s due.'} That’s [negative float|negative-float], and the best day to say so is today.` },
