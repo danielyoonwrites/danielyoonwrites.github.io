@@ -183,7 +183,7 @@ export function listBox({ about, text = '', onInput, ai = false, perWeek = 5, fr
     h('li', {}, h('span', {}, 'Paste it into any AI chat, like ', link('Claude', 'https://claude.ai'), ', ', link('ChatGPT', 'https://chatgpt.com/'), ' or ', link('Gemini', 'https://gemini.google.com'), '. Send it, and copy the whole answer.')),
     h('li', {}, h('span', {}, 'Come back and paste the answer in the box below.')));
   return [fold('ai-draft', ['Let AI draft it', h('small', {}, 'For when you don’t know where to start')], [steps, h('p', { class: 'hint' }, 'This app never sees your AI account. An AI slips most often on what has to come first, so check the order it gives you.')], { open: ai }),
-    h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'One task on each line'), h('span', { class: 'hint' }, 'Add how long it takes if you know, like “2 days.”'), box), said];
+    h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'One task on each line'), h('span', { class: 'hint' }, 'Add how long it takes if you know, like “2 days.” Rows copied from a spreadsheet work, too, titles and all.'), box), said];
 }
 export function notesFrom(read) {
   return [...read.risks.map(r => ({ type: 'risk', ...r })), ...read.assumptions.map(a => ({ type: 'note', text: `We’re assuming: ${a}` }))];

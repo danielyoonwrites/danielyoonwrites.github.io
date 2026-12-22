@@ -52,6 +52,7 @@ function toDate(text, from) {
   const d = iso ? iso[0] : !m ? '' : m[3] ? make(m[3]) : make(+from.slice(0, 4)) >= from ? make(+from.slice(0, 4)) : make(+from.slice(0, 4) + 1);
   return isDate(d) ? d : null;
 }
+const onlyWeekday = new RegExp(`^(?:a )?(?:${WEEKDAYS})\\.?$`, 'i');
 const numbersIn = s => (s.replace(anyDate, ' ').match(/\d+/g) || []).map(Number);
 // “after 2, 5” and “after 1-3,” which is 1, 2 and 3
 const needsIn = s => [...new Set(numbersIn(s.replace(anyDate, ' ').replace(/(\d+)\s*[-–]\s*(\d+)/g, (_, a, b) => +a < +b && b - a < 100 ? Array.from({ length: b - a + 1 }, (_, i) => +a + i).join(' ') : `${a} ${b}`)))];
@@ -62,7 +63,9 @@ const afterCell = new RegExp(`^(after|needs|waits for|depends on|predecessors?)\
 const linksIn = c => { const m = c.match(afterCell); if (!m || !/\d/.test(m[2])) return null;                        // “after 3 (once it’s dry)” is a link, “after 5 pm” and “after 2 days” aren't
   return !m[3] || /^[(.]/.test(m[3]) || /^after$/i.test(m[1]) && !/^(?:[ap]\.?m\b|o['’]clock|:\d|\.\d|(?:d|h|w|m)(?:ays?|ours?|rs?|eeks?|ks?|in|onths?)\w*\b)/i.test(m[3]) ? needsIn(m[2]) : null; };
 const mostCell = /^(must|should|could)(?:[\s-]+(?:have|do))?(?:\s*[(,;:–—-]\s*(.*?)\)?)?$/i;
-const NAME = /^[\p{Lu}\p{Lo}][\p{L}\p{M}'’.-]*(?:\s+(?:(?:and|&)\s+)?[\p{Lu}\p{Lo}][\p{L}\p{M}'’.-]*){0,3}$/u;            // Sam, Ana Lee, Sam and Ana
+// Somebody: Sam, Ana Lee, Sam and Ana, mom, the caterer. Other small words are more likely a note (“urgent,” “see the folder”).
+const NAME = /^[\p{Lu}\p{Lo}][\p{L}\p{M}'’.-]*(?:\s+(?:(?:and|&)\s+)?[\p{Lu}\p{Lo}][\p{L}\p{M}'’.-]*){0,3}$/u, SOMEBODY = /^(?:(?:my|our|the)\s+)?(?:mom|mum|dad|parents|wife|husband|sister|brother|son|daughter|grand(?:ma|pa|parents)|friends?|neighbors?|boss|team|volunteers?)$|^(?:the|my|our)\s+\p{Ll}+(?:er|or|ist|ian|lord|lady)$/iu;
+const isWho = c => NAME.test(c) || SOMEBODY.test(c);
 const isPlain = c => !c || lengthOnly.test(c) || noneCell.test(c) || mostCell.test(c) || linksIn(c) !== null;
 // Only numbers: “3,” “3, 5,” “2-4,” or “3FS+2 days,” the way planning programs write “after 3.” A date or “1.2” isn't one.
 const onlyLinks = c => { const bare = c.replace(/\b(\d{1,3})\s*fs\b(?:\s*[+-]\s*\d+(?:\.\d+)?\s*(?:%|[a-z]+)?)?/gi, '$1'); return /^#?\d{1,3}(?:\s*(?:[,;&+]|and|[–-](?!\s*\d+\s*-))\s*#?\d{1,3})*$/i.test(bare) ? needsIn(bare) : null; };
@@ -79,7 +82,8 @@ const TITLES = {
   status: /^(?:status|state|progress|% ?(?:complete|done))$/i,
   note: /^(?:notes?|comments?|remarks?)$/i,
   skip: /^(?:wbs|outline (?:number|level)|(?:task )?mode)$/i,
-  other: /^(?:starts?|finish|ends?|due|dates?|(?:start|finish|end|due|target) dates?)$/i,
+  notBefore: /^(?:not before|not earlier than|no earlier than|earliest(?: start| date)?)$/i,
+  other: /^(?:on|when|starts?|finish|ends?|due|dates?|(?:start|finish|end|due|target) dates?)$/i,
 };
 function titlesIn(cells) {
   const kinds = cells.map(c => Object.keys(TITLES).find(k => TITLES[k].test(c.replace(/\s*\(.*\)$/, '')))), known = kinds.filter(Boolean).length, first = kinds.includes('name') ? kinds.indexOf('name') : kinds[0] === 'n' ? kinds.indexOf(undefined) : -1;
@@ -134,6 +138,7 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
     const setDay = (word, text) => { t[/^(on)?$/i.test(word) ? 'on' : 'notBefore'] = toDate(text, from); };
     const note = text => { t.note = t.note ? `${t.note}\n${text}` : text; }, me = who => who.replace(/^(?:me|myself|i|you)$/i, 'Me');        // to an AI, “you” is the person who asked
     // A cell says what it is by itself, and in a table the title above it settles the rest. `may` asks: could this cell be that?
+    const spare = [];                                 // dates and other things under a title: they go into the note, unless an event needs its day
     const readCell = (c, { kind, title, unit = 'd' } = {}) => {
       const may = what => !kind || kind === what || kind === 'any' && !columns.some(x => x.kind === what);
       if (kind === 'skip') return;
@@ -143,15 +148,19 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
       if (kind === 'group') { t.group = group = c; return; }
       if (kind === 'status' && (t.status = Object.keys(STATUS).find(k => STATUS[k].test(c)) || null)) return;
       if (kind === 'note') return note(c);
-      if (kind === 'other' || kind === 'status') return note(`${title}: ${c}`);
-      const d = c.match(dayInCell), rest = d && c.replace(d[0], ' ').replace(/^[\s,;(]+|[\s,;)]+$/g, ''); if (d && isPlain(rest)) { setDay(d[1], d[2]); return rest && readCell(rest, { kind, title, unit }); }
+      if (kind === 'status') return note(`${title}: ${c}`);
+      // “on April 17,” “after 1, not before April 3,” “on April 17 (Saturday), 3 pm.” But “Ask him about the sale on March 3” is a note, and so is “On March 3 Bob is away.”
+      const d = c.match(dayInCell), rest = d && c.replace(d[0], ' ').replace(/^[\s,;(]+|[\s,;)]+$/g, ''), plain = d && isPlain(rest);
+      if (d && (plain || d.index === 0 && (!/^on$/i.test(d[1]) || /^event\b/i.test(name) || kind === 'other' || /^(?:at\b|from\b|all day|\d)/i.test(rest) || onlyWeekday.test(rest)))) { setDay(d[1], d[2]); return !rest || onlyWeekday.test(rest) ? undefined : plain ? readCell(rest, { kind, title, unit }) : note(rest); }
+      if (kind === 'notBefore' && toDate(c, from)) { t.notBefore = toDate(c, from); return; }
+      if (kind === 'other' || kind === 'notBefore') { spare.push([title, c]); return; }
       const long = may('days') && t.days === null && c.match(lengthOnly), number = (!kind || kind === 'days') && t.days === null && c.match(/^(?:\d+(?:\.\d+)?\s*[-–]\s*)?(\d+(?:\.\d+)?)$/);
       const links = may('after') && (linksIn(c) || (kind === 'after' || !kind && !number) && onlyLinks(c)), most = may('most') && !t.priority && c.match(mostCell), who = c.match(/^(?:who|owner|assigned to|by)\s*:?\s+(.+)$/i);
       if (long) t.days = toDays(long[1], long[2], perWeek);
       else if (number) t.days = toDays(number[1], unit, perWeek);
       else if (links) t.after = links;
       else if (most) { t.priority = most[1].toLowerCase(); if (most[2]) note(most[2]); }
-      else if (!kind && !t.who && (who && !/^by\b.*\d/i.test(c) || t.priority && NAME.test(c))) t.who = me(who ? who[1] : c);
+      else if (!kind && !t.who && (who && !/^by\b.*\d/i.test(c) || t.priority && isWho(c))) t.who = me(who ? who[1] : c);
       else note(title ? `${title}: ${c}` : c);
     };
     let name = '';
@@ -177,6 +186,8 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
     if (!name) continue;
     if (t.kind === 'work' && /^wait(ing)?( (for|until|on)\b|$)/i.test(name)) t.kind = 'wait';
     t.name = name[0].toUpperCase() + name.slice(1);
+    const its = t.kind === 'event' && !t.on ? spare.findIndex(([, c]) => toDate(c, from)) : -1; if (its >= 0) t.on = toDate(spare.splice(its, 1)[0][1], from);
+    for (const [title, c] of spare) note(`${title}: ${c}`);
     if (t.on) t.kind = 'event';                       // “on April 17”: it happens on a set day
     if (t.kind === 'milestone') t.days = 0; else if (t.kind === 'event') t.days ||= 1;
     out.tasks.push(t);
