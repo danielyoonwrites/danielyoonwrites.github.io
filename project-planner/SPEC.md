@@ -47,6 +47,16 @@ All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
 
 - `js/read.js` reads one task a line, with a length, "after 1, 2," must/should/could, a name, headings, risks and assumptions. A name stays whole; if a length isn't clear, the app asks instead of guessing.
 - A table copied from a spreadsheet or a planning program is read by its row of titles. What the app has no place for goes into the task's note, with its title.
+- An AI's answer often has a sentence before and after its list. Then only the lines in the form the app asked for count ("1 | Choose a menu | 1 day | none | must"), and the app says what it left out.
+
+## The two boxes
+
+In the last step of a new project, and on Tasks, there's a box for your own list and one for an answer from an AI chat.
+
+- What's in a box is saved with every letter. It stays there until you use it, even after a reload.
+- The button under a box says what comes next. "Make the plan" or "Add these": your list can be read as it is. "Look it over": something needs your eyes first. That's always so for an AI's answer, and for a list with lines in it that look different from the others. In the last step, an answer that's still waiting in its box comes along.
+- Looking it over names the lines of your list that were left out, and offers "Add them." "Back to the list" or "Back to the answer" leads to the box again, with everything still in it.
+- "Undo" after adding tasks puts the text back into its box.
 
 ## The AI draft
 
@@ -59,7 +69,7 @@ All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
 - **What you typed counts.** If a task in the draft says the same as one you typed ("Order cake," "Order the cake"), your length, person, day, note and what's done already stay, whatever the AI wrote. If the AI put more into it or used other words, only your note goes along. A task you add back keeps your heading and what comes before it.
 - **Long lists.** The box takes any list, but the AI can write out only about 3,000 letters of it again. For a longer one the app says so: make the plan first, then let the AI add what's missing. There it reads the names of your tasks from the top, 12,000 letters of them (about 400 short names), and the app says so when that's not all of them.
 - **How many.** 2 free drafts a day for each visitor (one internet connection, so people on the same Wi-Fi share them) and 20 a day for all visitors together. The app says how many are left. When something goes wrong, it says what happened and whether the draft still counts.
-- **Your own AI chat.** Always there, and the only way when the free drafts are used up or the server doesn't answer: the app writes the request, you paste it into any AI chat, and paste the answer into the box. Then you look it over the same way as a draft from the button. The app never sees your AI account.
+- **Your own AI chat.** Always there, and the only way when the free drafts are used up or the server doesn't answer: the app writes the request, you paste it into any AI chat, and paste the answer into its box. Then you look it over the same way as a draft from the button. The app never sees your AI account.
 - **Dan's own.** At `#/owner` he types his passcode once. That gives him 10 drafts a day of his own, and a page with what was used today, what this month has cost, and what went wrong last. Under each draft he also sees how long it took and what it cost. Nothing in the app links there. The browser keeps the passcode once it has worked. If it stops working (it was changed, or ten wrong ones came from his connection), the app says so and gives him what any visitor gets.
 - After an AI's list, or a list whose order the app assumed, the app asks you to go through the order once.
 
@@ -97,7 +107,8 @@ The real story of the video editor on this website: its finished steps with thei
 ## Keeping plans
 
 - Only in this browser, on this device. The server never gets a plan to keep. A backup file saves everything and opens on another device; if a plan is newer here, the app asks which copy to keep.
-- A draft you haven't used yet is kept in this browser, too, until you add it or throw it away. If you delete its project and tap "Undo," both come back.
+- A draft you haven't used yet is kept in this browser, too, until you add it or throw it away, and so is what's in the two boxes. If you delete the project and tap "Undo," all of it comes back.
+- A half-typed project waits for you. "Start over" on its first step drops it, with an "Undo."
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.
 - At most 500 tasks in one project. The app says so before anything is lost.

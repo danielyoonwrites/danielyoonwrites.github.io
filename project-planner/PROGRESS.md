@@ -5,9 +5,10 @@ A planner and a trainer in one ("Project planner" is a working name). Live at ht
 ## Where it stands
 - **The first version** (pull request 174, merged December 22, 2026): a new project in three short steps; the plan as Waterfall, Scrum, Kanban or Hybrid with one tap; what to do today, what can't slip, and how to finish sooner; Tasks, Notes and a Coach that checks the plan; the trainer with 60 tips, 89 terms, 41 practice questions and 38 sources; the video editor's real story as the example.
 - **The AI inside the app** (pull request PRNUMBER, Dan's "a"): "Let AI draft it" writes a first list of tasks while you watch, and you look it over before anything is added. 2 free drafts a day for each visitor, 20 for all of them together, 10 for Dan with his passcode, and a stop at $60 a month. It works once Dan has done the setup below; until then the app offers copy and paste, as before.
-- **A fresh look before it went out**: another AI that hadn't seen the code found twelve problems in the app, none in the spending limits. All twelve are fixed, each with a check of its own (`DECISIONS.md`, the last five entries, has the ones that were choices).
-- **Checks**, all passing on December 22, 2026: 166 on the dates (with more than 7,000 made-up projects), 167 on reading and saving, 81 on the server, 586 in a test browser at 320, 360 and 1280 pixels, 286 on the trainer. To test the checks themselves, 158 mistakes were put into the new code on purpose, one at a time: 157 were caught, and the last one makes no difference.
-- **Tried out**: eleven projects drafted by helpers in Claude's session, standing in for the real AI with exactly its words (`DECISIONS.md`, "what the AI is told").
+- **Three fresh looks before it went out**: an AI that hadn't seen the code looked for problems, three times, and found twelve, ten and eight in the app. None were in the spending limits (the third look was only at the app's newest changes, not at the server). All are fixed, each with a check of its own. Most of the last eight had one cause, the app's guessing whether a list was typed or pasted, so that part was built again from scratch (`DECISIONS.md`, December 22, 2026).
+- **Checks**, all passing on December 22, 2026: 166 on the dates (with more than 7,000 made-up projects), PARTS on reading and saving, 81 on the server, BROWSER in a test browser at 320, 360 and 1280 pixels, 286 on the trainer. MUTANTS
+- **Random taps**: a script tapped, typed and pasted at random in two open tabs, more than 2,500 times. It found one lost line, now fixed, and since then nothing typed has gone missing.
+- **Tried out**: fourteen projects drafted by helpers in Claude's session, standing in for the real AI with exactly its words (`DECISIONS.md`, "what the AI is told").
 - **Not checked**: a real draft, its time and its cost; the server in Dan's own account (its checks also pass in Cloudflare's own program on Claude's computer); a real phone; Safari and Firefox; the KakaoTalk in-app browser; a screen reader; how a phone opens the calendar file; the copied request in a real ChatGPT, Gemini or Claude app.
 
 ## Waiting on Dan
@@ -29,7 +30,7 @@ Button names are from Anthropic's and Cloudflare's own help pages, read December
 4. The questions below, one at a time.
 
 ## Open questions, one at a time
-1. The name. Dan's idea (December 22, 2026): "maybe a name like: Assistant to the Regional Manager. Joke from the office". Claude adds "Assistant to the Project Manager" and one or two others, each checked on the web first, and Dan picks.
+1. The name. Dan's idea (December 22, 2026): "maybe a name like: Assistant to the Regional Manager" ("Joke from the office"). Claude recommends "Assistant to the Project Manager." Two more to choose from: "Days to Spare" and "What Comes First." Looked up the same day, in search results only: an AI helper on GitHub is already called "Assistant to the Regional Manager" (https://github.com/Chandramani/atrm). Nothing turned up with exactly one of the other three names; the closest is Deloitte's "Assistant Project Manager." The trademark office's own database wasn't searched.
 2. The words for its card on the Projects page, and where the card goes in the list.
 3. The look: what he likes and what he doesn't.
 

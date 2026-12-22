@@ -138,10 +138,25 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Why: the AI's form has no place for a note, and an AI may change a length. In two checks by fresh eyes, typed notes disappeared without a word, one room got the other room's length, and "ice" was found in "prices."
 - Turned down: comparing whole names only. An AI often adds a small word, and then everything typed about that task would be lost.
 
-### December 22, 2026: a pasted answer gets the same look-over as the button's
-- Decision: when an AI's answer is pasted into the box, it becomes a draft to look over, on the same screen as after the button, and what else was in the box counts as typed by you. If a draft is waiting already, the pasted answer stays a list in the box, and the app says how many other lines it leaves out.
-- Why: before, an answer pasted under typed lines pushed those lines out without a word, and what the AI had guessed went into the notes before anybody had seen it. One way to look a draft over is easier to learn than two.
-- What went away: adding a pasted answer straight from the box.
+### December 22, 2026: what's in a box stays there until it's used
+- Decision: there are two boxes, one for your own list and one for an answer from an AI chat, in the last step of a new project and on Tasks. What's in them is saved with every letter and stays until you use it. The app doesn't guess whether something was typed or pasted.
+- Why: before, there was one box, and the app watched for an AI's answer in it, took it out and turned it into a draft. That guessing caused most of the eight problems a third check by fresh eyes found: typed lines were gone after "Back," a spreadsheet was taken for an AI's answer, and "Undo" put the wrong text back.
+- What went away: all of the code that guessed.
+
+### December 22, 2026: the button under a box says what comes next
+- Decision: "Make the plan" or "Add these" when the whole list can be read as it is. "Look it over" when something needs your eyes first: an AI's answer, always, and a list with lines in it that look different from the others.
+- An answer from an AI chat is looked over on the same screen as a draft from the button, and what you typed counts the same way. One way to look a draft over is easier to learn than two, and before, what an AI had guessed went into the notes before anybody had seen it.
+- In the last step of a new project, the button takes an answer that's still waiting in its box along. Turned down: making the plan from the list alone. The answer's tasks would be missing, and nobody would say so.
+- After a look, "Back to the list" or "Back to the answer" leads to the box, with everything still in it. "Throw it away" is only for the button's draft, with an "Undo," because there are only two a day. Turned down: a "Clear" button for each box, one more thing on the screen.
+
+### December 22, 2026: lines that are left out are named
+- Decision: when only some lines of your list look like tasks, the app names the others before anything is added and offers "Add them." For an AI's answer it only counts them ("2 other lines left out."), because an AI often writes a sentence before and after its list.
+- Why: before, a typed line between two rows with "|" in them was dropped without a word.
+
+### December 22, 2026: "Start over," and two quick taps
+- Decision: once something is typed, the first step of a new project offers "Start over," with an "Undo." A last step that doesn't open offers it, too.
+- Why: a pasted table with an empty "Risks" row broke the last step for good, and nothing in the app led out of it. That mistake is fixed. The way out stays, for the next one nobody knows about yet.
+- Two quick taps count as one: on "Undo," on "Make the plan," and on "Look it over," where the button that adds the tasks comes up in the same place.
 
 ### December 22, 2026: the AI says who does a task with "who:"
 - Decision: it ends a line with "who: IT dept," and not only with "IT dept."
