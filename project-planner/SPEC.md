@@ -13,14 +13,14 @@ The first version does planning best (his choice; `DECISIONS.md`).
 ## The screens
 
 - **Home.** What the app does for you, "Plan a project," "Look at a real one," a piece of the real example, the trainer, and where your plans are kept. With plans saved, it lists them, each with its finish date.
-- **A new project, three short steps.** What it is, and what done looks like. When you can work on it: start, due date, weekdays, days off. What needs doing: one task a line, a list copied from a spreadsheet, or a list drafted by an AI.
+- **A new project, three short steps.** What it is, and what done looks like. When you can work on it: start, due date, weekdays, days off. What needs doing: tap "Let AI draft it," or type one task a line, or paste a list from a spreadsheet.
 - **Plan.** A very big finish date and how much time there is to spare. "Start with this": what to do today. Then the plan in one of four ways, switched with one tap, the tasks staying the same:
   - Waterfall: a timeline. Red bars can't slip; blue bars can, and the thin line behind each shows how far.
   - Scrum: two-week sprints (one to four weeks) with a goal, how full each person is, a Definition of Done, and what's next.
   - Kanban: a board with a limit on how much goes at once, and a forecast from how long your own finished tasks took.
   - Hybrid: milestones hold the dates on the outside, sprints move the work on the inside.
   - "Which one fits?" asks up to three questions and suggests one.
-- **Tasks.** Quick-add, paste a list, check the order one link at a time, set the lengths, sort by must, should, could. A task opens on its own sheet: how long, what has to finish first, who, and more.
+- **Tasks.** Quick-add, paste a list, have an AI write what's missing, check the order one link at a time, set the lengths, sort by must, should, could. A task opens on its own sheet: how long, what has to finish first, who, and more.
 - **Notes.** Notes, decisions, risks (chance times impact, and what to do if it happens), problems with a name on each, and changes.
 - **Coach.** The plan check, then the trainer.
 - **Learn.** Practice (five questions at a time; the ones you get right come back after 1, 3, 7, 21 and 60 days, a missed one the next day), 60 tips with their reasons in the order a project happens, 89 terms, and all 38 sources with links.
@@ -33,7 +33,7 @@ All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
 
 - Time is counted in quarter days on a line of work days. Weekends and days off are skipped.
 - A task starts when everything it needs is finished and its person is free. One person never does two tasks at once. The app tries several orders and keeps the one that finishes first.
-- Waiting (paint, a permit, a delivery) takes days but nobody's time.
+- Waiting (paint, a permit, a delivery) takes days but nobody's time. For now it's counted in work days, too, so a wait that goes over a weekend comes out too long (`PROGRESS.md`, "Next step").
 - **Float** is how long a task can wait before the finish moves. **Critical** means none. The textbook looks only at the links; here people count, too, and the app says so.
 - **Events** happen on a set day, ready or not, even on a weekend. If the plan leads up to one, it's judged by the room before that day, in whole work days, rounded down.
 - **Late** means the plan ends after its due date, even with no work day in between.
@@ -43,13 +43,36 @@ All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
 - **Make it fit.** When a plan is late, the app tries changes and shows what each one gets you: leave out a could or a should, give a task to someone else, start one early, work a weekend day, or move the due date. It never offers to leave out a must.
 - **Baseline.** A saved copy of the plan. The timeline then shows how far each task moved.
 
-## The list reader, and AI
+## The list reader
 
 - `js/read.js` reads one task a line, with a length, "after 1, 2," must/should/could, a name, headings, risks and assumptions. A name stays whole; if a length isn't clear, the app asks instead of guessing.
 - A table copied from a spreadsheet or a planning program is read by its row of titles. What the app has no place for goes into the task's note, with its title.
-- **AI, for now by copy and paste.** The app writes the request; you paste it into any AI chat and bring the answer back. The app never sees your AI account. It gives the AI the project, the rules for breaking it down, and the exact form to answer in. An AI drafts tasks, links and risks, never dates.
+
+## The AI draft
+
+"Let AI draft it" writes a first list: the tasks, what has to finish first, how long each takes, what could go wrong, and what it had to guess. It never writes when things happen; the app works that out.
+
+- **Where.** In the last step of a new project, and on Tasks. A project that has a list already gets only what's missing from it.
+- **What the AI sees.** The project's name, what done looks like, its dates and work days, what's been typed into the box, and the names of the tasks already on the list. Nothing else, and nothing before the tap. "What's sent?" says so on the screen, and what Anthropic keeps and for how long.
+- **While it writes.** The parts and their tasks appear as they come, with the seconds and a "Stop" button. It goes on while you look at another screen, and a message says when it's ready. After a reload, what had come is still there.
+- **You look it over first.** Nothing is added before that. Each part opens, so you can leave tasks out. The draft says whether it fits the due date, lists what it guessed, and asks about anything you typed that isn't in it.
+- **How many.** 2 free drafts a day for each visitor (one internet connection, so people on the same Wi-Fi share them) and 20 a day for all visitors together. The app says how many are left.
+- **Your own AI chat.** Always there, and the only way when the free drafts are used up or the server doesn't answer: the app writes the request, you paste it into any AI chat and bring the answer back. The app never sees your AI account.
+- **Dan's own.** At `#/owner` he types his passcode once. That gives him 10 drafts a day of his own, and a page with what was used today, what this month has cost, and what went wrong last. Under each draft he also sees how long it took and what it cost. Nothing in the app links there.
 - After an AI's list, or a list whose order the app assumed, the app asks you to go through the order once.
-- What leaves the app: the plan as text, a calendar file, a backup file. Each only when you tap it.
+
+What leaves the app: a project's words when you tap "Let AI draft it," and the plan as text, a calendar file or a backup file when you tap for one. Asking how many drafts are left sends nothing you typed.
+
+## The server
+
+The key to the AI can't be in the website, because anyone can read a website's code. So a small server holds it: `server/worker.js`, a Cloudflare Worker named `project-planner` in Dan's account, at https://project-planner.danyoonsignup.workers.dev. Cloudflare puts it online after every merge.
+
+- It takes only the fields listed above, cuts them to a length, and writes the request itself (`js/ask.js`). What a visitor types is marked as theirs and can't change the rules, so it's no use as a free chat.
+- It asks Claude Opus 5.6, at medium effort, for 8,000 tokens at most, and passes the answer on as it's written.
+- It counts, one request at a time, so two people can't take the same last draft. It keeps numbers only: how many drafts today and this month, what they cost, what went wrong last, and a scrambled code of each connection that used one today. The code changes every day. Never what somebody typed, and never what the AI wrote.
+- When a month's drafts have cost $60, it stops until the next month, for Dan, too. After 10 wrong passcodes in a day from one connection, it takes none from there until the next day. A day starts at midnight in California.
+- A draft that never came doesn't count. One that was stopped or broke off does, because the AI had started writing.
+- If the AI declines a project, the app says so. No other AI takes over.
 
 ## The plan check
 
@@ -71,7 +94,8 @@ The real story of the video editor on this website: its finished steps with thei
 
 ## Keeping plans
 
-- Only in this browser, on this device. A backup file saves everything and opens on another device; if a plan is newer here, the app asks which copy to keep.
+- Only in this browser, on this device. The server never gets a plan to keep. A backup file saves everything and opens on another device; if a plan is newer here, the app asks which copy to keep.
+- A draft you haven't used yet is kept in this browser, too, until you add it or throw it away.
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.
 - At most 500 tasks in one project. The app says so before anything is lost.
@@ -82,11 +106,11 @@ White paper, dark ink, and the tools for marking it up: a red pen (`#D42A2A`) fo
 
 ## Not in it
 
-No accounts, no server, no sharing between people, no reminders, no budget, no AI inside the app.
+No accounts, no plans on a server, no sharing between people, no reminders, no budget, no chat with the AI.
 
 ## Left for later
 
-1. **AI inside the app**: one button instead of copy and paste. It needs a small server on Dan's Cloudflare account, and each draft uses some of the API credit in his Max plan, so who can use it is his choice (`PROGRESS.md`, "Open questions"). Give it its own workspace with a spend limit in the Claude Console, so it can't use up the credit Living in the Word needs.
+1. **Links to the tasks you have.** When an AI adds to a list, its tasks wait for each other but can't say "after the flyers" about a task that was there before. It puts that in a guess, and "Check the order" is where you set it.
 2. **Follow-through**: meeting notes into action items, and a weekly status report. (The plan as text already covers a simple weekly update.)
 3. **My day**: one daily list across all projects.
 4. **Money**: a simple budget, planned against spent.

@@ -6,8 +6,9 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 
 One line each; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
-- Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps.
-- How it works (Claude's): dates never come from an AI; AI by copy and paste until Dan decides who may use a button; plain files, no server, saved in the browser; one person does one task at a time; events stay on their day; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
+- Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps; the AI inside the app is for him with a passcode, and for visitors 2 free drafts a day each, 20 a day for all of them together.
+- How it works (Claude's): dates never come from an AI; plain files, saved in the browser; one person does one task at a time; events stay on their day; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
+- The AI draft (Claude's): a small server of its own that keeps numbers only; 10 drafts a day for Dan, and a stop at $60 a month for everyone; the draft shows while it's written; nothing is added before someone looks it over; copy and paste with any AI chat is always there; if the AI declines, no other AI takes over.
 - How it teaches (Claude's): one tip at a time; every tip shows who says so, and the app's own picks are labeled; every way to finish sooner shows its price.
 - How it looks (Claude's): "Red pen, blue pen." Not on the website yet.
 
@@ -26,6 +27,13 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Decision: Dan chose "One of my apps" for the example anyone can open. Its real steps and dates are already public on GitHub, so nothing is made up and nothing private is shown.
 - Turned down: an event, and anything about his own life.
 - Which app: the video editor (Claude's). It has the most finished steps with dates, decisions that changed the plan, and steps still ahead.
+
+### December 22, 2026: who can use the AI inside the app
+- Decision: Dan's answer was "a," the option Claude had put to him like this: "you with a passcode, plus 2 free drafts a day for each visitor and 20 a day for all visitors together." For visitors, these are the numbers Living in the Word has.
+- Why it was recommended: anyone can see what the app does without having an AI account, and the most it can cost is known. The drafts are paid from the $100 a month of API credit in Dan's Max plan (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, read December 22, 2026). If visitors hit the limits every single day, this app and Living in the Word would use about $85 of it (Claude's estimate).
+- Turned down: only Dan, with a passcode; nobody, with copy and paste as the only way.
+- Nothing was thrown away: copy and paste stays, for everyone.
+- Replaces "AI by copy and paste first" (December 21, 2026).
 
 ## Log: Claude's, for Dan to look over
 
@@ -89,3 +97,37 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 
 ### December 22, 2026: not on the website yet
 - Decision: the page isn't linked from the website and asks search engines not to list it, until Dan has tried it and chosen its name. Then a card on the Projects page, a "How I built it" note, and a screenshot.
+
+### December 22, 2026: the AI draft has a small server of its own
+- Decision: a Cloudflare Worker named `project-planner` in Dan's account, next to Living in the Word's.
+- Why: the key to the AI can't be in the website, because anyone can read a website's code. And a server of its own is what Dan chose for the video editor on November 3, 2026 (his "A"): a mistake in one can't break Living in the Word, whose server holds people's emails.
+- How it counts: in a Durable Object, a small record that Cloudflare makes by itself. It handles one request at a time, so two people can't take the same last draft, and Dan has no database to create.
+- Turned down: a new address on Living in the Word's server (nothing to set up, but one mistake could break both). Letting Cloudflare reach Anthropic without a stored key ("federated credentials" in Cloudflare's docs, https://developers.cloudflare.com/workers/configuration/federated-credentials/anthropic/, read from their source on GitHub, version of December 21, 2026): a key can't run out or leak that way, but Dan would have to copy five IDs between two dashboards, three of them into this public folder. A workspace of its own in the Claude Console with a spend limit: more steps, and the server stops at $60 by itself.
+
+### December 22, 2026: three numbers Dan didn't pick
+- Decision: 10 drafts a day with the passcode; 10 wrong passcodes a day from one connection; and when a month's drafts have cost $60, no more until the next month, for Dan, too.
+- Why: the $60 is what makes "about $85 of the $100" hold. 20 drafts a day for 30 days, at 10 cents to be safe, is $60. What a real draft costs isn't measured yet; the estimate is 4 to 8 cents. While a draft is being written, 10 cents are set aside for it, and then its real cost is counted.
+- Raising any of them is Dan's decision: it's his credit. They're at the top of `server/worker.js`.
+
+### December 22, 2026: the server keeps numbers, never words
+- Decision: it counts drafts and cents, and keeps a scrambled code of each connection that used one today, which changes every day. It never keeps what somebody typed or what the AI wrote, and its log holds errors only.
+- What Anthropic does is said on the screen before anyone taps, under "What's sent?": it keeps what's sent for 30 days, or longer if its safety checks flag something, and says it won't train an AI on it without permission (https://platform.claude.com/docs/en/manage-claude/api-and-data-retention, read December 22, 2026). So the app asks people to leave out anything private.
+
+### December 22, 2026: the draft shows while it's being written
+- Decision: the parts and their tasks appear as they come, with the seconds and a "Stop" button, and it goes on while you look at another screen.
+- Why: a draft is long. About the 13.6 seconds in Living in the Word, Dan said on November 3, 2026: "I feel like this is not a usable speed." A wait feels shorter when something happens (Claude's guess, not tested).
+- The AI: Claude Opus 5.6 at medium effort, the setting Anthropic's page says to start with (https://platform.claude.com/docs/en/build-with-claude/effort, read December 22, 2026). If it feels slow, "low" is one word in `server/worker.js`; the drafts could get worse.
+
+### December 22, 2026: nothing is added before you look it over
+- Decision: a draft is a proposal. It says whether it fits the due date, lists what the AI guessed, and lets you leave out parts or single tasks. If something you typed isn't in it, the app says so and offers to add it: a false alarm is better than a task that goes missing without a word.
+- Why: the AI writes the first list, and the person decides. It's also the moment to learn from it.
+- A stopped draft counts. Claude found nothing in Anthropic's pages that says stopping one saves its cost (December 22, 2026).
+
+### December 22, 2026: if the AI declines, no other AI takes over
+- Decision: the app says that the AI wouldn't answer, and offers other words or the person's own AI chat.
+- Why: Living in the Word works this way since October 26, 2026, after a security review: an automatic second try on another AI mostly helps people who misuse an app.
+
+### December 22, 2026: what the AI is told, after trying it out
+- Decision: `js/ask.js` holds every word the AI gets, one version for the button and for copy and paste.
+- How it was tried: Claude's session has no key to the real AI, so helpers in the session stood in for it, with exactly the same words. Seven projects (moving a food pantry, a potluck with a list, a website in five days, a birthday in Korean, taxes with only a name, a new tool at an office, and a visitor who tried to make it write a poem), and then four more with better rules.
+- What changed because of it: the AI had planned a five-day website for two people, though the app plans for one, so it came out a day late. Now the rules say that the app plans for one person unless the project names somebody, and that the work has to fit the work days there are. Names are kept under 10 words.
