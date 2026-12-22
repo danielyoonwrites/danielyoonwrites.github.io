@@ -4,11 +4,11 @@ Home has a small "Try a different look" spot at the bottom, with three pictures.
 
 - Read `SPEC.md` (what each theme does and the rules they share), `DECISIONS.md` (choices and reasons) and `PROGRESS.md` (where it stands).
 - Plain HTML, CSS and JavaScript, no libraries and no build step. One page per theme, and two shared files: `content.js` (the words) and `shared.css` (the reset and the "Regular site" link in the corner). The picker itself is on Home (`index.html`, `style.css`, pictures in `images/themes/`), so the website's own rules apply to it.
-- The words live in one place, `content.js`, and they are Home's words exactly. No new writing in Dan's voice goes in a theme. When Home (`index.html`) changes, change `content.js`, then run the saved check (below): it compares them.
+- The words live in one place, `content.js`, and they are Home's words exactly. No new writing in Dan's voice goes in a theme. When Home (`index.html`) changes, change `content.js`, then run the saved check (below): it compares them. A project whose picture shows someone else's photo carries the photo's credit in `credit`, the same line as on Home; `creditLine()` in `content.js` makes it, and every theme shows it with that project.
 - Every theme must keep:
   - exactly one "Regular site" link, in the top left corner, back to Home;
   - no link to another theme, anywhere (Dan, December 21, 2026: "I don't like the ending of each leading towards the other exhibit pages"). Endings offer "The regular site" only;
-  - no About (since December 21, 2026: the website's About page was removed, Dan's choice, and About came out of every theme with it; root `DECISIONS.md`). No theme links to the regular Projects or Writing page. Links that leave a theme go to the regular site's Home, his Substack and the apps themselves;
+  - no About (since December 21, 2026: the website's About page was removed, Dan's choice, and About came out of every theme with it; root `DECISIONS.md`). No theme links to the regular Projects or Writing page. Links that leave a theme go to the regular site's Home, his Substack, the apps themselves, and the two links in a photo credit (the photo's page and its license);
   - `<meta name="robots" content="noindex">`: a theme repeats Home's words, so search engines should list Home, not the copy;
   - the phone's Back button stepping back out one level at a time where a theme has levels (Loud);
   - a quieter version when the device asks for less motion;

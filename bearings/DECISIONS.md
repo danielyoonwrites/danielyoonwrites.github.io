@@ -22,3 +22,6 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 
 ### December 22, 2026: second on the Projects page
 - Decision: the newest app goes first now (Dan's rule, pull request 177), so My Buena Park is before Bearings there. Bearings is still first on Home, and its phone is the one in front. It replaces first on the Projects page. Details in the root `DECISIONS.md`.
+
+### December 22, 2026: second on Home too (pull request 182)
+- Decision: Home always shows the three latest projects now (Dan's rule), so My Buena Park is first there and Bearings second, on the phone at the left. It replaces first on Home. Details in the root `DECISIONS.md`.

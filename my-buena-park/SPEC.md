@@ -37,7 +37,7 @@ Bus times opens from the bar, from Home's bus card, and from Getting around. It'
 - On a computer, the photo is a card with rounded corners, and the bar floats.
 
 ## The photos
-Both are from Flickr, under Creative Commons licenses that allow a changed copy. The license asks for credit, a link to the license, and a note of what was changed. That's at the bottom of Home and in About. The website's Projects page credits the lake photo too, because the app's picture there shows it.
+Both are from Flickr, under Creative Commons licenses that allow a changed copy. The license asks for credit, a link to the license, and a note of what was changed. That's at the bottom of Home and in About. On the website, every page that shows the app's picture credits the lake photo too, because the picture shows it: Home, the Projects page, and the three themes.
 - Home: "Ralph B Clark Park," by Fido, July 21, 2011, CC BY 2.0, https://www.flickr.com/photos/elfidomx/5964341533. Cropped to leave out a person at the right edge, and brightened. One tiny figure on the far shore can't be recognized. About half of the park is in Fullerton. Its only lake on the Census Bureau's 2025 map is inside Buena Park.
 - The bus card: "Buena Park Station," by Adam Moss, October 5, 2016, CC BY-SA 2.0, https://www.flickr.com/photos/roadgeek/30250652672. Cropped to the sign, because the rest shows a person. A changed copy keeps the same license.
 - A new photo needs a license that allows changes, its page opened and read, and nobody recognizable in it. Unsplash and Wikimedia Commons turn away programs like Claude, so a person has to look there.
