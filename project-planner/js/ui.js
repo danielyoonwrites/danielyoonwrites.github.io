@@ -134,18 +134,26 @@ for (const name of ['mouseup', 'dragend']) addEventListener(name, () => setTimeo
 addEventListener('click', () => { still = false; }, true);
 addEventListener('keydown', e => { if (e.key === 'Tab') { still = true; setTimeout(letGo); } }, true);
 
+// ---------- Where Back leads ----------
+// Every address gets a number in the browser's history. So the Back arrow knows whether there's a screen of this app behind this one (then it goes
+// there) or not, like after a link right to it. Then the screen above takes its place, so Back never leads around in a circle.
+const number = () => history.state?.n || 0; if (history.state?.n === undefined) history.replaceState({ n: 0 }, '');          // the first one, or a reload with a sheet open
+let latest = number(), instead = false;
+export const countScreen = () => { if (history.state) latest = number(); else history.replaceState({ n: instead ? latest : ++latest }, ''); instead = false; };
+export const goInstead = href => { instead = location.hash !== href; location.replace(href); };          // another screen in place of this one
+export const goBack = above => { if (number()) history.back(); else goInstead(above); };
+
 // ---------- Two quick taps ----------
-// Some people tap twice out of habit, or once more when a slow phone doesn't answer right away. If the first tap has put something else under the finger
-// by then, the second one isn't meant for that, so it does nothing. Two taps on the same thing are still two. (The header is the same on every screen,
-// so there “Back, Back” goes back twice. A label counts as one thing with its box: some browsers send a tap on to the box.)
-const QUICK = 500, SAME_SPOT = 24;          // milliseconds, and pixels: half a button
-const thing = el => { const x = el.closest('label') || el.closest('a[href], button, summary, input, select, textarea, .toast span') || (el.matches('dialog') ? el : null);
-  return x && [x.closest('.head') ? '' : location.hash, x.tagName, x.closest('[role=group]')?.getAttribute('aria-label'), x.getAttribute('data-key'), x.getAttribute('aria-label'), x.textContent].join('|'); };
+// Some people tap twice out of habit, or once more when a slow phone doesn't answer right away. By then something else may be under the finger, and a
+// second tap on the same button would take back what the first one did. So two quick taps on one spot count as one. Only the Back arrow takes two:
+// it's on every screen, and “Back, Back” means two screens. (A tap that hit nothing isn't a first one. A label sends its tap on to its box right away.)
+const QUICK = 500, SAME_SPOT = 24, AT_ONCE = 30;          // milliseconds, pixels (half a button), and milliseconds again: no finger is that quick
+const isBack = el => !!el.closest('.head [aria-label=Back]'), isSomething = el => el.matches('dialog') || !!el.closest('a[href], button, summary, label, input, select, textarea, .toast span');
 let tapped = null;
 addEventListener('click', e => {
-  if (!e.detail) return;                    // from a keyboard
-  const now = { at: e.timeStamp, x: e.clientX, y: e.clientY, on: thing(e.target) };
-  if (tapped?.on && tapped.on !== now.on && now.at - tapped.at < QUICK && Math.hypot(now.x - tapped.x, now.y - tapped.y) < SAME_SPOT) { e.preventDefault(); e.stopImmediatePropagation(); } else tapped = now;
+  const { target, timeStamp: at, clientX: x, clientY: y } = e, since = tapped ? at - tapped.at : Infinity; if (!e.detail || since < AT_ONCE) return;          // no detail: it's from a keyboard
+  if (since < QUICK && Math.hypot(x - tapped.x, y - tapped.y) < SAME_SPOT && !(tapped.back && isBack(target))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  else tapped = isSomething(target) ? { at, x, y, back: isBack(target) } : null;
 }, true);
 
 // Puts new content into a sheet, except for the field somebody is typing in: that one stays, and everything around it changes.

@@ -142,7 +142,7 @@ function titlesIn(cells, first, rows) {
   let at = NAMES.map(k => kinds.indexOf(k)).find(i => i >= 0) ?? -1; if (at < 0 && (kinds[0] === 'n' || others)) at = filled.find(i => !kinds[i]) ?? -1;
   if (at < 0 && first && every) at = like(/^(?:group|other)$/) ?? like(/^note$/) ?? -1; if (at < 0) return null;
   // Two titles that are known are enough, if there's nothing else or the first one is about the task. So is “Task” by itself, above other rows, if the rest could be titles, too.
-  const sure = every || known.length > 2 || known.length > 1 && (others || ['n', ...NAMES].includes(kinds[filled[0]]));
+  const sure = known.length > 2 || known.length > 1 && (others || ['n', ...NAMES].includes(kinds[filled[0]]));
   const alone = under.length > 0 && /^(?:part|name)$/.test(kinds[at]) && filled.length > 1 && filled.every(i => kinds[i] || cells[i].split(/\s+/).length < 4 && !/[\d.!]/.test(cells[i]) && !isPlain(cells[i]));
   if (!every && (!first || !sure && !alone || has(at, c => /^(?:tasks?|milestone|event|wait(?:ing)?)$/i.test(c)))) return null;          // “Task | Paint” above “Wait | It dries” is no title
   // The other ones that could have been the name: what stands before it is what the task is part of, and “Name” is somebody.
@@ -246,7 +246,7 @@ function readEnd(t, { from, perWeek }, earlier) {
     // “Run day on April 24.” An AI may say the day here and in its own cell, too: then once is enough.
     const e = t.name.match(dayAtEnd) || t.name.match(eventDay), day = e && toDate(e[4], from); if (day && (!t.on && !t.notBefore || day === (/^(on)?$/i.test(e[3]) ? t.on : t.notBefore))) { t.name = closed(e[1]); setDay(t, e[3], day); }
     // “after 5” after a plain space is only another task if a length comes first, or if the lines have numbers and 5 is one that came before. “Call Mom after 5” is a time.
-    const a = t.after === null && t.name.match(afterAtEnd), its = a ? needsIn(a[3]) : []; if (a && (marked(a[2]) || findLength(a[1]) || t.n !== null && its.every(n => n < t.n && earlier(n)))) { t.name = closed(a[1]); t.after = its; }
+    const a = t.after === null && t.name.match(afterAtEnd), its = a ? needsIn(a[3]) : []; if (a && (marked(a[2]) || findLength(a[1]) || t.n !== null && its.every(earlier))) { t.name = closed(a[1]); t.after = its; }
     const w = t.days === null && t.name.match(waitAtEnd), waiting = w && toDays(w[3] || w[5], w[4] || w[6], perWeek); if (waiting && (w[3] ? isLength(w[1], w[2], w[3], w[4]) : marked(w[2]))) { t.name = closed(w[1]); t.kind = 'wait'; t.days = waiting; }
     const long = t.days === null && t.name.match(lengthAtEnd), days = long ? toDays(long[3], long[4], perWeek) : null, waits = long && /^wait(ing)?(\b.*\sfor)?$/i.test(long[1]);          // “Wait a day,” “Wait for the paint to dry for 2 days”
     if (days !== null && (waits || findLength(t.name))) { t.name = waits ? long[1].replace(/\s+for$/i, '') : closed(long[1]); setLength(t, days); }

@@ -45,17 +45,20 @@ All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
 
 ## The list reader
 
-- `js/read.js` reads one task a line, with a length, "after 1, 2," must/should/could, a name, headings, risks and assumptions. A name stays whole; if a length isn't clear, the app asks instead of guessing.
-- A table copied from a spreadsheet or a planning program is read by its row of titles. What the app has no place for goes into the task's note, with its title.
-- An AI's answer often has a sentence before and after its list. Then only the lines in the form the app asked for count ("1 | Choose a menu | 1 day | none | must"), and the app says what it left out.
+- `js/read.js` reads one task a line, with a length, "after 1, 2," must/should/could, a name, headings, risks and assumptions. The tasks can be in any language; the words around them, like "2 days," are English.
+- When it isn't sure, the words stay in the task's name: "after 5" in "Call Mom after 5" is a time. If a length isn't clear, the app asks instead of guessing.
+- A table from a spreadsheet or a planning program is read by its row of titles, and if none of them says "task," by the first column with words in it ("Phase | Who | Days"). What the app has no place for goes into the task's note, with its title. "Week 1," "Monday" or a row in capitals is a heading for what's below it.
+- An AI's answer often has a sentence before and after its list. Then only the lines in the form the app asked for count ("1 | Choose a menu | 1 day | none | must"), or its bullets if it has no such lines. If the list is in a code block, only what's in there counts.
+- Nothing goes missing without a word. The app says what it left out, like the total of a table or a heading with nothing under it.
 
 ## The two boxes
 
 In the last step of a new project, and on Tasks, there's a box for your own list and one for an answer from an AI chat.
 
 - What's in a box is saved with every letter. It stays there until you use it, even after a reload.
-- The button under a box says what comes next. "Make the plan" or "Add these": your list can be read as it is. "Look it over": something needs your eyes first. That's always so for an AI's answer, and for a list with lines in it that look different from the others. In the last step, an answer that's still waiting in its box comes along.
-- Looking it over names the lines of your list that were left out, and offers "Add them." "Back to the list" or "Back to the answer" leads to the box again, with everything still in it.
+- The line under a box counts what it reads: tasks, lengths, risks, and the lines it leaves out. The copied request is no list, and the app says what to do with it.
+- The button under a box says what comes next. "Make the plan" or "Add these": your list can be read as it is. "Look it over": something needs your eyes first. That's always so for an AI's answer, and for a list with lines in it that look different from the others or can't be a task. In the last step, an answer that's still waiting in its box comes along.
+- Looking it over names the lines of your list that were left out, and offers "Add them" for the ones that may be tasks. "Back to the list" or "Back to the answer" leads to the box again, with everything still in it.
 - "Undo" after adding tasks puts the text back into its box.
 
 ## The AI draft
@@ -106,11 +109,14 @@ The real story of the video editor on this website: its finished steps with thei
 
 ## Keeping plans
 
-- Only in this browser, on this device. The server never gets a plan to keep. A backup file saves everything and opens on another device; if a plan is newer here, the app asks which copy to keep.
+- Only in this browser, on this device. The server never gets a plan to keep.
+- A backup file has everything: the plans, a project you're in the middle of, what's in the boxes, and drafts you haven't used. It opens on another device. If a plan is newer here, the app asks which copy to keep, and what you've typed here is never written over.
 - A draft you haven't used yet is kept in this browser, too, until you add it or throw it away, and so is what's in the two boxes. If you delete the project and tap "Undo," all of it comes back.
 - A half-typed project waits for you. "Start over" on its first step drops it, with an "Undo."
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.
+- Two quick taps on the same spot count as one, because after the first another button often comes up right there. Only the Back arrow takes two.
+- Back goes to the screen you came from. If a link led right to a screen, it goes to the one above, up to the first screen.
 - At most 500 tasks in one project. The app says so before anything is lost.
 
 ## The look

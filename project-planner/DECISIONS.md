@@ -9,6 +9,8 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps; the AI inside the app is for him with a passcode, and for visitors 2 free drafts a day each, 20 a day for all of them together.
 - How it works (Claude's): dates never come from an AI; plain files, saved in the browser; one person does one task at a time; events stay on their day; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
 - The AI draft (Claude's): a small server of its own that keeps numbers only; 10 drafts a day for Dan, and a stop at $60 a month for everyone; the draft shows while it's written; nothing is added before someone looks it over; copy and paste with any AI chat is always there; if the AI declines, no other AI takes over.
+- Lists and boxes (Claude's): what's in a box stays there until it's used, and only a tap leads on; an AI's answer is always looked over first; nothing from a list goes missing without a word; when in doubt, the words stay in the task's name; the backup file holds everything that's typed, never the passcode.
+- Getting around (Claude's): two quick taps on one spot count as one, except on the Back arrow; Back never leads around in a circle.
 - How it teaches (Claude's): one tip at a time; every tip shows who says so, and the app's own picks are labeled; every way to finish sooner shows its price.
 - How it looks (Claude's): "Red pen, blue pen." Not on the website yet.
 
@@ -149,14 +151,43 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - In the last step of a new project, the button takes an answer that's still waiting in its box along. Turned down: making the plan from the list alone. The answer's tasks would be missing, and nobody would say so.
 - After a look, "Back to the list" or "Back to the answer" leads to the box, with everything still in it. "Throw it away" is only for the button's draft, with an "Undo," because there are only two a day. Turned down: a "Clear" button for each box, one more thing on the screen.
 
-### December 22, 2026: lines that are left out are named
-- Decision: when only some lines of your list look like tasks, the app names the others before anything is added and offers "Add them." For an AI's answer it only counts them ("2 other lines left out."), because an AI often writes a sentence before and after its list.
-- Why: before, a typed line between two rows with "|" in them was dropped without a word.
+### December 22, 2026: nothing from a list goes missing without a word
+- Decision: what the app can't use from a list is said before anything is added. Lines that look different from the others come with "Add them." Lines that can't be a task by themselves, like the total of a table, and headings with nothing under them are named. For an AI's answer the other lines are only counted ("2 other lines left out."), because an AI often writes a sentence before and after its list.
+- Why: in the fourth check by fresh eyes, rows with an empty name cell went missing, and long paragraphs were cut off.
+- Room for long things: a note holds up to 20,000 letters, a heading 140, a sprint goal and the Definition of Done 600. A name that's too long keeps its beginning, and all of it goes into the task's note. Only tasks count toward the 500, not the sentences around them.
+- Not said, on purpose: a big heading right above a smaller one ("# Party," then "## Food"), an AI's own empty headings, and lines without a letter or a number.
+- How it stays that way: each run of `tests/parts-test.mjs` makes up 3,000 lists and tables, some with Korean words, and looks for every word in the plan or in what's said.
 
-### December 22, 2026: "Start over," and two quick taps
+### December 22, 2026: a table is read by its titles, or by what's in it
+- Decision: if no title says "task," the tasks are in the first column with a title the app doesn't know ("Chapter"), or else in the first one with words in it ("Phase | Who | Days"). "Week 1" or "Monday" in front of a task is its heading. In the middle of a table, only a row in which every title is known starts a new one.
+- Why: people plan in tables like these. Before, "Phase" became the first task of the plan, and "Monday" the name of another one.
+- Turned down: asking which column is which. That's one more screen for every paste, and a wrong guess shows right away in the list.
+
+### December 22, 2026: when in doubt, the words stay in the name
+- Decision: only what's clearly a length, a link, a day or a person moves out of a task's name. "Call Mom after 5" and "Buy 7,521 cups" keep all their words.
+- Why: a name with a word too many is easy to see and to fix. A word that's gone isn't.
+
+### December 22, 2026: the app knows its own request
+- Decision: the request that's copied for an AI chat never becomes tasks, whichever box it lands in. The app says what it is and what to do with it. And it says that the AI found nothing missing only if the answer says just that; only then is the box emptied.
+- Why: the request has sample tasks in it, and they ended up in a plan. An answer that did have new tasks, in another form, was thrown away with "nothing that's missing."
+
+### December 22, 2026: "Start over"
 - Decision: once something is typed, the first step of a new project offers "Start over," with an "Undo." A last step that doesn't open offers it, too.
 - Why: a pasted table with an empty "Risks" row broke the last step for good, and nothing in the app led out of it. That mistake is fixed. The way out stays, for the next one nobody knows about yet.
-- Two quick taps count as one: on "Undo," on "Make the plan," and on "Look it over," where the button that adds the tasks comes up in the same place.
+
+### December 22, 2026: two quick taps on one spot count as one
+- Decision: in the whole app, a second tap within half a second on the same spot does nothing. Only the Back arrow takes two, because it's on every screen and "Back, Back" means two screens. A tap that missed the button isn't a first one, and keys on a keyboard always count.
+- Why: after a tap, another button often comes up in the same place, so two quick taps on "Add it" made the plan, too. And for somebody who taps twice out of habit, a part of the list opened and closed again.
+- Turned down: a guard on single buttons ("Make the plan" and "Add these" had one, and the next double tap was on another button), and stopping only a tap that lands on something else ("Next" is on every question of "Check the order," so a double tap skipped one).
+- Tried by tapping every kind of button on every screen once and then twice, in a test browser, not on a phone yet. The half second and the size of the spot (24 pixels) are Claude's own pick.
+
+### December 22, 2026: Back leads up, never around
+- Decision: the Back arrow goes to the screen somebody came from. If the app was opened by a link right to a screen, Back puts the one above in its place, up to the first screen.
+- Why: opened at step 3 of a new project, Back led to step 2 and then back to step 3, again and again.
+
+### December 22, 2026: the backup file holds everything somebody typed
+- Decision: besides the plans, the file has the project somebody is in the middle of, what's in the boxes, and drafts that aren't used yet. Never the passcode. Opening a file never writes over something that's typed here: with a started project in both, the one here stays, and the app says so.
+- Why: when the browser doesn't save, the app tells people to keep their work in a file, and that file left out what they had just typed.
 
 ### December 22, 2026: the AI says who does a task with "who:"
 - Decision: it ends a line with "who: IT dept," and not only with "IT dept."

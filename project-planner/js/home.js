@@ -1,7 +1,7 @@
 // The first screen, making a project, its settings, and the backup file.
 
 import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=3';
-import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=3';
+import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS, goInstead } from './ui.js?v=3';
 import { cleanProject, backupText, readBackup, compare, typedIn, uid } from './store.js?v=3';
 import { LESSONS } from './lessons.js?v=3';
 import { TERMS } from './terms.js?v=3';
@@ -86,7 +86,7 @@ const daysOffBox = ({ daysOff: value, off }, set) => h('div', { class: 'field' }
 
 // A half-typed project can be dropped, to begin with another one or because one of its screens doesn't open. What an AI wrote for it goes along.
 export function startOver() {
-  const was = state.draft(), its = state.answer(was.id); state.setDraft(null); if (location.hash === '#/new') dispatchEvent(new Event('redraw')); else location.replace('#/new');
+  const was = state.draft(), its = state.answer(was.id); state.setDraft(null); if (location.hash === '#/new') dispatchEvent(new Event('redraw')); else goInstead('#/new');
   toast(was.name.trim() ? `“${was.name.trim()}” is gone.` : 'All of that is gone.', ['Undo', () => { state.setDraft(was); if (its) state.setAnswer(was.id, its); dispatchEvent(new Event('redraw')); }]);
 }
 
@@ -101,7 +101,7 @@ export function newScreen(step = 1) {
   const to = n => { location.hash = `#/new/${n}`; };
   const head = h('p', { class: 'kicker' }, `Step ${step} of 3`);
   const missing = text => { toast(text); };
-  if (step > 1 && !d.name) { queueMicrotask(() => location.replace('#/new/1')); return { title: 'New project', back: '#/', body: [] }; }
+  if (step > 1 && !d.name) { queueMicrotask(() => goInstead('#/new/1')); return { title: 'New project', back: '#/', body: [] }; }
   if (step > 1) look();                    // so the last step knows already whether there's a draft left
   if (step === 1) return { title: 'What’s the project?', back: '#/', body: [head, h('form', { on: { submit: e => { e.preventDefault(); if (!d.name.trim()) { missing('Give it a name first.'); return e.target.querySelector('input').focus(); } to(2); } } },
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Name'), h('input', { type: 'text', maxlength: 80, value: d.name, autocomplete: 'off', enterkeyhint: 'next', placeholder: 'Paint the spare room', on: { input: e => keep({ name: e.target.value }) } })),
@@ -121,7 +121,7 @@ export function newScreen(step = 1) {
     if (!n) { missing(drafted ? 'Keep at least one task.' : 'Type at least one task.'); return document.querySelector('[data-key="list"]')?.focus(); }
     if (full({ tasks: [] }, n)) return;
     const p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: made.notes });
-    state.put(p, { quiet: true, boxes: unused(d.id) }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
+    state.put(p, { quiet: true, boxes: unused(d.id) }); state.setDraft(null); justMade = true; goInstead(`#/p/${p.id}`);
     if (made.broken || made.lost) toast(aboutLinks(made));
   };
   return { title: 'What needs doing?', back: '#/new/2', body: [head, listStep(d, how, { keep, make })] };
@@ -139,7 +139,7 @@ export function openSettings(pid) {
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), dayChips(p.workdays, v => { if (v.length) set({ workdays: v }); })),
     fold('settings-off', 'Days off', daysOffBox(p, set), { extra: p.daysOff.length ? String(p.daysOff.length) : '' }),
     p.baseline && h('div', { class: 'row-buttons' }, button('Remove the baseline', () => set({ baseline: null }), { class: 'plain' })),
-    !p.example && h('div', { class: 'row-buttons' }, button('Delete this project', () => { gone = true; closeAll(() => { const undo = state.remove(pid); location.replace('#/'); toast(`Deleted “${was.name}.”`, ['Undo', undo]); }); }, { class: 'plain danger' }))],
+    !p.example && h('div', { class: 'row-buttons' }, button('Delete this project', () => { gone = true; closeAll(() => { const undo = state.remove(pid); goInstead('#/'); toast(`Deleted “${was.name}.”`, ['Undo', undo]); }); }, { class: 'plain danger' }))],
     foot: () => { const plan = planFor(p, state.now()); return h('p', {}, h('span', {}, (plan.finishDate || plan.paused) && !plan.allDone ? [h('b', {}, standing(plan)), !plan.goal && plan.margin !== null && (plan.margin < 0 ? `, ${daysText(plan.margin)} late` : `, ${count(Math.floor(plan.margin / DAY), 'day')} to spare`)] : ''), button('Close', () => s.close(), { class: 'main' })); },
     onClose: () => { if (gone) return; const next = { ...p, daysOff: withOff(p), name: p.name.trim() || was.name }; if (JSON.stringify(cleanProject(next)) === JSON.stringify(cleanProject(was))) return;
       const r = state.change(pid, x => ({ ...moveDue(x, next.due), name: next.name, goal: next.goal, start: next.start, workdays: next.workdays, daysOff: next.daysOff, baseline: next.baseline })), along = r.is.tasks.find(t => was.tasks.some(o => o.id === t.id && o.on !== t.on));
