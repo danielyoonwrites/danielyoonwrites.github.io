@@ -2,7 +2,9 @@
 //   node project-planner/tests/parts-test.mjs
 
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
-import { readList, makeTasks, addTasks, aiRequest, planAsText, calendarFile } from '../js/read.js?v=1';
+import { readList, makeTasks, addTasks, pairUp, keepTyped, keepAll, planAsText, calendarFile } from '../js/read.js?v=1';
+import { aiRequest, withoutRequest, rules, question, centsFor, whatFits, MOST } from '../js/ask.js?v=1';
+import { listener } from '../js/ai.js?v=1';
 import { makePlan, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
 import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
 import { LESSONS } from '../js/lessons.js?v=1';
@@ -79,10 +81,129 @@ same('in a table, an event finds its day under Date, Due or Start, and anything 
   [{ n: 1, name: 'Bake', days: 1, notBefore: '2026-12-24', after: [], note: 'Date: Dec 28' }, { n: 2, name: 'The wedding', days: 1, kind: 'event', on: '2027-04-17', after: [1] }, { n: 3, name: 'The lunch', days: 1, kind: 'event', on: '2027-04-18', after: [1] }, { n: 4, name: 'The talk', days: 1, kind: 'event', after: [1], note: 'Date: soon' }]);
 same('people, with and without a capital', said(['mom', 'the caterer', 'Sam', 'my wife', 'our landlord', 'urgent', 'see the folder', 'the usual place', 'Needs paint', '3 pm'].map(x => `Bake | 1 day | must | ${x}`).join('\n')).map(t => t.who ?? `(${t.note})`), ['mom', 'the caterer', 'Sam', 'my wife', 'our landlord', '(urgent)', '(see the folder)', '(the usual place)', '(Needs paint)', '(3 pm)']);
 same('and what is clearly something else is read', said('Rent a truck | 1 day | after 3 (once it’s dry) | must (required by law) | Sam and Ana Lee\nPaint | 1 day | after 9, not before March 3 | should-have | You'),
-  [{ name: 'Rent a truck', days: 1, after: [3], who: 'Sam and Ana Lee', priority: 'must', note: 'required by law' }, { name: 'Paint', days: 1, notBefore: '2027-03-03', after: [9], who: 'Me', priority: 'should' }]);
-same('talk around a list in columns is left out', names(readList('Here is the plan:\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1 | must\nHope that helps')), ['Write the plan', 'Show it']);
-same('a code block that was cut off still counts', names(readList('Okay\n```text\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1')), ['Write the plan', 'Show it']);
+  [{ name: 'Rent a truck', days: 1, after: [3], who: 'Sam and Ana Lee', priority: 'must', note: 'once it’s dry\nrequired by law' }, { name: 'Paint', days: 1, notBefore: '2027-03-03', after: [9], who: 'Me', priority: 'should' }]);
+same('a table copied from a spreadsheet can have “#” for its first title', said('#\tTask\tDays\tOwner\tStatus\n1\tBook the room\t2\tSam\tDone\n2\tPrint invitations\t1\tAna\tNot started'), said('No.\tTask\tDays\tOwner\tStatus\n1\tBook the room\t2\tSam\tDone\n2\tPrint invitations\t1\tAna\tNot started'));
+same('and its columns are read', said('#\tTask\tDays\tOwner\n1\tBook the room\t2\tSam').map(t => [t.name, t.days, t.who]), [['Book the room', 2, 'Sam']]);
+
+// ---------- Which lines are the list ----------
+// The tasks a text gives, the lines that were left out, and whether it counts as an AI's. No line may ever go missing without being told.
+const T = '```', cut = (text, form) => { const r = readList(text, { from: NOW, form }); return [names(r), r.rest, r.drafted]; }, AB = '1 | A | 1 day | none | must\n2 | B | 1 day | after 1 | must';
+same('what stands around an AI’s list is left out, line by line', cut(`Here is the plan:\nBake bread\n${AB}\nHope that helps`), [['A', 'B'], ['Here is the plan:', 'Bake bread', 'Hope that helps'], true]);
+same('headings aren’t', cut(`# Food\n${AB}`), [['A', 'B'], [], true]); same('somebody’s own list keeps every line', cut('Bake bread\nBuy ice\nCall Sam: 2 days'), [['Bake bread', 'Buy ice', 'Call Sam'], [], false]);
+same('one line of an AI’s is enough if everything is in it', cut('1 | Buy tape | 1 day | none | must\nLet me know if you need more!'), [['Buy tape'], ['Let me know if you need more!'], true]);
+same('and one that has less in it is a task like the others', cut('1 | Buy tape | 1 day\nCall Sam'), [['Buy tape', 'Call Sam'], [], false]);
+same('from an AI chat, any line in its form is enough', [cut('1 | Buy tape | 1 day\nGood luck!', 'answer'), cut('All good!\nAssume | Nothing is missing', 'answer')], [[['Buy tape'], ['Good luck!'], true], [[], ['All good!'], true]]);
+same('and if there’s none, it’s read like any other list', cut('- Buy tape, 1 day\n- Call Sam', 'answer'), [['Buy tape', 'Call Sam'], [], true]);
+same('from the button, only that form counts', [cut('I need to know more first.\nWhat is it for?', 'only'), cut('1 | A | 1 day', 'only'), cut('- Buy tape, 1 day', 'only')], [[[], ['I need to know more first.', 'What is it for?'], true], [['A'], [], true], [[], ['- Buy tape, 1 day'], true]]);
+same('of a code block, only what’s in it counts', cut(`Bake bread\n\n${T}\n${AB}\n${T}\nGood luck\n\n| Part | Tasks |\n|---|---|\n| 1 | 2 |`), [['A', 'B'], ['Bake bread', 'Good luck', '| Part | Tasks |', '| 1 | 2 |'], true]);
+same('a block without any tasks in it doesn’t hide the ones outside', cut(`${AB}\n${T}\nThe budget\n${T}`), [['A', 'B'], ['The budget'], true]);
+same('wherever its marks are', [`${T}${AB}${T}\nBye`, `${T}text\n${AB}${T}\nBye`, `${T}\n${AB}\n${T} \nBye`, `${T} \n${AB}\nBye`].map(x => cut(x)), Array(4).fill([['A', 'B'], ['Bye'], true]));
+same('one that was cut off counts, and so does one in two parts', [cut(`Okay\n${T}text\n${AB}\n3 | C | 1`), cut(`${T}\n${AB}\nHere’s the rest:\n${T}\n# More\n3 | C | 1 day | after 2 | must\n${T}\nDone!`), cut(`${T}\n${AB}\n${T}\nand\n${T}\n3 | C | 1 day | after 2 | must\n${T}`)], [[['A', 'B', 'C'], ['Okay'], true], [['A', 'B', 'C'], ['Here’s the rest:', 'Done!'], true], [['A', 'B', 'C'], ['and'], true]]);
+same('a block around somebody’s own list is no reason to leave out what’s in it', cut(`${T}\nBuy tape, 1 day\nCall Sam\n${T}`), [['Buy tape', 'Call Sam'], [], false]);
+same('an AI’s lines under a table of somebody’s own', said(`Task | Days | Who\nBook the band | 1 | Ana\n${AB}`).map(t => [t.name, t.days, t.who ?? '', t.after ?? null]), [['Book the band', 1, 'Ana', null], ['A', 1, '', []], ['B', 1, '', [1]]]);
+same('a row without any words of its own, like “Risks,” is only a title', ['Task | Days\nBook the band | 1\nRisks | \nPay the band | 1', 'Task | Days\nBook the band | 1\nRisks\nPay the band | 1', `${AB}\nRisk | | |\nRisks:\nAssume |\n3 | C | 1 day | after 2 | must`, 'Risk | 2 | 3\nRisk | high |'].map(x => { const r = readList(x); return [r.tasks.map(t => [t.name, t.group]), r.risks.length, r.assumptions.length]; }),
+  [[[['Book the band', ''], ['Pay the band', 'Risks']], 0, 0], [[['Book the band', ''], ['Pay the band', 'Risks']], 0, 0], [[['A', ''], ['B', ''], ['C', '']], 0, 0], [[], 0, 0]]);
+same('what a risk says is found wherever it stands', readList('Risk | high | It rains | 2 | Rent a tent\nRisk | chance 1 | impact 3 | Nobody comes\nAssume | Impact on traffic is small').risks.map(x => [x.text, x.chance, x.impact, x.plan]), [['It rains', 3, 2, 'Rent a tent'], ['Nobody comes', 1, 3, '']]);
 same('an empty paste', readList('').tasks, []); same('only lines and dashes', readList('---\n***\n\n   ').tasks, []);
+
+// ---------- Nothing goes missing without a word ----------
+// What one text gives, a line for each: the tasks, and then what isn't one.
+const told = (text, form) => { const r = readList(text, { from: NOW, form }); return [...r.tasks.map(t => [t.name, ...Object.entries(t).filter(([k, v]) => !['name', 'noLength'].includes(k) && v !== null && v !== '' && v !== 'work').map(([k, v]) => `${k}: ${v}`)].join(' | ')), ...['risks', 'assumptions', 'rest', 'unread', 'bare'].flatMap(k => r[k].map(x => `(${k}) ${x.text ?? x}`))]; };
+same('in a table, “Food” counts for the empty rows below it', told('Task\tSubtask\tWho\tDays\nFood\tPick a caterer\tAna\t2\n\tOrder the cake\tSam\t1\nInvitations\tPrint them\tSam\t1'), ['Pick a caterer | days: 2 | group: Food | who: Ana', 'Order the cake | days: 1 | group: Food | who: Sam', 'Print them | days: 1 | group: Invitations | who: Sam']);
+same('a row above its subtasks is their heading, and its own length is told', told('Task\tSubtask\tDays\nFood\t\t4\n\tPick a caterer\t2\nBuy plates\t\t1'), ['Pick a caterer | days: 2 | group: Food', 'Buy plates | days: 1', '(unread) Food\t\t4']);
+same('a row without a name, and a total, are told', told('Task | Who | Days\nBook the hall | Ana | 1\n | Sam | 2\nTotal | | 3'), ['Book the hall | days: 1 | who: Ana', '(unread) | Sam | 2', '(unread) Total | | 3']);
+same('a bullet with a tab behind it is a bullet', told('•\tBook the hall, 1 day\no\tSend the invitations, 2 days\n-\tCall Sam'), ['Book the hall | days: 1', 'Send the invitations | days: 2', 'Call Sam']);
+same('a column the app has no place for goes into the note, with its title', told('Task\tCost\tRoom\nBook the band\t300\tHall\nBook the van\t1,200\t'), ['Book the band | note: Cost: 300\nRoom: Hall', 'Book the van | note: Cost: 1,200']);
+same('and without titles, a column with money in it has no lengths', [told('Book the band\t300\nBuy cups\t2'), told('Buy tape\t3\nBuy cups\t2')], [['Book the band | note: 300', 'Buy cups | note: 2'], ['Buy tape | days: 3', 'Buy cups | days: 2']]);
+same('“Name” next to “Task” is who does it', told('Name\tTask\tDate\nSam\tBring ice\tJan 9'), ['Bring ice | who: Sam | note: Date: Jan 9']);
+same('“Name” by itself is the task', told('Name\tDays\nBring ice\t1'), ['Bring ice | days: 1']);
+same('numbers under a title that’s empty', told('\tTask\tDays\n1\tBook the band\t2\n2\tBook the hall\t1'), ['Book the band | n: 1 | days: 2', 'Book the hall | n: 2 | days: 1']);
+same('“Step” is a number, or what to do', [told('Step\tDescription\tOwner\n1\tPick a date\tAna'), told('Step\tWho\tDays\nPick a date\tAna\t1')], [['Pick a date | n: 1 | who: Ana'], ['Pick a date | days: 1 | who: Ana']]);
+same('“Time” is a length, or a time', [told('Activity\tTime\nPaint the wall\t4 hours'), told('Activity\tTime\nSet up chairs\t9:00')], [['Paint the wall | days: 0.5'], ['Set up chairs | note: Time: 9:00']]);
+same('what kind it is, in a column of its own', told('Type\tName\tDays\nTask\tWrite the page\t2\nMilestone\tThe page is up\t'), ['Write the page | days: 2', 'The page is up | days: 0 | kind: milestone']);
+same('two groups: the first one counts', told('Phase\tCategory\tTask\nPlan\tFood\tPick a menu'), ['Pick a menu | group: Plan | note: Category: Food']);
+// Titles that never say “task”
+same('the first column with a title the app doesn’t know has the tasks', [told('# | Chapter | Days\n1 | Kings | 3\n2 | Ruth | 1'), told('Chapter | Who | Days\nKings | Sam | 3')], [['Kings | n: 1 | days: 3', 'Ruth | n: 2 | days: 1'], ['Kings | days: 3 | who: Sam']]);
+same('if all of them are known, it’s the first one with words below', ['Phase | Who | Days\nDesign | Sam | 5', 'Vendor | Cost | Due\nFlorist | 300 | Jan 9', 'Day | Room | Who\nMonday | Kitchen | Sam', 'Who | Notes\nSam | Bring ice', '# | Room | Days\n1 | Kitchen | 2', 'Week | Goal\nWeek 1 | Choose a topic'].map(x => told(x)),
+  [['Design | days: 5 | who: Sam'], ['Florist | note: Cost: 300\nDue: Jan 9'], ['Kitchen | who: Sam | note: Day: Monday'], ['Bring ice | who: Sam'], ['Kitchen | n: 1 | days: 2'], ['Choose a topic | note: Week 1']]);
+same('in the middle of a table, such a row is a task', told('Task | Who\nClean | Sam\nRooms | Team\nPaint | Ana'), ['Clean | who: Sam', 'Rooms | who: Team', 'Paint | who: Ana']);
+same('and so is one in the middle of a list', told('Paint | Sam\nItem | blue\nClean | Ana'), ['Paint | note: Sam', 'Item | note: blue', 'Clean | note: Ana']);
+same('one with a number in front is a task, whatever its words', told('1 | Team | Notes\n2 | Paint | Sam'), ['Team | n: 1 | note: Notes', 'Paint | n: 2 | note: Sam']);
+same('“Task” in front of a task is no title', [told('Task | Paint the wall'), told('Task | Paint the wall\nWait | It dries')], [['Paint the wall'], ['Paint the wall', 'Wait: It dries | kind: wait']]);
+same('two known titles are enough if the first one is about the task', told('Task | Days | Cost in 2026\nBook the hall | 2 | 300'), ['Book the hall | days: 2 | note: Cost in 2026: 300']);
+same('below a title the app doesn’t know, a length counts if no other column has them', [told('Task | Colour | Size\nPaint the door | red | 2 days'), told('Task | Days | Setup\nPaint |  | 1 day')], [['Paint the door | days: 2 | note: Colour: red'], ['Paint | note: Setup: 1 day']]);
+same('“Done” above boxes, ticked or empty', told('Done | Task\n | Paint\nx | Clean'), ['Paint', 'Clean | status: done']);
+// Rows that aren't like the others
+same('a row that only has words in front is a title, and what else it says is told', told('# | Task | Days\nThe kitchen |  | \n1 | Paint | 2\nThe hall |  | 3\n2 | Clean | 1'), ['Paint | n: 1 | days: 2 | group: The kitchen', 'Clean | n: 2 | days: 1 | group: The hall', '(unread) The hall |  | 3']);
+same('a title above a table counts for all of it, until a row in the table is one', [told('# The house\nTask | Days\nPaint | 2'), told('# The house\nTask | Days\nClean | 1\nTHE KITCHEN | \nPaint | 2')], [['Paint | days: 2 | group: The house'], ['Clean | days: 1 | group: The house', 'Paint | days: 2 | group: THE KITCHEN']]);
+same('a row that’s only a heading isn’t told', told('Phase | Task | Days\nFood |  | \n | Buy ice | 1'), ['Buy ice | days: 1 | group: Food']);
+same('somebody without a task is told, and is no title', told('Who | Task\nSam | Bring ice\nAna | \nBob | Bring chairs'), ['Bring ice | who: Sam', 'Bring chairs | who: Bob', '(unread) Ana |']);
+same('a total without a word is told, too', told('Task | Days\nPaint | 2\nClean | 1\n | 3'), ['Paint | days: 2', 'Clean | days: 1', '(unread) | 3']);
+same('a line without columns, right under a table', told('# | Task | Days\n1 | Paint | 2\nBuy ice, 1 day'), ['Paint | n: 1 | days: 2', 'Buy ice | days: 1']);
+same('no name, but a description', told('Task | Description | Days\n | Paint the wall | 2\nClean | Sweep first | 1'), ['Paint the wall | days: 2', 'Clean | days: 1 | note: Sweep first']);
+same('big letters inside a name don’t make it a title', told('Task | Days\nPaint the DOOR RED | \nClean | 1'), ['Paint the DOOR RED', 'Clean | days: 1']);
+same('something that takes no time is a milestone', told('The plan is done, 0 days\nThe hall is ours | 0 days'), ['The plan is done | days: 0 | kind: milestone', 'The hall is ours | days: 0 | kind: milestone']);
+same('“To do” above a list isn’t on it', told('To do\nBuy ice\nCall Sam'), ['Buy ice', 'Call Sam']);
+same('a week or a day in front of a task is its heading, also for the empty rows below', told('Week 1 | Choose a topic\nWeek 2 | Write the outline | 2 days\n | Find three sources\nMonday | Buy ice'), ['Choose a topic | group: Week 1', 'Write the outline | days: 2 | group: Week 2', 'Find three sources | group: Week 2', 'Buy ice | group: Monday']);
+same('a time, a date or a length in front of it isn’t its name', told('9:00 am | Set up\n10:00-11:30 | Rehearse\nApril 17 | Host the dinner\n2 days | Paint the wall'), ['Set up | note: 9:00 am', 'Rehearse | note: 10:00-11:30', 'Host the dinner | note: April 17', 'Paint the wall | days: 2']);
+same('unless that’s all there is', told('Week 1 | 2 days\nDay 1 | done'), ['Week 1 | days: 2', 'Day 1 | status: done']);
+// Cells
+same('“none” and “-” change nothing about the order', [told('Paint | - | 2 days\nClean | - | 1 day'), told('Task | Who | Days\nPaint | none | 2\nClean | none | 1'), told('1 | Buy | 1 day\n2 | Mix | 1 day | after 1 | none')], [['Paint | days: 2', 'Clean | days: 1'], ['Paint | days: 2', 'Clean | days: 1'], ['Buy | n: 1 | days: 1', 'Mix | n: 2 | days: 1 | after: 1']]);
+same('numbers by themselves are links if they’re other tasks’ numbers', told('1\tBuy\t1 day\n2\tMix\t1 day\t1\n3\tPaint\t2 days\t1, 2\n4\tDry\t1 day\t4\n5\tCount\t1 day\t2,500'), ['Buy | n: 1 | days: 1', 'Mix | n: 2 | days: 1 | after: 1', 'Paint | n: 3 | days: 2 | after: 1,2', 'Dry | n: 4 | days: 1 | note: 4', 'Count | n: 5 | days: 1 | note: 2,500']);
+same('what’s behind a link goes into the note', told('1 | Buy | needs 3\n2 | Mix | depends on 1 (once it’s here)\n3 | Paint | after 1 and 2 are done\n4 | Dry | after 3 (Sam has the key)'), ['Buy | n: 1 | after: 3', 'Mix | n: 2 | after: 1 | note: once it’s here', 'Paint | n: 3 | after: 1,2', 'Dry | n: 4 | after: 3 | note: Sam has the key']);
+same('a day in a cell, and what else is there', told('The party | on April 17 at 3 pm\nThe talk | on April 18 (Sunday)\nThe walk | on April 19, all day\nThe start | on December 21'), ['The party | days: 1 | kind: event | on: 2027-04-17 | note: at 3 pm', 'The talk | days: 1 | kind: event | on: 2027-04-18', 'The walk | days: 1 | kind: event | on: 2027-04-19 | note: all day', 'The start | days: 1 | kind: event | on: 2026-12-21']);
+same('how far a task is, without a title above it', told('Paint | 2 days | done\nClean | 1 day | in progress'), ['Paint | days: 2 | status: done', 'Clean | days: 1 | status: doing']);
+same('“after 5” in a list with numbers, if there’s no task 5 before it', [told('1. Cook\n2. Eat\n3. Call Mom after 5').at(-1), told('10. Cook\n11. Eat\n12. Call Mom after 5').at(-1), told('1. Cook\n2. Eat after 1').at(-1), told('5. Cook\n6. Eat\n3. Rest after 5').at(-1)], ['Call Mom after 5 | n: 3', 'Call Mom after 5 | n: 12', 'Eat | n: 2 | after: 1', 'Rest | n: 3 | after: 5']);
+// From an AI chat
+same('bold titles, with a number in front if their list is pushed in', [told('**Food**\n- Buy ice, 1 day\n**Music**\n- Find a band'), told('1. **Food**\n   - Buy ice, 1 day\n2. **Music**\n   - Find a band'), told('1. **Buy ice**\n2. **Call Sam**')], [['Buy ice | days: 1 | group: Food', 'Find a band | group: Music'], ['Buy ice | days: 1 | group: Food', 'Find a band | group: Music'], ['Buy ice | n: 1', 'Call Sam | n: 2']]);
+same('a block that ends on its last line', told('```\n1 | Paint | 1 day | none | must\n2 | Clean | 1 day | after 1 | must```'), ['Paint | n: 1 | days: 1 | after:  | priority: must', 'Clean | n: 2 | days: 1 | after: 1 | priority: must']);
+same('an answer that’s only a plain list', told('Buy ice, 1 day\nCall Sam', 'answer'), ['Buy ice | days: 1', 'Call Sam']);
+same('a cell with a line break in it is still one cell', told('Task\tDays\tNotes\nBuy ice\t1\t"Two bags\nfrom ""Main"""\nCall Sam\t2\t'), ['Buy ice | days: 1 | note: Two bags from "Main"', 'Call Sam | days: 2']);
+same('ticked is done: in a list, and in a spreadsheet’s boxes', [told('[x] Book the hall\n[ ] Order the cake\n- [x] Call Sam, 1 day\n☑ Buy ice\n☐ Buy plates'), told('Done\tTask\nTRUE\tBook the hall\nFALSE\tOrder the cake\nFALSE\t'), told('TRUE\tBook the hall\nFALSE\tOrder the cake')],
+  [['Book the hall | status: done', 'Order the cake', 'Call Sam | days: 1 | status: done', 'Buy ice | status: done', 'Buy plates'], ['Book the hall | status: done', 'Order the cake | status: todo'], ['Book the hall | status: done', 'Order the cake']]);
+same('titles for the lines below them: weeks, days, and how long before', told('Week 1\nBuy ice\nMonday\nEat\nDay of the wedding\nRest\n2 weeks before the trip\nPack\nWeek 1 review\nDay care'), ['Buy ice | group: Week 1', 'Eat | group: Monday', 'Rest | group: Day of the wedding', ...['Pack', 'Week 1 review', 'Day care'].map(x => `${x} | group: 2 weeks before the trip`)]);
+same('in a table, a row in capitals is one, too. In a list, it’s only loud', [told('Task\tDays\nFOOD\t\nPick a menu\t1'), told('BUY ICE\nCALL SAM')], [['Pick a menu | days: 1 | group: FOOD'], ['BUY ICE', 'CALL SAM']]);
+same('the name of a whole table, above its titles, is told, and rows that have only their first cell are titles', told('WEDDING CHECKLIST\t\t\nTask\tDeadline\tDone?\n12 months before\t\t\nPick a date\t1/5\tx\n6 months before\t\t\nOrder the dress\t6/1\t'), ['Pick a date | group: 12 months before | status: done | note: Deadline: 1/5', 'Order the dress | group: 6 months before | note: Deadline: 6/1', '(unread) WEDDING CHECKLIST']);
+same('a task with a number in front, in any language', [told('1. 물 사기\n2. 의자 빌리기, 2 days\n3) Купить торт\n4. 買い物\n5. שולחן'), told('1. 물 사기\t\n2. 의자 빌리기\t2 days')], [['물 사기 | n: 1', '의자 빌리기 | n: 2 | days: 2', 'Купить торт | n: 3', '買い物 | n: 4', 'שולחן | n: 5'], ['물 사기 | n: 1', '의자 빌리기 | n: 2 | days: 2']]);
+same('a line without a letter, a number or a picture says nothing', told('🎂\n#\n…\n***\nBuy ice'), ['🎂', 'Buy ice']);
+same('titles without any rows are told, too', [told('Task | Days'), told('Task | Days\nTask | Who\nBuy ice | Sam'), told('Task | Days\nBuy ice')], [['(unread) Task | Days'], ['Buy ice | who: Sam', '(unread) Task | Days'], ['Buy ice', '(unread) Task | Days']]);
+same('the kind in front, and nobody mistakes that for titles', told('Task | Write the page | Team\nMilestone | The page is up | Team'), ['Write the page | note: Team', 'The page is up | days: 0 | kind: milestone | note: Team']);
+same('a row in the middle that has only some words of a title is a task', told('Book the hall | Ana | 2 days\nDescription | Ben | Team\nEat | Sam | 1 day'), ['Book the hall | days: 2 | note: Ana', 'Description | note: Ben\nTeam', 'Eat | days: 1 | note: Sam']);
+same('and a new table can start there, or right below a list', [told('Task | Days\nPaint | 2\nTask | Who\nEat | Ana'), told('•\tBuy ice\nChapter\tTask\tDays\nOne\tRead\t2')], [['Paint | days: 2', 'Eat | who: Ana'], ['Buy ice', 'Read | days: 2 | note: Chapter: One']]);
+same('a title with nothing under it is told, but not one with another title right below it', [told('Food:\n- Buy ice\nParty supplies:'), told('# Party\n## Food\nBuy ice\n# Music\n# After\nClean up')], [['Buy ice | group: Food', '(bare) Party supplies'], ['Buy ice | group: Food', 'Clean up | group: After', '(bare) Music']]);
+same('a length on its own line belongs to the task above. Anything else there is told', told('Paint the wall\n2 days\nBuy ice\nmust\nafter 2'), ['Paint the wall | days: 2', 'Buy ice', '(unread) must', '(unread) after 2']);
+same('the end of a name is cut off in the right place, or not at all', told('Paint the wall (Sam, 2 days)\nBuild a house, 500 days\nMeet Ana (at the hall, after 1)\nParty on April 31\nPaint, 1/2 day, after 1, 2, and 3'), ['Paint the wall (Sam) | days: 2', 'Build a house, 500 days', 'Meet Ana (at the hall) | after: 1', 'Party on April 31', 'Paint | days: 0.5 | after: 1,2,3']);
+same('“after 5” is another task only if that comes first in the list', told('1. Buy groceries\n2. Call Mom after 5\n3. Cook after 1\n4. Eat after tasks 2 and 3'), ['Buy groceries | n: 1', 'Call Mom after 5 | n: 2', 'Cook | n: 3 | after: 1', 'Eat | n: 4 | after: 2,3']);
+same('7,521 isn’t task 7 and task 521', told('Book the hall | 7,521'), ['Book the hall | note: 7,521']);
+{
+  const long = 'word '.repeat(700).trim(), endless = 'x'.repeat(20001), [t] = makeTasks(readList(`Task\tNotes\nCall Sam\t${long}`)).tasks;
+  same('a long note isn’t cut', [t.name, t.note === long], ['Call Sam', true]); same('a line that’s longer than the app can keep is told', told(`Buy ice\n${endless}`), ['Buy ice', `(unread) ${endless}`]);
+}
+same('an AI’s bullets are the list, whatever they look like, and not the sentences around them', [told('Here’s what’s still missing:\n- Buy cups\nAssume | Nothing else is missing', 'answer'), told('Sure!\n☐ Buy plates\n[ ] Buy cups\n1. Call Sam\nGood luck!', 'answer')],
+  [['Buy cups', '(assumptions) Nothing else is missing', '(rest) Here’s what’s still missing:'], ['Buy plates', 'Buy cups', 'Call Sam | n: 1', '(rest) Sure!', '(rest) Good luck!']]);
+same('and one with nothing in it that can be read doesn’t either', [told(`Buy ice\nCall Sam\n${T}\n40\n${T}`), told(`Buy ice\n${T}\nx | none\n${T}`)], [['Buy ice', 'Call Sam'], ['Buy ice']]);
+same('a row with a group and no name is a task if the one below it has no name either', told('Phase | Task | Days\nFood | | 2\n | n/a | 1\nMusic | Find a band | 1'), ['Food | days: 2', 'Find a band | days: 1 | group: Music', '(unread) | n/a | 1']);
+same('a code block with something else in it hides nothing', [told(`- Buy ice\n${T}\nSome words\n${T}\nAssume | We have cups`, 'answer'), told(`${T}\nSome words\n${T}\nAssume | We have cups`, 'answer'), told(`Risk | Rain | 2 | 3\n- Buy ice\n${T}\nSome words\n${T}`)],
+  [['Buy ice', '(assumptions) We have cups', '(rest) Some words'], ['(assumptions) We have cups', '(rest) Some words'], ['Buy ice', '(risks) Rain', '(rest) Some words']]);
+
+// Made-up lists and tables in which every word is one of a kind: each has to be somewhere in the tasks, or in what's told. And a list next to a
+// draft always comes to an end, with every line in the plan or told. (Random numbers that are the same every time.)
+{
+  let seed = 5; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, pick = a => a[Math.floor(rnd() * a.length)], some = (n, f) => Array.from({ length: n }, f);
+  const used = new Set(), word = () => { let w; do w = some(4, () => pick('bcdfglmnprtvz') + pick('aeiou')).join(''); while (used.has(w)); used.add(w); return w; }, korean = () => { let w; do w = some(3, () => String.fromCharCode(0xac00 + Math.floor(rnd() * 11172))).join(''); while (used.has(w)); used.add(w); return w; }, Word = () => { const w = word(); return w[0].toUpperCase() + w.slice(1); };
+  const TITLES = ['#', 'Task', 'Subtask', 'Name', 'Item', 'Days', 'Time', 'After', 'Who', 'Priority', 'Phase', 'Category', 'Status', 'Done', 'Type', 'Notes', 'Start', 'Cost', 'Step', 'Room', ''], cell = () => pick([Word, Word, korean, () => `Buy ${word()} ${word()}`, () => `${word()} ${word()}`, () => pick(['', '', '-', 'none', '2 days', '3', '40', 'after 1', 'must', 'x', 'TRUE', 'Done', 'Total', 'on March 9', 'Milestone'])])();
+  let title = '';          // each text has one kind of title: with two, “# Party” right above “## Food” isn't told. (For the same reason, no “#” stands right above a table: a row in it can be a title.)
+  const end = () => pick(['', '', ', 2 days', ' (3 days)', ', after 1', ' on March 9', ', must', () => ` (${word()}, 1 day)`, () => ` - ${word()}`, () => `, ${word()} after 5`]), front = () => pick(['', '', '- ', '•\t', '[x] ', '1. ', '\t']), say = x => typeof x === 'function' ? x() : x;
+  const plainOnes = () => some(1 + Math.floor(rnd() * 6), () => rnd() < .15 ? title ? `# ${Word()}` : `${Word()}:` : `${front()}${rnd() < .2 ? korean() : `Ask ${word()}`}${say(end())}`), table = () => { const by = pick(['\t', '\t', ' | ']), wide = 1 + Math.floor(rnd() * 5); return [...(rnd() < .8 ? [some(wide, () => pick(TITLES)).join(by)] : []), ...some(1 + Math.floor(rnd() * 5), () => some(wide, cell).join(by))]; };
+  const words = text => (text.match(/\b(?:[bcdfglmnprtvz][aeiou]){4}\b|[가-힣]{3}/gi) || []).map(w => w.toLowerCase()), lost = [], gone = [], wrong = [];
+  for (let round = 0; round < 3000; round++) {
+    title = pick(['', '#']); const above = () => { const l = plainOnes(); while (/^#/.test(l.at(-1) || '')) l.pop(); return l; }, lines = pick([plainOnes, table, () => [...above(), ...table()], () => [...above(), T, ...table(), T, ...plainOnes()], () => [...plainOnes().filter(l => !/^#|:$/.test(l)), `1 | ${word()} | 1 day | none | must`]])(), text = lines.join('\n'), all = r => JSON.stringify([makeTasks(r).tasks, r.risks, r.assumptions, r.rest, r.unread, r.bare]).toLowerCase();
+    const r = readList(text, { from: NOW }), alone = all(r); if (words(text).some(w => !alone.includes(w))) lost.push(text);
+    if (text.trim() && r.rest.length && !r.tasks.length && !r.risks.length && !r.assumptions.length && !r.unread.length && !r.bare.length) gone.push(text);
+    const both = all(keepAll(text, readList('1 | Paint | 1 day | none | must\n2 | Clean | 1 day | after 1 | must', { from: NOW, form: 'answer' }), { from: NOW, add: true, under: 'What you typed' })); if (words(text).some(w => !both.includes(w))) wrong.push(text);
+  }
+  same('in 3,000 made-up lists and tables, no word goes missing', [lost.length, lost.sort((a, b) => a.length - b.length)[0]], [0, undefined]); same('some line always counts', gone, []); same('and next to a draft, none does either', [wrong.length, wrong.sort((a, b) => a.length - b.length)[0]], [0, undefined]);
+}
 
 // ---------- Making tasks ----------
 {
@@ -119,11 +240,125 @@ same('a task that would wait for itself is a link that can’t be made', [makeTa
 same('one task has no order to check', makeTasks(readList('A')).unsure, undefined);
 same('an order somebody typed needs no check', makeTasks(readList('Buy paint, 1 day\nPaint, 2 days, after 1')).unsure, undefined);
 same('waiting, written the way people write it', readList('Wait for the permit, 5 days waiting\nLet the paint dry, 1 day of waiting\nPermit, wait 2 weeks\nWait for Sam, 3 days\nWait tables at the fair, 1 day').tasks.map(t => [t.name, t.kind, t.days]), [['Wait for the permit', 'wait', 5], ['Let the paint dry', 'wait', 1], ['Permit', 'wait', 10], ['Wait for Sam', 'wait', 3], ['Wait tables at the fair', 'work', 1]]);
+// ---------- What somebody typed, and what an AI made of it ----------
+// One typed task and one in the AI's list: are they about the same thing? “Marcus signs, by Marcus” means that Marcus does the drafted one.
+const about = s => { const [name, who] = s.split(', by '); return { name, who }; }, found = (mine, its) => pairUp([about(mine)], [].concat(its).map(about))[0].at >= 0;
+for (const [mine, its] of [
+  ['Order the cake', 'Order the cake from the bakery'], ['Send invites', 'Send the invitations'], ['Put up shelves', 'Put up the shelf'], ['Parties', 'Plan the party'], ['Making the cake', 'Make the cake'], ['Shop for groceries', 'Grocery shopping'], ['Clean the hall', 'Hall cleanup'], ['Mia’s cake', 'Cake for Mia'], ['Call the DMV', 'Call the DMV at 10 am'], ['Buy 2 lamps', 'Buy 2 blue lamps'],
+  ['Ana puts up the shelves', 'Put up the shelves, by Ana'], ['Marcus signs the contract', 'Sign the contract, by Marcus'], ['Call the youth group parents', 'Phone the youth group parents'], ['Paint drying', 'Wait: Paint drying'], ['Café', 'Cafe\u0301'], ['🎂', '🎂'],
+  ['식당 예약', '식당 예약하기'], ['물', '물 사기'], ['교회 청소', '교회를 청소하기'], ['订餐厅', '预订餐厅'], ['ケーキを注文', '誕生日ケーキを注文する'], ['Llamar a mamá', 'Llamar a mamá por la mañana']]) ok(`“${mine}” is in “${its}”`, found(mine, its));
+for (const [mine, its] of [
+  ['Marcus signs the contract', 'Sign the contract'], ['Buy plates and rent chairs', ['Buy plates', 'Rent chairs']], ['Paint the kitchen wall', 'Paint the bathroom wall'], ['Call the hall', ['Call the baker', 'Clean the hall']], ['Go to the DMV', 'Go to the bank'], ['Buy food', 'Buy plates and drinks'],
+  ['Ice', 'Compare prices'], ['Ring', 'Bring chairs'], ['Rent', 'Call the parents'], ['Buy water', 'Buy watermelon'], ['Order parts', 'Order party food'], ['Fix the door', 'Fix the doorbell'], ['Wash the car', 'Wash the carpet'], ['Read chapter 2', 'Read chapter 12'], ['Buy 10 chairs', 'Buy 100 chairs'], ['Set up the tables in room 3', 'Set up the tables in room 1'], ['🎂', 'Order the cake'],
+  ['식당 예약', '초대장 보내기'], ['물', '선물 고르기']]) ok(`“${mine}” isn’t in ${[].concat(its).map(x => `“${x}”`).join(' or ')}`, !found(mine, its));
+
+// Whole lists. For each typed task: where it is in the AI's list, = for the same task, ~ for one with more or other words in it, - for not there.
+const pairs = (typed, drafted) => { const how = { from: NOW }; return pairUp(readList(typed, how).tasks, readList(drafted, how).tasks).map(p => p.at < 0 ? '-' : `${p.at + 1}${p.same ? '=' : '~'}`).join(' '); };
+same('two that could be it: the one under the same heading', pairs('# Hall\nPaint walls', '# Kitchen\n1 | Paint the walls white | 1 day | none | must\n# Hall\n2 | Paint the walls blue | 1 day | none | must'), '2~');
+same('a single letter in a longer word is nothing', [pairs('水', '1 | 水曜日に買う | 1 day | none | must'), pairs('植物に水', '1 | 植物に水をやる | 1 day | none | must')], ['-', '1=']);
+const plain = (...names) => names.map((n, i) => n.startsWith('#') ? n : `${i + 1} | ${n} | 1 day | none | must`).join('\n');
+same('the same name comes first, then one that holds it, then the closest one', pairs('Order the cake\nCall Ana\nSend the invites\nSing', plain('Order the cake stand', 'Order the cake', 'Call Ana’s baker', 'Send the bill', 'Send the invitations')), '2= 3~ 5= -');
+same('two that are both close: the closest one, not the first one', pairs('Email the soccer team parents about weekend practice snacks\nEmail the soccer team parents about weekend practice rides', plain('Write to the soccer team parents about weekend practice rides', 'Write to the soccer team parents about weekend practice snacks')), '2~ 1~');
+same('one name in two rooms: each finds the one in its own room', pairs('# Kitchen\nPaint the walls\n# Bathroom\nPaint the walls', '# Bathroom\n1 | Paint the walls | 1 day\n# Kitchen\n2 | Paint the walls | 1 day'), '2= 1=');
+same('or the one that says its room', pairs('# Kitchen\nPaint the walls\n# Bathroom\nPaint the walls', plain('Paint the bathroom walls', 'Paint the kitchen walls')), '2= 1=');
+same('without rooms, the first gets the first', pairs('Paint the walls\nPaint the walls', plain('Buy paint', 'Paint the walls', 'Paint the walls')), '2= 3=');
+same('one of two is gone: the other room’s isn’t it', pairs('# Kitchen\nPaint the walls\n# Bathroom\nPaint the walls', '# Bathroom\n1 | Paint the walls | 1 day\n2 | Tile the floor | 1 day'), '- 1=');
+same('one that sounds like another typed one doesn’t cover for it', [pairs('Call the youth group parents\nEmail the youth group parents', plain('Email the youth group parents', 'Book a room')), pairs('Team meeting\nTeam meeting', plain('Team meeting', 'Book a room')), pairs('Paint the kitchen\nPaint the kitchen ceiling', plain('Paint the kitchen ceiling', 'Clean'))], ['- 1=', '1= -', '- 1=']);
+same('an event is the event, and not the work for it', [pairs('Run day on April 24', '1 | Arrange insurance for run day | 1 day\n2 | Event: Run day on April 24 | 1 day | after 1 | must | on 2027-04-24'), pairs('Party, on April 17', '1 | Plan the party | 1 day\n2 | Event: The big party | 1 day | after 1 | must | on 2027-04-17')], ['2=', '2~']);
+same('a day that’s said twice is said once, but another day stays in the name', readList('1 | Event: Run day on April 24 | 1 day | none | must | on 2027-04-24\n2 | Event: Fair on April 24 | 1 day | none | must | on 2027-04-25\n3 | Mark the route on April 23 | 1 day | none | must | not before 2027-04-23', { from: NOW }).tasks.map(t => [t.name, t.on, t.notBefore]), [['Run day', '2027-04-24', null], ['Fair on April 24', '2027-04-25', null], ['Mark the route on April 23', null, '2027-04-23']]);
+same('two typed ones can be in one together, but not twice the same', [pairs('Buy balloons\nBuy streamers', plain('Buy balloons and streamers', 'Hang them')), pairs('Buy balloons\nBuy balloons', plain('Buy balloons and streamers', 'Hang them'))], ['1~ 1~', '1~ -']);
+same('with only other endings, or with the person in the name, it’s the same task', pairs('Order cake\nPlanning the party\nAna paints the wall', '1 | Order the cake | 1 day\n2 | Plan the party | 1 day\n3 | Paint the wall | 1 day | none | must | Ana'), '1= 2= 3=');
+same('what can’t be a task’s name isn’t missed, but an emoji is', [keepTyped(readList('…\n🎂'), readList(plain('Clean', 'Eat'))).missing.map(t => t.name)], [['🎂']]);
 {
-  const r = readList(aiRequest({ name: 'X', goal: 'Y', start: NOW, due: '2027-04-17', workdays: [1, 2, 3, 4, 5] }).split('in exactly this format:\n')[1]);
-  same('the request asks for exactly the format it can read', [r.tasks.map(t => [t.kind, t.days, t.on, t.notBefore, t.after]), r.risks.map(x => [x.chance, x.impact, x.plan]), r.assumptions.length, makeTasks(r).lost],
-    [[['work', 2, null, null, []], ['work', .5, null, null, [1]], ['wait', 3, null, null, [2]], ['milestone', 0, null, null, [2, 3]], ['event', 1, '2027-04-17', null, [3]], ['work', .5, null, '2027-04-16', [3]]], [[2, 3, 'If that happens, then what to do']], 1, 0]);
-  ok('without a due date the request still shows how a day is written', /on \d{4}-\d\d-\d\d\n/.test(aiRequest({ name: 'X', start: NOW, due: null })));
+  // What somebody typed about a task stays, whatever the AI made of it
+  const both = (typed, drafted) => keepTyped(readList(typed, { from: NOW }), readList(drafted, { from: NOW })), of = t => [t.name, t.kind, t.days, t.who, t.on, t.notBefore, t.priority, t.status || '', t.note], short = r => r.tasks.map(t => [t.name, t.days, t.who, t.note]);
+  const r = both('Name | Days | Who | Priority | Status | Notes\nPaint the wall | 3 | Ana | should | In progress | Two coats\nBuy paint | | | | | Blue', '1 | Buy paint | 0.5 days | none | must\n2 | Paint the wall | 1 day | after 1 | must | Sam\n3 | Paint the door | 1 day | after 1 | could');
+  same('the same task: all of it', r.tasks.map(of), [['Buy paint', 'work', .5, '', null, null, 'must', '', 'Blue'], ['Paint the wall', 'work', 3, 'Ana', null, null, 'should', 'doing', 'Two coats'], ['Paint the door', 'work', 1, '', null, null, 'could', '', '']]);
+  same('two rooms: each keeps its own', short(both('Phase\tTask\tDays\tWho\tNotes\nKitchen\tPaint the walls\t3\tSam\tYellow\nBathroom\tPaint the walls\t1\tAna\tWhite', '# Kitchen\n1 | Paint the walls | 2 days | none | must\n# Bathroom\n2 | Paint the walls | 2 days | none | must')), [['Paint the walls', 3, 'Sam', 'Yellow'], ['Paint the walls', 1, 'Ana', 'White']]);
+  same('one with more in it: only the note', short(both('Task | Days | Who | Status | Notes\nBuy balloons | 3 | Ana | Done | Blue', '1 | Buy balloons and streamers | 1 day | none | must | Sam\n2 | Hang them | 1 day | after 1 | must')), [['Buy balloons and streamers', 1, 'Sam', 'Blue'], ['Hang them', 1, '', '']]);
+  same('a note goes to the right task: ice isn’t in prices', short(both('Task | Notes\nIce | Two bags', plain('Compare cake prices', 'Buy ice'))), [['Compare cake prices', 1, '', ''], ['Buy ice', 1, '', 'Two bags']]);
+  same('a note the AI has repeated is there once', short(both('Task | Notes\nBuy ice | Two bags.', '1 | Buy ice | 1 day | none | must | two bags\n2 | Eat | 1 day')).map(x => x[3]), ['two bags', '']);
+  same('a day somebody set', both('Party, on April 17\nSign, 1 day, not before April 2', '1 | Sign | 0.5 days | none | must\n2 | Party | 1 day | after 1 | must').tasks.map(t => [t.name, t.kind, t.days, t.on, t.notBefore]), [['Sign', 'work', 1, null, '2027-04-02'], ['Party', 'event', 1, '2027-04-17', null]]);
+  same('an event: the AI’s length stays if nobody typed one', [both('Church retreat on March 5', '1 | Event: Church retreat | 3 days | none | must | on 2027-03-05\n2 | Rest | 1 day'), both('Church retreat, 2 days, on March 5', '1 | Event: Church retreat | 3 days | none | must | on 2027-03-05\n2 | Rest | 1 day')].map(x => x.tasks[0].days), [3, 2]);
+  same('what takes two days isn’t a milestone, whatever the AI says', both('Hand in the report, 2 days', '1 | Milestone: Hand in the report | 0 | none | must\n2 | Rest | 1 day').tasks[0], { ...readList('1 | Hand in the report | 2 days | none | must').tasks[0], after: [] });
+  const risks = both('Risk | It rains | 2 | 3 | Rent a tent\nAssume | We have chairs', 'Risk | it rains. | 1 | 1 | Stay home\nRisk | Nobody comes | 1 | 3 | Call them\nAssume | The hall is free'); same('typed risks and guesses are there once, the way somebody typed them', [risks.risks.map(x => [x.text, x.chance, x.impact, x.plan]), risks.assumptions], [[['It rains', 2, 3, 'Rent a tent'], ['Nobody comes', 1, 3, 'Call them']], ['The hall is free', 'We have chairs']]);
+  same('a risk without a number typed keeps the AI’s', both('Risk: It rains', 'Risk | It rains | 3 | 1 | Stay home').risks.map(x => [x.chance, x.impact, x.plan]), [[3, 1, 'Stay home']]);
+  same('nothing typed changes nothing', both('', '1 | Sign | 0.5 days | none | must').tasks.map(of), [['Sign', 'work', .5, '', null, null, 'must', '', '']]);
+
+  // Added back at the end, in the draft's own numbers
+  const add = (typed, drafted, under = 'What you typed') => { const its = readList(drafted, { from: NOW }), r = keepTyped(readList(typed, { from: NOW }), its, { add: true, under }); return { all: r.tasks, new: r.tasks.slice(its.tasks.length), missing: r.missing }; };
+  same('what comes first is said in the draft’s numbers', add('1 | Sand | 1 day\n2 | Paint | 2 days | after 1\n3 | Hang the lamp | 0.25 days | after 1, 2', '5 | Paint | 1 day | none | must\n9 | Clean | 1 day | after 5 | must').new.map(t => [t.n, t.name, t.group, t.after]), [[10, 'Sand', 'What you typed', []], [11, 'Hang the lamp', 'What you typed', [10, 5]]]);
+  same('each goes under its own heading, if it has one', add('# Kitchen\nPaint the walls\n# Bathroom\nPaint the walls\nTile', '# Bathroom\n1 | Paint the walls | 1 day\n2 | Clean | 1 day').new.map(t => [t.name, t.group]), [['Paint the walls', 'Kitchen'], ['Tile', 'Bathroom']]);
+  same('after that, nothing is missing', [add('Sand\nPaint', '1 | Paint | 1 day | none | must').missing, add('Paint', '1 | Paint | 1 day | none | must').new], [[], []]);
+  const odd = 'Wait for the permit, 2 weeks\nParty, on April 17\nMilestone: the room is ready\nCall Sam at 3 pm (twice)\nBuy 2 lamps - blue\nSign the lease, 1 day, not before April 2\nFix it, 1½ days\nClean room 2\n“Quote” the price\n植物に水をやる, 2 days\nPick a name\n🎂', facts = t => [t.name, t.kind, t.days, t.noLength, t.on, t.notBefore, t.who, t.note];
+  same('and each is the way it was typed', add(odd, '1 | Something else | 1 day | none | must').new.map(facts), readList(odd, { from: NOW }).tasks.map(facts));
+  same('with whoever does it, how far along it is, and its note', add('Task | Days | Who | Status | Notes\nBake bread | 1 | mary | Done | Two loaves\nCall the city | 1 | IT dept | In progress | ', '1 | Eat | 1 day | none | must').new.map(t => [t.name, t.who, t.status, t.note]), [['Bake bread', 'mary', 'done', 'Two loaves'], ['Call the city', 'IT dept', 'doing', '']]);
+
+  // Somebody's own list can have an AI's lines in it, too, with other lines around them. None of it goes missing without being told.
+  const whole = (typed, add) => { const r = keepAll(typed, readList('1 | Paint | 1 day | none | must\n2 | Clean | 1 day | after 1 | must', { from: NOW, form: 'answer' }), { from: NOW, add, under: 'What you typed' }); return [names(r), r.missing.map(t => t.name)]; };
+  same('a list with an AI’s lines and others', [whole(`Buy ice\n${AB}\nClean, 2 days`), whole(`Buy ice\n${AB}\nClean, 2 days`, true)], [[['Paint', 'Clean'], ['A', 'B', 'Buy ice']], [['Paint', 'Clean', 'A', 'B', 'Buy ice'], []]]);
+  same('a code block, rows around it, and more around them', [whole(`Buy ice\n1 | C | 1 day\n2 | D | 1 day\n${T}\n${AB}\n${T}\nSweep`), whole(`Buy ice\n1 | C | 1 day\n2 | D | 1 day\n${T}\n${AB}\n${T}\nSweep`, true)], [[['Paint', 'Clean'], ['A', 'B', 'C', 'D', 'Buy ice', 'Sweep']], [['Paint', 'Clean', 'A', 'B', 'C', 'D', 'Buy ice', 'Sweep'], []]]);
+  same('one that’s typed twice and is in there once, and more lines after it', (r => [r.missing, r.found].map(x => x.map(t => t.name)))(keepAll('1 | Paint | 1 day\n2 | Paint | 1 day\nSweep', readList('1 | Paint | 1 day | none | must', { from: NOW, form: 'answer' }), { from: NOW })), [['Paint', 'Sweep'], ['Paint']]);
+  same('a heading with nothing under it, unless the draft has it', keepAll('Food:\nGames:\nMusic:\nBook the band', readList('# Food\n1 | Buy ice | 1 day | none | must', { from: NOW, form: 'answer' }), { from: NOW }).bare, ['Games']);
+  same('a length that’s typed for something to wait for: it’s still waiting', keepTyped(readList('Get the permit, 3 days', { from: NOW }), readList('1 | Wait: Get the permit | 5 days | none | must', { from: NOW, form: 'answer' })).tasks.map(t => [t.name, t.kind, t.days]), [['Wait: Get the permit', 'wait', 3]]);
+  same('nothing typed', whole(''), [['Paint', 'Clean'], []]);
+
+  // What waits for what, once both are in one list
+  const order = (typed, drafted) => { const { tasks } = makeTasks({ tasks: add(typed, drafted).all }), name = id => tasks.find(t => t.id === id).name; return tasks.map(t => `${t.name}: ${t.needs.map(name).join(' + ')}`); };
+  same('a list without any order stays one, and what’s added comes after it', order('Sand\nTile', '1 | Paint | 1 day\n2 | Clean | 1 day'), ['Paint: ', 'Clean: Paint', 'Sand: Clean', 'Tile: Sand']);
+  same('it keeps its order if what’s added has one of its own', order('1 | Sand | 1 day | none\n2 | Tile | 1 day | after 1', '1 | Paint | 1 day\n2 | Clean | 1 day'), ['Paint: ', 'Clean: Paint', 'Sand: ', 'Tile: Sand']);
+  same('and what’s added to a list with an order waits for nothing, unless it says so', order('Sand\nTile', '1 | Paint | 1 day | none | must\n2 | Clean | 1 day | after 1 | must'), ['Paint: ', 'Clean: Paint', 'Sand: ', 'Tile: ']);
+}
+
+// Made-up lists, and drafts that forgot some of it, put it in another order and gave it other lengths. Whatever somebody typed is in there in the
+// end, once, and the way they typed it. (The random numbers are the same every time: “mulberry32,” like in engine-test.mjs.)
+{
+  let seed = 11; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, pick = a => a[Math.floor(rnd() * a.length)];
+  const DO = ['Book', 'Buy', 'Paint', 'Clean', 'Send', 'Write', 'Call', 'Order', 'Fix', 'Réserver', '준비하기'], IT = ['the hall', 'balloons', 'the fence', 'a cake (big)', 'name tags – 40', 'the “good” plates', 'rice & beans', 'room 3', 'room 13', '초대장', 'the kids’ songs', 'the A/C unit', 'photos, all of them', 'plan B', 'the next 3 days', 'milk; eggs', 'Dr. Lee’s form'];
+  const WHO = ['', '', 'Sam', 'Ana Lee', '김민수', 'mom', 'J. P.', 'IT dept'], NOTE = ['', '', 'Ask Dad', 'Needs 2 people', '3', 'after 5 pm', 'on March 3 Bob is away'], LONG = ['', '1 day', '2 days', 'half a day', '1 week', '0.25 days'], DONE = ['', '', 'Done', 'In progress'], RANK = ['', 'must', 'should', 'could'], lists = new Set(), wrong = [];
+  for (let round = 0; round < 1500; round++) {
+    const names = [...new Set(Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => `${pick(DO)} ${pick(IT)}`))], typed = `Task\tDays\tWho\tPriority\tStatus\tNotes\n${names.map(n => [n, pick(LONG), pick(WHO), pick(RANK), pick(DONE), pick(NOTE)].join('\t')).join('\n')}`, mine = readList(typed, { from: NOW }); lists.add(typed);
+    const its = [...names.filter(() => rnd() < .65), 'Think about the budget', 'Make a map'].map(n => [rnd(), n]).sort((a, b) => a[0] - b[0]).map(([, n], i) => `${i + 1} | ${n} | ${pick(LONG)} | ${i && rnd() < .5 ? `after ${i}` : 'none'} | ${pick(RANK) || 'must'}${rnd() < .5 ? ` | who: ${pick(WHO) || 'Sam'}` : ''}`).join('\n');
+    const first = keepTyped(mine, readList(its, { from: NOW })), all = keepTyped(mine, readList(its, { from: NOW }), { add: true });
+    const is = t => [t.name, t.kind, t.days, t.who, t.note], fine = mine.tasks.every(t => { const same = all.tasks.filter(x => x.name === t.name), x = same[0]; return same.length === 1 && is(t).every((v, i) => v === is(x)[i] || v === null || v === '') && (!t.status || x.status === t.status) && (!t.priority || x.priority === t.priority); });
+    if (!fine || all.missing.length || all.tasks.length !== first.tasks.length + first.missing.length || all.tasks.length !== names.length + 2) wrong.push(`${typed}\n--\n${its}`);
+  }
+  same('nothing that somebody typed gets lost or mixed up', [wrong.length, wrong[0]?.replace(/\t/g, ' | ')], [0, undefined]); ok('in 1,500 different lists', lists.size === 1500, lists.size);
+}
+
+// ---------- Asking an AI ----------
+{
+  const p = { name: 'X', goal: 'Y', start: NOW, due: '2027-04-17', workdays: [1, 2, 3, 4, 5] }, sample = words => readList(words.split('in exactly this format:\n')[1]);
+  for (const [who, words] of [['the request', aiRequest(p)], ['the button', rules(p)]]) { const r = sample(words);
+    same(`${who} asks for exactly the format the app can read`, [r.tasks.map(t => [t.kind, t.days, t.on, t.notBefore, t.after, t.who]), r.risks.map(x => [x.chance, x.impact, x.plan]), r.assumptions.length, makeTasks(r).lost],
+      [[['work', 2, null, null, [], ''], ['work', .5, null, null, [1], ''], ['wait', 3, null, null, [2], ''], ['milestone', 0, null, null, [2, 3], ''], ['event', 1, '2027-04-17', null, [3], ''], ['work', .5, null, '2027-04-16', [3], ''], ['work', 1, null, null, [3], 'Sam']], [[2, 3, 'If that happens, then what to do']], 1, 0]); }
+  same('both ask for “who:” in front of a person or a team: “IT dept” alone doesn’t look like a name', [rules(p), aiRequest(p)].map(x => [x.includes('end its line with “who:” and that name'), /\| must \| who: Sam$/m.test(x)]), [[true, true], [true, true]]);
+  ok('without a due date the request still shows how a day is written', /on \d{4}-\d\d-\d\d\n/.test(aiRequest({ name: 'X', start: NOW, due: null })) && !aiRequest({ name: 'X', start: NOW, due: null }).includes('null'));
+  const more = { ...p, room: 3, typed: 'Call Sam', have: ['Buy paint', 'Paint'] };
+  same('a list that’s there already is named, and gets no second finish line', [question(more).includes('- Buy paint\n- Paint\n'), sample(rules(more)).tasks.map(t => t.kind).includes('milestone'), rules(more).includes('between 8 and 30'), rules(p).includes('between 8 and 30')], [true, false, false, true]);
+  same('the button keeps the rules and what was typed apart', [question(more), rules(more).includes('Call Sam')], [`<project>\nProject: X\nIt’s done when: Y\nStarts: 2026-12-21. Due: 2027-04-17. That’s 3 work days.\nWork days: Monday, Tuesday, Wednesday, Thursday, Friday.\nThese tasks are on my list already. Leave them out, and write only what’s missing:\n- Buy paint\n- Paint\nWhat I’ve written down so far. Keep every task in it, in my words, and add what’s missing:\nCall Sam\n</project>`, false]);
+  const asked = aiRequest({ ...more, typed: 'Call Sam | 1 day | who: Sam' }); same('a request that comes back isn’t an answer', [asked, `${asked}\n\n${AB}`, `Hi\n${asked}\n${asked}\nBye`, AB, '', 'Help me break a project into tasks'].map(withoutRequest), ['', `\n\n${AB}`, 'Hi\n\n\nBye', AB, '', 'Help me break a project into tasks']);
+  same('what an answer costs', [centsFor({ input_tokens: 1400, output_tokens: 3000 }), centsFor({}), centsFor()], [6.56, 0, 0]);
+
+  // How many names of a list it can read
+  const list = (n, letters) => Array.from({ length: n }, () => 'x'.repeat(letters)), room = names => names.reduce((n, x) => n + x.length + 3, 0);
+  same('a list that fits is sent whole', [whatFits([]).length, whatFits(['A', 'B']), whatFits(list(120, 97)).length], [0, ['A', 'B'], 120]);
+  const long = [...list(119, 97), 'y'.repeat(98), 'z']; same('a longer one from the top, without a hole in it', [whatFits(long).length, whatFits(long).at(-1)[0], room(whatFits(long)) <= MOST.have && room(long.slice(0, 120)) > MOST.have], [119, 'x', true]);
+
+  // The AI's events, cut into pieces anywhere, the way a network does it
+  const events = [{ type: 'message_start', message: { usage: { input_tokens: 9, output_tokens: 1 } } }, { type: 'ping' }, { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'Looking at the dates\n' } }, { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: '' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: '# Café\n1 | ' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Bake “bread”' } }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 70 } }, { type: 'message_stop' }];
+  const wire = events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+  const hear = (words, size) => { let text = ''; const titles = [], { take, got } = listener({ onTitle: t => titles.push(t), onText: t => { text += t; } }); for (let i = 0; i < words.length; i += size) take(words.slice(i, i + size)); return [text, titles, got]; }, all = ['# Café\n1 | Bake “bread”', ['Looking at the dates'], { stop: 'end_turn', usage: { input_tokens: 9, output_tokens: 70 } }];
+  for (const size of [1, 7, 64, 1e5]) same(`the answer is read right in pieces of ${size}`, hear(wire, size), all);
+  same('with Windows line ends, too', hear(wire.replaceAll('\n\n', '\r\n\r\n').replace(/^(event: \w+)\n/gm, '$1\r\n'), 5), all);
+  same('an error in the middle, and a line that makes no sense', hear(`data: {oops\n\ndata: ${JSON.stringify({ type: 'error', error: { type: 'overloaded_error' } })}\n\n`, 9)[2], { stop: '', usage: {} });
+}
+{
+  const kept = v => cleanAll({ answers: v }).answers;
+  const draft = { text: 'A', add: 'Call Sam', end: 'cut', out: [2, 0], seconds: 41, cents: 6.5, on: 7 }, coming = { text: '', add: '', end: 'writing', out: [], seconds: 0, cents: null, on: 7 };
+  same('a draft that isn’t used yet is kept as it came', kept({ new: draft }), { new: draft }); same('one that another tab is writing, too', kept({ p1: coming }), { p1: coming });
+  same('and nothing odd gets in', kept({ a: 7, b: { text: 5 }, c: { text: 'A', add: 5, end: 'x', out: ['1', -1, 1.5, 3, 3], seconds: 'x', cents: 'x' } }), { c: { text: 'A', add: '', end: 'lost', out: [3], seconds: 0, cents: null, on: 0 } });
+  const long = 'x'.repeat(2e5); same('what’s in a project’s boxes is kept to the last letter, and an empty one takes no room', cleanAll({ boxes: { a: { list: 'Buy ice\n', answer: long }, b: { list: '', answer: '' }, c: { list: 5 }, d: 7, e: null, f: { answer: 'A' } } }).boxes, { a: { list: 'Buy ice\n', answer: long }, f: { list: '', answer: 'A' } });
 }
 
 // ---------- Days, and things that happen on one ----------
@@ -143,7 +378,7 @@ Pick a date on the calendar`, { from: NOW });
   same('a day without a year is the next one there is', r.tasks.map(t => t.on || t.notBefore), ['2027-03-28', '2027-04-17', '2027-04-16', '2027-04-17', '2027-02-12', null, '2027-12-01', null, null, null]);
   same('an event takes a day unless it says something else', days(r).slice(0, 6), [1, .5, 1, 1, 3, 1]);
   reads('only real names of months and days make a day', { 'Work on Marketing 2': ['Work on Marketing 2', null], 'Preach on Mark 2': ['Preach on Mark 2', null], 'Study on Augustine 4': ['Study on Augustine 4', null], 'Preach on Mar 2': ['Preach', 1, 'event'], 'Meet on Sept. 3rd': ['Meet', 1, 'event'], 'Meet on Tues, Jan 5': ['Meet', 1, 'event'] });
-  same('a day that isn’t in the calendar is left out', readList('Host the party on February 30\nHost it on 2027-02-30', { from: NOW }).tasks.map(t => [t.name, t.on, t.kind]), [['Host the party', null, 'work'], ['Host it', null, 'work']]);
+  same('a day that isn’t in the calendar stays in the name', readList('Host the party on February 30\nHost it on 2027-02-30', { from: NOW }).tasks.map(t => [t.name, t.on, t.kind]), [['Host the party on February 30', null, 'work'], ['Host it on 2027-02-30', null, 'work']]);
 }
 {
   const r = readList('1 | Book the hall | 1 day | none | must\n2 | Set up | 0.5 days | after 1, not before 2027-04-16 | must\n3 | Event: The wedding | 1 day | after 1, 2 | must | on 2027-04-17\n4 | Clean up | 1 day | after 3 on 2027-04-17 | must');
@@ -175,7 +410,8 @@ same('500 tasks fit in a project', cleanProject({ name: 'Big', tasks: Array.from
 ok('nothing at all is fine', cleanAll().projects.length === 0 && cleanAll({ projects: 'x', practice: [], read: null }).projects.length === 0);
 {
   const db = cleanAll({ projects: [{ id: 'p1', name: 'A', start: NOW, tasks: [{ id: 't', name: 'T', days: 2 }] }], practice: { 'q-x': { step: 2, due: NOW } }, read: { path: 1 } });
-  const back = readBackup(backupText(db));
+  const back = readBackup(backupText(db)), half = { ...cleanAll({ draft: { id: 'half', name: 'Bad', start: NOW, list: 'Buy ice', due: 'soon' }, answers: { p1: { text: '1 | Eat | 1 day', end: 'done', on: 1 } }, boxes: { p1: { list: 'Buy tape', answer: '' } } }), projects: [], practice: {}, read: {} }, typed = readBackup(backupText(half));
+  same('and what’s only typed or drafted so far', [typed.draft, typed.answers, typed.boxes, [typed.draft.name, typed.draft.due, typed.answers.p1.text, typed.boxes.p1.list]], [half.draft, half.answers, half.boxes, ['Bad', '', '1 | Eat | 1 day', 'Buy tape']]);
   same('a backup file brings everything back', [back.projects, back.practice, back.read], [db.projects, db.practice, db.read]);
   const P = (id, changed, name = id) => cleanProject({ id, name, start: NOW, changed }), file = { projects: [P('gone', 5), P('same', 1), P('late', 9, 'Changed there'), P('early', 1, 'Changed here'), P('tie', 0, 'Differs')] };
   same('a backup next to what’s here: missing, newer in the file, newer here, or the same', Object.values(compare(file, [P('same', 7), P('late', 3), P('early', 4), P('tie', 0)])).map(l => l.map(p => p.id)), [['gone'], ['late'], ['early', 'tie']]);
@@ -184,6 +420,9 @@ ok('nothing at all is fine', cleanAll().projects.length === 0 && cleanAll({ proj
 
 // ---------- The plan as text, and the calendar file ----------
 {
+  const first = (due, tasks) => { const p = cleanProject({ name: 'Party', start: '2026-12-14', due, tasks }); return planAsText(p, makePlan(p, { now: NOW }), NOW).split('\n')[1]; }, two = [{ id: 'a', name: 'Cook', days: 1 }, { id: 'b', name: 'Eat', days: 1, needs: ['a'] }];
+  same('the first line: in time, just in time, late, and after the party', [first('2026-12-23', two), first('2026-12-22', two), first(NOW, two), first('2026-12-18', [{ id: 'e', name: 'The party', kind: 'event', on: '2026-12-18', status: 'done', doneOn: '2026-12-18' }, { id: 'c', name: 'Clean up', days: 1, needs: ['e'] }])],
+    ['Dec 21. Finishes Dec 22. Due Dec 23, with 1 work day to spare.', 'Dec 21. Finishes Dec 22. Due Dec 22, with nothing to spare.', 'Dec 21. Finishes Dec 22. Due Dec 21, so it’s late.', 'Dec 21. Finishes Dec 21. “The party” was Dec 18.']);
   const p = cleanProject({ id: 'p', name: 'Dinner, part; one', start: '2026-12-14', due: '2026-12-31', tasks: [
     { id: 'a', name: 'Write the list', days: 1, who: 'Me', status: 'done', startedOn: '2026-12-15', doneOn: '2026-12-16' },
     { id: 'b', name: 'Send invitations', days: 2, who: 'Me', status: 'doing', startedOn: NOW, needs: ['a'] },

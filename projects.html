@@ -58,9 +58,26 @@
       <div class="wrap">
 
       <!-- One project per card, each with a real screenshot of the app on top (images/projects/).
-           To add a project: copy one whole <li class="post has-shot"> ... </li> block, change the
-           words and the screenshot, then add its note to "How I built it" below. Keep these short. -->
+           Newest first (Dan's rule, December 22, 2026). To add a project: copy one whole
+           <li class="post has-shot"> ... </li> block, paste it here at the top of the list, change the
+           words and the screenshot, then put its note first in "How I built it" below. Keep these short.
+           Home, the three other looks and the saved check change too: see "Newest first" in
+           .claude/rules/website.md. -->
       <ul class="post-list">
+
+        <!-- When what My Buena Park can do changes (like city events, train times, or a second city),
+             update this line and its note in "How I built it" below. -->
+        <li class="post has-shot">
+          <a class="shot" href="my-buena-park/" tabindex="-1" aria-hidden="true"><img src="images/projects/my-buena-park.webp" width="484" height="760" alt="" loading="lazy"></a>
+          <div class="card-body">
+            <p class="label">Web app · Unofficial</p>
+            <h2><a href="my-buena-park/">My Buena Park</a></h2>
+            <p class="post-excerpt">Find who to call, when the next bus is due, and if a holiday moved trash day.</p>
+            <p class="post-date"><em>What I set out to learn:</em> pulling scattered public information into one place, with every fact linked to its official page.</p>
+            <p class="post-date">In English, Spanish, and Korean. Not affiliated with the City of Buena Park.</p>
+            <a class="read-link" href="my-buena-park/">Open My Buena Park</a>
+          </div>
+        </li>
 
         <li class="post has-shot">
           <a class="shot" href="bearings/" tabindex="-1" aria-hidden="true"><img src="images/projects/bearings.webp" width="484" height="760" alt="" loading="lazy"></a>
@@ -105,20 +122,6 @@
             <p class="post-date"><em>What I set out to learn:</em> editing video frame by frame inside the browser, so nothing is ever uploaded.</p>
             <p class="post-date">Made for an Android phone in Chrome, so it may not work on an iPhone yet.</p>
             <a class="read-link" href="video-editor/">Open the video editor</a>
-          </div>
-        </li>
-
-        <!-- When what My Buena Park can do changes (like city events, train times, or a second city),
-             update this line and its note in "How I built it" below. -->
-        <li class="post has-shot">
-          <a class="shot" href="my-buena-park/" tabindex="-1" aria-hidden="true"><img src="images/projects/my-buena-park.webp" width="484" height="760" alt="" loading="lazy"></a>
-          <div class="card-body">
-            <p class="label">Web app · Unofficial</p>
-            <h2><a href="my-buena-park/">My Buena Park</a></h2>
-            <p class="post-excerpt">Find who to call, when the next bus is due, and if a holiday moved trash day.</p>
-            <p class="post-date"><em>What I set out to learn:</em> pulling scattered public information into one place, with every fact linked to its official page.</p>
-            <p class="post-date">In English, Spanish, and Korean. Not affiliated with the City of Buena Park.</p>
-            <a class="read-link" href="my-buena-park/">Open My Buena Park</a>
           </div>
         </li>
 
@@ -190,6 +193,14 @@
       <div class="fold-list">
 
         <details class="fold">
+          <summary>My Buena Park</summary>
+          <p><em>What I wanted:</em> One page, made for a phone, for the city information people end up hunting for: who to call, when the bus is due, and what’s closed for the holiday.</p>
+          <p><em>The problem:</em> The facts sit on separate city, library, and transit websites, and official pages don’t always agree. The train agency’s page names one bus route for the station. The bus agency’s own schedule has other routes stopping there, and not that one.</p>
+          <p><em>What I decided:</em> Every fact links to the official page it came from, and when two pages disagree, the app goes by the one closest to the source. 911 stays in its own red bar on every screen. The bus times come from the bus agency’s public schedule, and finding a stop near you happens on your phone, so your location is never saved or sent. News that’s over takes itself down. And the text and buttons are large, so older eyes can use it.</p>
+          <p><em>The trade-off:</em> The bus times are the schedule, not live, and the app needs the new one every few months. City events aren’t in it yet, and the Spanish and Korean still need a native reader.</p>
+        </details>
+
+        <details class="fold">
           <summary>Bearings</summary>
           <p><em>What I wanted:</em> Something anyone could pick up when there are too many things they could do with their life: a way to find direction and cut what isn’t a priority.</p>
           <p><em>The problem:</em> Scoring a life can flatten what matters, and the first list of life areas I used, from one research questionnaire, left out creativity and money.</p>
@@ -211,14 +222,6 @@
           <p><em>The problem:</em> Showing edits while a video plays is easy. Saving them into a new video is the hard part, and I didn’t want my videos uploaded anywhere to do it.</p>
           <p><em>What I decided:</em> The app rebuilds each video frame by frame in Chrome, on my phone, so the videos never leave it. The looks are Korean styles, like a milky one (<span class="korean" lang="ko">우유빛</span>) and a soft glow (<span class="korean" lang="ko">뽀샤시</span>), and each new video is checked against Instagram’s, TikTok’s and YouTube Shorts’ upload rules.</p>
           <p><em>The trade-off:</em> It’s made only for my Android phone in Chrome, so it may not work on an iPhone yet.</p>
-        </details>
-
-        <details class="fold">
-          <summary>My Buena Park</summary>
-          <p><em>What I wanted:</em> One page, made for a phone, for the city information people end up hunting for: who to call, when the bus is due, and what’s closed for the holiday.</p>
-          <p><em>The problem:</em> The facts sit on separate city, library, and transit websites, and official pages don’t always agree. The train agency’s page names one bus route for the station. The bus agency’s own schedule has other routes stopping there, and not that one.</p>
-          <p><em>What I decided:</em> Every fact links to the official page it came from, and when two pages disagree, the app goes by the one closest to the source. 911 stays in its own red bar on every screen. The bus times come from the bus agency’s public schedule, and finding a stop near you happens on your phone, so your location is never saved or sent. News that’s over takes itself down. And the text and buttons are large, so older eyes can use it.</p>
-          <p><em>The trade-off:</em> The bus times are the schedule, not live, and the app needs the new one every few months. City events aren’t in it yet, and the Spanish and Korean still need a native reader.</p>
         </details>
 
         <details class="fold">

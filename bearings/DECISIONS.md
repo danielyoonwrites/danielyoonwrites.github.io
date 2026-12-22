@@ -19,3 +19,6 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 
 ### December 19, 2026: first on the Projects page
 - Decision: Dan: "move bearings up, before the Bible one." It replaces the spot after Fewer spam calls. Details in the root `DECISIONS.md`.
+
+### December 22, 2026: second on the Projects page
+- Decision: the newest app goes first now (Dan's rule, pull request 177), so My Buena Park is before Bearings there. Bearings is still first on Home, and its phone is the one in front. It replaces first on the Projects page. Details in the root `DECISIONS.md`.

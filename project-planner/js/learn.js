@@ -1,12 +1,12 @@
 // The trainer: tips, words, practice, and where all of it comes from. Works with or without a project.
 
-import { STAGES, LESSONS, lessonById } from './lessons.js?v=1';
-import { TERMS, TERM_GROUPS, termById } from './terms.js?v=1';
-import { QUESTIONS, GAPS, PRACTICE_SOURCES } from './practice.js?v=1';
-import { SOURCES, GROUPS, sourceLink, sourceLine } from './sources.js?v=1';
-import { h, fill, button, link, icon, term, fold, sheet, count, onTerm, howLongAgo, day } from './ui.js?v=1';
-import { addDays } from './engine.js?v=1';
-import * as state from './state.js?v=1';
+import { STAGES, LESSONS, lessonById } from './lessons.js?v=3';
+import { TERMS, TERM_GROUPS, termById } from './terms.js?v=3';
+import { QUESTIONS, GAPS, PRACTICE_SOURCES } from './practice.js?v=3';
+import { SOURCES, GROUPS, sourceLink, sourceLine } from './sources.js?v=3';
+import { h, fill, button, link, icon, term, fold, sheet, count, onTerm, howLongAgo, day } from './ui.js?v=3';
+import { addDays } from './engine.js?v=3';
+import * as state from './state.js?v=3';
 
 // ---------- A source's own words ----------
 const SHORT = { 'P/p': 'program or project', WBS: 'work breakdown structure', WIP: 'work in progress', SLE: 'service level expectation' };

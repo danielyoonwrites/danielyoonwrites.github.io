@@ -1,7 +1,7 @@
 // Building blocks for every screen: making elements, sheets, short messages, dates in words.
 // Text always goes in as text, never as HTML, so nothing anyone types or pastes can run as code.
 
-import { DAY, toNum, weekday, day, daysText } from './engine.js?v=1';
+import { DAY, toNum, weekday, day, daysText } from './engine.js?v=3';
 export { day };
 
 // h('button', { class: 'main', on: { click: … } }, 'Save') makes one element.
@@ -85,6 +85,8 @@ export function fold(id, label, content, { open = false, extra, cls = '' } = {})
   return el;
 }
 
+export const unfold = id => folds.set(id, true);          // it's open the next time it's drawn
+
 // ---------- Keeping the focus ----------
 // Remembers what has the focus, to find it again once everything is drawn anew: by its key, or else by what it is and says.
 // If it's gone, the button or link that came before it. (Never another field: that would bring up a phone's keyboard.)
@@ -95,6 +97,11 @@ export function remember(place, el = document.activeElement) {
   return now => { const same = [...now.querySelectorAll(tag)].find(x => says(x) === mine); if (same) return same;
     const all = new Map([...now.querySelectorAll(PRESS)].map(x => [says(x), x])); return all.get(before.find(x => all.has(x))) || null; };
 }
+
+// ---------- For somebody who listens to the screen ----------
+// Says what has changed, without showing or moving anything. Every sheet has its own place for it: what's behind an open sheet is silent.
+const voice = () => h('p', { class: 'visually-hidden', role: 'status' }), pageVoice = document.body.appendChild(voice());
+export function announce(text) { const el = sheets.at(-1)?.voice || pageVoice; el.textContent = ''; setTimeout(() => { el.textContent = text; }, 100); }       // emptied first, so the same words are said again
 
 // ---------- A date, picked or typed ----------
 // While somebody is still typing (no day yet, or a year like 2, 20, 202), nothing happens. A date left half typed goes back to the last whole one.
@@ -115,7 +122,7 @@ export function choices(label, options, value, pick, { cls = 'chips', key } = {}
 // ---------- Sheets ----------
 // A sheet slides over the screen. Each one is a step in the phone's history, so the phone's Back button closes it.
 const sheets = [];
-let afterClose = null, closing = false;          // closing: already on the way back, so a second tap does nothing
+let afterClose = null, closing = false, named = 0;          // closing: already on the way back, so a second tap does nothing
 export const sheetIsOpen = () => sheets.length > 0;
 
 // While a finger or a mouse button is down, or Tab is moving on, a sheet holds still. Leaving a field can change what the sheet
@@ -126,6 +133,28 @@ addEventListener('mousedown', e => { if (!e.button) still = true; }, true);
 for (const name of ['mouseup', 'dragend']) addEventListener(name, () => setTimeout(letGo), true);
 addEventListener('click', () => { still = false; }, true);
 addEventListener('keydown', e => { if (e.key === 'Tab') { still = true; setTimeout(letGo); } }, true);
+
+// ---------- Where Back leads ----------
+// Every address gets a number in the browser's history. So the Back arrow knows whether there's a screen of this app behind this one (then it goes
+// there) or not, like after a link right to it. Then the screen above takes its place, so Back never leads around in a circle.
+const number = () => history.state?.n || 0; if (history.state?.n === undefined) history.replaceState({ n: 0 }, '');          // the first one, or a reload with a sheet open
+let latest = number(), instead = false;
+export const countScreen = () => { if (history.state) latest = number(); else history.replaceState({ n: instead ? latest : ++latest }, ''); instead = false; };
+export const goInstead = href => { instead = location.hash !== href; location.replace(href); };          // another screen in place of this one
+export const goBack = above => { if (number()) history.back(); else goInstead(above); };
+
+// ---------- Two quick taps ----------
+// Some people tap twice out of habit, or once more when a slow phone doesn't answer right away. By then something else may be under the finger, and a
+// second tap on the same button would take back what the first one did. So two quick taps on one spot count as one. Only the Back arrow takes two:
+// it's on every screen, and “Back, Back” means two screens. (A tap that hit nothing isn't a first one. A label sends its tap on to its box right away.)
+const QUICK = 500, SAME_SPOT = 24, AT_ONCE = 30;          // milliseconds, pixels (half a button), and milliseconds again: no finger is that quick
+const isBack = el => !!el.closest('.head [aria-label=Back]'), isSomething = el => el.matches('dialog') || !!el.closest('a[href], button, summary, label, input, select, textarea, .toast span');
+let tapped = null;
+addEventListener('click', e => {
+  const { target, timeStamp: at, clientX: x, clientY: y } = e, since = tapped ? at - tapped.at : Infinity; if (!e.detail || since < AT_ONCE) return;          // no detail: it's from a keyboard
+  if (since < QUICK && Math.hypot(x - tapped.x, y - tapped.y) < SAME_SPOT && !(tapped.back && isBack(target))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  else tapped = isSomething(target) ? { at, x, y, back: isBack(target) } : null;
+}, true);
 
 // Puts new content into a sheet, except for the field somebody is typing in: that one stays, and everything around it changes.
 // (A date field that's replaced after its month would send the day into the month again.) False means it couldn't be done.
@@ -145,11 +174,11 @@ function fillAround(was, now, field, twin) {
 }
 
 export function sheet({ title, body, foot, onClose, cls = '' }) {
-  const changing = typeof title === 'function', words = changing ? title() : title;          // a title that follows what's picked inside
-  const box = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-label': typeof words === 'string' ? words : 'Details' });
+  const changing = typeof title === 'function', words = changing ? title() : title, id = `sheet-${++named}`;          // a title that follows what's picked inside
+  const box = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-labelledby': id });
   const inside = h('div', { class: 'sheet-in' }), feet = foot && h('div', { class: 'sheet-foot' });
   const api = {
-    box, onClose,
+    box, onClose, voice: voice(),
     close() { if (!closing) { closing = true; history.back(); } },
     draw() {
       if (still) return void toDraw.add(api);
@@ -163,8 +192,8 @@ export function sheet({ title, body, foot, onClose, cls = '' }) {
       inside.scrollTop = top;
     },
   };
-  const head = h('div', { class: 'sheet-head' }, h('h2', { tabindex: '-1' }, words), button(icon('close'), api.close, { class: 'icon-button', 'aria-label': 'Close' }));
-  box.append(head, inside, ...(foot ? [feet] : []));
+  const head = h('div', { class: 'sheet-head' }, h('h2', { tabindex: '-1', id }, words), button(icon('close'), api.close, { class: 'icon-button', 'aria-label': 'Close' }));
+  box.append(head, inside, ...(foot ? [feet] : []), api.voice);
   box.addEventListener('cancel', e => { if (e.target !== box) return; e.preventDefault(); api.close(); });      // the Escape key, and Back on newer phones
   box.addEventListener('close', () => { if (sheets.includes(api)) api.close(); });                               // closed by the browser itself
   box.addEventListener('pointerdown', e => { api.outside = e.target === box; });
@@ -179,8 +208,9 @@ export function sheet({ title, body, foot, onClose, cls = '' }) {
 }
 addEventListener('popstate', () => {
   closing = false;
-  const depth = history.state?.sheet || 0;
+  const depth = history.state?.sheet || 0, any = sheets.length > 0;
   while (sheets.length > depth) { const s = sheets.pop(); toDraw.delete(s); if (s.box.open) s.box.close(); s.box.remove(); s.onClose?.(); }
+  if (any && !sheets.length) dispatchEvent(new Event('sheets-closed'));
   if (!sheets.length && afterClose) { const next = afterClose; afterClose = null; next(); }
 });
 // Do something once every sheet is closed (like opening another screen).
@@ -194,10 +224,10 @@ export function closeAll(then) {
 let gone, coming, shownAt = 0;
 export const hideToast = () => { cancelAnimationFrame(coming); clearTimeout(gone); document.querySelectorAll('.toast').forEach(t => t.classList.remove('on')); };
 export function toast(text, ...actions) {
-  hideToast();
+  hideToast(); let used = false;          // two quick taps on “Undo” are one
   const place = sheets.at(-1)?.box || document.body; let el = place.querySelector(':scope > .toast');             // on top of an open sheet, never behind it
   if (!el) { el = h('div', { class: 'toast', role: 'status' }); place.append(el); }
-  fill(el, h('span', { on: { click: hideToast } }, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { hideToast(); act(); })));
+  fill(el, h('span', { on: { click: hideToast } }, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { if (used) return; used = true; hideToast(); act(); })));
   shownAt = performance.now();
   coming = requestAnimationFrame(() => el.classList.add('on'));
   gone = setTimeout(hideToast, actions.length ? 9000 : 4000);

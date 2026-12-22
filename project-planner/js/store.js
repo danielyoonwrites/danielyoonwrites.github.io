@@ -1,7 +1,7 @@
-// Everything the app remembers, kept in this browser only (localStorage). Nothing is sent anywhere.
+// Everything the app remembers, kept in this browser only (localStorage). Nothing in this file sends anything.
 // clean…() makes sure that whatever comes in (an old save, a backup file, a pasted list) is safe to use.
 
-import { findLoop, isDate, today } from './engine.js?v=1';
+import { findLoop, isDate, today } from './engine.js?v=3';
 
 const KEY = 'project-planner:v1';
 export const KINDS = ['work', 'wait', 'milestone', 'event'];
@@ -10,6 +10,7 @@ export const PRIORITIES = ['must', 'should', 'could'];
 export const METHODS = ['waterfall', 'scrum', 'kanban', 'hybrid'];
 export const MOST_TASKS = 500;             // in one project. Adding more is refused, never cut off without a word (full() in actions.js).
 export const NOTE_TYPES = ['note', 'decision', 'risk', 'issue', 'change'];
+export const LONGEST = 20000;              // letters in one note. A pasted line that's longer than that is no task, and the app says it was left out (read.js).
 
 export const uid = (letter = 'x') => letter + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(36).padStart(2, '0')).join('');
 
@@ -19,6 +20,8 @@ const date = v => isDate(v) && v >= '2000-01-01' && v <= '2099-12-31' ? v : null
 const oneOf = (v, list, other) => list.includes(v) ? v : other;
 const whole = (v, low, high, other) => { const n = Math.round(Number(v)); return n >= low && n <= high ? n : other; };
 const items = (v, most = 1e4) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object').slice(0, most);   // a list of things, without the broken ones
+const weekdays = v => [...new Set((Array.isArray(v) ? v : []).map(Number).filter(d => d >= 0 && d <= 6 && Number.isInteger(d)))].sort();
+const dates = v => [...new Set((Array.isArray(v) ? v : []).filter(date))].sort().slice(0, 2000);
 const web = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v) ? v.slice(0, 400) : '';
 
 // Days are kept in quarters. No number at all means nobody has guessed yet (the plan then counts one day).
@@ -42,8 +45,8 @@ export function cleanTask(t = {}) {
     startedOn,
     doneOn,
     priority: oneOf(t.priority, PRIORITIES, 'must'),
-    group: line(t.group, 60),
-    note: block(t.note, 1000),
+    group: line(t.group, 140),
+    note: block(t.note, LONGEST),
     link: web(t.link),
   };
 }
@@ -63,24 +66,24 @@ export function cleanLinks(tasks) {
 export function cleanNote(n = {}) {
   const type = oneOf(n.type, NOTE_TYPES, 'note');
   return {
-    id: line(n.id, 40) || uid('n'), type, text: block(n.text, 4000), on: date(n.on) || today(),
+    id: line(n.id, 40) || uid('n'), type, text: block(n.text, LONGEST), on: date(n.on) || today(),
     who: line(n.who, 40), closed: !!n.closed, link: web(n.link),
     ...(type === 'risk' ? { chance: whole(n.chance, 1, 3, 2), impact: whole(n.impact, 1, 3, 2) } : {}),
-    ...(type === 'risk' || type === 'issue' && block(n.plan) ? { plan: block(n.plan, 1000) } : {}),      // a risk that came true keeps its plan: that's what it was for
+    ...(type === 'risk' || type === 'issue' && block(n.plan) ? { plan: block(n.plan, LONGEST) } : {}),      // a risk that came true keeps its plan: that's what it was for
   };
 }
 
 export function cleanProject(p = {}) {
   const seen = new Set();
   const tasks = items(p.tasks, MOST_TASKS).map(cleanTask).map(t => { if (seen.has(t.id)) t = { ...t, id: uid('t') }; seen.add(t.id); return t; });
-  const days = [...new Set((Array.isArray(p.workdays) ? p.workdays : []).map(Number).filter(d => d >= 0 && d <= 6 && Number.isInteger(d)))].sort();
+  const days = weekdays(p.workdays);
   const b = p.baseline, goals = {};
-  if (p.sprintGoals && typeof p.sprintGoals === 'object') for (const [k, v] of Object.entries(p.sprintGoals)) if (date(k) && line(v, 200)) goals[k] = line(v, 200);
+  if (p.sprintGoals && typeof p.sprintGoals === 'object') for (const [k, v] of Object.entries(p.sprintGoals)) if (date(k) && line(v, 600)) goals[k] = line(v, 600);
   const start = date(p.start) || today();
   return {
     id: line(p.id, 40) || uid('p'), name: line(p.name, 80) || 'Untitled project', goal: block(p.goal, 600),
     start, due: date(p.due), workdays: days.length ? days : [1, 2, 3, 4, 5],
-    daysOff: [...new Set((Array.isArray(p.daysOff) ? p.daysOff : []).filter(date))].sort().slice(0, 2000),
+    daysOff: dates(p.daysOff),
     method: oneOf(p.method, METHODS, 'waterfall'), sprintStart: date(p.sprintStart), sprintWeeks: whole(p.sprintWeeks, 1, 4, 2),
     sprintGoals: goals, doneRule: block(p.doneRule, 600), wipLimit: whole(p.wipLimit, 1, 20, 2),
     tasks: cleanLinks(tasks).tasks,
@@ -99,6 +102,26 @@ const cleanCounts = v => {
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (x && typeof x === 'object' && date(x.due)) out[k.slice(0, 40)] = { step: whole(x.step, 0, 20, 0), due: x.due };
   return out;
 };
+const text = v => typeof v === 'string' ? v : '';
+// What an AI wrote for a project, before anybody used it: the words as they came, how the answer ended, which tasks were left out, and what
+// somebody had typed, once that was added to it. “writing” isn't an end: it's still coming, in this tab or in another one.
+export const ENDS = ['writing', 'done', 'cut', 'lost', 'stopped'];
+const cleanAnswers = v => {
+  const out = {};
+  if (v && typeof v === 'object') for (const [k, a] of Object.entries(v)) if (a && typeof a === 'object' && typeof a.text === 'string')
+    out[k.slice(0, 40)] = { text: a.text, add: text(a.add), end: oneOf(a.end, ENDS, 'lost'), out: [...new Set((Array.isArray(a.out) ? a.out : []).filter(n => Number.isInteger(n) && n >= 0))].slice(0, MOST_TASKS), seconds: whole(a.seconds, 0, 1e5, 0), cents: Number.isFinite(a.cents) ? a.cents : null, on: whole(a.on, 0, 1e15, 0) };
+  return out;
+};
+// What's typed or pasted into a project's two boxes, and not used yet: a list of one's own, and an answer from an AI chat
+const cleanBoxes = v => {
+  const out = {};
+  if (v && typeof v === 'object') for (const [k, b] of Object.entries(v)) if (text(b?.list) || text(b?.answer)) out[k.slice(0, 40)] = { list: text(b.list), answer: text(b.answer) };
+  return out;
+};
+// A project that's still being typed in. Its words stay as they are, even half a name with a space at the end.
+const cleanDraft = d => !d || typeof d !== 'object' ? null : { id: line(d.id, 40), name: text(d.name), goal: text(d.goal), start: date(d.start) || today(), due: date(d.due) || '', workdays: weekdays(d.workdays), daysOff: dates(d.daysOff), off: date(d.off) || '', list: text(d.list), answer: text(d.answer) };
+const wordsIn = d => [d?.name, d?.goal, d?.list, d?.answer].map(x => (x || '').trim());
+export const typedIn = d => wordsIn(d).some(Boolean), sameWords = (a, b) => wordsIn(a).join('\n') === wordsIn(b).join('\n');
 const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };
 
 export function cleanAll(raw = {}) {
@@ -107,7 +130,9 @@ export function cleanAll(raw = {}) {
     practice: cleanCounts(raw.practice),      // which questions come back when
     read: cleanFlags(raw.read),               // lessons already opened
     got: cleanFlags(raw.got),                 // yellow tips already put away
-    draft: raw.draft && typeof raw.draft === 'object' ? raw.draft : null,   // a project that's still being typed in
+    draft: cleanDraft(raw.draft),             // a project that's still being typed in
+    answers: cleanAnswers(raw.answers),
+    boxes: cleanBoxes(raw.boxes),
     backedUp: date(raw.backedUp),
   };
 }
@@ -123,7 +148,9 @@ export function save(db) {
 export const isMine = event => event.key === KEY || event.key === null;
 
 // ---------- Backup ----------
-export const backupText = db => JSON.stringify({ app: 'project-planner', v: 1, savedOn: today(), projects: db.projects, practice: db.practice, read: db.read }, null, 1);
+// Everything that somebody typed, made or learned, even if it isn't used yet: the project that's still being typed in, what's in the boxes, and a draft
+// that nobody has looked over. (The passcode isn't in here at all: ai.js keeps it by itself.)
+export const backupText = ({ projects, practice, read, draft, answers, boxes }) => JSON.stringify({ app: 'project-planner', v: 1, savedOn: today(), projects, practice, read, draft, answers, boxes }, null, 1);
 export function readBackup(text) {
   let raw; try { raw = JSON.parse(text); } catch { return null; }
   if (!raw || raw.app !== 'project-planner' || !Array.isArray(raw.projects)) return null;

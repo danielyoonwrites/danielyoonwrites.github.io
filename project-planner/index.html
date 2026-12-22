@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- A safety rule for the browser: this page may only run its own scripts and use its own style and font.
-       It can't send anything anywhere, so what people type stays on their device. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+       It can send something to one place only: this app's own small server, which asks the AI (js/ai.js). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://project-planner.danyoonsignup.workers.dev; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Project planner</title>
   <meta name="description" content="Type what needs doing. Project planner works out the dates, shows what can’t slip, and teaches you project management along the way.">
   <meta name="theme-color" content="#ffffff">
@@ -16,8 +16,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preload" href="fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <!-- After any change: node project-planner/tests/new-version.mjs raises every ?v= number at once, so phones load the new copy. -->
-  <link rel="stylesheet" href="style.css?v=1">
-  <script type="module" src="js/app.js?v=1"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script type="module" src="js/app.js?v=3"></script>
 </head>
 <body>
   <div id="app"></div>

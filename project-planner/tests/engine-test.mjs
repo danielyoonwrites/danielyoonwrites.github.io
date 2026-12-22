@@ -222,7 +222,8 @@ same('at the end of one', [['A'], ['A', 'B'], ['A', 'B', 'C', 'D']].map(x => E.q
 same('lengths read like a person says them', [1, 2, 3, 4, 5, 6, 8, 10, 0, -4].map(E.daysText), ['¼ day', '½ day', '¾ day', '1 day', '1¼ days', '1½ days', '2 days', '2½ days', '0 days', '1 day']);
 
 // ---------- Thousands of made-up projects ----------
-let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+// Random numbers that are the same every time ("mulberry32"). They don't repeat before four billion of them, so every made-up project is a new one.
+let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pickOne = list => list[Math.floor(rnd() * list.length)];
 const makeUp = (size, people) => {
   const tasks = [];
@@ -264,9 +265,11 @@ const withEvents = project => {
   return { ...project, tasks, due: rnd() < .6 ? pickOne(days) : rnd() < .5 ? null : E.addDays(MON, 10 + Math.floor(rnd() * 60)) };
 };
 const bad = {}; const note = (what, project) => { bad[what] = (bad[what] || 0) + 1; if (bad[what] === 1) console.log(what, JSON.stringify(project)); };
+const seen = new Set(), different = project => seen.add(JSON.stringify(project));
 const RUNS = 4000; let floats = 0, replans = 0;
 for (let k = 0; k < RUNS; k++) {
   const project = makeUp(2 + Math.floor(rnd() * 14), pickOne([['Me'], ['Me', 'You'], ['Me', 'You', ''], ['A', 'B', 'C', 'D']]));
+  different(project);
   const plan = E.makePlan(project, { now: MON }), at = id => plan.tasks.get(id);
   if (plan.order.length !== project.tasks.length) note('every task is planned', project);
   for (const t of project.tasks) {
@@ -330,12 +333,12 @@ const quickIsBest = (project, plan) => { const g = plan.goal, ways = E.waysToFin
 // The same rules, and a few more, with events in the plan.
 let tries_ = 0, goals = 0, shorts = 0, idles = 0, missed = 0, sprintIdles = 0, sprintMissed = 0;
 for (let k = 0; k < 2000; k++) {
-  const project = withEvents(makeUp(2 + Math.floor(rnd() * 10), pickOne([['Me'], ['Me', 'You'], ['A', 'B', 'C', 'D']]))), plan = E.makePlan(project, { now: MON }), at = id => plan.tasks.get(id), g = plan.goal;
+  const project = withEvents(makeUp(2 + Math.floor(rnd() * 10), pickOne([['Me'], ['Me', 'You'], ['A', 'B', 'C', 'D']]))), plan = E.makePlan(project, { now: MON }), at = id => plan.tasks.get(id), g = plan.goal; different(project);
   for (const t of project.tasks) { const x = at(t.id);
     if (t.needs.some(n => at(n).end > x.start)) note('events: nothing starts before what it needs', project);
     if (t.kind === 'event' && (x.startDate !== t.on || x.endDate !== E.lastDayOf(t))) note('events: always shown on their own day', project);
     if (t.kind === 'event' && !x.short && t.needs.some(n => at(n).endDate > t.on && at(n).steps)) note('events: "ready" means the work is done by then', project);
-    if (t.kind === 'event' && x.short && !t.needs.some(n => at(n).endDate >= t.on) && !g) note('events: "not ready" means something ends too late', project);
+    if (t.kind === 'event' && x.short && !t.needs.some(n => at(n).endDate >= t.on || at(n).short) && !g) note('events: "not ready" means something ends too late', project);      // an event that can't be ready itself holds up the next one
     if (t.kind === 'event' && x.textbook.float) note('events: no room to move by the textbook either', project);
     if (t.kind === 'milestone' && t.needs.some(n => at(n).endDate > x.endDate)) note('events: no milestone is dated before what it waited for', project); }
   if (latePlanProblem(project, plan)) note('events: every task can wait as long as its float, all at once', project);
@@ -367,6 +370,7 @@ for (let k = 0; k < 1500; k++) {
   const made = makeUp(3 + Math.floor(rnd() * 12), pickOne([['Me'], ['Me', 'You'], ['A', 'B', 'C', 'D']])), some = rnd() < .5 ? withEvents(made) : made;
   const project = { ...some, tasks: some.tasks.map(t => { const r_ = rnd(); return r_ < .15 ? { ...t, status: 'done', startedOn: MON, doneOn: MON } : r_ < .25 && t.kind !== 'event' && t.kind !== 'milestone' ? { ...t, status: 'doing', startedOn: MON } : r_ < .4 && !t.on ? { ...t, status: 'hold' } : t; }) };
   const by = new Map(project.tasks.map(t => [t.id, t])), plan = E.makePlan(project, { now: MON }), at = id => plan.tasks.get(id), held = project.tasks.filter(t => at(t.id).hold); if (held.length) onHolds++; stuck += held.filter(t => t.status !== 'hold').length;
+  different(project);
   const leads = (id, to) => id === to || by.get(id).needs.some(n => leads(n, to));
   if (plan.held !== held.length || plan.order.length + held.length + project.tasks.filter(t => t.status === 'done').length !== project.tasks.length) note('hold: every task is done, planned, or on hold', project);
   if (held.some(t => by.get(at(t.id).by).status !== 'hold' || !leads(t.id, at(t.id).by) || t.on || t.status === 'doing')) note('hold: whatever is on hold has a reason', project);
@@ -376,6 +380,7 @@ for (let k = 0; k < 1500; k++) {
   const f = E.flow(project, MON); if (f.ready.some(id => at(id).hold || by.get(id).needs.some(n => by.get(n).status !== 'done'))) note('hold: the board never offers something that has to wait', project);
   const sp = E.sprintPlan(project, { now: MON, weeks: 1 }); if (sp.sprints.flatMap(s => s.items).length !== plan.order.length) note('hold: sprints leave it out, too', project);
 }
+ok('nearly every made-up project is a different one', seen.size > .97 * (RUNS + 2000 + 1500), `${seen.size} different ones`);
 ok('there was enough on hold to mean something', onHolds > 500 && stuck > 500, `${onHolds} projects, ${stuck} tasks behind it`);
 for (const what of ['every task is done, planned, or on hold', 'whatever is on hold has a reason', 'nothing in the plan waits for something on hold', 'the same plan as without what’s on hold', 'the board never offers something that has to wait', 'sprints leave it out, too']) ok(`1500 projects with work on hold: ${what}`, !bad[`hold: ${what}`], `${bad[`hold: ${what}`]} times`);
 

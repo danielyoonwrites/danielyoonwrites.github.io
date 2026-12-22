@@ -1,8 +1,7 @@
 // Checks the website's Projects page (projects.html) on phones 320 and 360 pixels wide, in Chromium,
-// and the three project cards on Home (index.html), which show the same lines.
-// Written November 4, 2026, when Dan put the projects in his order and each one got a second,
-// small "What I set out to learn" line (pull request 142). Run it from the repository folder after
-// changing any project's words, or the cards' spacing in style.css:
+// and Home (index.html): its three project cards, which show the same lines, and the three phones in
+// its opening picture. Run it from the repository folder after adding a project, changing any
+// project's words, or changing the cards' spacing in style.css:
 //   node scripts/check-projects-page.mjs
 // Since December 21, 2026 the page never cuts a project's line (the "…" after 3 lines is only for
 // posts' opening lines), so the check also counts the lines: each project's line must fit in 3 at
@@ -25,9 +24,12 @@ try {
 }
 const { chromium } = playwright;
 
-// The order Dan chose (November 4, 2026; root DECISIONS.md), with the Shared Bible commentary
-// put first on December 7, 2026. Change it here when he changes it.
-const ORDER = ['Bearings', 'Shared Bible commentary', 'Video editor', 'My Buena Park', 'Living in the Word', 'Idea board', 'Fewer spam calls', 'This website'];
+// Newest first (Dan's rule, December 22, 2026; .claude/rules/website.md): a new app's name goes at
+// the front of this list, and the older ones move back.
+const ORDER = ['My Buena Park', 'Bearings', 'Shared Bible commentary', 'Video editor', 'Living in the Word', 'Idea board', 'Fewer spam calls', 'This website'];
+// Projects that aren't on Home. Home shows the newest three of the rest.
+const PROJECTS_PAGE_ONLY = ['My Buena Park'];
+const HOME = ORDER.filter((name) => !PROJECTS_PAGE_ONLY.includes(name)).slice(0, 3);
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const PORT = 8795;
@@ -51,6 +53,7 @@ function readCards(selector) {
     const learned = [...item.querySelectorAll('.post-date')].find((p) => p.textContent.startsWith('What I set out to learn:'));
     return {
       name: item.querySelector('h2, h3').textContent.trim(),
+      picture: item.querySelector('.shot img')?.getAttribute('src'),
       cut: !line || line.scrollHeight > line.clientHeight + 1,
       lines: line ? new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size : 0,
       learned: Boolean(learned),
@@ -72,7 +75,7 @@ for (const width of [320, 360]) {
   console.log(`(${width} wide) the site's font loaded: ${await page.evaluate(() => document.fonts.check('17px "Inter"'))}`);
 
   const projects = await page.evaluate(readCards, '.post-list .post');
-  check(`${width}: the projects are in Dan's order`, JSON.stringify(projects.map((p) => p.name)) === JSON.stringify(ORDER), JSON.stringify(projects.map((p) => p.name)));
+  check(`${width}: the projects are in order, newest first`, JSON.stringify(projects.map((p) => p.name)) === JSON.stringify(ORDER), JSON.stringify(projects.map((p) => p.name)));
   for (const project of projects) {
     check(`${width}: ${project.name}: its line shows whole`, !project.cut);
     check(`${width}: ${project.name}: its line fits in 3 lines`, project.lines >= 1 && project.lines <= 3, `(${project.lines} lines)`);
@@ -84,11 +87,18 @@ for (const width of [320, 360]) {
   check(`${width}: nothing wider than the screen`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   check(`${width}: no page errors`, problems.length === 0, problems.join('; '));
 
-  // Home shows the first three projects in the same cards, with the same lines
+  // Home shows three projects in the same cards, with the same lines, and the same three on its phones
   await page.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   const onHome = await page.evaluate(readCards, '.card-list:not(.posts) .card');
-  check(`${width}: Home: its project cards are the first three in Dan's order`, JSON.stringify(onHome.map((p) => p.name)) === JSON.stringify(ORDER.slice(0, 3)), JSON.stringify(onHome.map((p) => p.name)));
+  check(`${width}: Home: its project cards are the newest three`, JSON.stringify(onHome.map((p) => p.name)) === JSON.stringify(HOME), JSON.stringify(onHome.map((p) => p.name)));
+  const phones = await page.evaluate(() => [...document.querySelectorAll('.phones .phone')].map((phone) => {
+    const picture = phone.querySelector('img');
+    return { picture: picture.getAttribute('src'), loaded: picture.naturalWidth > 0, height: Number(getComputedStyle(phone).zIndex) || 0 };
+  }));
+  const [newest, second, third] = onHome.map((p) => p.picture);
+  check(`${width}: Home: the phones show the same three, the newest in front`, phones.length === 3 && phones.every((p) => p.loaded) && phones[1].height > phones[0].height && phones[1].height > phones[2].height
+    && JSON.stringify(phones.map((p) => p.picture)) === JSON.stringify([second, newest, third]), JSON.stringify(phones));
   for (const project of onHome) {
     check(`${width}: Home: ${project.name}: its line shows whole`, !project.cut);
     check(`${width}: Home: ${project.name}: its line fits in 3 lines`, project.lines >= 1 && project.lines <= 3, `(${project.lines} lines)`);
