@@ -4,7 +4,7 @@ Where to see it: the bottom of https://danielyoonwrites.github.io/ ("Try a diffe
 
 ## Where it stands
 - Live since December 21, 2026: three themes of the front page, opened from "Try a different look" at the bottom of Home: Loud, Painting and Dark room. Each holds what Home holds (his opening, three posts, his three latest projects), has one "Regular site" link in its corner, and has no link to another theme and no About. What each one does is in `SPEC.md`. How it got here, in four rounds that day (pull requests 169, 170, 172 and 173), is in `DECISIONS.md` and `CHANGELOG.md`.
-- December 22, 2026 (pull request 182): the projects are My Buena Park, Bearings and the Shared Bible commentary, because Home always shows the three latest now. Each theme credits the park photo in My Buena Park's picture, as Home does.
+- The projects are Home's, always the three latest (since pull request 182, December 22, 2026). Now: Assistant to the Project Manager, My Buena Park and Bearings (pull request 185). Each theme credits the park photo in My Buena Park's picture, as Home does.
 - Claude's, still for Dan to look over: the picker's words, where it sits on Home, the Korean details in Painting, and where the photo credit sits in each theme.
 
 ## How to run and check it
@@ -17,7 +17,7 @@ Where to see it: the bottom of https://danielyoonwrites.github.io/ ("Try a diffe
 - To retake a picker picture: open the theme in a test browser 400 by 500 pixels (the Dark room: 640 by 800, with the light on the name), hide the corner links, and save it as WebP at 480 by 600 in `images/themes/`. Loud's was retaken in the fourth round this way (drawn at double sharpness, then made smaller with Python's Pillow).
 
 ## Waiting on Dan
-1. Go to the bottom of https://danielyoonwrites.github.io/, "Try a different look," open each theme, and go to its projects: My Buena Park is first, then Bearings and the Shared Bible commentary, with a small line crediting the park photo.
+1. Go to the bottom of https://danielyoonwrites.github.io/, "Try a different look," open each theme, and go to its projects: Assistant to the Project Manager is first, then My Buena Park, with a small line crediting the park photo, and Bearings.
 2. Say what he thinks, still open from December 21: whether Painting feels responsive on his trackpad and reads as Korean, whether the picker sits in the right place with the right words, and whether a theme should stick between visits.
 
 ## Next step

@@ -66,7 +66,7 @@ function draw() {
   const head = h('header', { class: `head ${s.home ? 'home-head' : ''}` },
     s.home ? h('span', { class: 'brand' }, h('i'), 'Assistant to the Project Manager') : h('a', { class: 'icon-button', href: s.back, 'aria-label': 'Back', on: { click: e => { if (!p) { e.preventDefault(); goBack(s.back); } } } }, icon('back')),
     p && h('span', { class: 'head-name' }, p.name), p && tabs, p && button(icon('more'), () => openMenu(p.id), { class: 'icon-button menu', 'aria-label': 'More for this project' }));
-  document.title = s.home ? 'Assistant to the Project Manager' : `${s.title}, Assistant to the Project Manager`;
+  document.title = s.home ? 'Assistant to the Project Manager: a planning app' : `${s.title}, Assistant to the Project Manager`;
   document.body.className = p ? 'in-project' : s.hero ? 'is-hero' : '';
   fill(app, head, h('main', { id: 'main', class: `screen ${s.tab || (s.home ? 'home' : 'page')}` }, h('h1', { tabindex: '-1', class: p ? 'visually-hidden' : '' }, p ? `${p.name}: ${TABS.find(t => t[0] === s.tab)[1]}` : s.title), s.body),
     s.home && h('footer', {}, h('a', { href: '../' }, 'Made by Daniel Yoon'), ', with AI'));

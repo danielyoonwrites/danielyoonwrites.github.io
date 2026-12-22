@@ -43,6 +43,15 @@ window.SITE = {
 
   projects: [
     {
+      key: 'project-planner',
+      label: 'Planning app · For anyone with a deadline',
+      name: 'Assistant to the Project Manager',
+      line: 'Turn a to-do list into a day‑by‑day plan, and see if you’ll finish on time.',
+      url: '../project-planner/',
+      open: 'Open the planner',
+      image: '../images/projects/project-planner.webp'
+    },
+    {
       key: 'my-buena-park',
       label: 'Web app · Unofficial',
       name: 'My Buena Park',
@@ -69,15 +78,6 @@ window.SITE = {
       url: '../bearings/',
       open: 'Open Bearings',
       image: '../images/projects/bearings.webp'
-    },
-    {
-      key: 'commentary',
-      label: 'Web app · For my church',
-      name: 'Shared Bible commentary',
-      line: 'A Bible reader where a church keeps its own notes beside the text.',
-      url: 'https://margin-gold-nu.vercel.app',
-      open: 'Open the commentary',
-      image: '../images/projects/commentary.webp'
     }
   ],
 

@@ -92,3 +92,9 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - Thrown away: the Video editor's place in the themes.
 - The saved check compares the credit with Home's, looks for it in every theme, and checks that it's on the screen with nothing on top of its links. A copy with one break in each theme (no credit in Loud, one pushed off the screen in Painting, one that can't be tapped in the Dark room) fails for all three.
 - Not checked: a real Android phone, the KakaoTalk in-app browser, Safari, an iPhone.
+
+### December 22, 2026: the planner is first, and a long name in the Dark room (pull request 185)
+- Decision: Assistant to the Project Manager is the first of the three projects in every theme, before My Buena Park and Bearings, as on Home (Dan; root `DECISIONS.md`). The Shared Bible commentary leaves the themes.
+- Its name is the longest so far. Under its picture in the Dark room it broke into a long line and a single word, so names there now break into two lines of about the same length, and so do the small labels (`text-wrap: balance` in `dark.html`). Loud and Painting needed nothing.
+- `content.js?v=7`.
+- Not checked: a real Android phone, the KakaoTalk in-app browser, Safari, an iPhone.
