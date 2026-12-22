@@ -12,7 +12,7 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 - Decision: Dan picked bus times as the next thing to build, ahead of making the app ready for another city.
 - How: OCTA's public schedule file, made into a small file by a script, for stops up to half a mile past the city's edges. Claude's choices, for Dan to look over: OC Bus only, scheduled times only, no map and no saved stops, location never saved or sent, and no times at all once the schedule ends.
 
-### December 22, 2026: public, on the website
+### December 22, 2026: public, on the website (pull request 176)
 - Decision: Dan: "Yes but this app should be public and on my portfolio site." Then, after seeing the app, its card, and its note in pictures: "Yes, make it public and open the pull request." It replaces keeping the app private.
 - On the Projects page it's fourth, after the Video editor, with words Dan approved in chat (root `DECISIONS.md`, the same day).
 - The code moves here from a private repository, and this folder is its only home.

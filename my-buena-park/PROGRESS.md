@@ -3,7 +3,7 @@
 The app: https://danielyoonwrites.github.io/my-buena-park. Read `SPEC.md`, `DECISIONS.md`, and `CLAUDE.md`.
 
 ## Where it stands
-- Live, and fourth on the Projects page: all nine screens in three languages, and scheduled bus times for 381 stops. Made December 20 to 22, 2026, in a private repository, and moved here on December 22.
+- Live, and fourth on the Projects page: all nine screens in three languages, and scheduled bus times for 381 stops. Made December 20 to 22, 2026, in a private repository, and moved here on December 22 (pull request 176).
 - On December 22, 2026, every fact in the city pack but one was read again on its official page, and every link was opened in a real browser: 84 of 85 work. The last one, the school district's Collaborative page, asks visitors to prove they're human, so Claude can't read it. A person should be able to. Because of that one, the pack's `checked` date still says December 20.
 - Tested in Chromium at phone size, December 22, 2026: `node my-buena-park/tests/check.mjs`, 192 checks passed. They cover every screen in three languages on a small phone with larger text, trash holidays, old news taking itself down, library hours and closures, bus times against OCTA's printed Route 29 timetable, and location (allowed, refused, not found, rough, and never saved or sent). To test the checks, 23 copies were broken on purpose, one way each, and all 23 are caught. An automated accessibility check (axe-core) found no problems on any screen, in each language, light and dark.
 - Not tested: a real phone, a real screen reader, 200% zoom, and other browsers.
