@@ -26,7 +26,7 @@ Before giving him anything to do (a click, a setting, something to paste, a chec
 
 An answer with steps starts with a line he can hold Claude to: "Checked:" with the pages opened for these steps, linked, and "Not seen:" with the screens Claude hasn't seen. Without it, the answer isn't ready to send. When he shows a screen, write its real names in `CLOUD-NOTES.md` the same day.
 
-A check that runs by itself holds Claude to this, once `.claude/settings.json` turns it on (`CLOUD-NOTES.md`, "The automatic check"): it stops Claude once before an answer that asks Dan for something, and again when steps went out without those two lines. It reminds; it can't tell whether the checking was done well.
+A check that runs by itself holds Claude to this, on since December 22, 2026 (`CLOUD-NOTES.md`, "The automatic check"): it stops Claude once before an answer that asks Dan for something, and again when steps went out without those two lines. It reminds; it can't tell whether the checking was done well.
 
 ### Who you're working with
 

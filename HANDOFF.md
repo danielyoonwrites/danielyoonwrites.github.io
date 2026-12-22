@@ -36,9 +36,9 @@ This repository is public. Keep personal details out of this file.
 
 ## Waiting on Dan
 
-To merge: Photo Filters (item 7). Everything else is a check or a question. Item 2 has a date. The check that runs by itself (pull request 180) is on only when `.claude/settings.json` has its "hooks" part, which Dan pastes in (`CLOUD-NOTES.md`, "The automatic check").
+To merge: Photo Filters (item 7). Everything else is a check or a question. Item 2 has a date.
 
-1. Project planner: its AI works, and the first plan Dan made with it on his phone made sense to him (December 22, 2026: "Plan makes sense"). Next: two short checks of the better dates (the steps are in pull request 181, "How to check it"), then his questions before it goes on the website, one at a time: its name, its card's words, and the look (`project-planner/PROGRESS.md`, "Open questions, one at a time").
+1. Project planner: its AI works, and the first plan Dan made with it on his phone made sense to him (December 22, 2026: "Plan makes sense"). Next: his questions before it goes on the website, one at a time: its name, its card's words, and the look (`project-planner/PROGRESS.md`, "Open questions, one at a time").
 2. Living in the Word's AI key works (seen in the live app December 22, 2026) and runs out January 11, 2027. On January 5 a reminder comes to his phone, with every step (`living-in-the-word/PROGRESS.md`, "Waiting on Dan," item 7).
 3. Living in the Word, after that: three example sets from his phone, and the older checks for pull requests 119, 120, 126, 127, 128, 130, 132, 133, 134 and 136, and 77, 93 and 95. Every step is in `living-in-the-word/PROGRESS.md` ("Waiting on Dan").
 4. Idea board: the Projects page on his phone, the dots on his computer, photos on his phone. Every step is in `idea-board/PROGRESS.md` (its item 1 still starts with merging pull request 124, already done).
