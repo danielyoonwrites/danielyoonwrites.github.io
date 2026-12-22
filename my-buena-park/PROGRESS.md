@@ -3,7 +3,7 @@
 The app: https://danielyoonwrites.github.io/my-buena-park. Read `SPEC.md`, `DECISIONS.md`, and `CLAUDE.md`.
 
 ## Where it stands
-- Live, and fourth on the Projects page: all nine screens in three languages, and scheduled bus times for 381 stops. Made December 20 to 22, 2026, in a private repository, and moved here on December 22 (pull request 176).
+- Live, and first on the Projects page (newest first, root `DECISIONS.md`): all nine screens in three languages, and scheduled bus times for 381 stops. Made December 20 to 22, 2026, in a private repository, and moved here on December 22 (pull request 176).
 - On December 22, 2026, every fact in the city pack but one was read again on its official page, and every link was opened in a real browser: 84 of 85 work. The last one, the school district's Collaborative page, asks visitors to prove they're human, so Claude can't read it. A person should be able to. Because of that one, the pack's `checked` date still says December 20.
 - Tested in Chromium at phone size, December 22, 2026: `node my-buena-park/tests/check.mjs`, 192 checks passed. They cover every screen in three languages on a small phone with larger text, trash holidays, old news taking itself down, library hours and closures, bus times against OCTA's printed Route 29 timetable, and location (allowed, refused, not found, rough, and never saved or sent). To test the checks, 23 copies were broken on purpose, one way each, and all 23 are caught. An automated accessibility check (axe-core) found no problems on any screen, in each language, light and dark.
 - Not tested: a real phone, a real screen reader, 200% zoom, and other browsers.
@@ -29,4 +29,12 @@ Each list stops on its last day, and the app keeps the link to the official page
 - The service clubs come from the city's phone directory and haven't been confirmed on their own sites. The app says so in English.
 
 ## Next step
-Ideas, none chosen: let the website's daily publish run fetch new bus times by itself, so they don't stop on February 13, 2027 (whether GitHub's computers can reach OCTA's file is untested); a link checker; train times; a second city.
+A new opening screen. Dan, December 22, 2026: "it looks very underwhelming when we open it, can we change it, maybe with a picture of buena park, and things like that to make it look like a real app people might want to use?" Three mock-ups are with him, with one question: which opening picture. The layout is the same in all three: every button on the first screen, 911 in its red bar, and a bar at the bottom with Home, Bus, Call, and Report. Nothing in the app changes until he picks.
+- A, Claude's pick: the lake at Ralph B. Clark Regional Park, by Fido, taken July 21, 2011, CC BY 2.0: https://www.flickr.com/photos/elfidomx/5964341533. About half of the park is in Fullerton, but the lake is inside Buena Park on the Census Bureau's 2025 map.
+- B: a map of the city's streets, drawn from the Census Bureau's 2025 files, https://www2.census.gov/geo/tiger/TIGER2025/. They're free to use, and the Bureau asks to be named as the source: https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2025/TGRSHP2025_TechDoc_Ch1.pdf.
+- C: Grand Avenue, around 1941, from the Orange County Archives, CC BY 2.0, with the line "Photo courtesy Orange County Archives": https://www.flickr.com/photos/ocarchives/48724404397.
+- In all three, the bus card shows the train station in 2016, by Adam Moss, CC BY-SA 2.0: https://www.flickr.com/photos/roadgeek/30070264140. A changed copy keeps the same license.
+- In the app, every photo needs its credit, a link to its license, and a note of what was changed.
+- Unsplash and Wikimedia Commons stop programs like Claude, so nothing here comes from them. A person can open both.
+
+Other ideas, none chosen: let the website's daily publish run fetch new bus times by itself, so they don't stop on February 13, 2027 (whether GitHub's computers can reach OCTA's file is untested); a link checker; train times; a second city.
