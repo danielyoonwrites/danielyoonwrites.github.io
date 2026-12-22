@@ -36,3 +36,17 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 - Why a bar with words instead of a menu button: people use links they can see more. In a study with 179 people, "On mobile people used the hidden navigation in 57% of the cases," against 86% when some of the links showed and the rest were in a menu (Nielsen Norman Group, 2016, https://www.nngroup.com/articles/hamburger-menus/).
 - Untested: whether this look makes people want to use the app.
 - Thrown away: the plain blue top, the line under each tile, "A to Z" in the name of All services, and the other two openings.
+
+### December 22, 2026: an icon for the home screen, then weather warnings, then search (pull request 183)
+- Dan, after the new opening screen went live: "i like this look a lot more, what can we work on next for this app." Claude offered three things: A, search that works in all three languages (Claude's pick); B, an app icon for the phone's home screen; and C, live weather warnings on Home from the National Weather Service, in place of the typed-in El Niño card.
+- Decision: "let's do B then C. Let's leave out A because i don't have language checkers, unless you do the language checking virgously yourself." Claude said it can: every Spanish and Korean phrase gets compared with official pages in that language, and a separate checker translates it back. That still isn't a native reader, and the notes say so. So the order is the icon, the weather warnings, then search, each in its own pull request.
+- Left out for now, because nothing shows that people want them: train times, and a second city.
+- The icon: Claude drew the lake photo at the top of the app, as three trees and their reflection, and showed Dan two skies, warm (Claude's pick, and the one that's in) and blue.
+- What the icon stays away from: the city's logo, as seen on the city's own website that day (a blue ring with gold letters, a clock tower, palm trees, and clouds), so nobody takes the app for the city's. No "BP," which is an oil company. No red, which is only for 911.
+- The name under it is the whole name, "My Buena Park." A phone may cut it short, but "Buena Park" alone could pass for the city's own app.
+- The app opens without internet too. That wasn't in Dan's words: an icon that opens to an error page would feel broken, and someone at a bus stop with a weak signal still needs the times.
+- The copy on the phone can only help. A separate reviewer filled up a real disk and found that on a phone with no room left, the first version of the helper kept opening the old facts, and lost files too. So that part was written again: nothing is ever written over, and when there's no room, the app opens from the internet.
+- Stamps instead of numbers after the files' names. A number raised by hand can be forgotten, or used twice after a change is taken back, and then some phones would keep wrong facts. A stamp comes from what's in the file, and a script writes them all.
+- One quiet card at the end of Home, instead of a banner on top: the phone numbers and the bus come first. No step for KakaoTalk, as in Living in the Word (Dan, October 29, 2026: "Android and iPhone is fine").
+- Untested: whether people will add it to their phones.
+- Thrown away: the other drawings (one tree, a gold map pin with a tree, and two earlier lakes).
