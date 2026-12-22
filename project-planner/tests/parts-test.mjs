@@ -1,0 +1,297 @@
+// Tests for the parts without screens: saving, reading a list, the plan as text, the calendar file, the coach.
+//   node project-planner/tests/parts-test.mjs
+
+import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
+import { readList, makeTasks, addTasks, aiRequest, planAsText, calendarFile } from '../js/read.js?v=1';
+import { makePlan, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
+import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
+import { LESSONS } from '../js/lessons.js?v=1';
+
+let passed = 0; const failed = [];
+const same = (name, got, want) => { const a = JSON.stringify(got), b = JSON.stringify(want); if (a === b) passed++; else failed.push(`${name}\n      got  ${a}\n      want ${b}`); };
+const ok = (name, value, more = '') => { if (value) passed++; else failed.push(`${name} ${more}`); };
+const NOW = '2026-12-21';   // a Monday
+
+// ---------- Reading a list ----------
+const names = r => r.tasks.map(t => t.name), days = r => r.tasks.map(t => t.days), after = r => r.tasks.map(t => t.after);
+{
+  const r = readList('Call the hall\n- Send the invitations 2 days\n* Buy food (half a day)\n3. Cook, 1 day\n• Clean up - 2h\n\n[ ] Pay the hall 1 week');
+  same('a typed list: names', names(r), ['Call the hall', 'Send the invitations', 'Buy food', 'Cook', 'Clean up', 'Pay the hall']);
+  same('a typed list: lengths', days(r), [null, 2, 0.5, 1, 0.25, 5]);
+  same('the numbers in front don’t matter unless something is “after” them', after(r), [null, null, null, null, null, null]);
+}
+// Each line, and the name, length and kind it should give. A length is only cut off when it's clearly one: a cut name is worse than one more question.
+const reads = (what, lines) => same(what, Object.entries(lines).map(([line, want]) => { const t = readList(line, { from: NOW }).tasks[0], got = [t.name, t.days, ...(t.kind === 'work' ? [] : [t.kind])]; return JSON.stringify(got) === JSON.stringify(want) ? null : [line, got, want]; }).filter(Boolean), []);
+reads('a length in many spellings', { 'Paint 1d': ['Paint', 1], 'Paint 1.5 days': ['Paint', 1.5], 'Paint 1½ days': ['Paint', 1.5], 'Paint, 1 1/2 days': ['Paint', 1.5], 'Paint, one and a half days': ['Paint', 1.5], 'Paint, 1/2 day': ['Paint', .5], 'Paint ~3 days': ['Paint', 3], 'Paint 4 hrs': ['Paint', .5], 'Paint 9 hours': ['Paint', 1.25],
+  'Paint, a day': ['Paint', 1], 'Paint ½ day': ['Paint', .5], 'Paint - half an hour': ['Paint', .25], 'Call the hall, 30 min': ['Call the hall', .25], 'Paint, 3 business days': ['Paint', 3], 'Paint (2 full days)': ['Paint', 2], 'Wait for the visa, 2 months': ['Wait for the visa', 43, 'wait'],
+  'Paint the wall two weeks': ['Paint the wall', 10], 'Paint the wall half a day': ['Paint the wall', .5], 'Paint the wall a quarter of a day': ['Paint the wall', .25] });
+reads('two numbers: the longer one', { 'Paint, 2-3 days': ['Paint', 3], 'Paint 2–3 days': ['Paint', 3], 'Paint, 2 to 3 days': ['Paint', 3], 'Paint, two or three days': ['Paint', 3], 'Order chairs, 5-7 business days': ['Order chairs', 7], 'Clean room 2 - 3 days': ['Clean room 2', 3], '1 | Paint | 1-2 days | none': ['Paint', 2] });
+reads('words that only look like a length stay in the name', Object.fromEntries(['Design the ad', 'Watch the ad', 'Pick a day', 'Clean one day', 'Take off half a day', 'Take two weeks', 'Compare two days', 'Plan the next 3 days', 'Plan the first two weeks', 'Rent a van for 2 days', 'Review the last 30 days', 'Plan the retreat’s 3 days', 'Sort the photos by day', 'Read Acts 1-3', 'Plan the 2-day trip', 'Let them wait a day'].map(x => [x, [x, null]])));
+reads('waiting, with its length', { 'Wait 3 days': ['Wait', 3, 'wait'], 'Wait for a week': ['Wait', 5, 'wait'], 'Wait for the paint to dry for 2 days': ['Wait for the paint to dry', 2, 'wait'], 'Wait for the paint to dry 2 days': ['Wait for the paint to dry', 2, 'wait'] });
+same('a week is as long as this project’s week', days(readList('Paint 1 week', { perWeek: 2 })), [2]);
+same('numbers that aren’t lengths stay in the name', names(readList('Send the 40 invitations\nBook room 12\nRead chapter 3\nPlan for 2 people\nBuy 3 day passes')), ['Send the 40 invitations', 'Book room 12', 'Read chapter 3', 'Plan for 2 people', 'Buy 3 day passes']);
+same('a name that is only a length word survives', names(readList('Weekend\nDay care')), ['Weekend', 'Day care']);
+{
+  const r = readList('Guest list:\nWrite the list 1 day\n# Food\nPick a menu\n## 2. Drinks\nBuy juice');
+  same('headings become groups', r.tasks.map(t => t.group), ['Guest list', 'Food', 'Drinks']);
+}
+{
+  const r = readList('Write the list\nSend invitations 2 days after 1\nCook (after 1 and 2)\nServe, 1 day, after 2, 3\nLook after the kids\nCall Mom after 5\n7. Clean up after 4\nRest, after 2-4');
+  same('“after 2” at the end of a line', after(r), [null, [1], [1, 2], [2, 3], null, null, [4], [2, 3, 4]]);
+  same('and the names stay clean', names(r), ['Write the list', 'Send invitations', 'Cook', 'Serve', 'Look after the kids', 'Call Mom after 5', 'Clean up', 'Rest']);
+  same('with the length too', days(r)[3], 1);
+}
+{
+  const answer = 'Sure! Here’s a plan for you.\n```\n# Guest list\n1 | Write the guest list | 0.5 days | none | must\n2 | Send the invitations | 1 day | after 1 | must\n3 | Wait: replies | 5 days | after 2 | must\n# Food\n4 | Choose a menu | 0.5 days | none | should\n5 | Order the food | 1 day | after 3, 4 | must\n# Finish\n6 | Milestone: everyone has eaten | 0 | after 5 | must\nRisk | The caterer may cancel, so there’d be no food | chance 1 | impact 3 | If they cancel, then order pizza\nAssume | The hall is free that day\n```\nLet me know if you’d like changes.';
+  const r = readList(answer);
+  same('an AI’s answer: names', names(r), ['Write the guest list', 'Send the invitations', 'Wait: replies', 'Choose a menu', 'Order the food', 'Everyone has eaten']);
+  same('kinds', r.tasks.map(t => t.kind), ['work', 'work', 'wait', 'work', 'work', 'milestone']);
+  same('lengths', days(r), [0.5, 1, 5, 0.5, 1, 0]);
+  same('order', after(r), [[], [1], [2], [], [3, 4], [5]]);
+  same('must, should, could', r.tasks.map(t => t.priority), ['must', 'must', 'must', 'should', 'must', 'must']);
+  same('a risk', r.risks, [{ text: 'The caterer may cancel, so there’d be no food', chance: 1, impact: 3, plan: 'If they cancel, then order pizza' }]);
+  same('an assumption', r.assumptions, ['The hall is free that day']);
+}
+{
+  const table = '| # | Task | Days | After | Priority |\n|---|------|------|-------|----------|\n| 1 | **Write the plan** | 2 | - | Must |\n| 2 | Show it to Sam | 1 | 1 | Should |';
+  const r = readList(table);
+  same('a table with a heading row', names(r), ['Write the plan', 'Show it to Sam']);
+  same('a table’s lengths', days(r), [2, 1]); same('a table’s order', after(r), [[], [1]]);
+}
+// What a list says about each task, without the parts it says nothing about.
+const said = (text, from = NOW) => readList(text, { from }).tasks.map(t => Object.fromEntries(Object.entries(t).filter(([k, v]) => v !== null && v !== '' && !(k === 'kind' && v === 'work'))));
+same('a “#” column is a number and never a heading', said('# | Task | Days | After\n#1 | Paint walls | 2 days | none\n#2 | Hang shelves | 1 day | after #1'), [{ n: 1, name: 'Paint walls', days: 2, after: [] }, { n: 2, name: 'Hang shelves', days: 1, after: [1] }]);
+same('the same in a plain list', said('#1 Paint walls, 2 days\n#2 Hang shelves, 1 day, after 1\n#Fun\nPlay, 1 day'), [{ n: 1, name: 'Paint walls', days: 2 }, { n: 2, name: 'Hang shelves', days: 1, after: [1] }, { name: 'Play', days: 1, group: 'Fun' }]);
+same('a | on the outside, on one side, or in front of an empty number', [said('| 1 | Paint | 2 days\n| 2 | Hang | 1 day'), said('| ID | Task | Days |\n|---|---|---|\n| | Paint | 2 |\n| 2 | Hang | 1 |'), said('ID | Task | Days\n | Paint | 2\n2 | Hang | 1')].map(l => l.map(t => [t.n ?? 0, t.name, t.days])), [[[1, 'Paint', 2], [2, 'Hang', 1]], [[0, 'Paint', 2], [2, 'Hang', 1]], [[0, 'Paint', 2], [2, 'Hang', 1]]]);
+same('a table copied out of a planning program', said('ID\tWBS\tTask Name\tDuration\tStart\tFinish\tPredecessors\tResource Names\n1\t1\tWrite the brief\t2 days\t12/21/26\t12/22/26\t\tana\n2\t1.1\tGet approval\t3 days?\t12/23/26\t12/28/26\t1FS+2 days\tMe\n3\t2\tSend it\t1 day\t\t\t2SS\t'),
+  [{ n: 1, name: 'Write the brief', days: 2, who: 'ana', note: 'Start: 12/21/26\nFinish: 12/22/26' }, { n: 2, name: 'Get approval', days: 3, after: [1], who: 'Me', note: 'Start: 12/23/26\nFinish: 12/28/26' }, { n: 3, name: 'Send it', days: 1, note: 'Predecessors: 2SS' }]);
+same('a list from a spreadsheet: whose it is, how far along, and what the app has no place for', said('Phase\tAction item\tOwner\tStatus\tPriority\tQty\tDays\tComments\nPlan\tWrite the brief\tSam\tDone\tHigh\t3\t2\tsee the folder\n\tCall Bob\t\tIn progress\tmust\t-\t1\t\nBuild\tMake it\tana lee\tNot started\tcould\t\t3\t'),
+  [{ name: 'Write the brief', days: 2, group: 'Plan', status: 'done', who: 'Sam', note: 'Priority: High\nQty: 3\nsee the folder' }, { name: 'Call Bob', days: 1, group: 'Plan', status: 'doing', priority: 'must' }, { name: 'Make it', days: 3, group: 'Build', status: 'todo', who: 'ana lee', priority: 'could' }]);
+same('and the tasks keep that', makeTasks(readList('Task | Status | Days\nA | Done | 1\nB | On hold | 1\nC | 50% | 1\nD | | 1')).tasks.map(t => t.status), ['done', 'hold', 'doing', 'todo']);
+same('a length in hours or weeks, if the title says so', [said('Task | Estimate (hours)\nPaint | 16\nCall | 2'), said('Task | Weeks\nPaint | 2')].map(l => l.map(t => t.days)), [[2, .25], [10]]);
+same('another column that talks about time isn’t the length', said('Task | Lead time | Days\nPaint | 3 days | 2'), [{ name: 'Paint', days: 2, note: 'Lead time: 3 days' }]);
+same('a row that only looks like titles is a task', names(readList('Notes | 2 days\nTask list for Sam | 1 day\nDescription | 1 day | Needs work')), ['Notes', 'Task list for Sam', 'Description']);
+same('what a cell says stays a note, unless it’s clearly something else', said('Call Bob | 1 day | must | Ask him about the sale on March 3\nRent a truck | 1 day | must | Needs 2 people\nBuy paint | 1 day | none | must | 2 gallons\nCall the hall | 1 day | after 5 pm\nMeet Ann | 1 day | must | Must ask about parking\nPay | 1 day | must | by March 3\nSand it | 1 day | 2026-12-21').map(t => [t.kind ?? 'work', t.who ?? '', t.after ?? null, t.note ?? '']),
+  [['work', '', null, 'Ask him about the sale on March 3'], ['work', '', null, 'Needs 2 people'], ['work', '', [], '2 gallons'], ['work', '', null, 'after 5 pm'], ['work', '', null, 'Must ask about parking'], ['work', '', null, 'by March 3'], ['work', '', null, '2026-12-21']]);
+same('a day with something behind it: the day counts, and the rest is a note', said('Event: The wedding | 1 day | after 1 | must | on April 17 (Saturday)\nEvent: The lunch | 1 day | must | on April 18 at 3 pm\nGet the chairs | 1 day | must | not before April 3 (rental pickup)\nEvent: The talk | 1 day | must | on May 2 in the big hall\nCall Ann | 1 day | must | On March 3 Bob is away').map(t => [t.on ?? t.notBefore ?? null, t.who ?? '', t.note ?? '']),
+  [['2027-04-17', '', ''], ['2027-04-18', '', 'at 3 pm'], ['2027-04-03', '', 'rental pickup'], ['2027-05-02', '', 'in the big hall'], [null, '', 'On March 3 Bob is away']]);
+same('in a table, an event finds its day under Date, Due or Start, and anything else keeps that as a note', said('# | Task | Days | After | Date | Not before\n1 | Bake | 1 | none | Dec 28 | 2026-12-24\n2 | Event: The wedding | 1 | 1 | on April 17 | \n3 | Event: The lunch | 1 | 1 | 2027-04-18 | \n4 | Event: The talk | 1 | 1 | soon | '),
+  [{ n: 1, name: 'Bake', days: 1, notBefore: '2026-12-24', after: [], note: 'Date: Dec 28' }, { n: 2, name: 'The wedding', days: 1, kind: 'event', on: '2027-04-17', after: [1] }, { n: 3, name: 'The lunch', days: 1, kind: 'event', on: '2027-04-18', after: [1] }, { n: 4, name: 'The talk', days: 1, kind: 'event', after: [1], note: 'Date: soon' }]);
+same('people, with and without a capital', said(['mom', 'the caterer', 'Sam', 'my wife', 'our landlord', 'urgent', 'see the folder', 'the usual place', 'Needs paint', '3 pm'].map(x => `Bake | 1 day | must | ${x}`).join('\n')).map(t => t.who ?? `(${t.note})`), ['mom', 'the caterer', 'Sam', 'my wife', 'our landlord', '(urgent)', '(see the folder)', '(the usual place)', '(Needs paint)', '(3 pm)']);
+same('and what is clearly something else is read', said('Rent a truck | 1 day | after 3 (once it’s dry) | must (required by law) | Sam and Ana Lee\nPaint | 1 day | after 9, not before March 3 | should-have | You'),
+  [{ name: 'Rent a truck', days: 1, after: [3], who: 'Sam and Ana Lee', priority: 'must', note: 'required by law' }, { name: 'Paint', days: 1, notBefore: '2027-03-03', after: [9], who: 'Me', priority: 'should' }]);
+same('talk around a list in columns is left out', names(readList('Here is the plan:\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1 | must\nHope that helps')), ['Write the plan', 'Show it']);
+same('a code block that was cut off still counts', names(readList('Okay\n```text\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1')), ['Write the plan', 'Show it']);
+same('an empty paste', readList('').tasks, []); same('only lines and dashes', readList('---\n***\n\n   ').tasks, []);
+
+// ---------- Making tasks ----------
+{
+  const { tasks, unsure } = makeTasks(readList('A\nB\nC'));
+  ok('no order given: each waits for the one above', unsure === 'app' && !tasks[0].needs.length && tasks[1].needs[0] === tasks[0].id && tasks[2].needs[0] === tasks[1].id);
+  same('they’re mine unless someone else is named', tasks.map(t => t.who), ['Me', 'Me', 'Me']);
+}
+{
+  const { tasks, unsure, lost } = makeTasks(readList('1 | A | 1 day | none\n2 | B | 1 day | after 1, 9\n3 | C | 1 day | none'));
+  ok('an order given: nothing else is linked', unsure === 'draft' && !tasks[2].needs.length && tasks[1].needs[0] === tasks[0].id);
+  same('a link to a task that isn’t there is dropped and counted', lost, 1);
+}
+{
+  const { tasks, broken } = makeTasks(readList('1 | A | 1 day | after 3\n2 | B | 1 day | after 1\n3 | C | 1 day | after 2'));
+  ok('a circle is broken and reported', broken === 1 && !findLoop(tasks));
+}
+same('a task that would wait for itself is a link that can’t be made', [makeTasks(readList('Hang shelves, 1 day, after 1'))].map(m => [m.lost, m.broken, m.tasks[0].needs.length])[0], [1, 0, 0]);
+{ const { tasks } = makeTasks(readList('Buy, 1 day\n2. Paint, 1 day\n1. Sand, 1 day\nHang, 1 day, after 1')); same('a number in the list counts before a place in it', tasks[3].needs, [tasks[2].id]); }
+{ const long = `Ask ${'every neighbor on the street '.repeat(7)}whether they can come`, [t] = makeTasks(readList(`${long}, 1 day`)).tasks; ok('a name that’s too long to be one is whole in the note', t.name.length < 125 && t.name.endsWith('…') && long.startsWith(t.name.slice(0, -1)) && t.note === long && t.days === 1, JSON.stringify(t)); }
+
+// New tasks in a project that has some: above the finish line, and in the order the app assumed as long as nobody has checked it.
+{
+  const start = makeTasks(readList('Sand, 1 day\nPaint, 1 day\nMilestone: The room is ready')), p = cleanProject({ name: 'Room', start: NOW, tasks: start.tasks, unsure: start.unsure }), id = n => p.tasks.find(t => t.name === n).id;
+  const add = (project, text) => { const list = addTasks(project, makeTasks(readList(text))); return list.map(t => [t.name, t.needs.map(x => list.find(y => y.id === x).name)]); };
+  same('one more: before the finish line, which now waits for it, too', add(p, 'Hang shelves, 1 day'), [['Sand', []], ['Paint', ['Sand']], ['Hang shelves', ['Paint']], ['The room is ready', ['Paint', 'Hang shelves']]]);
+  same('a whole list goes on one after the other', add(p, 'Hang shelves\nClean').slice(2), [['Hang shelves', ['Paint']], ['Clean', ['Hang shelves']], ['The room is ready', ['Paint', 'Clean']]]);
+  same('once the order is checked, nothing is linked by guessing', add({ ...p, unsure: undefined }, 'Hang shelves').slice(2), [['Hang shelves', []], ['The room is ready', ['Paint']]]);
+  same('a list with its own order keeps it', add(p, 'Buy shelves, 1 day\nHang them, 1 day, after 1').slice(2), [['Buy shelves', []], ['Hang them', ['Buy shelves']], ['The room is ready', ['Paint']]]);
+  same('no finish line: at the end', add({ ...p, tasks: p.tasks.slice(0, 2) }, 'Clean').slice(1), [['Paint', ['Sand']], ['Clean', ['Paint']]]);
+  same('a finish line that’s been reached isn’t the end of the list any more', add({ ...p, tasks: p.tasks.map(t => ({ ...t, status: 'done' })) }, 'Clean').slice(2), [['The room is ready', ['Paint']], ['Clean', []]]);
+  same('into an empty project', add({ ...p, tasks: [], unsure: undefined }, 'Clean'), [['Clean', []]]);
+  same('and nothing ever goes round in a circle', add({ ...p, tasks: [{ ...p.tasks[0], needs: [id('The room is ready')] }, { ...p.tasks[2], needs: [] }] }, 'Clean'), [['Sand', ['The room is ready']], ['Clean', ['Sand']], ['The room is ready', []]]);
+}
+same('one task has no order to check', makeTasks(readList('A')).unsure, undefined);
+same('an order somebody typed needs no check', makeTasks(readList('Buy paint, 1 day\nPaint, 2 days, after 1')).unsure, undefined);
+same('waiting, written the way people write it', readList('Wait for the permit, 5 days waiting\nLet the paint dry, 1 day of waiting\nPermit, wait 2 weeks\nWait for Sam, 3 days\nWait tables at the fair, 1 day').tasks.map(t => [t.name, t.kind, t.days]), [['Wait for the permit', 'wait', 5], ['Let the paint dry', 'wait', 1], ['Permit', 'wait', 10], ['Wait for Sam', 'wait', 3], ['Wait tables at the fair', 'work', 1]]);
+{
+  const r = readList(aiRequest({ name: 'X', goal: 'Y', start: NOW, due: '2027-04-17', workdays: [1, 2, 3, 4, 5] }).split('in exactly this format:\n')[1]);
+  same('the request asks for exactly the format it can read', [r.tasks.map(t => [t.kind, t.days, t.on, t.notBefore, t.after]), r.risks.map(x => [x.chance, x.impact, x.plan]), r.assumptions.length, makeTasks(r).lost],
+    [[['work', 2, null, null, []], ['work', .5, null, null, [1]], ['wait', 3, null, null, [2]], ['milestone', 0, null, null, [2, 3]], ['event', 1, '2027-04-17', null, [3]], ['work', .5, null, '2027-04-16', [3]]], [[2, 3, 'If that happens, then what to do']], 1, 0]);
+  ok('without a due date the request still shows how a day is written', /on \d{4}-\d\d-\d\d\n/.test(aiRequest({ name: 'X', start: NOW, due: null })));
+}
+
+// ---------- Days, and things that happen on one ----------
+{
+  const r = readList(`Event: Easter service, March 28
+Host the party on April 17, half a day
+Set up the tables, 1 day, not before Friday, April 16
+Event: Wedding (Sat, Apr 17, 2027)
+Retreat on 2027-02-12, 3 days
+Event: Moving day
+Meet Ann on Dec 1
+Call May about the hall, 1 day
+March in the parade, 1 day
+Pick a date on the calendar`, { from: NOW });
+  same('things on a set day: their names', names(r), ['Easter service', 'Host the party', 'Set up the tables', 'Wedding', 'Retreat', 'Moving day', 'Meet Ann', 'Call May about the hall', 'March in the parade', 'Pick a date on the calendar']);
+  same('events, and work that only can’t start sooner', r.tasks.map(t => t.kind), ['event', 'event', 'work', 'event', 'event', 'event', 'event', 'work', 'work', 'work']);
+  same('a day without a year is the next one there is', r.tasks.map(t => t.on || t.notBefore), ['2027-03-28', '2027-04-17', '2027-04-16', '2027-04-17', '2027-02-12', null, '2027-12-01', null, null, null]);
+  same('an event takes a day unless it says something else', days(r).slice(0, 6), [1, .5, 1, 1, 3, 1]);
+  reads('only real names of months and days make a day', { 'Work on Marketing 2': ['Work on Marketing 2', null], 'Preach on Mark 2': ['Preach on Mark 2', null], 'Study on Augustine 4': ['Study on Augustine 4', null], 'Preach on Mar 2': ['Preach', 1, 'event'], 'Meet on Sept. 3rd': ['Meet', 1, 'event'], 'Meet on Tues, Jan 5': ['Meet', 1, 'event'] });
+  same('a day that isn’t in the calendar is left out', readList('Host the party on February 30\nHost it on 2027-02-30', { from: NOW }).tasks.map(t => [t.name, t.on, t.kind]), [['Host the party', null, 'work'], ['Host it', null, 'work']]);
+}
+{
+  const r = readList('1 | Book the hall | 1 day | none | must\n2 | Set up | 0.5 days | after 1, not before 2027-04-16 | must\n3 | Event: The wedding | 1 day | after 1, 2 | must | on 2027-04-17\n4 | Clean up | 1 day | after 3 on 2027-04-17 | must');
+  same('a date next to “after 1” isn’t mistaken for more task numbers', after(r), [[], [1], [1, 2], [3]]);
+  same('and it’s read', r.tasks.map(t => [t.on, t.notBefore]), [[null, null], [null, '2027-04-16'], ['2027-04-17', null], ['2027-04-17', null]]);
+}
+same('a risk’s numbers, with their names, without them, or as words', readList('Risk | Rain | 2 | 3 | If it rains, then move inside\nRisk | Late food | impact 1 | high\nRisk | Flu | chance 2/3 | medium | Ask a friend, 2 days early\nRisk | Nothing else').risks.map(x => [x.chance ?? 0, x.impact ?? 0, x.plan]),
+  [[2, 3, 'If it rains, then move inside'], [3, 1, ''], [2, 2, 'Ask a friend, 2 days early'], [0, 0, '']]);
+
+// ---------- Cleaning ----------
+same('lengths are kept in quarters', [0.1, 0.3, 1.9, 400, 401, 0, -1, '2', 'x', null, ''].map(cleanDays), [0.25, 0.25, 2, 400, null, null, null, 2, null, null, null]);
+same('a milestone has no length and no person', [cleanTask({ name: 'M', kind: 'milestone', days: 3, who: 'Me' })].map(t => [t.days, t.who])[0], [0, '']);
+same('an event keeps its day, has nobody’s name on it, and can’t be half started', [cleanTask({ name: 'E', kind: 'event', on: NOW, notBefore: NOW, days: 2, who: 'Me', status: 'doing', startedOn: NOW })].map(t => [t.on, t.notBefore, t.days, t.who, t.status, t.startedOn])[0], [NOW, null, 2, '', 'todo', null]);
+same('anything else has no day of its own', [cleanTask({ name: 'E', on: NOW }).on, cleanTask({ name: 'E', kind: 'event', on: '2026-02-31' }).on], [null, null]);
+same('nothing is finished before it starts', [cleanTask({ name: 'A', status: 'done', startedOn: '2026-12-24', doneOn: NOW })].map(t => [t.startedOn, t.doneOn])[0], [NOW, NOW]);
+same('a task that isn’t done has no finish date', cleanTask({ name: 'A', status: 'doing', startedOn: NOW, doneOn: NOW }).doneOn, null);
+same('only https links are kept', ['https://a.org/x', 'http://a.org', 'javascript:alert(1)', 'https://a.org/"><b>'].map(link => cleanTask({ name: 'A', link }).link), ['https://a.org/x', '', '', '']);
+same('a risk keeps its numbers between 1 and 3', [cleanNote({ type: 'risk', text: 'x', chance: 9, impact: 1 })].map(n => [n.chance, n.impact])[0], [2, 1]);
+{
+  same('a risk that came true keeps its plan, and only then', [cleanNote({ type: 'issue', text: 'x', plan: 'Call Sam' }).plan, 'plan' in cleanNote({ type: 'issue', text: 'x' }), 'plan' in cleanNote({ type: 'note', text: 'x', plan: 'Call Sam' })], ['Call Sam', false, false]);
+  same('a firm date is only for a milestone', [cleanTask({ name: 'M', kind: 'milestone', target: NOW }).target, cleanTask({ name: 'M', target: NOW }).target], [NOW, null]);
+  const p = cleanProject({ name: '  My   project ', start: 'soon', due: '2026-02-31', workdays: [9, 1, 1, '2'], method: 'magic', wipLimit: 0, sprintWeeks: 9,
+    tasks: [{ id: 'a', name: 'A', needs: ['b', 'gone', 'a'] }, { id: 'b', name: 'B', needs: ['a'] }, { id: 'a', name: 'Same id' }], notes: [{ text: '' }, { text: 'kept', type: 'odd' }], baseline: { on: 'x' } });
+  same('odd input comes out safe', [p.name, p.due, p.workdays, p.method, p.wipLimit, p.sprintWeeks, p.baseline], ['My project', null, [1, 2], 'waterfall', 2, 2, null]);
+  ok('no loops, no missing links, no repeated ids', !findLoop(p.tasks) && new Set(p.tasks.map(t => t.id)).size === 3 && p.tasks.every(t => t.needs.every(n => p.tasks.some(x => x.id === n))));
+  same('notes', p.notes.map(n => [n.type, n.text]), [['note', 'kept']]);
+}
+same('500 tasks fit in a project', cleanProject({ name: 'Big', tasks: Array.from({ length: 500 }, (_, i) => ({ name: `Task ${i}` })) }).tasks.length, 500);
+ok('nothing at all is fine', cleanAll().projects.length === 0 && cleanAll({ projects: 'x', practice: [], read: null }).projects.length === 0);
+{
+  const db = cleanAll({ projects: [{ id: 'p1', name: 'A', start: NOW, tasks: [{ id: 't', name: 'T', days: 2 }] }], practice: { 'q-x': { step: 2, due: NOW } }, read: { path: 1 } });
+  const back = readBackup(backupText(db));
+  same('a backup file brings everything back', [back.projects, back.practice, back.read], [db.projects, db.practice, db.read]);
+  const P = (id, changed, name = id) => cleanProject({ id, name, start: NOW, changed }), file = { projects: [P('gone', 5), P('same', 1), P('late', 9, 'Changed there'), P('early', 1, 'Changed here'), P('tie', 0, 'Differs')] };
+  same('a backup next to what’s here: missing, newer in the file, newer here, or the same', Object.values(compare(file, [P('same', 7), P('late', 3), P('early', 4), P('tie', 0)])).map(l => l.map(p => p.id)), [['gone'], ['late'], ['early', 'tie']]);
+  same('another file isn’t mistaken for a backup', [readBackup('{}'), readBackup('hello'), readBackup('{"app":"other","projects":[]}')], [null, null, null]);
+}
+
+// ---------- The plan as text, and the calendar file ----------
+{
+  const p = cleanProject({ id: 'p', name: 'Dinner, part; one', start: '2026-12-14', due: '2026-12-31', tasks: [
+    { id: 'a', name: 'Write the list', days: 1, who: 'Me', status: 'done', startedOn: '2026-12-15', doneOn: '2026-12-16' },
+    { id: 'b', name: 'Send invitations', days: 2, who: 'Me', status: 'doing', startedOn: NOW, needs: ['a'] },
+    { id: 'c', name: 'Cook, then serve', days: 1, who: 'Sam', needs: ['b'] },
+    { id: 'm', name: 'Everyone has eaten', kind: 'milestone', needs: ['c'] }],
+    notes: [{ type: 'issue', text: 'The oven broke\nmore about it', who: 'Sam' }, { type: 'risk', text: 'Snow may keep people home, so food would be left', chance: 2, impact: 3 }, { type: 'risk', text: 'Small thing', chance: 1, impact: 1 }] });
+  const plan = makePlan(p, { now: NOW });
+  same('the plan as text', planAsText(p, plan, NOW), `Dinner, part; one
+Dec 21. Finishes Dec 23. Due Dec 31, with 6 work days to spare.
+
+Done in the last week
+- Write the list (Dec 16)
+
+Going now
+- Send invitations (ends Dec 22)
+
+Next
+- Cook, then serve (Dec 23, Sam)
+- Everyone has eaten (Dec 23)
+
+Problems right now
+- The oven broke, Sam
+
+Biggest risks
+- Snow may keep people home, so food would be left`);
+  const about = (tasks, now = NOW) => { const x = cleanProject({ name: 'Party', start: NOW, due: '2027-01-02', tasks: [...tasks, { id: 'e', name: 'New Year’s party', kind: 'event', on: '2027-01-02', needs: tasks.map(t => t.id) }] }); return [planAsText(x, makePlan(x, { now }), now), calendarFile(x, makePlan(x, { now }))]; };
+  same('the plan as text, when everything leads up to a Saturday', about([{ id: 'a', name: 'Buy food', days: 1, who: 'Me' }])[0], `Party\nDec 21. “New Year’s party” is Jan 2, with 9 work days to spare.\n\nNext\n- Buy food (Dec 21)\n- New Year’s party (Jan 2)`);
+  same('and when it won’t be ready, when it’s ready, and when it’s over', [about([{ id: 'a', name: 'Buy food', days: 12, who: 'Me' }])[0], about([{ id: 'a', name: 'Buy food', days: 1, who: 'Me', status: 'done', doneOn: NOW }])[0], about([], '2027-01-04')[0]].map(x => x.split('\n')[1]),
+    ['Dec 21. “New Year’s party” is Jan 2, and the work before it ends Jan 5, so it’s late.', 'Dec 21. “New Year’s party” is Jan 2, and everything before it is done.', 'Jan 4. “New Year’s party” was Jan 2.']);
+  ok('the calendar has the event on its own day, once', (x => x.includes('DTSTART;VALUE=DATE:20270102\r\nDTEND;VALUE=DATE:20270103\r\nSUMMARY:New Year’s party') && !x.includes('is due'))(about([{ id: 'a', name: 'Buy food', days: 1 }])[1]));
+  // What a reader would want to know first: the dates that won't be made, and what's on hold.
+  const says = (tasks, more = {}) => { const x = cleanProject({ name: 'Party', start: NOW, tasks, ...more }); return planAsText(x, makePlan(x, { now: NOW }), NOW).split('\n').slice(1); }, buy = { id: 'a', name: 'Buy food', days: 4, who: 'Me' };
+  same('a milestone after its firm date is said right away', says([buy, { id: 'm', name: 'Food is here', kind: 'milestone', needs: ['a'], target: '2026-12-22' }])[1], '“Food is here” has to happen by Dec 22, and the plan has it on Dec 24.');
+  same('and so is another event that won’t be ready', says([buy, { id: 'r', name: 'The rehearsal', kind: 'event', on: '2026-12-23', needs: ['a'] }, { id: 'e', name: 'The party', kind: 'event', on: '2027-01-02', needs: ['r'] }], { due: '2027-01-02' }).slice(0, 2), ['Dec 21. “The party” is Jan 2, with 5 work days to spare.', 'The work for “The rehearsal” on Dec 23 ends 2 days too late.']);
+  same('what’s on hold is on the list', says([buy, { id: 'b', name: 'Rent chairs', status: 'hold', who: 'Sam' }]).slice(-2), ['On hold', '- Rent chairs, Sam']);
+  same('along with what waits for it, and the dates say what they leave out', (x => [x[0], ...x.slice(-3)])(says([buy, { id: 'b', name: 'Rent chairs', status: 'hold', who: 'Sam' }, { id: 'c', name: 'Set them up', days: 1, needs: ['b'] }])), ['Dec 21. Finishes Dec 24, not counting 2 tasks on hold.', 'On hold', '- Rent chairs, Sam', '- Set them up (waits for “Rent chairs”)']);
+  same('before a big day, too', [[buy], []].map(more => says([...more, { id: 'b', name: 'Rent chairs', status: 'hold' }, { id: 'e', name: 'The party', kind: 'event', on: '2027-01-02' }], { due: '2027-01-02' })[0]), ['Dec 21. “The party” is Jan 2, with 6 work days to spare, not counting 1 task on hold.', 'Dec 21. “The party” is Jan 2, and what’s left before it is on hold.']);
+  same('and when that’s all there is, it says so', [says([{ ...buy, status: 'hold' }], { due: '2027-01-02' })[0], says([{ ...buy, status: 'done', doneOn: NOW }, { id: 'b', name: 'Rent chairs', status: 'hold' }])[0]], ['Dec 21. Everything left is on hold. Due Jan 2.', 'Dec 21. Everything left is on hold.']);
+  same('a big day that waits only for another event on a later day', says([{ id: 'r', name: 'The rehearsal', kind: 'event', on: '2027-01-05' }, { id: 'e', name: 'The party', kind: 'event', on: '2027-01-02', needs: ['r'] }], { due: '2027-01-02' })[0], 'Dec 21. “The party” is Jan 2, and what has to come first ends Jan 5, so it’s late.');
+  same('with the work done and another event still to come', says([{ id: 'r', name: 'The rehearsal', kind: 'event', on: '2026-12-30' }, { id: 'e', name: 'The party', kind: 'event', on: '2027-01-02', needs: ['r'] }], { due: '2027-01-02' })[0], 'Dec 21. “The party” is Jan 2, and the work before it is done.');
+  const file = calendarFile(p, plan, new Date('2026-12-21T12:00:00Z')), lines = file.split('\r\n');
+  same('one event for each open task, and one for the due date', lines.filter(l => l === 'BEGIN:VEVENT').length, 4);
+  ok('an all-day event ends the day after its last day', file.includes('DTSTART;VALUE=DATE:20261221\r\nDTEND;VALUE=DATE:20261223\r\nSUMMARY:Send invitations'));
+  ok('commas and semicolons are escaped', file.includes('SUMMARY:Cook\\, then serve (Sam)') && file.includes('X-WR-CALNAME:Dinner\\, part\\; one'));
+  const long = cleanProject({ name: 'x', start: NOW, tasks: [{ name: '긴 이름 '.repeat(25), days: 1 }] });
+  const folded = calendarFile(long, makePlan(long, { now: NOW }));
+  ok('no line is longer than 75 bytes', folded.split('\r\n').every(l => new TextEncoder().encode(l).length <= 75));
+  ok('and unfolding gives the name back', folded.replace(/\r\n /g, '').includes(`SUMMARY:${long.tasks[0].name}`));
+}
+
+// ---------- The coach ----------
+const all = (what, list, f, want) => same(what, list.filter(x => f(x) !== want), []);
+all('names that say what to do', ['Write the list', 'Survey the new floor', 'String the lights', 'Peel off the tape', 'Call May', 'Look after the kids', '초대장 보내기'], saysWhatToDo, true);
+all('names that don’t', ['Invitations', 'The food', 'Food and drinks', 'New website', 'Final check', 'After the party', 'For the kids'], saysWhatToDo, false);
+all('things that sound like they have a day of their own', ['Host the wedding', 'Host the wedding and clean up afterward', 'Easter service', 'The party', 'Hold the first workshop', 'Moving day', 'Launch the podcast', 'Give the talk', 'Go to the concert', 'Mom’s birthday party'], hasItsDay, true);
+all('and things that only mention one', ['Food for the party', 'Write the talk', 'Plan the wedding', 'Host the site on GitHub', 'Open a bank account', 'Give everybody a day to answer', 'Clean up after the party', 'Prep for the party', 'Order the cake', 'Run the tests', 'Send notes from the meeting'], hasItsDay, false);
+{
+  const T = (id, name, days, needs = [], more = {}) => ({ id, name, days, needs, who: 'Me', ...more }), base = [T('a', 'Write the list', 2), T('b', 'Buy the food', 1, ['a'])], end = { id: 'm', name: 'Everyone has eaten', kind: 'milestone', needs: ['b'] };
+  const make = (more = {}) => cleanProject({ id: 'q', name: 'Q', goal: 'Everyone has eaten', start: '2026-12-14', due: '2027-01-08', tasks: [...base, end], baseline: { on: NOW, finish: NOW, tasks: {} }, notes: [{ type: 'risk', text: 'Snow' }], ...more });
+  const look = p => checkPlan(p, makePlan(p, { now: NOW }), NOW), event = (id, name, on, needs = [], more = {}) => ({ id, name, kind: 'event', on, needs, days: 1, ...more });
+  same('a plan with nothing wrong is left alone', look(make()), []);
+  const six = [...base, T('c', 'Set the table', 1, ['b']), T('d', 'Cook', 1, ['c']), T('e', 'Serve', 1, ['d']), T('f', 'Clean up', 1, ['e'])].map(t => t.id === 'd' ? { ...t, name: 'Cook the rice' } : t.id === 'e' ? { ...t, name: 'Serve the food' } : t);
+  const cases = {
+    late: { due: '2026-12-22' }, happened: { tasks: [...base, event('x', 'The visit', '2026-12-18')] }, dayless: { tasks: [...base, event('x', 'The visit', null, ['b'])] },
+    missed: { tasks: [...base, event('x', 'The visit', '2026-12-22', ['b']), { ...end, needs: ['x'] }] }, event: { tasks: [...base, T('x', 'Host the dinner', 1, ['b'])] },
+    firm: { tasks: [...base, { ...end, target: '2026-12-22' }] },
+    nameless: { notes: [{ type: 'risk', text: 'Snow' }, { type: 'issue', text: 'The oven broke' }] }, over: { tasks: [T('a', 'Write the list', 2, [], { status: 'doing', startedOn: '2026-12-16' }), base[1], end] },
+    length: { tasks: [T('a', 'Write the list', null), base[1], end] }, order: { unsure: 'app' }, held: { tasks: [T('a', 'Write the list', 2, [], { status: 'hold' }), base[1], T('x', 'Call the hall', 1), { ...end, needs: ['b', 'x'] }] },
+    long: { tasks: [T('a', 'Write the list', 11), base[1], end], due: null }, loose: { tasks: [...base, T('x', 'Call the hall', 1), end] },
+    roomy: { tasks: [...base, T('x', 'Call the hall', 1), T('y', 'Paint the hall', 9, [], { who: 'Sam', notBefore: '2027-03-01' }), { ...end, needs: ['b', 'x', 'y'] }], due: null }, same: { tasks: [...base, T('x', 'buy the food', 1), { ...end, needs: ['b', 'x'] }] },
+    vague: { tasks: [T('a', 'The list', 2), base[1], end] }, pinned: { tasks: [...base, ...['x', 'y', 'z'].map((id, i) => T(id, `Call number ${id}`, 1, [], { notBefore: `2026-12-2${4 + i}` })), { ...end, needs: ['b', 'x', 'y', 'z'] }] },
+    nobody: { tasks: [T('a', 'Write the list', 2, [], { who: '' }), base[1], end] }, big: { method: 'scrum', sprintWeeks: 1, tasks: [T('a', 'Write the list', 6), base[1], end] },
+    wip: { method: 'kanban', wipLimit: 1, tasks: [T('a', 'Write the list', 2, [], { status: 'doing', startedOn: NOW }), T('x', 'Call the hall', 2, [], { status: 'doing', startedOn: NOW }), { ...end, needs: ['a', 'x'] }] },
+    bare: { notes: [{ type: 'risk', text: 'Snow', chance: 3, impact: 3 }] }, goal: { goal: '' }, spare: { due: '2026-12-23' }, must: { tasks: six }, risks: { tasks: six, notes: [] }, baseline: { baseline: null },
+  };
+  const lost = [], stuck = [], strange = [];
+  for (const [rule, more] of Object.entries(cases)) {
+    const p = make(more), found = look(p).find(f => f.rule === rule); if (!found) { lost.push(rule); continue; }
+    if (!LESSONS.some(l => l.id === found.lesson) || !found.fix.label || /undefined|null|NaN/.test(found.title + found.text + found.fix.label)) strange.push(rule);
+    const waved = { ...p, unsure: rule === 'order' ? undefined : p.unsure, fine: found.tasks.length ? found.tasks.map(t => `${rule}:${t}`) : [rule] };
+    if (look(waved).some(f => f.rule === rule) !== STAYS.has(rule)) stuck.push(rule);
+  }
+  same('every question comes up when it should', lost, []); same('each has a reason, a button and clean words', strange, []); same('“It’s fine” sends it away, except the ones that need doing', stuck, []);
+  const written = (await import('node:fs')).readFileSync(new URL('../js/coach.js', import.meta.url), 'utf8'), rules = [...new Set([...written.matchAll(/\badd\('([a-z]+)'/g)].map(m => m[1]))];
+  same('and there’s a case here for every one', rules.filter(r => !cases[r]), []);
+
+  // Something on hold
+  const chain = make({ tasks: [T('a', 'Write the list', 2, [], { status: 'hold' }), T('b', 'Buy the food', 1, ['a']), T('c', 'Cook the rice', 1, ['b']), T('x', 'Call the hall', 1), T('y', 'Borrow the pots', 2), { ...end, needs: ['c', 'x', 'y'] }] }), seen = look(chain).find(f => f.rule === 'held');
+  same('what waits for it is named, all the way down', [seen.title, seen.tasks], ['“Buy the food,” “Cook the rice” and “Everyone has eaten” wait for “Write the list,” which is on hold', ['b', 'c', 'm']]);
+  same('something that’s only waited for by work on hold isn’t a loose end', look(chain).some(f => f.rule === 'loose'), false);
+  same('nothing behind it is offered to start', nextUp(chain, makePlan(chain, { now: NOW }), NOW).ready.map(t => t.id), ['x']);
+
+  // With an event ahead
+  const visit = make({ due: '2027-01-08', tasks: [...base, T('x', 'Call the hall', 1), event('e', 'The dinner', '2027-01-08', ['b']), T('z', 'Wash the pots', 1, ['e'])] }), ask = look(visit);
+  same('what comes after the big day isn’t a loose end, and what isn’t linked gets linked to it', ask.filter(f => f.rule === 'loose').map(f => [f.tasks, f.fix.label, f.fix.id])[0], [['x'], 'Link it to “The dinner”', 'e']);
+  const two = make({ due: '2027-01-08', tasks: [...base, event('r', 'The rehearsal', '2027-01-05'), T('h', 'Host the dinner', 1, ['b']), event('e', 'The dinner', '2027-01-08', ['b', 'h'])] });
+  same('another event on its own day isn’t a loose end', look(two).some(f => f.rule === 'loose'), false);
+  same('with an event on the due date, nothing else is taken for one', look(two).some(f => f.rule === 'event'), false);
+  same('nothing to do for an event until its day comes', [NOW, '2027-01-08'].map(now => { const p = make({ tasks: [...base.map(t => ({ ...t, status: 'done', doneOn: NOW })), event('e', 'The dinner', '2027-01-08', ['b'])] }); return nextUp(p, makePlan(p, { now }), now).ready.map(t => t.id); }), [[], ['e']]);
+  const dinner = make(cases.event), tip = got => { const plan = makePlan(dinner, { now: NOW }); return tipFor('waterfall', tipContext(dinner, plan, NOW, null), got); };
+  same('the tip that asks about it', [tip({}).text, tip({}).act, tip({}).no], ['“Host the dinner” is planned for Dec 24, as soon as it can be. Does it happen on Jan 8?', { label: 'Yes, on Jan 8', go: 'event', id: 'x' }, 'event:x']);
+  // The due date and the event on it move together
+  same('a new due date takes the event along', (p => [p.due, p.tasks.find(t => t.id === 'e').on])(moveDue(visit, '2027-01-15')), ['2027-01-15', '2027-01-15']);
+  same('a new day for the event takes the due date along', (p => [p.due, p.tasks.find(t => t.id === 'e').on])(moveEvent(visit, 'e', '2027-01-06')), ['2027-01-06', '2027-01-06']);
+  same('an event on another day leaves the due date alone', moveEvent({ ...visit, due: '2027-02-01' }, 'e', '2027-01-06').due, '2027-02-01');
+  same('no due date any more: the event stays', (p => [p.due, p.tasks.find(t => t.id === 'e').on])(moveDue(visit, null)), [null, '2027-01-08']);
+}
+
+if (failed.length) console.log('FAILED\n' + failed.map(f => '  ' + f).join('\n'));
+console.log(`${passed} passed, ${failed.length} failed`);
+process.exitCode = failed.length ? 1 : 0;

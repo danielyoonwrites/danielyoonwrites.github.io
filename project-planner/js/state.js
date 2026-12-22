@@ -1,0 +1,72 @@
+// What's open right now, and the one way to change it: change(id, fn). Everything saves by itself.
+
+import { load, save, cleanProject, isMine } from './store.js?v=1';
+import { exampleProject } from './example.js?v=1';
+import { planFor, today } from './engine.js?v=1';
+import { toast, hideToast, sheetIsOpen } from './ui.js?v=1';
+
+export const now = () => today();
+let db = load(), example = null, example_got = {}, stale = false, unsaved = false;
+let redraw = () => {};
+export const onChange = fn => { redraw = fn; };
+
+// The browser may refuse to save (it's full, or it doesn't let pages save). Until it does again, everything lives in this open page.
+let onTrouble = () => {};
+export const onSaving = fn => { onTrouble = fn; };
+export const notSaving = () => unsaved;
+function keep(next) { const was = unsaved; db = next; unsaved = !save(db); if (unsaved !== was) onTrouble(); }
+// Another tab may have saved something since: always start from what's on the disk, unless this page knows more than the disk.
+const fresh = () => { const saved = load(); return unsaved || !saved.projects.length && db.projects.length ? db : saved; };
+const stamp = p => Math.max(Date.now(), (p?.changed || 0) + 1);           // when a project was changed last, always later than the time before
+
+export const projects = () => db.projects;
+export const project = id => id === 'example' ? (example ??= exampleProject(now())) : db.projects.find(p => p.id === id);
+export const typed = new Map();              // project → what's in its “Add a task” box, so that drawing the screen again keeps it
+export const forgetExample = () => { example = null; example_got = {}; typed.delete('example'); };
+
+// fn gets the project and gives back the changed one. Returns { before, after } plans, to see what the change did.
+// Any change puts an older message away: its Undo would take this change back, too.
+export function change(id, fn, { quiet } = {}) {
+  if (!project(id)) return null;
+  hideToast();
+  const all = fresh(), was = id !== 'example' && all.projects.find(p => p.id === id) || project(id);
+  let is = cleanProject({ ...fn(was), changed: stamp(was) });
+  if (id === 'example') example = is = { ...is, asOf: was.asOf };
+  else keep({ ...all, projects: all.projects.map(p => p.id === id ? is : p) });
+  if (!quiet) redraw();
+  const undo = () => { const here = id === 'example' ? example : fresh().projects.find(p => p.id === id); if (here?.changed !== is.changed) toast('It has changed again since, so that can’t be undone.'); else put(was); };
+  return { was, is, before: planFor(was, now()), after: planFor(is, now()), undo };
+}
+export function put(p, { quiet } = {}) {
+  hideToast();
+  if (p.id === 'example') example = p;
+  else { const all = fresh(), here = all.projects.find(x => x.id === p.id), is = { ...p, changed: stamp(here || p) }; keep({ ...all, projects: here ? all.projects.map(x => x.id === p.id ? is : x) : [is, ...all.projects] }); }
+  if (!quiet) redraw();
+}
+export function remove(id) { hideToast(); const all = fresh(); keep({ ...all, projects: all.projects.filter(p => p.id !== id) }); }
+
+export const got = id => id === 'example' ? example_got : db.got;
+export function putAway(id, tip) { if (id === 'example') example_got = { ...example_got, [tip]: 1 }; else { const all = fresh(); keep({ ...all, got: { ...all.got, [tip]: 1 } }); } }
+
+export const readLessons = () => db.read;
+export function markRead(id) { if (!db.read[id]) { const all = fresh(); keep({ ...all, read: { ...all.read, [id]: 1 } }); } }
+export const practice = () => db.practice;
+export function setPractice(id, value) { const all = fresh(); keep({ ...all, practice: { ...all.practice, [id]: value } }); }
+
+export const draft = () => db.draft;
+export function setDraft(value) { const all = fresh(); keep({ ...all, draft: value }); }
+
+export const everything = () => db;
+// Takes these projects from a backup file (compare() in store.js says which ones differ), along with the tips that were read and the practice.
+export function bringBack(saved, projects) {
+  const all = fresh(), here = new Map(all.projects.map(p => [p.id, p])), taken = new Map(projects.map(p => [p.id, p])), practice = { ...all.practice };
+  for (const [id, x] of Object.entries(saved.practice)) if (!practice[id] || x.due > practice[id].due) practice[id] = x;
+  const swap = p => { const x = taken.get(p.id); return !x ? p : { ...x, changed: x.changed > p.changed ? x.changed : stamp(p) }; };          // an older one that was picked on purpose counts as changed today
+  hideToast(); keep({ ...all, projects: [...projects.filter(p => !here.has(p.id)), ...all.projects.map(swap)], practice, read: { ...all.read, ...saved.read } }); redraw();
+  return { undo: () => { const now_ = fresh(); keep({ ...now_, projects: now_.projects.filter(p => !taken.has(p.id) || here.has(p.id)).map(p => taken.has(p.id) ? here.get(p.id) : p) }); redraw(); } };
+}
+export function backedUp() { keep({ ...fresh(), backedUp: now() }); }
+
+// The same app open in two tabs: take over what the other one saved, but never under an open sheet.
+addEventListener('storage', e => { if (!isMine(e) || unsaved) return; db = load(); if (sheetIsOpen()) stale = true; else redraw(); });
+export const catchUp = () => { if (stale) { stale = false; redraw(); } };

@@ -1,0 +1,137 @@
+// Everything the app remembers, kept in this browser only (localStorage). Nothing is sent anywhere.
+// clean…() makes sure that whatever comes in (an old save, a backup file, a pasted list) is safe to use.
+
+import { findLoop, isDate, today } from './engine.js?v=1';
+
+const KEY = 'project-planner:v1';
+export const KINDS = ['work', 'wait', 'milestone', 'event'];
+export const STATUSES = ['todo', 'doing', 'done', 'hold'];
+export const PRIORITIES = ['must', 'should', 'could'];
+export const METHODS = ['waterfall', 'scrum', 'kanban', 'hybrid'];
+export const MOST_TASKS = 500;             // in one project. Adding more is refused, never cut off without a word (full() in actions.js).
+export const NOTE_TYPES = ['note', 'decision', 'risk', 'issue', 'change'];
+
+export const uid = (letter = 'x') => letter + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(36).padStart(2, '0')).join('');
+
+const line = (v, max) => typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, max) : '';
+const block = (v, max) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').trim().slice(0, max) : '';
+const date = v => isDate(v) && v >= '2000-01-01' && v <= '2099-12-31' ? v : null;
+const oneOf = (v, list, other) => list.includes(v) ? v : other;
+const whole = (v, low, high, other) => { const n = Math.round(Number(v)); return n >= low && n <= high ? n : other; };
+const items = (v, most = 1e4) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object').slice(0, most);   // a list of things, without the broken ones
+const web = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v) ? v.slice(0, 400) : '';
+
+// Days are kept in quarters. No number at all means nobody has guessed yet (the plan then counts one day).
+export const cleanDays = v => { const n = Number(v); return v !== null && v !== '' && n > 0 && n <= 400 ? Math.max(0.25, Math.round(n * 4) / 4) : null; };
+
+export function cleanTask(t = {}) {
+  const kind = oneOf(t.kind, KINDS, 'work'), said = oneOf(t.status, STATUSES, 'todo'), status = kind === 'event' && said === 'doing' ? 'todo' : said;
+  const begun = status === 'doing' || status === 'done' ? date(t.startedOn) : null, doneOn = status === 'done' ? date(t.doneOn) || begun || today() : null;
+  const startedOn = begun && doneOn && begun > doneOn ? doneOn : begun;                          // nothing is finished before it starts
+  return {
+    id: line(t.id, 40) || uid('t'),
+    name: line(t.name, 140) || 'Untitled task',
+    kind,
+    days: kind === 'milestone' ? 0 : cleanDays(t.days),
+    who: kind === 'work' ? line(t.who, 40) : '',
+    needs: Array.isArray(t.needs) ? [...new Set(t.needs.map(String))] : [],
+    notBefore: kind === 'event' ? null : date(t.notBefore),
+    on: kind === 'event' ? date(t.on) : null,          // the day it happens
+    target: kind === 'milestone' ? date(t.target) : null,      // the day it has to be reached by
+    status,
+    startedOn,
+    doneOn,
+    priority: oneOf(t.priority, PRIORITIES, 'must'),
+    group: line(t.group, 60),
+    note: block(t.note, 1000),
+    link: web(t.link),
+  };
+}
+
+// Takes out links to tasks that aren't there and links that go round in a circle. Says how many circles it broke.
+export function cleanLinks(tasks) {
+  const ids = new Set(tasks.map(t => t.id));
+  let list = tasks.map(t => ({ ...t, needs: t.needs.filter(n => n !== t.id && ids.has(n)) })), broken = 0;
+  for (let loop = findLoop(list); loop; loop = findLoop(list)) {
+    // loop[0] needs loop[1], and so on; the last one needs the first. Cut that last link.
+    const from = loop[loop.length - 1], to = loop[0];
+    list = list.map(t => t.id === from ? { ...t, needs: t.needs.filter(n => n !== to) } : t); broken++;
+  }
+  return { tasks: list, broken };
+}
+
+export function cleanNote(n = {}) {
+  const type = oneOf(n.type, NOTE_TYPES, 'note');
+  return {
+    id: line(n.id, 40) || uid('n'), type, text: block(n.text, 4000), on: date(n.on) || today(),
+    who: line(n.who, 40), closed: !!n.closed, link: web(n.link),
+    ...(type === 'risk' ? { chance: whole(n.chance, 1, 3, 2), impact: whole(n.impact, 1, 3, 2) } : {}),
+    ...(type === 'risk' || type === 'issue' && block(n.plan) ? { plan: block(n.plan, 1000) } : {}),      // a risk that came true keeps its plan: that's what it was for
+  };
+}
+
+export function cleanProject(p = {}) {
+  const seen = new Set();
+  const tasks = items(p.tasks, MOST_TASKS).map(cleanTask).map(t => { if (seen.has(t.id)) t = { ...t, id: uid('t') }; seen.add(t.id); return t; });
+  const days = [...new Set((Array.isArray(p.workdays) ? p.workdays : []).map(Number).filter(d => d >= 0 && d <= 6 && Number.isInteger(d)))].sort();
+  const b = p.baseline, goals = {};
+  if (p.sprintGoals && typeof p.sprintGoals === 'object') for (const [k, v] of Object.entries(p.sprintGoals)) if (date(k) && line(v, 200)) goals[k] = line(v, 200);
+  const start = date(p.start) || today();
+  return {
+    id: line(p.id, 40) || uid('p'), name: line(p.name, 80) || 'Untitled project', goal: block(p.goal, 600),
+    start, due: date(p.due), workdays: days.length ? days : [1, 2, 3, 4, 5],
+    daysOff: [...new Set((Array.isArray(p.daysOff) ? p.daysOff : []).filter(date))].sort().slice(0, 2000),
+    method: oneOf(p.method, METHODS, 'waterfall'), sprintStart: date(p.sprintStart), sprintWeeks: whole(p.sprintWeeks, 1, 4, 2),
+    sprintGoals: goals, doneRule: block(p.doneRule, 600), wipLimit: whole(p.wipLimit, 1, 20, 2),
+    tasks: cleanLinks(tasks).tasks,
+    notes: items(p.notes).map(cleanNote).filter(n => n.text),
+    baseline: b && typeof b === 'object' && date(b.on) && b.tasks && typeof b.tasks === 'object'
+      ? { on: b.on, finish: date(b.finish), tasks: Object.fromEntries(Object.entries(b.tasks).filter(([, v]) => v && date(v.start) && date(v.end)).map(([k, v]) => [k, { start: v.start, end: v.end }])) } : null,
+    unsure: oneOf(p.unsure, ['app', 'draft'], undefined),   // nobody has checked the order yet: the app made each task wait for the one above, or it came with a draft
+    fine: (Array.isArray(p.fine) ? p.fine : []).filter(x => typeof x === 'string').slice(-400).map(x => x.slice(0, 60)),   // plan-check questions answered "it's fine"
+    changed: Number.isSafeInteger(p.changed) && p.changed > 0 ? p.changed : 0,       // when it was changed last, to know which copy is newer
+    example: p.example === true || undefined,
+  };
+}
+
+const cleanCounts = v => {
+  const out = {};
+  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (x && typeof x === 'object' && date(x.due)) out[k.slice(0, 40)] = { step: whole(x.step, 0, 20, 0), due: x.due };
+  return out;
+};
+const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };
+
+export function cleanAll(raw = {}) {
+  return {
+    projects: items(raw.projects).map(cleanProject),
+    practice: cleanCounts(raw.practice),      // which questions come back when
+    read: cleanFlags(raw.read),               // lessons already opened
+    got: cleanFlags(raw.got),                 // yellow tips already put away
+    draft: raw.draft && typeof raw.draft === 'object' ? raw.draft : null,   // a project that's still being typed in
+    backedUp: date(raw.backedUp),
+  };
+}
+
+export function load() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* nothing saved, or it can't be read */ }
+  return cleanAll(raw && typeof raw === 'object' ? raw : {});
+}
+export function save(db) {
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 1, ...db })); return true; } catch { return false; }
+}
+export const isMine = event => event.key === KEY || event.key === null;
+
+// ---------- Backup ----------
+export const backupText = db => JSON.stringify({ app: 'project-planner', v: 1, savedOn: today(), projects: db.projects, practice: db.practice, read: db.read }, null, 1);
+export function readBackup(text) {
+  let raw; try { raw = JSON.parse(text); } catch { return null; }
+  if (!raw || raw.app !== 'project-planner' || !Array.isArray(raw.projects)) return null;
+  return cleanAll(raw);
+}
+// What's in the file, next to the projects that are here. One that's in both, but not the same, is newer or older by when it was changed last.
+export function compare(saved, projects) {
+  const here = new Map(projects.map(p => [p.id, p])), out = { missing: [], newer: [], older: [] }, plain = p => JSON.stringify({ ...p, changed: 0 });
+  for (const p of saved.projects) { const mine = here.get(p.id); if (!mine) out.missing.push(p); else if (plain(p) !== plain(mine)) out[p.changed > mine.changed ? 'newer' : 'older'].push(p); }
+  return out;
+}

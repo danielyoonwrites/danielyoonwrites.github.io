@@ -1,0 +1,93 @@
+# Project planner: spec
+
+"Project planner" is a working name. Dan chooses the real one.
+
+## Who it's for
+
+Anyone with something to finish by a certain day: a move, a class, a website, an event at work. They may never have run a project before. They want to know two things, what to do today and when they'll be done, and they'd like to learn how project managers think while they're at it.
+
+Dan's request (December 21, 2026): a "productivity tool, helping to manage work, deadline, tasks, notes, scheduling. Maybe even finance. And use AI to break it down into scheduling chunks using actually project management terms and process. Maybe can switch between multiple like scrum or other process." And the same day: "I want the app to have lots of tips about best practices, why we should do things a certain way, defining terms, etc. It's like an app AND a trainer, so thorough research is needed."
+
+The first version does planning best (his choice; `DECISIONS.md`).
+
+## The screens
+
+- **Home.** What the app does for you, "Plan a project," "Look at a real one," a piece of the real example, the trainer, and where your plans are kept. With plans saved, it lists them, each with its finish date.
+- **A new project, three short steps.** What it is, and what done looks like. When you can work on it: start, due date, weekdays, days off. What needs doing: one task a line, a list copied from a spreadsheet, or a list drafted by an AI.
+- **Plan.** A very big finish date and how much time there is to spare. "Start with this": what to do today. Then the plan in one of four ways, switched with one tap, the tasks staying the same:
+  - Waterfall: a timeline. Red bars can't slip; blue bars can, and the thin line behind each shows how far.
+  - Scrum: two-week sprints (one to four weeks) with a goal, how full each person is, a Definition of Done, and what's next.
+  - Kanban: a board with a limit on how much goes at once, and a forecast from how long your own finished tasks took.
+  - Hybrid: milestones hold the dates on the outside, sprints move the work on the inside.
+  - "Which one fits?" asks up to three questions and suggests one.
+- **Tasks.** Quick-add, paste a list, check the order one link at a time, set the lengths, sort by must, should, could. A task opens on its own sheet: how long, what has to finish first, who, and more.
+- **Notes.** Notes, decisions, risks (chance times impact, and what to do if it happens), problems with a name on each, and changes.
+- **Coach.** The plan check, then the trainer.
+- **Learn.** Practice (five questions at a time; the ones you get right come back after 1, 3, 7, 21 and 60 days, a missed one the next day), 60 tips with their reasons in the order a project happens, 89 terms, and all 38 sources with links.
+
+On a phone the tabs are at the bottom and sheets come up from below. On a computer the tabs are at the top and sheets open on the right.
+
+## How the dates are worked out
+
+All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
+
+- Time is counted in quarter days on a line of work days. Weekends and days off are skipped.
+- A task starts when everything it needs is finished and its person is free. One person never does two tasks at once. The app tries several orders and keeps the one that finishes first.
+- Waiting (paint, a permit, a delivery) takes days but nobody's time.
+- **Float** is how long a task can wait before the finish moves. **Critical** means none. The textbook looks only at the links; here people count, too, and the app says so.
+- **Events** happen on a set day, ready or not, even on a weekend. If the plan leads up to one, it's judged by the room before that day, in whole work days, rounded down.
+- **Late** means the plan ends after its due date, even with no work day in between.
+- **On hold.** What waits for something on hold is on hold, too. The big date says how many tasks it leaves out.
+- A task without a length counts as one day until you say more.
+- **Sprints.** A task is planned into a sprint only if it fits there whole. Every screen shows that one plan.
+- **Make it fit.** When a plan is late, the app tries changes and shows what each one gets you: leave out a could or a should, give a task to someone else, start one early, work a weekend day, or move the due date. It never offers to leave out a must.
+- **Baseline.** A saved copy of the plan. The timeline then shows how far each task moved.
+
+## The list reader, and AI
+
+- `js/read.js` reads one task a line, with a length, "after 1, 2," must/should/could, a name, headings, risks and assumptions. A name stays whole; if a length isn't clear, the app asks instead of guessing.
+- A table copied from a spreadsheet or a planning program is read by its row of titles. What the app has no place for goes into the task's note, with its title.
+- **AI, for now by copy and paste.** The app writes the request; you paste it into any AI chat and bring the answer back. The app never sees your AI account. It gives the AI the project, the rules for breaking it down, and the exact form to answer in. An AI drafts tasks, links and risks, never dates.
+- After an AI's list, or a list whose order the app assumed, the app asks you to go through the order once.
+- What leaves the app: the plan as text, a calendar file, a backup file. Each only when you tap it.
+
+## The plan check
+
+Up to three findings at a time, the most urgent first, each with one button that fixes it, a "Why?" and, where it's a matter of taste, "It's fine." It looks for: a late plan, an event that passed or won't be ready, a missed firm date, an event without a day, a problem with nobody's name on it, tasks past their time, tasks without a length, an order nobody checked, tasks stuck behind something on hold, tasks over ten work days, loose ends, more than 44 work days of float, two tasks with one name, names that don't say what to do, too many pinned dates, work with nobody's name on it, tasks too big for a sprint, more going than the board's limit, a big risk without a plan, no picture of done, too little to spare, everything a must, no risks at all, and no saved baseline.
+
+Where a number comes from a source, the tip says which. Where it's this app's own pick (a spare day for each week of work, a limit of 2, two-week sprints), the app says that.
+
+## The trainer
+
+- Tips show where they matter, one at a time, with "Why?" and "Got it." A tip that needs an answer goes away only when it's answered.
+- Every tip has what to do, why, one thing to try, and who says so. Every term has a plain meaning first, then the exact words of a source.
+- Quotation marks only for words copied from the source's own text; the link goes to the page, for a PDF to the exact page. `tests/check-trainer.mjs` compares each quotation with the downloaded source.
+- Where sources disagree, or the evidence is thin or mixed (limits on work in progress, for one), the app says so.
+- The practice answers have the same sources. The gaps between rounds are this app's own pick, and the app says that.
+
+## The example
+
+The real story of the video editor on this website: its finished steps with their dates from GitHub, its decisions, and what's left. "What's real here?" lists what was filled in to make a plan of it (how long the remaining steps take, what waits for what, the days off, the numbers on the risks). Anything can be tried in it, and nothing is saved.
+
+## Keeping plans
+
+- Only in this browser, on this device. A backup file saves everything and opens on another device; if a plan is newer here, the app asks which copy to keep.
+- Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
+- Undo takes back the last change. Half-typed text survives a turned phone or another tab.
+- At most 500 tasks in one project. The app says so before anything is lost.
+
+## The look
+
+White paper, dark ink, and the tools for marking it up: a red pen (`#D42A2A`) for what can't slip, a blue pen (`#2456D6`) for what can wait, a yellow highlighter (`#FFDF3D`) on words you can tap, pale yellow for tips. Instrument Sans, kept in `fonts/` with its license. Light only. Phone first, then a two-column layout on a computer.
+
+## Not in it
+
+No accounts, no server, no sharing between people, no reminders, no budget, no AI inside the app.
+
+## Left for later
+
+1. **AI inside the app**: one button instead of copy and paste. It needs a small server on Dan's Cloudflare account and costs him money for each draft, so who can use it is his choice (`PROGRESS.md`, "Next step").
+2. **Follow-through**: meeting notes into action items, and a weekly status report. (The plan as text already covers a simple weekly update.)
+3. **My day**: one daily list across all projects.
+4. **Money**: a simple budget, planned against spent.
+5. A place on the Projects page, once Dan has tried it and it has a name.
