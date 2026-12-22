@@ -1,9 +1,9 @@
 // What's open right now, and the one way to change it: change(id, fn). Everything saves by itself.
 
-import { load, save, cleanProject, isMine } from './store.js?v=1';
-import { exampleProject } from './example.js?v=1';
-import { planFor, today } from './engine.js?v=1';
-import { toast, hideToast, sheetIsOpen } from './ui.js?v=1';
+import { load, save, cleanProject, isMine } from './store.js?v=2';
+import { exampleProject } from './example.js?v=2';
+import { planFor, today } from './engine.js?v=2';
+import { toast, hideToast, sheetIsOpen } from './ui.js?v=2';
 
 export const now = () => today();
 let db = load(), example = null, example_got = {}, stale = false, unsaved = false;

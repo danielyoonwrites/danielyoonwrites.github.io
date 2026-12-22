@@ -1,15 +1,15 @@
 // The Plan screen: the same tasks, shown four ways.
 
-import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday } from './engine.js?v=1';
-import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=1';
-import { tipFor, tipContext, nextUp } from './coach.js?v=1';
-import { openLesson } from './learn.js?v=1';
-import { openTask, openPriorities, openOrder } from './tasks.js?v=1';
-import { openNote } from './notes.js?v=1';
-import { openSettings } from './home.js?v=1';
-import { REAL, NOT_REAL } from './example.js?v=1';
-import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=1';
-import * as state from './state.js?v=1';
+import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday } from './engine.js?v=2';
+import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=2';
+import { tipFor, tipContext, nextUp } from './coach.js?v=2';
+import { openLesson } from './learn.js?v=2';
+import { openTask, openPriorities, openOrder } from './tasks.js?v=2';
+import { openNote } from './notes.js?v=2';
+import { openSettings } from './home.js?v=2';
+import { REAL, NOT_REAL } from './example.js?v=2';
+import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=2';
+import * as state from './state.js?v=2';
 
 export const METHODS = {
   waterfall: ['Waterfall', 'One plan from start to finish.'],

@@ -1,9 +1,9 @@
 # Project planner: progress (updated December 22, 2026)
 
-A planner and a trainer in one ("Project planner" is a working name). Its address, once pull request 174 is merged: https://danielyoonwrites.github.io/project-planner. Not linked from the website yet, and search engines are asked not to list it. Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
+A planner and a trainer in one ("Project planner" is a working name). Live at https://danielyoonwrites.github.io/project-planner. Not linked from the website yet, and search engines are asked not to list it. Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
 
 ## Where it stands
-- Built, December 21 and 22, 2026, in pull request 174 (open): the first version, which does planning best (Dan's choice).
+- Built, December 21 and 22, 2026, in pull request 174 (merged December 22, 2026): the first version, which does planning best (Dan's choice).
   - A new project in three short steps, with tasks typed, pasted from a spreadsheet, or drafted by any AI chat (copy the request, paste the answer).
   - The plan as Waterfall, Scrum, Kanban or Hybrid, with one tap; what to do today; what can't slip; how to finish sooner, with the price of each way.
   - Tasks, Notes (decisions, risks, problems, changes) and a Coach that checks the plan.
@@ -16,8 +16,7 @@ A planner and a trainer in one ("Project planner" is a working name). Its addres
 - Not checked: a real phone; Safari and Firefox; the KakaoTalk in-app browser; the request in a real ChatGPT, Gemini or Claude app; a screen reader; how a phone opens the calendar file. On a computer, Google Calendar's own help says it imports such files (https://support.google.com/calendar/answer/37118).
 
 ## Waiting on Dan
-1. Merge pull request 174: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/174, Conversation tab, Merge pull request, Confirm merge. Publishing takes a minute or two.
-2. The check on his phone (Chrome):
+1. The check on his phone (Chrome):
    1. Open https://danielyoonwrites.github.io/project-planner. It says "Know what to do today, and when you’ll be done."
    2. Tap "Look at a real one." It's the video editor. In the yellow strip tap "Why?", then tap <.
    3. Tap "Scrum," then "Kanban," then "Hybrid," then "Waterfall." The tasks stay the same, and the plan looks different each time.
@@ -26,10 +25,11 @@ A planner and a trainer in one ("Project planner" is a working name). Its addres
    6. Tap "Let AI draft it," then "Copy the request." Open the Claude app, paste it, send it, and copy the whole answer. Come back, paste it into the box, and tap "Make the plan."
    7. Does the plan make sense? Tap "Tasks," tap a task, and change how long it takes. The line at the bottom says how the finish moves. Tap "Close."
    8. Close the tab, then open https://danielyoonwrites.github.io/project-planner again. Your plan is still there.
-3. The questions below, one at a time.
+2. The questions below, one at a time.
 
 ## Open questions, one at a time
-1. The AI inside the app (one button instead of copy and paste). Who can use it? It needs a small server on his Cloudflare account and an AI key, and each draft costs him an estimated 10 cents or less (Claude's estimate from the price list, not measured).
+1. The AI inside the app (one button instead of copy and paste). Who can use it? It needs a small server on his Cloudflare account and an AI key.
+   - The cost: an estimated 4 to 8 cents a draft with Claude Opus 5.6, or 2 to 4 with Claude Sonnet 5.6 (from the price list, the app's real request and real answers; how long the AI thinks is a guess, so it isn't measured). It comes out of the $100 a month of API credit in his Max plan, which Living in the Word already uses, so it isn't a new bill: when the credit is used up, requests stop until the next month's arrives (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, read December 22, 2026). At the limits below, and 10 cents a draft to be safe, visitors could use about $60 a month here, and $25 in Living in the Word.
    - Recommended: Dan with a passcode, and visitors with 2 free drafts a day each, 20 a day for everyone together, like Living in the Word. Thrown away: nothing; copy and paste stays for everyone else.
    - Only Dan, with a passcode.
    - Nobody: copy and paste stays the only way. Thrown away: the button.

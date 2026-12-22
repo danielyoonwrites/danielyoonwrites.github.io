@@ -121,7 +121,7 @@ export const QUESTIONS = [
     because: 'You still remember it, and what you learn can help the next stage.' },
   { id: 'q-draft', lesson: 'draft', ask: 'An AI drafts a plan with 40 tasks for you. What should you check first?',
     answers: ['What has to finish before each task', 'The spelling', 'Whether the list is long enough'],
-    because: 'The list is usually fine. What comes first is where it slips most, and every date depends on it.' },
+    because: 'What comes first is where an AI slips most often, and every date depends on it.' },
   { id: 'q-numbers', lesson: 'numbers', ask: 'Why keep track of how long tasks really took?',
     answers: ['So your next guess starts from something real', 'To show who was slow', 'So the plan looks complete'],
     because: 'Past jobs are the best clue to the next one, as long as somebody wrote them down.' },

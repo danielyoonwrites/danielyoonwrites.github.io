@@ -1,8 +1,8 @@
 // Turns a typed or pasted list into tasks, writes the request for an AI chat, and writes the plan out again
 // (as text to send, and as a calendar file). No page code here, so it can be tested on its own.
 
-import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=1';
-import { uid, cleanTask, cleanLinks, cleanDays } from './store.js?v=1';
+import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=2';
+import { uid, cleanTask, cleanLinks, cleanDays } from './store.js?v=2';
 
 // ---------- Reading a list ----------
 

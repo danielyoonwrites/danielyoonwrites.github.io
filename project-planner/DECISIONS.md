@@ -32,6 +32,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 21, 2026: the dates never come from an AI
 - Decision: an AI may draft the tasks and what comes first. The app works out every date itself.
 - Why: in a 2026 preprint, the plans that four AI models wrote were right 97.5% of the time with 5 steps and 44.5% with 100, on average, and the mistakes came mainly from what has to come before what (https://arxiv.org/abs/2606.00981). A stronger model in the same study got 98%; Claude wasn't tested. So the app does the arithmetic, and asks you to check the order.
+- Correction (December 22, 2026): "mainly" was too strong. The study says the errors come mainly from the map of the steps the AI draws, which holds what comes first and how long each step takes. In its breakdown of 1,000 such maps, 7.5% got the order wrong and 6.2% a length. So the app now says "most often," and names the lengths, too.
 
 ### December 21, 2026: plain files, no server, saved in the browser
 - Decision: no build step, no framework, no accounts. A security line in the page keeps it from sending anything anywhere.
@@ -40,6 +41,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 21, 2026: AI by copy and paste first
 - Decision: the app writes the request, you paste it into any AI chat and bring the answer back.
 - Why: a button inside the app needs a server on Dan's Cloudflare account and costs him money for every draft. Who may use it is his choice, so it waits for his answer. Copy and paste is free, and works with whatever AI someone already has.
+- Correction (December 22, 2026): it wouldn't be a new bill. The drafts would be paid from the $100 a month of API credit in Dan's Max plan, which Living in the Word already uses. When it's used up, requests stop until the next month's credit arrives (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, read December 22, 2026).
 
 ### December 21, 2026: one person, one task at a time
 - Decision: the plan counts people, not only links. Two tasks that could run side by side still take turns if one person does both.

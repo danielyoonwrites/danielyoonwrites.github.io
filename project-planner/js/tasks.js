@@ -1,14 +1,14 @@
 // The Tasks screen, the sheet for one task, and adding many at once.
 
-import { DAY, planFor, daysText, quoted, wouldLoop, reopen, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=1';
-import { h, fill, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll, copyText } from './ui.js?v=1';
-import { cleanTask, uid } from './store.js?v=1';
-import { readList, makeTasks, addTasks, aiRequest } from './read.js?v=1';
-import { tipContext, checkPlan } from './coach.js?v=1';
-import { tipStrip, tryToStart, go } from './plan.js?v=1';
-import { openLesson } from './learn.js?v=1';
-import { finishTask, deleteTask, tell, full } from './actions.js?v=1';
-import * as state from './state.js?v=1';
+import { DAY, planFor, daysText, quoted, wouldLoop, reopen, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=2';
+import { h, fill, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll, copyText } from './ui.js?v=2';
+import { cleanTask, uid } from './store.js?v=2';
+import { readList, makeTasks, addTasks, aiRequest } from './read.js?v=2';
+import { tipContext, checkPlan } from './coach.js?v=2';
+import { tipStrip, tryToStart, go } from './plan.js?v=2';
+import { openLesson } from './learn.js?v=2';
+import { finishTask, deleteTask, tell, full } from './actions.js?v=2';
+import * as state from './state.js?v=2';
 
 const LENGTHS = [[0.25, '¼', 'a quarter of a day'], [0.5, '½', 'half a day'], [1, '1', '1 day'], [2, '2', '2 days'], [3, '3', '3 days'], [5, '5', '5 days']];
 const days = n => daysText(n * DAY);

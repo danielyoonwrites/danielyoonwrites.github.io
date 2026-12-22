@@ -1,17 +1,17 @@
 // The first screen, making a project, its settings, and the backup file.
 
-import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=1';
-import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=1';
-import { cleanProject, backupText, readBackup, compare, uid } from './store.js?v=1';
-import { readList, makeTasks } from './read.js?v=1';
-import { LESSONS } from './lessons.js?v=1';
-import { TERMS } from './terms.js?v=1';
-import { timeline } from './plan.js?v=1';
-import { learnRows } from './learn.js?v=1';
-import { listBox, notesFrom, aboutLinks } from './tasks.js?v=1';
-import { full } from './actions.js?v=1';
-import { exampleProject } from './example.js?v=1';
-import * as state from './state.js?v=1';
+import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=2';
+import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=2';
+import { cleanProject, backupText, readBackup, compare, uid } from './store.js?v=2';
+import { readList, makeTasks } from './read.js?v=2';
+import { LESSONS } from './lessons.js?v=2';
+import { TERMS } from './terms.js?v=2';
+import { timeline } from './plan.js?v=2';
+import { learnRows } from './learn.js?v=2';
+import { listBox, notesFrom, aboutLinks } from './tasks.js?v=2';
+import { full } from './actions.js?v=2';
+import { exampleProject } from './example.js?v=2';
+import * as state from './state.js?v=2';
 
 // ---------- The first screen ----------
 function projectRow(p) {

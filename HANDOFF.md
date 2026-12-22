@@ -1,6 +1,6 @@
 # Handoff: where everything stands
 
-Last updated December 22, 2026 (with the project planner, pull request 174). This is a short index: where each project stands, what's waiting on Dan, and how to start the next session. Keep it under about 80 lines.
+Last updated December 22, 2026 (after the project planner, pull request 174, merged). This is a short index: where each project stands, what's waiting on Dan, and how to start the next session. Keep it under about 80 lines.
 
 - How to work with Dan, and the rules for every project: `CLAUDE.md`.
 - Each project: its folder's `PROGRESS.md` (where it stands, the next step), `DECISIONS.md` (choices and their reasons) and `SPEC.md`. The website's decisions are in the root `DECISIONS.md`.
@@ -35,9 +35,9 @@ This repository is public. Keep personal details out of this file.
 
 ## Waiting on Dan
 
-To merge: only two. The project planner (item 1) and Photo Filters (item 7). Everything else is a check or a question. Of those, item 2 matters most: if the key has run out, Living in the Word's AI answers nobody.
+To merge: only one, Photo Filters (item 7). Everything else is a check or a question. Of those, item 2 matters most: if the key has run out, Living in the Word's AI answers nobody.
 
-1. Project planner: merge it, pull request 174 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/174, Conversation tab, Merge pull request, Confirm merge), then try it on his phone, then one question: who can use the AI inside the app. Every step is in `project-planner/PROGRESS.md`.
+1. Project planner: try it on his phone (https://danielyoonwrites.github.io/project-planner), then one question: who can use the AI inside the app. Every step is in `project-planner/PROGRESS.md`.
 2. Living in the Word's AI key: its date, November 24, 2026, has passed, and no new key is recorded. Whether the live AI still answers isn't known (Claude's sessions can't open the app). The check for pull request 158 (merged December 13, 2026), in a Chrome Incognito tab on his phone, shows it. The steps to replace the key are in `living-in-the-word/PROGRESS.md` ("Waiting on Dan," item 7; the check is item 12).
 3. Living in the Word, after that: three example sets from his phone, and the older checks for pull requests 119, 120, 126, 127, 128, 130, 132, 133, 134 and 136, and 77, 93 and 95. Every step is in `living-in-the-word/PROGRESS.md` ("Waiting on Dan").
 4. Idea board: the Projects page on his phone, the dots on his computer, photos on his phone. Every step is in `idea-board/PROGRESS.md` (its item 1 still starts with merging pull request 124, already done).

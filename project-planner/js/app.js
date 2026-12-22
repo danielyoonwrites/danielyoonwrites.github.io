@@ -3,15 +3,15 @@
 //   #/            the first screen            #/learn, #/tips, #/words, #/practice, #/sources   the trainer
 //   #/new/1…3     a new project               #/p/<id>, …/tasks, …/notes, …/coach               one project
 
-import { planFor } from './engine.js?v=1';
-import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold } from './ui.js?v=1';
-import { homeScreen, newScreen, saveBackup } from './home.js?v=1';
-import { planScreen, openMenu, go } from './plan.js?v=1';
-import { tasksScreen } from './tasks.js?v=1';
-import { notesScreen } from './notes.js?v=1';
-import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=1';
-import { checkPlan, STAYS } from './coach.js?v=1';
-import * as state from './state.js?v=1';
+import { planFor } from './engine.js?v=2';
+import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold } from './ui.js?v=2';
+import { homeScreen, newScreen, saveBackup } from './home.js?v=2';
+import { planScreen, openMenu, go } from './plan.js?v=2';
+import { tasksScreen } from './tasks.js?v=2';
+import { notesScreen } from './notes.js?v=2';
+import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=2';
+import { checkPlan, STAYS } from './coach.js?v=2';
+import * as state from './state.js?v=2';
 
 const app = document.getElementById('app');
 

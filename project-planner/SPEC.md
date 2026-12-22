@@ -86,7 +86,7 @@ No accounts, no server, no sharing between people, no reminders, no budget, no A
 
 ## Left for later
 
-1. **AI inside the app**: one button instead of copy and paste. It needs a small server on Dan's Cloudflare account and costs him money for each draft, so who can use it is his choice (`PROGRESS.md`, "Next step").
+1. **AI inside the app**: one button instead of copy and paste. It needs a small server on Dan's Cloudflare account, and each draft uses some of the API credit in his Max plan, so who can use it is his choice (`PROGRESS.md`, "Open questions"). Give it its own workspace with a spend limit in the Claude Console, so it can't use up the credit Living in the Word needs.
 2. **Follow-through**: meeting notes into action items, and a weekly status report. (The plan as text already covers a simple weekly update.)
 3. **My day**: one daily list across all projects.
 4. **Money**: a simple budget, planned against spent.
