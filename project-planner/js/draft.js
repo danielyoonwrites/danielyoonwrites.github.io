@@ -24,6 +24,8 @@ export const aboutLinks = made => [made.broken > 0 && `The list went round in a 
 // is what somebody had typed, once that was added to the draft.
 const pasted = new Map(), onLook = key => pasted.get(key) || state.answer(key);
 const setLook = (key, change) => { const a = { ...onLook(key), ...change }; if (pasted.has(key)) pasted.set(key, a); else state.setAnswer(key, a); };
+// How they're read. What the button's AI wrote has to be in the form it was asked for, so “Sorry, I need to know more” never becomes a task.
+const readAnswer = (text, how) => readList(text, { ...how, form: 'only' });
 const readBox = (from, text, how) => readList(withoutRequest(text), { ...how, form: from === 'answer' ? 'answer' : '' });
 // The draft, with what somebody had typed before: about a task of theirs, that counts more than what the AI says. For a new project, that's its
 // list. If the draft was pasted right into the list, it's the lines around it. One screen asks for this several times, and with two long lists it
@@ -31,7 +33,7 @@ const readBox = (from, text, how) => readList(withoutRequest(text), { ...how, fo
 let last = {};
 function readDraft(key, how) {
   const { from, text, add } = onLook(key), list = isNew(key) && from !== 'list' ? state.box(key, 'list') : '', is = JSON.stringify([from, text, add, list, how]); if (last.is === is) return last.read;
-  const its = from ? readBox(from, text, how) : readList(text, { ...how, form: 'only' }), typed = from === 'list' ? its.rest.join('\n') : list;
+  const its = from ? readBox(from, text, how) : readAnswer(text, how), typed = from === 'list' ? its.rest.join('\n') : list;
   last = { is, read: { ...keepAll(typed, its, { ...how, add: !!typed && add === typed, under: from === 'list' ? '' : 'What you typed' }), typed } }; return last.read;
 }
 // As tasks, without the ones that were left out
@@ -68,7 +70,7 @@ function start(key, { about, how }) {
 }
 const over = job => { clearInterval(job.clock); writing.delete(job.key); stayAwake(); };
 function finish(job, { end, why, seconds, cents }) {
-  const { key, how, on } = job, text = end === 'done' ? job.text : end === 'declined' ? '' : whole(job.text), { tasks, assumptions } = readList(text, { ...how, form: 'only' }), got = tasks.length ? { text, end, seconds, cents, out: [], add: '', on } : null;
+  const { key, how, on } = job, text = end === 'done' ? job.text : end === 'declined' ? '' : whole(job.text), { tasks, assumptions } = readAnswer(text, how), got = tasks.length ? { text, end, seconds, cents, out: [], add: '', on } : null;
   over(job); state.setAnswer(key, end === 'stopped' ? null : got);
   // An answer without any tasks can be the right one: about a list that has everything, the AI says just that, as something it assumes.
   if (!got && end !== 'stopped') trouble.set(key, end === 'none' ? why : end !== 'done' ? end : !isNew(key) && assumptions.length ? 'nothing' : 'empty');
@@ -104,7 +106,7 @@ function news(key) {
 let lamp = null;
 async function stayAwake() { try { if (writing.size && !lamp && !document.hidden) { lamp = await navigator.wakeLock.request('screen'); lamp.addEventListener('release', () => { lamp = null; }); } if (!writing.size) await lamp?.release(); } catch { /* this browser can't */ } }
 // What has come so far is saved as it begins, and again when somebody goes to another app: the browser may close the page there.
-const keepSoFar = ({ key, how, on, text }) => state.setAnswer(key, { text: readList(whole(text), { ...how, form: 'only' }).tasks.length ? whole(text) : '', end: 'writing', seconds: 0, cents: null, out: [], add: '', on });
+const keepSoFar = ({ key, how, on, text }) => state.setAnswer(key, { text: readAnswer(whole(text), how).tasks.length ? whole(text) : '', end: 'writing', seconds: 0, cents: null, out: [], add: '', on });
 document.addEventListener('visibilitychange', () => { if (document.hidden) writing.forEach(keepSoFar); else stayAwake(); });
 addEventListener('pagehide', () => writing.forEach(keepSoFar));
 
@@ -201,7 +203,7 @@ const ownChat = (key, { about, how, write, off, open: isOpen }) => { const box =
 // says what comes next: `then`, or a look at it first. An AI's answer always gets that, and so does a list that has lines in it which don't fit in.
 // `then.also`: the button takes what's in that box along, so an answer that's still waiting there isn't forgotten.
 function textBox(key, from, { label, hint, example, how, write, then }) {
-  const read = (which = from) => readBox(which, state.box(key, which), how), lookFirst = r => then?.also && read(then.also).tasks.length ? then.also : !then || r.drafted || r.rest.length ? from : '';
+  const read = (which = from) => readBox(which, state.box(key, which), how), lookFirst = r => then?.also && read(then.also).tasks.length ? then.also : r.drafted || r.rest.length ? from : '';
   const tap = () => { const which = lookFirst(read()); if (!which) then.go(); else if (!lookAt(key, which, how)) now(box).focus(); };
   const box = h('textarea', { rows: then ? 8 : 5, value: state.box(key, from), spellcheck: 'true', 'data-key': from, placeholder: example, on: { input: e => { write({ [from]: e.target.value }); say(); } } });
   const said = h('p', { class: 'hint read-count', role: 'status', 'data-key': `said-${from}` }), next = button('', tap, { class: then ? 'main' : 'second', 'data-key': `use-${from}` });
@@ -212,7 +214,6 @@ function textBox(key, from, { label, hint, example, how, write, then }) {
     fill(now(said), n ? [count(n, 'task'), n > none ? ` read, ${count(n - none, 'length')}` : ' read', r.risks.length > 0 && `, ${count(r.risks.length, 'risk')}`, '.', none > 0 && n > none && ` ${none} without a length.`, r.rest.length > 0 && ` ${count(r.rest.length, 'other line')} left out.`]
       : !box.value.trim() ? ' ' : !withoutRequest(box.value).trim() ? 'That’s the request. Paste it into an AI chat, and copy what the AI answers.' : nothingMissing(key, from, r) ? 'No new tasks in it.' : 'No tasks in it yet.');
   };
-  const typing = document.activeElement; if (typing?.matches(`textarea[data-key=${from}]`) && typing.value !== box.value) typing.value = box.value;          // another tab has changed it, and this one keeps the box with the cursor in it
   say(); return { field: [h('label', { class: 'field' }, h('span', { class: 'field-name' }, label), hint && h('span', { class: 'hint' }, hint), box), said], next, say };
 }
 // About a list that has everything, an AI says just that, as something it assumes.
@@ -238,7 +239,7 @@ function writingView(job) {
   const about = h('p', { class: 'hint' }), time = h('span', { 'aria-hidden': 'true' }), rows = h('div', { class: 'parts' }); let shown = -1;
   job.tick = () => { const s = Math.floor((performance.now() - job.began) / 1000); time.textContent = s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`; };
   job.show = () => {
-    const { tasks } = readList(whole(job.text), { ...job.how, form: 'only' }), n = tasks.length; about.textContent = n ? `${count(n, 'task')} so far` : job.title || 'Reading your project'; if (n === shown) return;
+    const { tasks } = readAnswer(whole(job.text), job.how), n = tasks.length; about.textContent = n ? `${count(n, 'task')} so far` : job.title || 'Reading your project'; if (n === shown) return;
     shown = n; fill(rows, n ? partsOf(tasks).map(([name, list], k, all) => h('div', { class: 'part' }, h('span', { class: 'fold-name' }, name || 'Everything else', h('small', { class: 'cut' }, k < all.length - 1 ? list.map(x => x.t.name).join(', ') : list.at(-1).t.name)), h('span', { class: 'fold-extra' }, String(list.length)))) : h('div', { class: 'busy', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
   };
   job.tick(); job.show();

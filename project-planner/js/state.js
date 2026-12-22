@@ -64,13 +64,11 @@ export function setPractice(id, value) { const all = fresh(); keep({ ...all, pra
 export const draft = () => db.draft;
 export function setDraft(value) { const all = fresh(), was = all.draft?.id; keep({ ...all, draft: value, answers: was && was !== value?.id ? without(all.answers, was) : all.answers }); }
 
-// What's typed or pasted into a project's boxes and not used yet: { list, answer }. The one that's still being typed in keeps its own.
+// What's typed or pasted into a project's boxes and not used yet: { list, answer }. The one that's still being typed in keeps its own (home.js).
 export const box = (key, which) => (key === 'example' ? example_boxes : db.draft?.id === key ? db.draft : db.boxes[key])?.[which] || '';
 export function setBox(key, change) {
   if (key === 'example') { example_boxes = { ...example_boxes, ...change }; return; }
-  const all = fresh(), is = { ...all.boxes[key], ...change };
-  if (all.draft?.id === key) keep({ ...all, draft: { ...all.draft, ...change } });
-  else if (all.projects.some(p => p.id === key)) keep({ ...all, boxes: is.list || is.answer ? { ...all.boxes, [key]: is } : without(all.boxes, key) });
+  const all = fresh(); if (all.projects.some(p => p.id === key)) keep({ ...all, boxes: { ...all.boxes, [key]: { ...all.boxes[key], ...change } } });          // empty ones go when it's loaded (store.js)
 }
 
 // What an AI wrote for a project and nobody has used yet. The key is the project's id; the one that's still being typed in has one, too.
