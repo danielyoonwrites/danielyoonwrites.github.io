@@ -25,7 +25,8 @@ export const cleanDays = v => { const n = Number(v); return v !== null && v !== 
 
 export function cleanTask(t = {}) {
   const kind = oneOf(t.kind, KINDS, 'work'), said = oneOf(t.status, STATUSES, 'todo'), status = kind === 'event' && said === 'doing' ? 'todo' : said;
-  const startedOn = status === 'doing' || status === 'done' ? date(t.startedOn) : null;
+  const begun = status === 'doing' || status === 'done' ? date(t.startedOn) : null, doneOn = status === 'done' ? date(t.doneOn) || begun || today() : null;
+  const startedOn = begun && doneOn && begun > doneOn ? doneOn : begun;                          // nothing is finished before it starts
   return {
     id: line(t.id, 40) || uid('t'),
     name: line(t.name, 140) || 'Untitled task',
@@ -35,10 +36,10 @@ export function cleanTask(t = {}) {
     needs: Array.isArray(t.needs) ? [...new Set(t.needs.map(String))] : [],
     notBefore: kind === 'event' ? null : date(t.notBefore),
     on: kind === 'event' ? date(t.on) : null,          // the day it happens
-    target: date(t.target),
+    target: kind === 'milestone' ? date(t.target) : null,      // the day it has to be reached by
     status,
     startedOn,
-    doneOn: status === 'done' ? date(t.doneOn) || startedOn || today() : null,
+    doneOn,
     priority: oneOf(t.priority, PRIORITIES, 'must'),
     group: line(t.group, 60),
     note: block(t.note, 1000),
@@ -63,7 +64,8 @@ export function cleanNote(n = {}) {
   return {
     id: line(n.id, 40) || uid('n'), type, text: block(n.text, 4000), on: date(n.on) || today(),
     who: line(n.who, 40), closed: !!n.closed, link: web(n.link),
-    ...(type === 'risk' ? { chance: whole(n.chance, 1, 3, 2), impact: whole(n.impact, 1, 3, 2), plan: block(n.plan, 1000) } : {}),
+    ...(type === 'risk' ? { chance: whole(n.chance, 1, 3, 2), impact: whole(n.impact, 1, 3, 2) } : {}),
+    ...(type === 'risk' || type === 'issue' && block(n.plan) ? { plan: block(n.plan, 1000) } : {}),      // a risk that came true keeps its plan: that's what it was for
   };
 }
 
@@ -86,6 +88,7 @@ export function cleanProject(p = {}) {
       ? { on: b.on, finish: date(b.finish), tasks: Object.fromEntries(Object.entries(b.tasks).filter(([, v]) => v && date(v.start) && date(v.end)).map(([k, v]) => [k, { start: v.start, end: v.end }])) } : null,
     unsure: oneOf(p.unsure, ['app', 'draft'], undefined),   // nobody has checked the order yet: the app made each task wait for the one above, or it came with a draft
     fine: (Array.isArray(p.fine) ? p.fine : []).filter(x => typeof x === 'string').slice(-400).map(x => x.slice(0, 60)),   // plan-check questions answered "it's fine"
+    changed: Number.isSafeInteger(p.changed) && p.changed > 0 ? p.changed : 0,       // when it was changed last, to know which copy is newer
     example: p.example === true || undefined,
   };
 }
@@ -124,4 +127,10 @@ export function readBackup(text) {
   let raw; try { raw = JSON.parse(text); } catch { return null; }
   if (!raw || raw.app !== 'project-planner' || !Array.isArray(raw.projects)) return null;
   return cleanAll(raw);
+}
+// What's in the file, next to the projects that are here. One that's in both, but not the same, is newer or older by when it was changed last.
+export function compare(saved, projects) {
+  const here = new Map(projects.map(p => [p.id, p])), out = { missing: [], newer: [], older: [] }, plain = p => JSON.stringify({ ...p, changed: 0 });
+  for (const p of saved.projects) { const mine = here.get(p.id); if (!mine) out.missing.push(p); else if (plain(p) !== plain(mine)) out[p.changed > mine.changed ? 'newer' : 'older'].push(p); }
+  return out;
 }

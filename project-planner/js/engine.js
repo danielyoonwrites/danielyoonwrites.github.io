@@ -74,15 +74,23 @@ export function findLoop(tasks) {
 export const wouldLoop = (tasks, id, needId) =>
   id === needId || !!findLoop(tasks.map(t => t.id === id ? { ...t, needs: [...(t.needs || []), needId] } : t));
 
-// What a task is still waiting for. A finished task holds nothing up; a task on hold passes its own needs along.
-export function stillWaitingFor(tasks, task) {
+// What isn't moving right now: tasks on hold, and whatever can't start until one of them is done, however far down the line.
+// Work that has already started goes on, and an event keeps its day whatever happens. Gives id → the task on hold behind it.
+export function onHold(tasks) {
+  const out = new Map(tasks.filter(t => t.status === 'hold').map(t => [t.id, t.id]));
+  const stop = t => t.status === 'todo' && !isSet(t) && !out.has(t.id) ? (t.needs || []).find(n => out.has(n)) : undefined;
+  for (let t; (t = tasks.find(x => stop(x) !== undefined));) out.set(t.id, out.get(stop(t)));
+  return out;
+}
+// What a task is still waiting for. A finished task holds nothing up. One that isn't moving passes its own needs along.
+export function stillWaitingFor(tasks, task, hold = onHold(tasks)) {
   const by = new Map(tasks.map(t => [t.id, t])), out = new Set(), seen = new Set();
   const walk = list => { for (const id of list || []) {
     if (seen.has(id)) continue;
     seen.add(id);
     const t = by.get(id);
     if (!t || t.status === 'done') continue;
-    if (t.status === 'hold') walk(t.needs); else out.add(id);
+    if (hold.has(id)) walk(t.needs); else out.add(id);
   } };
   walk(task.needs);
   return [...out];
@@ -93,6 +101,20 @@ export function withoutTask(tasks, id) {
   const gone = tasks.find(t => t.id === id);
   return tasks.filter(t => t.id !== id).map(t => (t.needs || []).includes(id)
     ? { ...t, needs: [...new Set([...t.needs.filter(n => n !== id), ...(gone?.needs || [])])] } : t);
+}
+
+// Once the task `id` is done: a wait that was behind it starts by itself, and a milestone with nothing left before it is reached.
+// Something on hold isn't done, so what waits for it stays where it is.
+export function settle(p, now, id) {
+  let tasks = p.tasks; const reached = [], waiting = [], done = new Set([id]);
+  const next = t => ['wait', 'milestone'].includes(t.kind) && t.status === 'todo' && !(t.notBefore && t.notBefore > now) && t.needs.some(n => done.has(n))
+    && t.needs.every(n => (tasks.find(x => x.id === n)?.status ?? 'done') === 'done');
+  for (let t; (t = tasks.find(next));) {
+    const milestone = t.kind === 'milestone';
+    (milestone ? reached : waiting).push(t); if (milestone) done.add(t.id);
+    tasks = tasks.map(x => x.id !== t.id ? x : milestone ? { ...x, status: 'done', startedOn: now, doneOn: now } : { ...x, status: 'doing', startedOn: now });
+  }
+  return { p: { ...p, tasks }, reached, waiting };
 }
 
 // ---------- The plan ----------
@@ -136,6 +158,10 @@ const sameKindOfDay = (cal, was, first) => { let d = first; if (!cal.isWork(was)
 // The date a task ends on. Ending exactly at the end of a day counts as that day, not the next one.
 const endDate = (cal, end) => cal.dateOf(Math.max(0, Math.ceil(end / DAY) - 1));
 
+// The plan the way a person sees it: in Scrum and Hybrid it's cut into sprints. Every screen asks here, so they all give the same dates.
+export const inSprints = project => project.method === 'scrum' || project.method === 'hybrid';
+export const planFor = (project, now = today()) => makePlan(project, { now, sprintWeeks: inSprints(project) ? project.sprintWeeks || 2 : 0 });
+
 // options: now (a date), sprintWeeks (tasks then can't run across the end of a sprint), order ('list' keeps the list's order)
 export function makePlan(project, options = {}) {
   const now = options.now || today();
@@ -145,7 +171,7 @@ export function makePlan(project, options = {}) {
   if (loop) return { loop, tasks: new Map(), order: [], from };
 
   const cal = makeCalendar(project, from);
-  const active = all.filter(t => t.status !== 'done' && t.status !== 'hold');
+  const hold = onHold(all), active = all.filter(t => t.status !== 'done' && !hold.has(t.id));
 
   const node = new Map();
   for (const t of active) {
@@ -157,7 +183,7 @@ export function makePlan(project, options = {}) {
       const spent = t.startedOn ? workDaysBetween(project, t.startedOn, from) * DAY : 0;
       steps = Math.max(1, steps - spent);
     } else if (t.notBefore) earliest = cal.indexOf(t.notBefore) * DAY;
-    node.set(t.id, { id: t.id, task: t, steps, earliest, fixed, needs: t.status === 'doing' ? [] : stillWaitingFor(all, t), next: [] });
+    node.set(t.id, { id: t.id, task: t, steps, earliest, fixed, needs: t.status === 'doing' ? [] : stillWaitingFor(all, t, hold), next: [] });
   }
   for (const n of node.values()) for (const p of n.needs) node.get(p).next.push(n.id);
 
@@ -195,6 +221,7 @@ export function makePlan(project, options = {}) {
     lateStart: n => n.ls,
     lateFinish: n => n.lf,
     longestTail: n => -tail.get(n.id),
+    biggest: n => -n.steps,                        // for sprints: like packing a box, the big things first
   };
   const layOut = rule => {
     const place = new Map(), busy = new Map();
@@ -223,7 +250,7 @@ export function makePlan(project, options = {}) {
     return { place, finish };
   };
   // The same plan with everything pushed as late as it will go, without moving the finish ("right justified").
-  // Goes from the last task to the first: each one moves right until it meets what waits for it, or its person's next task.
+  // Goes from the last task to the first: each one moves right until it meets what waits for it, its person's next task or the end of a sprint.
   // `only` is the one event whose day counts: the others then move along like any other task.
   const pushLate = ({ place, finish }, only) => {
     const late = new Map(), busy = new Map();
@@ -231,28 +258,29 @@ export function makePlan(project, options = {}) {
       || place.get(b.id).start - place.get(a.id).start || sorted.indexOf(b.id) - sorted.indexOf(a.id));
     for (const n of lastFirst) {
       let end = n.fixed && (!only || n.id === only) ? place.get(n.id).end : Math.min(finish, ...n.next.map(s => late.get(s).start));
-      const who = usesPerson(n.task) ? personOf(n.task) : '';
-      if (who && n.steps) {
-        const mine = busy.get(who) || busy.set(who, []).get(who);
-        for (let moved = true; moved;) { moved = false; for (const [a, b] of mine) if (end - n.steps < b && end > a) { end = a; moved = true; } }
-        mine.push([end - n.steps, end]);
+      const who = usesPerson(n.task) && n.steps ? personOf(n.task) : '', mine = who ? busy.get(who) || busy.set(who, []).get(who) : [];
+      for (let moved = true; moved;) {
+        moved = false;
+        for (const [a, b] of mine) if (end - n.steps < b && end > a) { end = a; moved = true; }
+        if (sprints && n.steps && !n.fixed) { const fit = sprints.fitBack(end, n.steps); if (fit < end) { end = fit; moved = true; } }
       }
+      if (who) mine.push([end - n.steps, end]);
       late.set(n.id, { start: end - n.steps, end });
     }
     return late;
   };
-  // Which of two plans is better? First, no event with its work unfinished; then ready sooner for the big day; then an earlier finish.
+  // Which of two plans is better? First, no event still ahead with its work unfinished; then ready sooner for the big day; then an earlier finish.
   const readyAt = place => Math.max(0, ...node.get(goal.id).needs.map(id => place.get(id).end));
-  const events = [...node.values()].filter(n => n.fixed);
+  const events = [...node.values()].filter(n => n.fixed && lastDayOf(n.task) >= now);
   const marks = ({ place, finish }) => [events.reduce((sum, n) => sum + place.get(n.id).start - n.earliest, 0), goal ? readyAt(place) : 0, finish];
   const better = (a, b) => { const x = marks(a), y = marks(b), i = x.findIndex((v, k) => v !== y[k]); return i >= 0 && x[i] < y[i]; };
   let best = null;
   const keep = tryOut => { if (!best || better(tryOut, best)) best = tryOut; };      // on a tie, the person's own order wins
-  for (const name of options.order === 'list' ? ['list'] : ['list', 'lateStart', 'lateFinish', 'longestTail']) {
+  for (const name of options.order === 'list' ? ['list'] : ['list', 'lateStart', 'lateFinish', 'longestTail', ...(sprints ? ['biggest'] : [])]) {
     const first = layOut(rules[name]);
     keep(first);
     // Second try: whatever could least afford to wait goes first. This often finds a shorter plan.
-    if (!sprints && options.order !== 'list') { const late = pushLate(first); keep(layOut(n => late.get(n.id).start)); }
+    if (options.order !== 'list') { const late = pushLate(first); keep(layOut(n => late.get(n.id).start)); }
   }
 
   // 3. Float and critical path on the real layout: how far each task could move right before the finish has to move.
@@ -277,7 +305,7 @@ export function makePlan(project, options = {}) {
   const out = new Map();
   for (const t of all) {
     if (t.status === 'done') { out.set(t.id, { done: true, startDate: t.startedOn || t.doneOn || null, endDate: t.doneOn || null }); continue; }
-    if (t.status === 'hold') { out.set(t.id, { hold: true }); continue; }
+    if (hold.has(t.id)) { out.set(t.id, { hold: true, by: hold.get(t.id) }); continue; }
     const n = node.get(t.id), p = best.place.get(t.id), l = late.get(t.id), float = l.end - p.end, end = lastDate.get(t.id);
     // After the big day, a task only can't slip if it holds up another event.
     const past = !!goal?.after.has(t.id) && !n.fixed && ![...reach([t.id], id => node.get(id).next)].some(id => node.get(id).fixed);
@@ -290,22 +318,24 @@ export function makePlan(project, options = {}) {
       short: n.fixed && lastDayOf(t) >= now ? p.start - n.earliest : 0,   // how far the work before an event runs past its day
       holds,                                       // what this task is holding up, if it's critical
       textbook: { start: n.es, end: n.ef, float: n.ls - n.es, critical: n.ls === n.es },
-      late: t.target ? end > t.target : false,
+      late: t.kind === 'milestone' && !!t.target && end > t.target,
     });
   }
 
   const order = [...byStart];
   const lastDone = all.filter(t => t.status === 'done' && t.doneOn).map(t => t.doneOn).sort().pop() || null;
-  const finishDate = active.length ? latest(endDate(cal, best.finish), ...lastDate.values()) : lastDone;
+  const paused = !active.length && hold.size > 0;      // everything left is on hold: no date to give, and not finished either
+  const finishDate = active.length ? latest(endDate(cal, best.finish), ...lastDate.values()) : paused ? null : lastDone;
   const dueSteps = project.due ? cal.indexOf(addDays(project.due, 1)) * DAY : null;
   // With a big day ahead, the room is how long everybody could stand still, starting now, and still be ready for it.
   // Another event on the way there has its own day and its own `short`, so it doesn't count here.
   if (goal) { const g = node.get(goal.id), t = g.task, before = g.needs.filter(id => !node.get(id).fixed), short = out.get(g.id).short;
-    const idle = sprints ? null : pushLate(best, g.id), room = sprints ? g.earliest - readyAt(best.place) : Math.min(g.earliest, ...before.map(id => idle.get(id).start));
-    Object.assign(goal, { on: t.on, lastDay: lastDayOf(t), passed: lastDayOf(t) < now, left: before.length, short, room: short ? 0 : room, start: g.earliest,
-      readyDate: before.length ? latest(...before.map(id => lastDate.get(id))) : null, couldBe: short ? sameKindOfDay(cal, t.on, cal.dateOf(Math.ceil(best.place.get(g.id).start / DAY))) : t.on }); }
+    const idle = pushLate(best, g.id), room = Math.min(g.earliest, ...before.map(id => idle.get(id).start)), wait = short ? g.needs : before;      // what makes it late can be another event
+    const later = reach([g.id], id => all.filter(x => (x.needs || []).includes(id)).map(x => x.id));
+    Object.assign(goal, { on: t.on, lastDay: lastDayOf(t), passed: lastDayOf(t) < now, left: before.length, others: g.needs.length - before.length, held: [...hold.keys()].filter(id => !later.has(id)).length, short, room: short ? 0 : room, start: g.earliest,
+      readyDate: wait.length ? latest(...wait.map(id => lastDate.get(id))) : null, couldBe: short ? sameKindOfDay(cal, t.on, cal.dateOf(Math.ceil(best.place.get(g.id).start / DAY))) : t.on }); }
   const met = project.due ? all.find(t => t.status === 'done' && isOn(t, project.due))?.id || null : null;
-  const margin = met ? null : goal ? (goal.passed ? null : goal.short ? -goal.short : goal.room) : project.due == null ? null
+  const margin = met || paused ? null : goal ? (goal.passed ? null : goal.short ? -goal.short : goal.room) : project.due == null ? null
     : active.length ? (project.due < from ? -(workDaysBetween(project, addDays(project.due, 1), from) * DAY + best.finish) : dueSteps - best.finish)
       : lastDone && lastDone > project.due ? -workDaysBetween(project, project.due, lastDone) * DAY : 0;
   return {
@@ -315,7 +345,9 @@ export function makePlan(project, options = {}) {
     margin,                                        // steps between the finish and the due date, or the room before the big day; below 0 is late
     goal,
     met,                                           // the event on the due date, once it's over: nothing left can be late for it
-    allDone: all.length > 0 && !active.length && all.some(t => t.status === 'done'),
+    allDone: all.length > 0 && !active.length && !paused,
+    paused,
+    held: hold.size,                               // how many tasks these dates leave out
     sprints: sprints ? sprints.list(best.finish) : null,
   };
 }
@@ -340,6 +372,19 @@ function sprintWindows(project, cal, from, weeks) {
       if (start + steps <= get(i).end) return start;
       for (let j = i + 1; j <= i + 8; j++) if (get(j).end - get(j).begin >= steps) return get(j).begin;
       return start === get(i).begin ? start : get(i).end;
+    },
+    // The same going back: the last place ending by `end` where this much work fits inside one sprint, or, if it's too big
+    // for any of them, starts with one.
+    fitBack(end, steps) {
+      const fits = j => get(j).end - get(j).begin >= steps, tooBig = j => { for (let k = j; k <= j + 8; k++) if (fits(k)) return false; return true; };
+      let i = 0;
+      while (get(i).end < end) i++;
+      for (; i >= 0; i--) {
+        const last = Math.min(end, get(i).end);
+        if (last - steps >= get(i).begin) return last;
+        if (get(i).begin + steps <= end && tooBig(i)) return get(i).begin + steps;
+      }
+      return end;
     },
     list(finish) { const out = []; for (let i = 0; i === 0 || get(i).begin < finish; i++) out.push(get(i)); return out; },
   };
@@ -376,13 +421,13 @@ export function flow(project, now = today()) {
   const sorted = finished.map(f => f.days).sort((a, b) => a - b);
   const at = share => sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(share * sorted.length) - 1)] : null;
   const since = addDays(now, -27);
-  const left = tasks.filter(t => t.status !== 'done' && t.status !== 'hold');
+  const hold = onHold(project.tasks || []), left = tasks.filter(t => t.status !== 'done' && !hold.has(t.id));
   return {
     wip: doing.length, doing, finished,
     typical: at(0.5), expectation: at(0.85),
     lastWeek: finished.filter(f => f.doneOn > addDays(now, -7) && f.doneOn <= now).length,
     lastFourWeeks: finished.filter(f => f.doneOn >= since && f.doneOn <= now).length,
-    ready: left.filter(t => t.status !== 'doing' && !stillWaitingFor(project.tasks, t).length).map(t => t.id),
+    ready: left.filter(t => t.status !== 'doing' && !stillWaitingFor(project.tasks, t, hold).length).map(t => t.id),
     left: left.length,
   };
 }
@@ -390,11 +435,11 @@ export function flow(project, now = today()) {
 // ---------- What if? Ways to finish sooner, each one tried out for real ----------
 
 export function waysToFinishSooner(project, now = today(), limit = 5) {
-  const base = makePlan(project, { now });
+  const base = planFor(project, now);
   if (base.loop || !base.order.length) return [];
   const out = [];
   const attempt = (option, change) => {
-    const p = makePlan({ ...project, ...change }, { now });
+    const p = planFor({ ...project, ...change }, now);
     if (p.loop) return;
     const finishDate = p.finishDate || base.from, helps = base.goal ? p.goal && p.margin > base.margin : finishDate < base.finishDate;
     if (helps) out.push({ ...option, finishDate, margin: p.margin, change });
@@ -439,6 +484,12 @@ export function takeBaseline(plan, on) {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // The year is only written when it's more than a year away.
 export const day = (iso, year = new Date().getFullYear()) => `${MONTHS[+iso.slice(5, 7) - 1]} ${+iso.slice(8)}${Math.abs(+iso.slice(0, 4) - year) > 1 ? `, ${iso.slice(0, 4)}` : ''}`;
+
+// Names in quotation marks, with the commas (and the `end` of the sentence) inside them: “A,” “B” and 2 more.
+export function quoted(names, { most = 3, end = '' } = {}) {
+  const many = names.length > most, shown = many ? names.slice(0, most - 1) : names.slice(0, -1), last = many ? `${names.length - most + 1} more${end}` : names.length ? `“${names.at(-1)}${end}”` : '';
+  return shown.length ? `${shown.map((n, i) => `“${n}${i < shown.length - 1 ? ',' : ''}”`).join(' ')} and ${last}` : last;
+}
 
 const PART = ['', '¼', '½', '¾'];
 export function daysText(steps) {

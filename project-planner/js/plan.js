@@ -1,7 +1,7 @@
 // The Plan screen: the same tasks, shown four ways.
 
-import { DAY, makePlan, sprintPlan, flow, waysToFinishSooner, daysText, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday } from './engine.js?v=1';
-import { h, button, icon, rich, fold, choices, sheet, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=1';
+import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday } from './engine.js?v=1';
+import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=1';
 import { tipFor, tipContext, nextUp } from './coach.js?v=1';
 import { openLesson } from './learn.js?v=1';
 import { openTask, openPriorities, openOrder } from './tasks.js?v=1';
@@ -46,21 +46,25 @@ export function go(pid, act) {
 }
 
 // ---------- The big date ----------
-// Another event with its own day, when the work it needs won't be done in time.
-const missed = (p, plan) => p.tasks.filter(t => t.id !== plan.goal?.id && plan.tasks.get(t.id).short > 0).slice(0, 2).map(t => h('p', {}, button(`“${t.name}”`, () => openTask(p.id, t.id), { class: 'plain', 'data-key': `missed-${t.id}` }), ` on ${day(t.on)} is `, h('b', { class: 'late' }, `${daysText(plan.tasks.get(t.id).short)} short.`)));
+// The other dates the plan won't make: an event whose work won't be done in time, and a milestone after its firm date.
+// Hybrid has all of them in its own list right below.
+const missed = (p, plan) => p.method === 'hybrid' ? null : p.tasks.filter(t => t.id !== plan.goal?.id && (plan.tasks.get(t.id).short > 0 || plan.tasks.get(t.id).late)).slice(0, 2).map(t => { const a = plan.tasks.get(t.id);
+  return h('p', {}, button(`“${t.name}”`, () => openTask(p.id, t.id), { class: 'plain', 'data-key': `missed-${t.id}` }), a.late ? [` has to happen by ${day(t.target)}. The plan has it on `, h('b', { class: 'late' }, `${day(a.endDate)}.`)] : [` on ${day(t.on)} is `, h('b', { class: 'late' }, `${daysText(a.short)} short.`)]); });
+const notCounted = plan => plan.held > 0 && `Not counting ${count(plan.held, 'task')} on hold.`;
 // When everything leads up to an event, its day is the big date, and what counts is the room before it.
-function bigDay(p, plan, sprints) {
+function bigDay(p, plan) {
   const g = plan.goal, t = p.tasks.find(x => x.id === g.id), was = p.baseline?.tasks[g.id]?.start, late = !g.passed && g.short > 0, spare = Math.floor(g.room / DAY);
-  const how = g.passed ? 'That day has passed. Did it happen?' : late ? [h('b', { class: 'late' }, `${daysText(g.short)} short.`), ` The work before it ends ${day(g.readyDate)}.`]
-    : !g.left ? 'Everything before it is done.' : sprints ? `The work before it ends ${day(g.readyDate)}.` : spare < 1 ? 'Nothing to spare.' : `${count(spare, 'work day')} to spare.`;
-  const more = [g.lastDay > g.on && `It goes on until ${day(g.lastDay)}.`, was && was !== g.on && `The baseline said ${day(was)}.`, plan.finishDate > g.lastDay && !late && `The plan ends ${day(plan.finishDate)}.`].filter(Boolean).join(' ');
+  const how = g.passed ? 'That day has passed. Did it happen?' : late ? [h('b', { class: 'late' }, `${daysText(g.short)} short.`), ` ${g.left ? 'The work before it' : 'What has to come first'} ends ${day(g.readyDate)}.`]
+    : !g.left ? (g.held ? 'What’s left before it is on hold.' : g.others ? 'The work before it is done.' : 'Everything before it is done.') : spare < 1 ? 'Nothing to spare.' : `${count(spare, 'work day')} to spare.`;
+  const more = [(g.left > 0 || late) && !g.passed && notCounted(plan), g.lastDay > g.on && `It goes on until ${day(g.lastDay)}.`, was && was !== g.on && `The baseline said ${day(was)}.`, plan.finishDate > g.lastDay && !late && `The plan ends ${day(plan.finishDate)}.`].filter(Boolean).join(' ');
   return h('section', { class: 'finish' }, h('p', { class: 'finish-label' }, button(t.name, () => openTask(p.id, t.id), { class: 'plain', 'data-key': 'big-day' })),
     h('p', { class: 'finish-date' }, dayWithName(g.on)), h('p', {}, how), missed(p, plan), more && h('p', { class: 'hint' }, more),
-    g.passed ? button('Yes, it’s done', () => finishTask(p.id, t.id), { class: 'main' }) : g.left > 0 && (late || !sprints && spare < 2) && button('Make it fit', () => openFit(p.id), { class: late ? 'main' : 'second' }));
+    g.passed ? button('Yes, it’s done', () => finishTask(p.id, t.id), { class: 'main' }) : (late || g.left > 0 && spare < 2) && button('Make it fit', () => openFit(p.id), { class: late ? 'main' : 'second' }));
 }
 function finishBlock(p, plan, plain, now) {
-  if (plan.goal) return bigDay(p, plan, !!plain);
+  if (plan.goal) return bigDay(p, plan);
   const late = plan.margin !== null && plan.margin < 0, spare = plan.margin === null ? null : Math.floor(plan.margin / DAY);
+  if (plan.paused) return h('section', { class: 'finish' }, h('p', { class: 'big-answer' }, 'Everything left is on hold.'), h('p', { class: 'reading' }, 'Pick a task up again, and there’ll be a date here.'));
   if (!plan.finishDate) return h('section', { class: 'finish' }, h('p', { class: 'finish-label' }, 'Nothing is planned yet'), h('a', { class: 'main', href: `#/p/${p.id}/tasks` }, 'Add the first task'));
   const met = plan.met && p.tasks.find(t => t.id === plan.met);
   const due = plan.allDone ? 'Every task is done.' : met ? `“${met.name}” was ${day(met.on)}. This comes after it.` : p.due === null ? [ 'No due date. ', button('Set one', () => openDue(p.id), { class: 'plain', 'data-key': 'set-due' }) ]
@@ -68,10 +72,11 @@ function finishBlock(p, plan, plain, now) {
       : [spare < 1 ? 'Nothing to spare.' : `${count(spare, 'work day')} to spare.`, ' It’s due ', button(day(p.due), () => openDue(p.id), { class: 'plain' }), '.'];
   const b = p.baseline?.finish, slipped = b && (b !== plan.finishDate ? `The baseline said ${day(b)}.` : plan.allDone && 'Right on the baseline.');
   const sprinted = plain && plain.finishDate !== plan.finishDate && `Without sprints it would be ${day(plain.finishDate)}. Here, each task has to fit inside one sprint.`;
+  const small = [notCounted(plan), slipped, sprinted].filter(Boolean).join(' ');
   return h('section', { class: 'finish' },
     h('p', { class: 'finish-label' }, plan.allDone ? 'Finished' : 'Finishes'),
     h('p', { class: 'finish-date' }, dayWithName(plan.finishDate)),
-    h('p', {}, due), missed(p, plan), (slipped || sprinted) && h('p', { class: 'hint' }, [slipped, sprinted].filter(Boolean).join(' ')),
+    h('p', {}, due), missed(p, plan), small && h('p', { class: 'hint' }, small),
     !plan.allDone && p.due && !met && (late || spare < 2) && button('Make it fit', () => openFit(p.id), { class: late ? 'main' : 'second' }),
     plan.allDone && button('Write down what you learned', () => openNote(p.id, { type: 'note', text: 'What worked: \nWhat didn’t: \nWhat I’d do differently: ' }), { class: 'main' }));
 }
@@ -114,9 +119,9 @@ export function timeline(p, plan, now, { ids = plan.order, tap, ticks = 4 } = {}
     const t = by.get(id), a = at(id), begun = t.status === 'doing' && t.startedOn, set = isSet(t), was = p.baseline?.tasks[id];
     const s = set ? toNum(a.startDate) : begun ? Math.max(from, toNum(t.startedOn)) : starts(a.start), e = set ? toNum(a.endDate) + 1 : ends(a.end), late = set ? e : ends(a.lateEnd);
     const kind = set ? 'event' : `${a.critical ? 'red' : 'blue'} ${t.kind === 'event' ? 'work' : t.kind}`, dates = t.kind === 'milestone' ? day(a.endDate) : range(a.startDate, a.endDate);
-    const say = a.short ? `the work before it runs ${daysText(a.short)} past that` : set ? 'on its own day' : slack(p, plan, a).replace(/^C/, 'c');
+    const say = a.short ? `the work before it runs ${daysText(a.short)} past that` : a.late ? `after its firm date, ${day(t.target)}` : set ? 'on its own day' : slack(p, plan, a).replace(/^C/, 'c');
     return h('li', {}, (tap ? button : (kids, _, props) => h('div', props, kids))([
-      h('span', { class: 'bar-text' }, h('span', { class: 'bar-name' }, t.name), h('span', { class: 'bar-dates' }, whose(t) && h('span', { class: 'bar-who' }, whose(t)), dates, a.short > 0 && h('b', { class: 'late' }, `, ${daysText(a.short)} short`))),
+      h('span', { class: 'bar-text' }, h('span', { class: 'bar-name' }, t.name), h('span', { class: 'bar-dates' }, whose(t) && h('span', { class: 'bar-who' }, whose(t)), dates, a.short > 0 && h('b', { class: 'late' }, `, ${daysText(a.short)} short`), a.late && h('b', { class: 'late' }, `, after ${day(t.target)}`))),
       h('span', { class: 'track', 'aria-hidden': 'true' },
         !a.critical && !a.past && t.kind !== 'milestone' && late > e && h('i', { class: 'tail', style: { left: `${x(e)}%`, width: `${x(late) - x(e)}%` } }),
         was && h('i', { class: 'was', style: { left: `${x(toNum(was.start))}%`, width: `${Math.max(.6, x(toNum(was.end) + 1) - x(toNum(was.start)))}%` } }),
@@ -148,16 +153,19 @@ const workLength = (p, t) => { let n = 0; for (let d = t.startedOn; d <= t.doneO
 let allRows = new Set();
 function waterfall(p, plan, now) {
   const SHOWN = innerWidth > 900 ? 24 : 12, all = plan.order.length <= SHOWN + 2 || allRows.has(p.id), ids = all ? plan.order : plan.order.slice(0, SHOWN);
-  const held = p.tasks.filter(t => t.status === 'hold');
   const chart = plan.order.length > 0 && timeline(p, plan, now, { ids, tap: id => openTask(p.id, id), ticks: innerWidth > 900 ? 8 : 4 });
   return [chart && h('section', { class: 'view' }, chart,
     !all && button(`Show all ${plan.order.length} tasks`, () => { allRows.add(p.id); state.project(p.id) && dispatchEvent(new Event('redraw')); }, { class: 'second wide' }),
     legend(p, plan, !!chart.querySelector('.due')),
     plan.finish - plan.shortest >= DAY && h('p', { class: 'hint' }, `With any number of helpers, it would still take ${daysText(plan.shortest)}. With the people on it now, it takes ${daysText(plan.finish)}.`),
     !p.baseline && h('div', { class: 'row-buttons' }, button('Save as the baseline', () => saveBaseline(p.id), { class: 'second' }))),
-  heldList(p, held), finished(p)];
+  heldList(p, plan), finished(p)];
 }
-const heldList = (p, held) => held.length > 0 && fold(`held-${p.id}`, 'On hold', h('ul', { class: 'lines' }, held.map(t => h('li', {}, button([t.name, icon('next', 20)], () => openTask(p.id, t.id), { class: 'line' })))), { extra: String(held.length) });
+// What's on hold, along with what can't go on until it's picked up again.
+function heldList(p, plan) {
+  const held = p.tasks.filter(t => plan.tasks.get(t.id).hold), behind = t => p.tasks.find(x => x.id === plan.tasks.get(t.id).by);
+  return held.length > 0 && fold(`held-${p.id}`, 'On hold', h('ul', { class: 'lines' }, held.map(t => h('li', {}, button([h('span', {}, t.name, t.status !== 'hold' && h('small', {}, `Waits for “${behind(t).name}”`)), icon('next', 20)], () => openTask(p.id, t.id), { class: 'line' })))), { extra: String(held.length), open: plan.paused });
+}
 
 // ---------- Scrum: sprints ----------
 const taskLine = (p, plan, id, buttons) => { const t = p.tasks.find(x => x.id === id), a = plan.tasks.get(id), ready = t.status === 'doing' || !t.needs.some(n => plan.tasks.get(n) && !plan.tasks.get(n).done && !plan.tasks.get(n).hold);
@@ -188,14 +196,14 @@ function rhythm(p, s) {
 const doneRule = p => h('div', { class: 'goal' }, h('span', {}, h('small', {}, rich('[Definition of Done|definition-of-done]')), p.doneRule ? h('p', { class: 'pre' }, p.doneRule) : h('p', { class: 'hint' }, 'A task counts as done when…')), button(p.doneRule ? 'Change' : 'Write it', () => openDoneRule(p.id), { class: 'small' }));
 
 function scrum(p, sp, now) {
-  if (!sp.sprints[0]?.items.length && sp.sprints.length < 2) return [finished(p)];
+  if (!sp.sprints[0]?.items.length && sp.sprints.length < 2) return [heldList(p, sp.plan), finished(p)];
   const [first, ...later] = sp.sprints, rest = later.filter(s => s.items.length);
   return [h('section', { class: 'view sprint-view' },
     sprintCard(p, sp, first, now), h('div', { class: 'sprint-side' }, doneRule(p),
     h('div', { class: 'goal' }, h('span', {}, 'Weeks in a sprint'), choices('Weeks in a sprint', [1, 2, 3, 4].map(n => [n, `${n}`, count(n, 'week')]), p.sprintWeeks, n => state.change(p.id, x => ({ ...x, sprintWeeks: n })), { cls: 'chips tight', key: 'weeks' })),
     rhythm(p, first))),
   rest.length > 0 && h('section', { class: 'view' }, h('h2', { class: 'small-title' }, rich('Later, from the [Product Backlog|product-backlog]')), h('p', { class: 'hint' }, 'A forecast. It changes with every sprint you finish.'), rest.map(s => sprintCard(p, sp, s, now))),
-  heldList(p, p.tasks.filter(t => t.status === 'hold')), finished(p)];
+  heldList(p, sp.plan), finished(p)];
 }
 
 // ---------- Kanban: the board ----------
@@ -225,58 +233,57 @@ function kanban(p, plan, now) {
   h('section', { class: 'view' }, h('h2', { class: 'small-title' }, 'How the work is flowing'),
     h('ul', { class: 'stats' }, stat(String(f.wip), '[Work in progress|wip]', 'going on right now'), stat(String(f.lastFourWeeks), '[Throughput|throughput]', 'finished in the last 4 weeks'), stat(f.typical ? count(f.typical, 'day') : 'None yet', '[Cycle time|cycle-time]', 'from start to finish, typically'), stat(f.doing[0] ? count(f.doing[0].age, 'day') : 'None', '[Item age|item-age]', 'the oldest one going')),
     h('p', { class: 'reading' }, rich(f.finished.length >= 5 ? `[85 in 100|sle] of your finished tasks took ${count(f.expectation, 'day')} or less, counted from ${f.finished.length} of them.` : `Finish ${5 - f.finished.length} more, and the board can give a [forecast|sle] from your own numbers. For now, any date is a guess.`))),
-  heldList(p, p.tasks.filter(t => t.status === 'hold'))];
+  heldList(p, plan)];
 }
 
 // ---------- Hybrid: firm dates outside, sprints inside ----------
 function hybrid(p, sp, now) {
-  const stones = p.tasks.filter(t => (t.kind === 'milestone' || t.kind === 'event') && t.status !== 'hold');
+  const stones = p.tasks.filter(t => t.kind === 'milestone' || t.kind === 'event'), when = t => sp.plan.tasks.get(t.id).endDate || '9';
   const line = t => { const a = sp.plan.tasks.get(t.id), late = a.late;
-    return h('li', {}, button([h('strong', {}, t.name), h('small', {}, t.status === 'done' ? `Reached ${day(t.doneOn)}` : isSet(t) ? [`Event, ${day(t.on)}`, a.short > 0 && h('b', { class: 'late' }, `, ${daysText(a.short)} short`)] : [`Forecast ${day(a.endDate)}`, t.target ? (late ? '' : `firm date ${day(t.target)}`) : 'no firm date yet'].filter(Boolean).join(', '), late && h('b', { class: 'late' }, `, after its firm date, ${day(t.target)}`))], () => openTask(p.id, t.id), { class: 'today-name' })); };
+    return h('li', {}, button([h('strong', {}, t.name), h('small', {}, t.status === 'done' ? `Reached ${day(t.doneOn)}` : a.hold ? ['On hold for now', t.target && `firm date ${day(t.target)}`].filter(Boolean).join(', ') : isSet(t) ? [`Event, ${day(t.on)}`, a.short > 0 && h('b', { class: 'late' }, `, ${daysText(a.short)} short`)] : [`Forecast ${day(a.endDate)}`, t.target ? (late ? '' : `firm date ${day(t.target)}`) : 'no firm date yet'].filter(Boolean).join(', '), late && h('b', { class: 'late' }, `, after its firm date, ${day(t.target)}`))], () => openTask(p.id, t.id), { class: 'today-name' })); };
   return [h('section', { class: 'view' }, h('h2', { class: 'small-title' }, rich('[Milestones|milestone]')),
-    stones.length ? h('ul', { class: 'items stones' }, [...stones].sort((a, b) => (sp.plan.tasks.get(a.id).endDate || '').localeCompare(sp.plan.tasks.get(b.id).endDate || '')).map(line)) : h('p', { class: 'empty' }, 'No milestones yet. Add the moments that have to happen by a date.'),
+    stones.length ? h('ul', { class: 'items stones' }, [...stones].sort((a, b) => when(a).localeCompare(when(b))).map(line)) : h('p', { class: 'empty' }, 'No milestones yet. Add the moments that have to happen by a date.'),
     h('div', { class: 'row-buttons' }, button('Add a milestone', () => openTask(p.id, null, { kind: 'milestone' }), { class: 'second' }))), ...scrum(p, sp, now)];
 }
 
 // ---------- The screen ----------
 export function planScreen(id) {
-  const p = state.project(id), now = state.now(), plan = makePlan(p, { now }), sprints = ['scrum', 'hybrid'].includes(p.method);
-  const sp = sprints ? sprintPlan(p, { now, weeks: p.sprintWeeks }) : null, shown = sp ? sp.plan : plan;
-  const context = tipContext(p, shown, now, sp?.sprints[0]);
+  const p = state.project(id), now = state.now(), sp = inSprints(p) ? sprintPlan(p, { now, weeks: p.sprintWeeks }) : null, plan = sp ? sp.plan : planFor(p, now);
+  const context = tipContext(p, plan, now, sp?.sprints[0]);
   return { title: p.name, back: '#/', project: p, tab: 'plan', body: [
     p.example && h('p', { class: 'example-note' }, 'A real project: the video editor on this site. Change anything, nothing is saved. ', button('What’s real here?', openReal, { class: 'plain' })),
     h('div', { class: 'method' }, choices('Way of working', Object.entries(METHODS).map(([k, [name]]) => [k, name]), p.method, m => { state.change(id, x => ({ ...x, method: m })); }, { cls: 'segments', key: 'method' }),
       h('p', {}, `${METHODS[p.method][1]} `, button('Which one fits?', () => openWhich(id), { class: 'plain' }))),
-    h('div', { class: 'top' }, finishBlock(p, shown, sprints && plan, now), h('div', { class: 'margin' }, plan.order.length > 0 && tipStrip(id, p.method, context), !plan.allDone && ['waterfall'].includes(p.method) && todayBlock(p, plan, now))),
+    h('div', { class: 'top' }, finishBlock(p, plan, sp && makePlan(p, { now }), now), h('div', { class: 'margin' }, plan.order.length > 0 && tipStrip(id, p.method, context), !plan.allDone && ['waterfall'].includes(p.method) && todayBlock(p, plan, now))),
     p.method === 'waterfall' ? waterfall(p, plan, now) : p.method === 'kanban' ? kanban(p, plan, now) : p.method === 'scrum' ? scrum(p, sp, now) : hybrid(p, sp, now)] };
 }
 
 // ---------- Sheets ----------
 export function openFit(pid) {
-  const p = state.project(pid), now = state.now(), plan = makePlan(p, { now }), by = id => p.tasks.find(t => t.id === id), n = id => `“${by(id).name}”`;
-  const words = { coulds: w => [`Drop the ${count(w.ids.length, 'could-have')}`, `You give up ${w.ids.map(n).join(', ')}.`], drop: w => [`Leave out ${n(w.id)}`, `You marked it as a ${by(w.id).priority}.`],
+  const p = state.project(pid), now = state.now(), plan = planFor(p, now), by = id => p.tasks.find(t => t.id === id), n = id => `“${by(id).name}”`;
+  const words = { coulds: w => [`Drop the ${count(w.ids.length, 'could-have')}`, `You give up ${quoted(w.ids.map(id => by(id).name), { most: 5, end: '.' })}`], drop: w => [`Leave out ${n(w.id)}`, `You marked it as a ${by(w.id).priority}.`],
     help: w => [`Give ${n(w.id)} to someone else`, 'It costs somebody’s time, or money.'], overlap: w => [`Start ${n(w.id)} before ${n(w.other)} is finished`, 'Only if it really can. It’s called [fast tracking|fast-tracking], and if the first one changes, you may do the second one twice.'],
     weekend: w => [`Work ${w.day ? 'Saturdays' : 'Sundays'}, too`, 'It costs your rest.'] };
-  const allMust = plan.order.length > 2 && plan.order.every(id => by(id).priority === 'must' || ['milestone', 'event'].includes(by(id).kind));
-  const ways = waysToFinishSooner(p, now), late = plan.margin !== null && plan.margin < 0, g = plan.goal;
+  const work = plan.order.filter(id => ['work', 'wait'].includes(by(id).kind)), allMust = work.length > 1 && work.every(id => by(id).priority === 'must');
+  const ways = waysToFinishSooner(p, now), late = plan.margin !== null && plan.margin < 0, g = plan.goal, onlyDays = late && g && !g.left;          // nothing to do any sooner: it waits for another event
   // What a way out gets you: a finish date, or, before an event, the room it leaves.
   const gets = w => g ? (w.margin < 0 ? `Still ${daysText(w.margin)} short` : w.margin < 1 ? 'Ready in time, with nothing to spare' : `Ready in time, ${daysText(w.margin)} to spare`) : [`Finishes ${dayWithName(w.finishDate)}`, p.due && (w.finishDate <= p.due ? ', on time' : ', still late')];
   const later = g ? g.couldBe : plan.finishDate, putOff = x => g ? moveEvent(x, g.id, later) : { ...x, due: later };
   sheet({ title: 'Make it fit', body: () => [
-    h('p', { class: 'reading' }, g ? (late ? `${n(g.id)} is ${day(g.on)}, and the work before it ends ${day(g.readyDate)}. Each way out has a price.` : `${n(g.id)} is ${day(g.on)}. Here’s how to get more room before it.`) : plan.margin === null ? `It finishes ${day(plan.finishDate)}. Here’s what would move that up.` : late ? `It finishes ${day(plan.finishDate)}, and it’s due ${day(p.due)}. Each way out has a price.` : `It finishes ${day(plan.finishDate)}, and it’s due ${day(p.due)}. Here’s how to get more room.`),
+    h('p', { class: 'reading' }, g ? (late ? `${n(g.id)} is ${day(g.on)}, and ${onlyDays ? 'what has to come first' : 'the work before it'} ends ${day(g.readyDate)}. ${onlyDays ? 'One of the two days has to move.' : 'Each way out has a price.'}` : `${n(g.id)} is ${day(g.on)}. Here’s how to get more room before it.`) : plan.margin === null ? `It finishes ${day(plan.finishDate)}. Here’s what would move that up.` : late ? `It finishes ${day(plan.finishDate)}, and it’s due ${day(p.due)}. Each way out has a price.` : `It finishes ${day(plan.finishDate)}, and it’s due ${day(p.due)}. Here’s how to get more room.`),
     h('ul', { class: 'ways' }, ways.map(w => { const [what, price] = words[w.kind](w); return h('li', {}, h('strong', {}, what), h('p', {}, rich(price)), h('div', {}, h('p', { class: 'gets' }, gets(w)),
       button('Use this', () => closeAll(() => tell(state.change(pid, x => ({ ...x, ...w.change })), 'Changed.')), { class: 'small', 'aria-label': `Use this: ${what}` }))); }),
     late && h('li', {}, h('strong', {}, g ? `Move ${n(g.id)} to ${dayWithName(later)}` : `Move the due date to ${day(later)}`), h('p', {}, 'Somebody may be counting on the old one. Ask before you promise.'), h('div', {}, h('p', { class: 'gets' }, 'The plan stays as it is'), button('Use this', () => closeAll(() => tell(state.change(pid, putOff), g ? `${n(g.id)} is ${day(later)} now.` : `Due ${day(later)} now.`)), { class: 'small', 'aria-label': g ? 'Use this: move the event' : 'Use this: move the due date' })))),
-    !ways.length && h('p', { class: 'reading gap' }, `Nothing small would ${g ? 'get it ready sooner' : 'move it up'}. Look at the longest red tasks. Could one be shorter, or split?`),
-    allMust && h('p', { class: 'reading gap' }, 'Every task is marked as a must. ', button('Mark what could go', () => closeAll(() => openPriorities(pid)), { class: 'plain strong' }), ', and it’ll show up here.'),
-    h('p', { class: 'aside' }, rich(g ? 'Only the tasks with the least [float|float] decide if you’re ready, so nothing else is on this list. ' : 'Only the [critical path|critical-path] can move the finish, so nothing else is on this list. '), button('Why?', () => openLesson('price'), { class: 'plain' }))] });
+    !ways.length && !onlyDays && h('p', { class: 'reading gap' }, `Nothing small would ${g ? 'get it ready sooner' : 'move it up'}. Look at the longest red tasks. Could one be shorter, or split?`),
+    allMust && !onlyDays && h('p', { class: 'reading gap' }, 'Every task is marked as a must. ', button('Mark what could go', () => closeAll(() => openPriorities(pid)), { class: 'plain strong' }), ', and it’ll show up here.'),
+    !onlyDays && h('p', { class: 'aside' }, rich(g ? 'Only the tasks with the least [float|float] decide if you’re ready, so nothing else is on this list. ' : 'Only the [critical path|critical-path] can move the finish, so nothing else is on this list. '), button('Why?', () => openLesson('price'), { class: 'plain' }))] });
 }
 
 // One question: when is it due? The answer shows right away.
 export function openDue(pid) {
-  const was = state.project(pid), now = state.now(), finish = makePlan(was, { now }).finishDate; let due = was.due;
-  const s = sheet({ title: 'When is it due?', body: () => { const plan = makePlan({ ...was, due }, { now });
-    return [h('p', { class: 'reading' }, `The plan finishes ${dayWithName(finish)}.`), h('span', { class: 'date-row' }, h('input', { type: 'date', value: due || '', 'aria-label': 'Due date', 'data-key': 'due', on: { change: e => { due = e.target.value || null; s.draw(); } } }), due && button('Clear', () => { due = null; s.draw(); }, { class: 'plain' })),
+  const was = state.project(pid), now = state.now(), finish = planFor(was, now).finishDate; let due = was.due;
+  const s = sheet({ title: 'When is it due?', body: () => { const plan = planFor({ ...was, due }, now);
+    return [h('p', { class: 'reading' }, `The plan finishes ${dayWithName(finish)}.`), h('span', { class: 'date-row' }, dateBox('Due date', due, v => { due = v; s.draw(); }, { 'data-key': 'due' }), due && button('Clear', () => { due = null; s.draw(); }, { class: 'plain' })),
       due && h('p', { class: 'reading' }, plan.margin < 0 ? [h('b', { class: 'late' }, `${daysText(plan.margin)} late.`), ' You’ll see what could give, and what each one costs.'] : plan.margin < DAY ? 'It fits, with nothing to spare. One bad day, and it’s late.' : [h('b', {}, `${count(Math.floor(plan.margin / DAY), 'work day')} to spare.`), ' Spare time at the end has a name: ', ...rich('[margin|margin].')]),
       h('div', { class: 'row-buttons' }, button('Use this date', () => s.close(), { class: 'main' }))]; },
     onClose: () => { if (due !== was.due) { const r = state.change(pid, x => ({ ...x, due })); toast(due ? `Due ${day(due)}.` : 'No due date now.', ['Undo', r.undo]); } } });
@@ -316,6 +323,6 @@ export function openMenu(pid) {
   sheet({ title: p.name, body: () => h('ul', { class: 'lines big-lines' },
     item('Copy the plan as text', 'To send to someone, or to keep', () => copyPlan(pid)),
     item('Save it as a calendar file', 'Every open task as an all-day event', () => saveCalendar(pid)),
-    item(p.baseline ? 'Save a new baseline' : 'Save as the baseline', p.baseline ? `The last one is from ${day(p.baseline.on)}` : 'A copy of the plan as it is now', () => saveBaseline(pid)),
+    planFor(p, state.now()).order.length > 0 && item(p.baseline ? 'Save a new baseline' : 'Save as the baseline', p.baseline ? `The last one is from ${day(p.baseline.on)}` : 'A copy of the plan as it is now', () => saveBaseline(pid)),
     item('Name, dates and days off', null, () => openSettings(pid))) });
 }

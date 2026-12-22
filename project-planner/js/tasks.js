@@ -1,7 +1,7 @@
 // The Tasks screen, the sheet for one task, and adding many at once.
 
-import { DAY, makePlan, daysText, wouldLoop, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=1';
-import { h, fill, button, link, icon, rich, fold, choices, sheet, day, dayWithName, range, slack, standing, moved, count, toast, closeAll, copyText } from './ui.js?v=1';
+import { DAY, planFor, daysText, wouldLoop, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=1';
+import { h, fill, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll, copyText } from './ui.js?v=1';
 import { cleanTask, uid } from './store.js?v=1';
 import { readList, makeTasks, aiRequest } from './read.js?v=1';
 import { tipContext, checkPlan } from './coach.js?v=1';
@@ -15,15 +15,16 @@ const days = n => daysText(n * DAY);
 const isOpen = t => t.status !== 'done' && t.status !== 'hold';
 
 // ---------- The list ----------
-const afterText = (p, t) => { const names = t.needs.map(id => p.tasks.find(x => x.id === id)).filter(x => x && x.status !== 'done').map(x => x.name); return names.length ? `after “${names[0]}”${names.length > 1 ? ` and ${names.length - 1} more` : ''}` : ''; };
-function taskRow(p, t) {
-  const about = [t.kind === 'milestone' ? 'Milestone' : t.kind === 'event' ? (t.on ? `Event, ${day(t.on)}` : 'Event, no day yet') : t.days !== null && (t.kind === 'wait' ? `${days(t.days)} of waiting` : days(t.days)), t.kind === 'work' && personOf(t) !== 'Me' && personOf(t), t.priority !== 'must' && t.priority, t.status === 'doing' && 'going', afterText(p, t)].filter(Boolean).join(', ');
+const afterText = (p, t, plan) => { const a = plan.tasks.get(t.id), names = t.needs.map(id => p.tasks.find(x => x.id === id)).filter(x => x && x.status !== 'done').map(x => x.name);
+  return a.hold && a.by !== t.id ? `waits for “${p.tasks.find(x => x.id === a.by).name},” which is on hold` : names.length ? `after “${names[0]}”${names.length > 1 ? ` and ${names.length - 1} more` : ''}` : ''; };
+function taskRow(p, t, plan) {
+  const about = [t.kind === 'milestone' ? 'Milestone' : t.kind === 'event' ? (t.on ? `Event, ${day(t.on)}` : 'Event, no day yet') : t.days !== null && (t.kind === 'wait' ? `${days(t.days)} of waiting` : days(t.days)), t.kind === 'work' && personOf(t) !== 'Me' && personOf(t), t.priority !== 'must' && t.priority, t.status === 'doing' && 'going', afterText(p, t, plan)].filter(Boolean).join(', ');
   return h('li', { class: 'task' }, button([h('span', {}, h('strong', {}, t.name), about && h('small', {}, about)), icon('next', 20)], () => openTask(p.id, t.id), { class: 'line', 'data-key': `task-${t.id}` }),
     t.days === null && t.kind !== 'milestone' && t.kind !== 'event' && h('div', { class: 'ask-length' }, h('span', {}, 'How many days?'), choices(`Length of ${t.name}`, LENGTHS, null, n => tell(state.change(p.id, x => ({ ...x, tasks: x.tasks.map(y => y.id === t.id ? { ...y, days: n } : y) })), `${t.name}: ${days(n)}.`), { cls: 'chips tight' })));
 }
 
 export function tasksScreen(id) {
-  const p = state.project(id), now = state.now(), plan = makePlan(p, { now });
+  const p = state.project(id), now = state.now(), plan = planFor(p, now);
   const open = p.tasks.filter(isOpen), held = p.tasks.filter(t => t.status === 'hold'), done = p.tasks.filter(t => t.status === 'done');
   const groups = [...new Set(open.map(t => t.group))], many = groups.length > 1;
   let typed = '';
@@ -36,9 +37,9 @@ export function tasksScreen(id) {
     h('form', { class: 'quick-add', on: { submit: add } }, h('span', { class: 'field-name' }, 'Add a task'), h('div', {}, input, h('button', { type: 'submit', class: 'main' }, 'Add'))),
     h('p', { class: 'row-buttons' }, button('Paste a list', () => openAdd(id), { class: 'plain' }), button('Let AI draft it', () => openAdd(id, true), { class: 'plain' }), open.length > 1 && button('Check the order', () => openOrder(id), { class: 'plain' })),
     !open.length ? h('p', { class: 'empty' }, done.length ? 'Everything on the list is done.' : 'Nothing on the list yet.')
-      : many ? groups.map(g => { const list = open.filter(t => t.group === g); return fold(`group-${id}-${g}`, h('strong', {}, g || 'Everything else'), h('ul', { class: 'lines' }, list.map(t => taskRow(p, t))), { open: groups.length < 4 || g === groups[0], extra: count(list.length, 'task'), cls: 'wide' }); })
-        : [groups[0] && h('h2', { class: 'small-title' }, groups[0]), h('ul', { class: 'lines' }, open.map(t => taskRow(p, t)))],
-    held.length > 0 && fold(`held-${id}`, 'On hold', h('ul', { class: 'lines' }, held.map(t => taskRow(p, t))), { extra: String(held.length) }),
+      : many ? groups.map(g => { const list = open.filter(t => t.group === g); return fold(`group-${id}-${g}`, h('strong', {}, g || 'Everything else'), h('ul', { class: 'lines' }, list.map(t => taskRow(p, t, plan))), { open: groups.length < 4 || g === groups[0], extra: count(list.length, 'task'), cls: 'wide' }); })
+        : [groups[0] && h('h2', { class: 'small-title' }, groups[0]), h('ul', { class: 'lines' }, open.map(t => taskRow(p, t, plan)))],
+    held.length > 0 && fold(`held-${id}`, 'On hold', h('ul', { class: 'lines' }, held.map(t => taskRow(p, t, plan))), { extra: String(held.length) }),
     done.length > 0 && fold(`done-${id}`, 'Finished', h('ul', { class: 'lines done-list' }, [...done].sort((a, b) => (b.doneOn || '').localeCompare(a.doneOn || '')).map(t => h('li', {}, button([h('span', {}, t.name, h('small', {}, range(t.startedOn || t.doneOn, t.doneOn))), icon('check', 20)], () => openTask(id, t.id), { class: 'line' })))), { extra: String(done.length) })] };
 }
 
@@ -50,20 +51,21 @@ export function openTask(pid, id, preset = {}) {
   let t = was ? { ...was } : { ...cleanTask({ id: uid('t'), name: 'x', who: 'Me', ...preset }), name: '' }, gone = false;
   const others = p.tasks.filter(x => x.id !== t.id), with_ = x => was ? p.tasks.map(y => y.id === t.id ? x : y) : [...p.tasks, x];
   const dueOf = x => was && isSet(was) && isSet(x) ? moveEvent(p, was.id, x.on).due : p.due;          // the due date goes along with the event that's on it
-  const planOf = x => makePlan({ ...p, due: dueOf(x), tasks: with_({ ...x, name: x.name || 'New' }) }, { now }), before = makePlan(p, { now });
+  const planOf = x => planFor({ ...p, due: dueOf(x), tasks: with_({ ...x, name: x.name || 'New' }) }, now), before = planFor(p, now);
   const set = (change, quiet) => { t = { ...t, ...change }; if (!quiet) s.draw(); };
   const name = h('textarea', { rows: 2, class: 'task-name', maxlength: 140, value: t.name, placeholder: t.kind === 'milestone' ? 'The invitations are sent' : t.kind === 'event' ? 'The party' : 'Send the invitations', 'aria-label': 'Name', on: { input: e => { t.name = e.target.value.replace(/\n/g, ' '); }, keydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } } } });
 
   const status = () => { if (!was) return null;
     if (t.status === 'done') return h('div', { class: 'state' }, h('p', {}, t.doneOn ? `Finished ${day(t.doneOn)}.` : 'Finished.', t.startedOn && t.startedOn !== t.doneOn ? ` Started ${day(t.startedOn)}.` : ''), t.link && link('What was done', t.link));
-    if (t.status === 'hold') return h('div', { class: 'state' }, h('p', {}, 'On hold. The plan goes on without it.'), button('Pick it up again', () => set({ status: 'todo' }), { class: 'second' }));
-    const plan = planOf(t), a = plan.tasks.get(t.id); if (!a || a.start === undefined) return null;
+    const plan = planOf(t), a = plan.tasks.get(t.id); if (!a) return null;
+    if (t.status === 'hold') return h('div', { class: 'state' }, h('p', {}, [...plan.tasks.values()].some(x => x !== a && x.by === t.id) ? 'On hold, and so is what waits for it.' : 'On hold. The plan goes on without it.'), button('Pick it up again', () => set({ status: 'todo' }), { class: 'second' }));
+    if (a.hold) return h('div', { class: 'state' }, h('p', {}, `It waits for “${others.find(x => x.id === a.by).name},” which is on hold, so it’s out of the plan for now.`), button('Open that one', () => closeAll(() => openTask(pid, a.by)), { class: 'second' }));
     const ready = plan.goal?.id === t.id ? plan.goal.readyDate : t.needs.map(n => plan.tasks.get(n)).filter(x => x && !x.done && !x.hold).map(x => x.endDate).sort().pop();
-    if (isSet(t)) return h('div', { class: 'state event' }, h('p', {}, h('b', {}, a.startDate === a.endDate ? dayWithName(a.startDate) : range(a.startDate, a.endDate)), '. ', a.short > 0 && h('b', { class: 'late' }, `${daysText(a.short)} short. `), ready ? `The work before it ends ${day(ready)}.` : 'It stays on this day, whatever else moves.'),
+    if (isSet(t)) return h('div', { class: 'state event' }, h('p', {}, h('b', {}, a.startDate === a.endDate ? dayWithName(a.startDate) : range(a.startDate, a.endDate)), '. ', a.short > 0 && h('b', { class: 'late' }, `${daysText(a.short)} short. `), ready ? `${plan.goal?.id === t.id && !plan.goal.left ? 'What has to come first' : 'The work before it'} ends ${day(ready)}.` : 'It stays on this day, whatever else moves.'),
       t.on <= now && h('div', { class: 'row-buttons' }, button('Done', () => closeAll(() => finishTask(pid, t.id)), { class: 'second' })));
     if (t.kind === 'event') return h('div', { class: 'state event' }, h('p', {}, h('b', {}, 'No day yet. '), `The plan has it on ${day(a.startDate)}, as soon as it can be.`));
     const holding = a.holds.map(x => p.tasks.find(y => y.id === x.id)?.name).filter(Boolean);
-    return h('div', { class: `state ${a.critical ? 'red' : 'blue'} ${t.kind}` }, h('p', {}, h('b', {}, t.kind === 'milestone' ? day(a.endDate) : range(a.startDate, a.endDate)), '. ',
+    return h('div', { class: `state ${a.critical ? 'red' : 'blue'} ${t.kind}` }, h('p', {}, h('b', {}, t.kind === 'milestone' ? day(a.endDate) : range(a.startDate, a.endDate)), '. ', a.late && h('b', { class: 'late' }, `That’s after its firm date, ${day(t.target)}. `),
       a.critical ? rich(`It can’t slip: it’s on the [critical path|critical-path].${holding.length ? ` “${holding[0]}” comes right after it.` : ''}`) : a.past ? `${slack(p, plan, a)}, so it can’t make you late for it.` : rich(`It can wait until ${day(a.latestEndDate)}. That’s ${daysText(a.float)} of [float|float].`)),
       h('div', { class: 'row-buttons' }, t.status === 'todo' && t.kind !== 'milestone' && button('Start', () => closeAll(() => tryToStart(pid, t.id)), { class: 'second' }), button('Done', () => closeAll(() => finishTask(pid, t.id)), { class: 'second' }))); };
 
@@ -77,7 +79,7 @@ export function openTask(pid, id, preset = {}) {
 
   const who = () => { const known = [...new Set(['Me', ...peopleOf(p), ...p.tasks.map(personOf).filter(Boolean)])].slice(0, 6);
     return t.kind !== 'work' ? null : h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Who’s doing it?'), choices('Who', known.map(n => [n, n]), t.who, n => set({ who: n }), { key: 'who' }), h('label', { class: 'inline' }, 'or ', h('input', { type: 'text', maxlength: 40, value: known.includes(t.who) ? '' : t.who, 'aria-label': 'Someone else’s name', placeholder: 'a name', 'data-key': 'who-other', on: { change: e => { if (e.target.value.trim()) set({ who: e.target.value.trim() }); } } }))); };
-  const date = (label, key, hint, more = {}) => h('div', { class: 'field' }, h('label', {}, h('span', { class: 'field-name' }, label), hint && h('span', { class: 'hint' }, rich(hint)), h('span', { class: 'date-row' }, h('input', { type: 'date', value: t[key] || '', 'aria-label': label, 'data-key': `date-${key}`, ...more, on: { change: e => set({ [key]: e.target.value || null }) } }), t[key] && !more.required && button('Clear', e => { e.preventDefault(); set({ [key]: null }); }, { class: 'plain' }))));
+  const date = (label, key, hint, more = {}) => h('div', { class: 'field' }, h('label', {}, h('span', { class: 'field-name' }, label), hint && h('span', { class: 'hint' }, rich(hint)), h('span', { class: 'date-row' }, dateBox(label, t[key], v => set({ [key]: v }), { 'data-key': `date-${key}`, ...more }), t[key] && !more.required && button('Clear', e => { e.preventDefault(); set({ [key]: null }); }, { class: 'plain' }))));
 
   const s = sheet({ title: () => was ? { work: 'Task', wait: 'Waiting time', milestone: 'Milestone', event: 'Event' }[t.kind] : { work: 'New task', wait: 'New waiting time', milestone: 'New milestone', event: 'New event' }[t.kind], cls: 'task-sheet',
     body: () => [name, status(),
@@ -94,13 +96,14 @@ export function openTask(pid, id, preset = {}) {
         h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Notes'), h('textarea', { rows: 3, value: t.note, maxlength: 1000, 'data-key': 'note', on: { input: e => { t.note = e.target.value; } } })),
         was && h('div', { class: 'row-buttons' }, t.status === 'done' ? button('It isn’t done after all', () => set({ status: 'todo', doneOn: null, startedOn: null }), { class: 'plain' }) : t.status === 'doing' ? button('It hasn’t started', () => set({ status: 'todo', startedOn: null }), { class: 'plain' }) : null,
           isOpen(t) && t.kind !== 'milestone' && t.kind !== 'event' && button('Put it on hold', () => set({ status: 'hold' }), { class: 'plain' }), button('Delete', () => { gone = true; closeAll(() => deleteTask(pid, t.id)); }, { class: 'plain danger' }))])],
-    foot: () => { const next = planOf(t); if (t.status === 'done' || next.loop || !next.finishDate) return null; const m = moved(before, next);
+    foot: () => { const next = planOf(t); if (t.status === 'done' || next.loop || !next.finishDate && !next.paused) return null; const m = moved(before, next);
       return h('p', {}, h('span', {}, m.before ? [h('b', {}, m.now), `, ${m.before}`] : [m.now, was && m.now === standing(before) ? ', no change' : '']), button(was ? 'Close' : 'Add it', () => { if (!was && !t.name.trim()) return name.focus(); s.close(); }, { class: 'main' })); },
     onClose: () => {
       if (gone) return;
       const kept = { ...t, name: t.name.trim() || was?.name || '' }; if (!kept.name) return state.catchUp();
       if (was && JSON.stringify(cleanTask(kept)) === JSON.stringify(cleanTask(was))) return state.catchUp();
-      tell(state.change(pid, x => ({ ...x, due: dueOf(kept), tasks: was ? x.tasks.map(y => y.id === t.id ? kept : y) : [...x.tasks, kept] })), was ? 'Saved.' : `Added “${kept.name}.”`);
+      const r = state.change(pid, x => ({ ...x, due: dueOf(kept), tasks: was ? x.tasks.map(y => y.id === t.id ? kept : y) : [...x.tasks, kept] })), along = was && was.status !== 'hold' && kept.status === 'hold' ? r.after.held - r.before.held - 1 : 0;
+      tell(r, !was ? `Added “${kept.name}.”` : along > 0 ? `Saved. ${count(along, 'task')} that ${along > 1 ? 'wait' : 'waits'} for it can’t go on either.` : 'Saved.');
     } });
   if (!was) name.focus();
   return s;
@@ -121,19 +124,19 @@ function pickNeeds(p, t, with_, done) {
 // For each task: what has to be finished before you can start it? The finish date moves as you answer.
 const stoppedAt = new Map();                      // project → the task where someone left off
 export function openOrder(pid) {
-  const p = state.project(pid), now = state.now(), before = makePlan(p, { now });
+  const p = state.project(pid), now = state.now(), before = planFor(p, now);
   const list = p.tasks.filter(t => t.status === 'todo' || t.status === 'doing'), ask = list.filter((t, i) => i && t.status === 'todo');
   let tasks = p.tasks, i = Math.max(0, ask.findIndex(t => t.id === stoppedAt.get(pid))), others = false;
   if (!ask.length) return toast('There’s nothing to put in order yet.');
   const set = (id, needs) => { tasks = tasks.map(t => t.id === id ? { ...t, needs } : t); s.draw(); };
-  const change = () => moved(before, makePlan({ ...p, tasks }, { now })), sofar = () => { const m = change(); return m.before ? [h('b', {}, m.now), `, ${m.before}`] : m.now; };
+  const change = () => moved(before, planFor({ ...p, tasks }, now)), sofar = () => { const m = change(); return m.before ? [h('b', {}, m.now), `, ${m.before}`] : m.now; };
   const step = n => { i += n; others = false; s.draw(); s.box.querySelector('.sheet-in').scrollTop = 0; s.box.querySelector('h3')?.focus({ preventScroll: true }); };
   const s = sheet({ title: 'Check the order', body: () => {
     if (i >= ask.length) {
       const m = change(), waited = new Set(tasks.flatMap(t => t.needs)), loose = list.filter(t => !waited.has(t.id)).length;
       return [h('p', { class: 'big-answer' }, m.better ? m.now : 'That’s the order.'), h('p', { class: 'reading' }, m.better ? `That’s ${m.before}, just from letting things happen at the same time.` : m.before ? `${m.now}, ${m.before}. That’s closer to the truth.` : `${m.now}, the same as before, and now you know why.`),
         loose > 1 && [h('p', { class: 'reading gap' }, `${loose} tasks have nothing after them, so they could slide for weeks and the date wouldn’t notice.`), h('div', { class: 'row-buttons' }, button('Tie them to a finish line', () => closeAll(() => {
-          const now_ = state.project(pid), f = checkPlan(now_, makePlan(now_, { now }), now).find(x => x.rule === 'loose'); if (f) go(pid, { ...f.fix, tasks: f.tasks }); }), { class: 'second' }), button('Why?', () => openLesson('ends'), { class: 'plain' }))]];
+          const now_ = state.project(pid), f = checkPlan(now_, planFor(now_, now), now).find(x => x.rule === 'loose'); if (f) go(pid, { ...f.fix, tasks: f.tasks }); }), { class: 'second' }), button('Why?', () => openLesson('ends'), { class: 'plain' }))]];
     }
     const t = tasks.find(x => x.id === ask[i].id), above = list.slice(0, list.findIndex(x => x.id === t.id)), taken = new Set(tasks.filter(x => isOpen(x) && x.id !== t.id).flatMap(x => x.needs)),
       // the closest ones above it, whatever it already waits for, and anything that nothing waits for yet

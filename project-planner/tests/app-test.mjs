@@ -65,25 +65,25 @@ const saved = (...projects) => JSON.stringify({ v: 1, ...cleanAll({ projects }) 
 
 // ---------- One part: its own browser window, nothing shared with the others ----------
 const browser = await chromium.launch();
-async function part(name, { width = 360, height = 740, store = null, day = TODAY, more = {} } = {}, run) {
+async function part(name, { width = 360, height = 740, store = null, day = TODAY, more = {}, broken = null } = {}, run) {
   const context = await browser.newContext({ viewport: { width, height }, ...(width < 900 ? { hasTouch: true, isMobile: true } : {}), acceptDownloads: true, ...more });
   const page = await context.newPage(), bad = [];
   page.setDefaultTimeout(4000);
   page.on('pageerror', e => bad.push(`error on the page: ${e.message}`));
-  page.on('console', m => { if (m.type() === 'error') bad.push(`in the console: ${m.text()}`); });
+  page.on('console', m => { if (m.type() === 'error' && !(broken && m.text().includes(broken))) bad.push(`in the console: ${m.text()}`); });      // broken: words of an error this part makes on purpose
   if (store) await page.addInitScript(([k, v]) => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; localStorage.setItem(k, v); } }, [KEY, store]);
   await page.clock.setFixedTime(new Date(`${day}T10:00:00`));
 
   const check = (what, got, want = true) => { if (same(got, want)) passed++; else failures.push(`${name}: ${what}\n      got  ${JSON.stringify(got)}\n      want ${JSON.stringify(want)}`); };
   const top = async () => (await page.locator('dialog[open]').count()) ? page.locator('dialog[open]').last() : page.locator('body');
-  const settle = () => page.waitForTimeout(60);
+  const settle = () => page.waitForTimeout(60), words = async at => (await at.innerText()).replace(/\s*\n\s*/g, '\n').trim();
   const kit = {
-    page, context, check, top, settle,
+    page, context, check, top, settle, words,
     open: async (hash = '') => { await page.goto(APP + hash); await page.waitForSelector('main'); },
     tap: async (label, { exact = true, n = 0, role = 'button' } = {}) => { await (await top()).getByRole(role, { name: label, exact }).nth(n).click(); await settle(); },
     has: async (text, { exact = false } = {}) => (await (await top()).getByText(text, { exact }).count()) > 0,
     finish: async () => (await page.locator('.finish-date').innerText()).trim(),
-    toast: async () => ((await page.locator('.toast.on span').count()) ? page.locator('.toast.on span').innerText() : ''),
+    toast: async () => { await page.waitForSelector('.toast.on', { timeout: 1500 }).catch(() => {}); return await page.locator('.toast.on').count() ? page.locator('.toast.on span').innerText() : ''; },
     act: async label => { await page.locator('.toast.on').getByRole('button', { name: label, exact: true }).click(); await settle(); },
     title: async () => (await page.locator('dialog[open]').count()) ? page.locator('dialog[open] h2').last().innerText() : '',
     sheets: () => page.locator('dialog[open]').count(),
@@ -220,7 +220,7 @@ const PARTS = {
       await tap('Make it fit'); const ways = await page.locator('.ways strong').allInnerTexts(); check('a Saturday wedding can move to a later Saturday, not to a Tuesday', ways.at(-1), 'Move “Host the wedding” to Sat, Jan 2'); check('every other way out gets it ready in time', (await page.locator('.ways .gets').allInnerTexts()).slice(0, -1).every(g => g.startsWith('Ready in time')));
       await tap('Use this: move the event'); check('and the due date moves along', [(await one()).due, (await task('Host the wedding')).on, await about()], ['2027-01-02', '2027-01-02', '4 work days to spare.']);
 
-      await tap('Kanban'); check('an event isn’t a card', await page.locator('.card strong', { hasText: 'Host the wedding' }).count(), 0); await tap('Hybrid'); check('it’s with the firm dates', await page.locator('.stones li').first().innerText(), 'Host the wedding\nEvent, Jan 2'); await tap('Scrum'); check('in sprints', await about(), 'The work before it ends Dec 28.'); await tap('Waterfall');
+      await tap('Kanban'); check('an event isn’t a card', await page.locator('.card strong', { hasText: 'Host the wedding' }).count(), 0); await tap('Hybrid'); check('it’s with the firm dates', await page.locator('.stones li').first().innerText(), 'Host the wedding\nEvent, Jan 2'); await tap('Scrum'); check('in sprints, the room is counted the same way', await about(), '4 work days to spare.'); await tap('Waterfall');
       await day('2027-01-04'); check('once the day has passed, it asks', [await about(), await has('short.')], ['That day has passed. Did it happen?', false]); await tap('Yes, it’s done'); check('done, on its own day', [(await task('Host the wedding')).status, (await task('Host the wedding')).doneOn], ['done', '2027-01-02']);
       check('what’s left isn’t late', [await label(), await about()], ['Finishes', '“Host the wedding” was Jan 2. This comes after it.']);
     });
@@ -339,6 +339,86 @@ const PARTS = {
     });
   },
 
+  // Dates typed on a keyboard, and one tap that has to be enough.
+  async typing() {
+    const early = text => [...new Set(text.match(/"0\d{3}-\d\d-\d\d"/g) || [])];
+    await part('typing', { width: 1280, height: 900, store: saved(project(POTLUCK, { unsure: undefined, due: '2027-01-15' })) }, async ({ page, open, tap, check, one, store, title, sheets, task }) => {
+      const type = async (label, keys) => { await page.getByLabel(label, { exact: true }).focus(); let seen = ''; for (const k of keys) { await page.keyboard.press(k); await page.waitForTimeout(20); seen += JSON.stringify(await store()); } return early(seen); };
+      await open('#/new'); await page.getByLabel('Name').fill('Typed'); await tap('Next'); check('typing a due date never goes through the year 2 or 202', await type('Due', '01082027'), []); check('and it ends up right', [await page.getByLabel('Due', { exact: true }).inputValue(), (await store()).draft.due], ['2027-01-08', '2027-01-08']);
+      await open('#/p/demo'); await tap('More for this project'); await tap('Name, dates and days off'); await type('Due', '02052027'); check('in a sheet, too, with the answer next to it', [await page.getByLabel('Due', { exact: true }).inputValue(), await page.locator('dialog .sheet-foot b').innerText()], ['2027-02-05', 'Finishes Dec 29']);
+      check('the field keeps the focus', await page.evaluate(() => document.activeElement.type), 'date');
+      await type('Starts', ['Backspace']); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.waitForTimeout(40); check('half a date goes back to the last whole one', await page.getByLabel('Starts', { exact: true }).inputValue(), TODAY);
+      await tap('Close'); check('kept', [(await one()).due, (await one()).start], ['2027-02-05', TODAY]);
+      // No due date any more, taken out part by part
+      await tap('More for this project'); await tap('Name, dates and days off'); await page.getByLabel('Due', { exact: true }).focus(); for (const k of ['Backspace', 'ArrowRight', 'Backspace', 'ArrowRight', 'Backspace']) await page.keyboard.press(k); await tap('Close'); check('a date that’s taken out is gone', (await one()).due, null);
+      // A number, then one click on Close
+      const other = () => page.getByLabel('Another number of days'); await open('#/p/demo/tasks'); await page.getByRole('button', { name: /^Pick a date/ }).click(); await other().fill('4'); await tap('Close'); check('one click on Close is enough after typing', [await sheets(), (await task('Pick a date')).days], [0, 4]);
+      await page.getByRole('button', { name: /^Pick a date/ }).click(); await other().fill('6'); await page.keyboard.press('Tab'); await page.waitForTimeout(60); check('Tab goes on to the next thing', await page.evaluate(() => document.activeElement !== document.body && !!document.activeElement.closest('dialog')), true); await tap('Close'); check('and keeps it', (await task('Pick a date')).days, 6);
+    });
+    await part('typing-phone', { store: saved(project(POTLUCK, { unsure: undefined })) }, async ({ page, open, check, sheets, task }) => {
+      await open('#/p/demo/tasks'); await page.getByRole('button', { name: /^Pick a date/ }).tap(); await page.getByLabel('Another number of days').fill('4'); await page.locator('dialog .sheet-foot').getByRole('button', { name: 'Close' }).tap(); await page.waitForTimeout(80); check('one tap on Close is enough on a phone', [await sheets(), (await task('Pick a date')).days], [0, 4]);
+      await page.getByRole('button', { name: /^Pick a date/ }).tap(); await page.getByLabel('Another number of days').fill('3.5'); await page.locator('dialog').getByRole('button', { name: '1 day' }).tap(); await page.waitForTimeout(80); check('and a tap on a length wins over what was typed', await page.locator('dialog [data-key^=len-][aria-pressed=true]').getAttribute('aria-label'), '1 day');
+    });
+  },
+
+  // Work on hold: it isn't done, and it isn't late.
+  async hold() {
+    await part('hold', { store: saved(project('1 | Buy paint | 1 day | none\n2 | Get the permit | 2 days | none\n3 | Milestone: ready to paint | 0 | after 1, 2\n4 | Wait: paint dries | 1 day | after 2', { due: '2027-01-08', notes: [] })) }, async ({ page, open, tap, check, toast, task, has, finish, words }) => {
+      const hold = async name => { await open('#/p/demo/tasks'); await page.getByRole('button', { name: new RegExp(`^${name}`) }).first().click(); const more = page.locator('dialog [data-key=fold-task-more]'); if (!await more.evaluate(e => e.open)) await more.locator('summary').click(); await tap('Put it on hold'); await tap('Close'); };
+      await hold('Get the permit'); check('what waits for it can’t go on either', await toast(), 'Saved. 2 tasks that wait for it can’t go on either. The finish moves up to Dec 21.');
+      check('the list says why', await page.locator('[data-key^=task-]', { hasText: 'Ready to paint' }).first().innerText(), 'Ready to paint\nMilestone, waits for “Get the permit,” which is on hold');
+      await open('#/p/demo'); check('the date says what it leaves out', [await finish(), await page.locator('.finish .hint').innerText()], ['Mon, Dec 21', 'Not counting 3 tasks on hold.']); check('and nothing behind it is offered', await page.locator('.today li').count(), 1);
+      await tap('Start: Buy paint'); await tap('Done: Buy paint'); check('a milestone that waits for something on hold isn’t reached', [(await task('Ready to paint')).status, (await task('Wait: paint dries')).status, await toast()], ['todo', 'todo', 'Done: Buy paint. Everything left is on hold.']);
+      check('with everything left on hold, there’s no date, and it isn’t finished', [await words(page.locator('.finish')), await page.locator('.finish-date').count()], ['Everything left is on hold.\nPick a task up again, and there’ll be a date here.', 0]);
+      check('what’s on hold is right there', await page.locator('.fold[open] .line').allInnerTexts(), ['Get the permit', 'Ready to paint\nWaits for “Get the permit”', 'Wait: paint dries\nWaits for “Get the permit”']);
+      for (const m of ['Scrum', 'Kanban', 'Hybrid', 'Waterfall']) { await tap(m); check(`${m}, too`, [await has('Everything left is on hold.'), await page.locator('.fold[open] .line').count()], [true, 3]); if (m === 'Hybrid') check('its milestone, too', await page.locator('.stones li').innerText(), 'Ready to paint\nOn hold for now'); }
+      await tap('More for this project'); check('a baseline of nothing isn’t offered', [await has('Save as the baseline'), await has('Copy the plan as text')], [false, true]); await tap('Name, dates and days off'); check('the settings', await page.locator('dialog .sheet-foot b').innerText(), 'Everything left is on hold'); await tap('Close');
+      await open('#/p/demo/coach'); check('the coach', await has('Everything left is on hold, so there’s nothing to check right now.')); await open(); check('and the list of projects', await page.locator('.big-lines a').first().innerText(), 'Neighborhood potluck\nEverything left is on hold');
+      await open('#/p/demo/tasks'); await page.getByRole('button', { name: /^Ready to paint/ }).click(); check('the milestone says what it waits for', await has('It waits for “Get the permit,” which is on hold, so it’s out of the plan for now.')); await tap('Open that one'); await page.waitForTimeout(80);
+      check('and leads there', [await page.locator('dialog .task-name').inputValue(), await has('On hold, and so is what waits for it.')], ['Get the permit', true]); await tap('Pick it up again'); await tap('Close'); await open('#/p/demo'); check('picked up again, everything is back', [await finish(), await page.locator('.finish .hint').count()], ['Wed, Dec 23', 0]);
+    });
+    await part('hold-event', { store: saved(project('1 | Order the cake | 1 day | none\n2 | Event: The party | 1 day | after 1 | must | on 2027-01-08', { due: '2027-01-08', notes: [] })) }, async ({ page, open, tap, check, has }) => {
+      await open('#/p/demo/tasks'); await page.getByRole('button', { name: /^Order the cake/ }).click(); await page.locator('dialog [data-key=fold-task-more] summary').click(); await tap('Put it on hold'); await tap('Close'); await open('#/p/demo');
+      check('before a big day, work on hold isn’t called done', [await page.locator('.finish-date').innerText(), await has('What’s left before it is on hold.'), await has('is done')], ['Fri, Jan 8', true, false]);
+    });
+  },
+
+  // Every screen gives the same date and the same dates in red.
+  async agree() {
+    const work = 'A one, 3 days\nB two, 3 days\nC three, 2 days\nD four, 3 days', dates = async ({ page, open, tap }) => { const out = []; await open('#/p/demo'); out.push((await page.locator('.finish-date').innerText()).replace(/^\w+, /, '')); await open(); out.push((await page.locator('.big-lines a small').first().innerText()).match(/Finishes \w+, (\w+ \d+)/)[1]);
+      await open('#/p/demo'); await tap('More for this project'); await tap('Name, dates and days off'); out.push((await page.locator('dialog .sheet-foot b').innerText()).replace('Finishes ', '')); await tap('Close');
+      await open('#/p/demo/tasks'); await page.getByRole('button', { name: /^D four/ }).click(); out.push((await page.locator('dialog .state b').first().innerText()).split(/[–-]/).pop().trim()); await tap('Close'); return out; };
+    await part('agree', { store: saved(project(work, { method: 'scrum', sprintWeeks: 1, unsure: undefined, notes: [] })) }, async kit => {
+      const { page, open, tap, check, act, toast, finish, has, one } = kit;
+      check('in Scrum, the plan, the list, the settings and the task all say the same day', new Set((await dates(kit)).map(x => x.replace(/^\w+ (?=\d+$)/, ''))).size, 1);
+      await open('#/p/demo'); const big = await finish(); check('sprints cost some time here, and it says so', await has('Without sprints it would be'));
+      await tap('Set one'); await page.getByLabel('Due date').fill('2026-12-30'); await tap('Use this date'); await tap('Make it fit'); const gets = await page.locator('.ways .gets').first().innerText(); await page.locator('.ways button').first().click(); await page.waitForTimeout(80); check('a way out does what it says, sprints and all', gets.startsWith(`Finishes ${await finish()}`), true); await act('Undo'); check('and back', await finish(), big);
+      await tap('Start: A one'); await tap('Done: A one'); const said = (await toast()).match(/The finish moves(?: up)? to (\w+ \d+)/); check('a message about the finish names the day on the screen', said ? (await finish()).endsWith(said[1]) : (await finish()) === big);
+      await tap('More for this project'); await tap(/^Save (as the|a new) baseline/, { exact: undefined }); check('the baseline is this plan, too', (await finish()).endsWith((await toast()).match(/finishes (\w+ \d+)/)[1]));
+    });
+    await part('firm', { store: saved(project('1 | Print the flyers | 4 days | none\n2 | Milestone: the flyers are out | 0 | after 1\n3 | Clean up | 2 days | after 2', { due: '2027-01-08', notes: [] })) }, async ({ page, open, tap, check, has, task }) => {
+      await open('#/p/demo/tasks'); await page.getByRole('button', { name: /^The flyers are out/ }).click(); await page.getByLabel('Firm date').fill('2026-12-23'); check('the milestone says it won’t make its firm date', (await page.locator('dialog .state .late').innerText()).trim(), 'That’s after its firm date, Dec 23.'); await tap('Close');
+      for (const m of ['Waterfall', 'Scrum', 'Kanban']) { await open('#/p/demo'); await tap(m); check(`${m}: right under the big date`, await page.locator('.finish').getByText('has to happen by').innerText(), '“The flyers are out” has to happen by Dec 23. The plan has it on Dec 24.'); }
+      await tap('Hybrid'); check('Hybrid: in the list of milestones, once', [await page.locator('.finish').getByText('has to happen by').count(), await page.locator('.stones .late').innerText()], [0, ', after its firm date, Dec 23']);
+      await tap('Waterfall'); check('and on the timeline', await page.locator('.bar-row', { hasText: 'The flyers are out' }).getAttribute('aria-label'), 'The flyers are out, Dec 24, after its firm date, Dec 23');
+      await open('#/p/demo/coach'); check('the coach asks about it first', await page.locator('.findings h3').first().innerText().then(t => t.includes('The flyers are out')), true); await tap('Look at it'); check('and opens it', await page.locator('dialog .task-name').inputValue(), 'The flyers are out');
+    });
+    await part('waits-for-event', { store: saved(project('1 | Event: The rehearsal | 1 day | none | must | on 2027-01-06\n2 | Event: The wedding | 1 day | after 1 | must | on 2027-01-02', { due: '2027-01-02', notes: [] })) }, async ({ page, open, tap, check, has, one, task }) => {
+      await open('#/p/demo'); check('two events in the wrong order: it says what’s wrong', [await page.locator('.finish-date').innerText(), await has('What has to come first ends Jan 6.')], ['Sat, Jan 2', true]);
+      await tap('Make it fit'); check('and that one of them has to move', [await has('One of the two days has to move.'), await page.locator('.ways strong').allInnerTexts(), await has('Every task is marked')], [true, ['Move “The wedding” to Sat, Jan 9'], false]); await tap('Use this: move the event'); check('one tap moves it', [(await one()).due, (await task('The wedding')).on, await has('short')], ['2027-01-09', '2027-01-09', false]);
+    });
+  },
+
+  // Undo takes back one thing: the last one.
+  async undo() {
+    await part('undo', { store: saved(project(POTLUCK, { unsure: undefined })) }, async ({ page, open, tap, check, toast, act, one, task }) => {
+      await open('#/p/demo'); await tap('Start: Pick a date'); check('there’s a way back', await page.locator('.toast.on button', { hasText: 'Undo' }).count(), 1);
+      await tap('Kanban'); check('after the next change, the old Undo is gone', await page.locator('.toast.on').count(), 0); await tap('Waterfall');
+      await tap('Done: Pick a date'); await page.evaluate(k => { const d = JSON.parse(localStorage.getItem(k)); d.projects[0].name = 'Renamed elsewhere'; d.projects[0].changed += 5000; localStorage.setItem(k, JSON.stringify(d)); }, KEY);
+      await act('Undo'); check('and it never takes back what somebody did in another window', [await toast(), (await one()).name, (await task('Pick a date')).status], ['It has changed again since, so that can’t be undone.', 'Renamed elsewhere', 'done']);
+    });
+  },
+
   // Getting plans out, and back in.
   async files() {
     await part('files', { store: saved(project(POTLUCK, { due: '2027-01-08' })), more: { permissions: ['clipboard-read', 'clipboard-write'] } }, async ({ page, open, tap, check, toast, act, store, one, has }) => {
@@ -354,6 +434,19 @@ const PARTS = {
       await tap('More for this project'); await tap('Name, dates and days off'); await page.getByLabel('Name').fill('Block party'); await tap('Wednesday'); check('the finish answers right away', await page.locator('dialog .sheet-foot b').innerText(), 'Finishes Dec 31'); await tap('Close'); check('settings', [(await one()).name, (await one()).workdays], ['Block party', [1, 2, 4, 5]]);
       await tap('More for this project'); await tap('Name, dates and days off'); await tap('Delete this project'); await page.waitForTimeout(150); check('deleted', [(await store()).projects.length, await page.locator('h1').innerText()], [0, 'Know what to do today, and when you’ll be done.']); await act('Undo'); check('undo', (await one()).name, 'Block party');
     });
+    await part('backups', { store: saved(project(POTLUCK, { id: 'one', name: 'One' }), project(POTLUCK, { id: 'two', name: 'Two' })) }, async ({ page, open, tap, check, toast, act, store, title, sheets, back }) => {
+      const T0 = new Date(`${TODAY}T10:00:00`).getTime(), DAYS = 86400000, now = async () => (await store()).projects.map(p => p.name), start = await (async () => { await open(); return store(); })();
+      const give = async projects => { await open(); const fold = page.locator('[data-key=fold-backup]'); if (!await fold.evaluate(e => e.open)) await fold.locator('summary').click(); const [chooser] = await Promise.all([page.waitForEvent('filechooser'), tap('Open a backup file')]); await chooser.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'project-planner', ...start, projects })) }); await page.waitForTimeout(180); };
+      const [one, two] = start.projects, set = (p, name, days) => ({ ...p, name, changed: T0 + days * DAYS }), here = async projects => { await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, { ...start, projects }]); await page.reload(); await page.waitForSelector('main'); };
+      await give([one, two]); check('the same file again', [await toast(), await now()], ['Everything in that file is already here.', ['One', 'Two']]);
+      await here([set(one, 'One', 0), set(two, 'Two', 0)]); await give([set(one, 'One, later', 2), { ...one, id: 'three', name: 'Three' }]); check('what’s missing is added, and what’s newer in the file replaces the old one', [await toast(), await now()], ['1 project brought back. “One, later” was newer in the file, so that’s what you have now.', ['Three', 'One, later', 'Two']]);
+      await act('Undo'); check('undo', await now(), ['One', 'Two']);
+      await here([set(one, 'One, today', 0), set(two, 'Two', 0)]); await give([set(one, 'One, old', -3)]); check('an older copy never replaces a newer one by itself', [await title(), await now(), await page.locator('dialog .reading').innerText()], ['Which one do you want?', ['One, today', 'Two'], '“One, old” is in that file, and it’s here, too. The one here was changed Dec 21, and the one in the file Dec 18.']);
+      await tap('Keep the one here'); check('keep it', [await toast(), await now(), await sheets()], ['Nothing changed.', ['One, today', 'Two'], 0]);
+      await give([set(one, 'One, old', -3)]); await back(); check('closing keeps it, too', await now(), ['One, today', 'Two']);
+      await give([set(one, 'One, old', -3)]); await tap('Use the one from the file'); check('or take the old one, on purpose', [await toast(), await now()], ['“One, old” is back to how the file has it.', ['One, old', 'Two']]); await act('Undo'); check('and back', await now(), ['One, today', 'Two']);
+      await give([set(one, 'One, old', -3), set(two, 'Two, old', -3), { ...one, id: 'three', name: 'Three' }]); check('more than one', [await title(), await page.locator('dialog .reading').innerText()], ['Which ones do you want?', '2 projects in that file are here, too: “One, old” and “Two, old.” The ones here were changed later.']); await tap('Keep the ones here'); check('the missing one still comes back', [await toast(), await now()], ['1 project brought back.', ['Three', 'One, today', 'Two']]);
+    });
     await part('ai', { store: saved(project()), more: { permissions: ['clipboard-read', 'clipboard-write'] } }, async ({ page, open, tap, check }) => {
       await open('#/p/demo/tasks'); await tap('Let AI draft it'); await tap('Copy the request'); const ask = await page.evaluate(() => navigator.clipboard.readText());
       check('the request has the project in it', [ask.includes('Neighborhood potluck'), ask.includes('forty neighbors have eaten together')], [true, true]);
@@ -368,6 +461,7 @@ const PARTS = {
       await tap('What’s real here?'); check('and what isn’t', await page.locator('dialog h3').allInnerTexts(), ['Real', 'Filled in for this example']); await back();
       await page.locator('.today').getByRole('button', { name: /^(Start|Done): / }).first().click(); await page.waitForTimeout(80); check('it can be changed', await page.locator('.today').innerText() !== was); check('but nothing is saved', (await store())?.projects?.length ?? 0, 0);
       await page.locator('[data-key=tab-coach]').click(); await page.getByRole('link', { name: /^Words/ }).click(); await page.waitForTimeout(80); await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(120); check('back from the trainer to the example', await hash(), '#/p/example/coach');
+      await open('#/p/example'); const first = await page.locator('.today').innerText(); await page.locator('.today').getByRole('button', { name: /^(Start|Done): / }).first().click(); await page.waitForTimeout(80); await page.locator('.toast.on').getByRole('button', { name: 'Undo' }).click(); await page.waitForTimeout(80); check('undo works in the example', await page.locator('.today').innerText(), first);
       await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(80); await tap('Look at a real one', { role: 'link' }); check('it starts over once it’s left', await page.locator('.today').innerText(), was);
       for (const m of ['Scrum', 'Kanban', 'Hybrid', 'Waterfall']) { await tap(m); check(`${m} draws`, await page.locator('.finish-date').count(), 1); }
     });
@@ -382,9 +476,31 @@ const PARTS = {
     });
     for (const [what, text] of [['nonsense', 'not json at all'], ['an old or broken shape', JSON.stringify({ v: 1, projects: [{ id: 'demo', tasks: [{ id: 1, needs: 'x' }, null, { name: 'Real one', needs: ['gone', 't2'], id: 't2' }] }, 7] })]])
       await part(`safe-${what}`, { store: text }, async ({ page, open, check, tap }) => { await open(); check(`it opens with ${what} in its storage`, await page.locator('h1').count(), 1); await open('#/new'); await page.getByLabel('Name').fill('Works'); await tap('Next'); check('and still works', await page.locator('h1').innerText(), 'When can you work on it?'); });
-    await part('safe-full', {}, async ({ page, open, check, toast, settle }) => {
-      await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
-      await open('#/new'); await page.getByLabel('Name').fill('Works'); await settle(); check('a browser that won’t save says so', await toast(), 'This browser won’t let the app save. Keep a backup file from the first screen.');
+    await part('safe-full', { store: saved(project()) }, async ({ page, open, tap, check, one, hash, words }) => {
+      const strip = () => page.locator('.not-saving').count(), full = on => page.evaluate(v => { Storage.prototype.setItem = v ? () => { throw new DOMException('full', 'QuotaExceededError'); } : window.realSetItem; }, on);
+      await page.addInitScript(() => { window.realSetItem = Storage.prototype.setItem; });
+      await open('#/p/demo'); check('nothing to say while it saves', await strip(), 0);
+      await full(true); await tap('Start: Pick a date'); check('a browser that won’t save says so, and that it can be put in a file', await words(page.locator('.not-saving')), 'This browser isn’t saving your changes. They’ll be gone when you close the page, so keep them in a file.\nSave a backup file');
+      check('in view, right under the top', await page.locator('.not-saving').evaluate(e => Math.round(e.getBoundingClientRect().top)) < 60);
+      await tap('Done: Pick a date'); await tap('Start: Reserve the park shelter'); check('both changes are still here', [await page.getByRole('button', { name: 'Done: Reserve the park shelter' }).count(), await page.getByRole('button', { name: 'Start: Pick a date' }).count(), (await one()).tasks[0].status], [1, 0, 'todo']);
+      await page.locator('[data-key=tab-tasks]').click(); await page.waitForTimeout(60); check('and it says so on every screen', [await strip(), await hash()], [1, '#/p/demo/tasks']);
+      const [d] = await Promise.all([page.waitForEvent('download'), tap('Save a backup file')]), kept = JSON.parse(await readFile(await d.path(), 'utf8')).projects[0].tasks; check('the file has all of it', [kept[0].status, kept[1].status], ['done', 'doing']);
+      await full(false); await page.locator('[data-key=quick-add]').fill('Find a grill'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('once it can save again, everything is saved and the note goes', [await strip(), (await one()).tasks[0].status, (await one()).tasks.at(-1).name], [0, 'done', 'Find a grill']);
+    });
+    // Something in the app itself breaks
+    const breaks = async (page, file, from, to) => page.route(`**/js/${file}*`, async r => { const text = await readFile(path.join(root, 'project-planner/js', file), 'utf8'); if (!text.includes(from)) throw new Error(`${file} has no “${from}”`); await r.fulfill({ contentType: 'text/javascript', body: text.replace(from, to) }); });
+    await part('safe-broken', { store: saved(project()), broken: 'boom' }, async ({ page, open, check, words }) => {
+      await breaks(page, 'coach.js', 'export function nextUp(', 'export function nextUp() { throw new Error("boom"); }\nfunction unused(');
+      await open('#/p/demo'); check('a screen that can’t be drawn isn’t blank', await words(page.locator('main')), 'Neighborhood potluck: Plan\nThis screen didn’t open\nThe app made a mistake here. Your plans are still saved. The other tabs may still work.\nSave a backup file\nYour projects');
+      await page.locator('[data-key=tab-tasks]').click(); await page.waitForTimeout(60); check('and the way to the others is still there', await page.locator('[data-key=quick-add]').count(), 1);
+    });
+    await part('safe-row', { store: saved(project(), project('Something else, 1 day', { id: 'fine', name: 'Another one', notes: [] })), broken: 'boom' }, async ({ page, open, check }) => {
+      await breaks(page, 'engine.js', 'export const planFor = (project, now = today()) =>', 'export const planFor = (project, now = today()) => { if (project.id === "demo") throw new Error("boom"); return planned(project, now); };\nconst planned = (project, now) =>');
+      await open(); check('one project that can’t be shown doesn’t take the others with it', (await page.locator('.big-lines a').allInnerTexts()).slice(0, 2), ['Neighborhood potluck\nThe app can’t show this one right now.', 'Another one\nFinishes Mon, Dec 21. Next: Something else']);
+    });
+    await part('safe-button', { store: saved(project()) }, async ({ page, open, tap, check }) => {
+      await breaks(page, 'actions.js', 'export function startTask(', 'export function startTask() { throw new Error("boom"); }\nfunction unused('); const hidden = []; page.removeAllListeners('pageerror'); page.on('pageerror', e => hidden.push(e.message));
+      await open('#/p/demo'); await tap('Start: Pick a date'); check('a button that breaks says so', [await page.locator('.toast.on span').innerText(), hidden], ['That didn’t work. Your plans are still saved.', ['boom']]);
     });
     await part('safe-tabs', { store: saved(project()) }, async ({ page, context, open, check, one }) => {
       await open('#/p/demo'); const other = await context.newPage(); await other.clock.setFixedTime(new Date(`${TODAY}T10:00:00`)); await other.goto(`${APP}#/p/demo`); await other.waitForSelector('main');

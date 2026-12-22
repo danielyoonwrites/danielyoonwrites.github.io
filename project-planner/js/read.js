@@ -1,31 +1,48 @@
 // Turns a typed or pasted list into tasks, writes the request for an AI chat, and writes the plan out again
 // (as text to send, and as a calendar file). No page code here, so it can be tested on its own.
 
-import { addDays, isDate, today, day as dayText, DAY } from './engine.js?v=1';
+import { addDays, isDate, today, day as dayText, daysText, DAY } from './engine.js?v=1';
 import { uid, cleanTask, cleanLinks, cleanDays } from './store.js?v=1';
 
 // ---------- Reading a list ----------
 
 const NUMBER = { half: 0.5, quarter: 0.25, a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, '½': 0.5, '¼': 0.25, '¾': 0.75 };
-const AMOUNT = String.raw`(?:\d+(?:[.,]\d+)?(?:\s*[½¼¾])?|[½¼¾]|half an?|a quarter of an?|quarter|half|an?|one|two|three|four|five|six|seven|eight|nine|ten)`;
-const LENGTH = String.raw`(${AMOUNT})[\s-]*(d|days?|w|wks?|weeks?|h|hrs?|hours?)`;
+const FIGURE = String.raw`(?:\d+(?:[.,]\d+)?(?:\s*[½¼¾]|\s+[13]\/[24])?|[13]\/[24]|[½¼¾])`, WORD = 'an?|one|two|three|four|five|six|seven|eight|nine|ten';
+const AMOUNT = String.raw`(?:(?:${FIGURE}|${WORD})(?:\s+and\s+(?:a\s+)?(?:half|quarter))?|half an?|a quarter of an?|quarter|half)`;
+// “2-3 days” and “two or three days” count as the longer one, because most guesses are too short.
+const LENGTH = String.raw`(?:${FIGURE}[-–—]|(?:${FIGURE}|${WORD})\s+(?:to|or)\s+)?(${AMOUNT})[\s-]*(?:(?:work|working|business|full|whole)[\s-]+)?(d|days?|w|wks?|weeks?|h|hrs?|hours?|mins?|minutes?|months?)`;
+const GAP = String.raw`([\s,;:(\[–—-]+)`;
 // “5 days waiting,” “5 days of waiting,” “wait 5 days”
-const waitAtEnd = new RegExp(`^(.*?\\S)[\\s,;:(\\[–—-]+(?:${LENGTH}\\s+(?:of\\s+)?wait(?:ing)?(?:\\s+time)?|wait(?:ing)?\\s+${LENGTH})\\.?[)\\]]?$`, 'i');
+const waitAtEnd = new RegExp(`^(.*?\\S)${GAP}(?:${LENGTH}\\s+(?:of\\s+)?wait(?:ing)?(?:\\s+time)?|wait(?:ing)?\\s+${LENGTH})\\.?[)\\]]?$`, 'i');
 const lengthOnly = new RegExp(`^(?:about|around|~|≈)?\\s*${LENGTH}\\.?$`, 'i');
-const lengthAtEnd = new RegExp(`^(.*?\\S)[\\s,;:(\\[–—-]+(?:about |around |~|≈)?${LENGTH}\\.?[)\\]]?$`, 'i');
-const afterAtEnd = /^(.*?\S)[\s,;(\[–—-]+(?:after|needs|waits for)\s*#?((?:\d+(?:\s*(?:,|and|&|\+)\s*#?)?)+)[)\]]?$/i;
+const lengthAtEnd = new RegExp(`^(.*?\\S)${GAP}(?:about |around |~|≈)?${LENGTH}\\.?[)\\]]?$`, 'i');
+const afterAtEnd = new RegExp(`^(.*?\\S)${GAP}(?:after|needs|waits for)\\s*#?((?:\\d+(?:\\s*(?:,|and|&|\\+|-|–)\\s*#?)?)+)[)\\]]?$`, 'i');
 
+// Is what stands before a length the whole name? After a comma, a dash, a colon or a bracket, it is. After a plain space,
+// “a day” and “one day” don't count (“Pick a day”), and neither does a number the words run on to (“Plan the next 3 days”).
+const marked = gap => /\S/.test(gap);
+const RUNS_ON = /(?:^|\s)(?:the|an?|next|first|last|past|previous|final|other|another|these|those|all|every|each|any|some|my|our|your|his|her|its|their|for|of|in|within|during|over|after|before|until|till|by|from|to|at|with|than|and|or|under|off|take|spend|block)$|[’']s?$/i;
+const isLength = (name, gap, amount, unit) => {
+  const figure = /[\d½¼¾]/.test(amount);
+  if (unit.length < 2 && !figure) return false;                             // “the ad” isn't “the, a d”
+  return marked(gap) || !RUNS_ON.test(name) && (figure || !/^(?:an?|one|half|quarter)$/i.test(amount) && /\s/.test(name));
+};
+const findLength = s => { const m = s.match(lengthAtEnd); return m && isLength(m[1], m[2], m[3], m[4]) ? m : null; };
+
+function toNumber(amount) {
+  const a = amount.toLowerCase().trim(), two = a.match(/^(.+?)\s+and\s+(?:a\s+)?(half|quarter)$/) || a.match(/^([\d.,]+)\s*([½¼¾])$/) || a.match(/^([\d.,]+)\s+(\d\/\d)$/), part = a.match(/^(\d)\/(\d)$/);
+  return two ? toNumber(two[1]) + toNumber(two[2]) : part ? part[1] / part[2] : /quarter/.test(a) ? 0.25 : /half/.test(a) ? 0.5 : a in NUMBER ? NUMBER[a] : parseFloat(a.replace(',', '.'));
+}
 function toDays(amount, unit, perWeek) {
-  const a = amount.toLowerCase().trim();
-  const extra = a.match(/^(\d+)\s*([½¼¾])$/);
-  const n = extra ? +extra[1] + NUMBER[extra[2]] : /quarter/.test(a) ? 0.25 : /half/.test(a) ? 0.5 : a in NUMBER ? NUMBER[a] : parseFloat(a.replace(',', '.'));
-  const u = unit.toLowerCase()[0];
-  return cleanDays(u === 'w' ? n * perWeek : u === 'h' ? Math.max(0.25, Math.ceil(n / 8 * 4 - 1e-9) / 4) : n);
+  const n = toNumber(amount), u = unit.toLowerCase(), hours = u[0] === 'h' ? n : /^mi/.test(u) ? n / 60 : null;
+  return cleanDays(hours !== null ? Math.max(0.25, Math.ceil(hours / 8 * 4 - 1e-9) / 4) : u[0] === 'w' ? n * perWeek : /^mo/.test(u) ? Math.round(n * perWeek * 52 / 12) : n);
 }
 
 // A day, the way people and AIs write it: 2027-04-17, April 17, Sat, Apr 17, 2027. Without a year it's the next one there is.
+// Whole names and the usual short ones only: “Work on Marketing 2” isn't March 2.
 const MONTH = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const DATE = String.raw`(?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s+)?(?:\d{4}-\d{2}-\d{2}|(?:${MONTH.join('|')})[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+\d{4})?)`;
+const MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?', WEEKDAYS = 'sun(?:day)?|mon(?:day)?|tues?(?:day)?|wed(?:nesday)?|thu(?:rs?)?(?:day)?|fri(?:day)?|sat(?:urday)?';
+const DATE = String.raw`(?:(?:${WEEKDAYS})\.?,?\s+)?(?:\d{4}-\d{2}-\d{2}|(?:${MONTHS})\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+\d{4})?)`;
 const anyDate = new RegExp(DATE, 'gi'), dayInCell = new RegExp(`(?:^|[\\s,;(])(on|not before|no earlier than|not earlier than)\\s+(${DATE})[)\\]]?`, 'i');
 const dayAtEnd = new RegExp(`^(.*?\\S)[\\s,;(\\[–—-]+(on|not before|no earlier than|not earlier than)\\s+(${DATE})[)\\]]?$`, 'i');
 const eventDay = new RegExp(`^(event\\s*:.*?\\S)[\\s,;:(\\[–—-]+()(${DATE})[)\\]]?$`, 'i');          // “Event: Easter service, March 28”
@@ -36,6 +53,8 @@ function toDate(text, from) {
   return isDate(d) ? d : null;
 }
 const numbersIn = s => (s.replace(anyDate, ' ').match(/\d+/g) || []).map(Number);
+// “after 2, 5” and “after 1-3,” which is 1, 2 and 3
+const needsIn = s => [...new Set(numbersIn(s.replace(anyDate, ' ').replace(/(\d+)\s*[-–]\s*(\d+)/g, (_, a, b) => +a < +b && b - a < 100 ? Array.from({ length: b - a + 1 }, (_, i) => +a + i).join(' ') : `${a} ${b}`)))];
 const HOW_MUCH = { low: 1, medium: 2, moderate: 2, high: 3 };
 const level = s => /\d/.test(s) ? numbersIn(s)[0] : HOW_MUCH[s.toLowerCase().match(/low|medium|moderate|high/)?.[0]];
 
@@ -86,11 +105,11 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
       const d = c.match(dayInCell); if (d) { setDay(d[1], d[2]); c = c.replace(d[0], ' ').trim(); if (!c) continue; }
       const l = c.match(lengthOnly);
       if (l && t.days === null) t.days = toDays(l[1], l[2], perWeek);
-      else if (/^(after|needs|waits for|depends on)\b/i.test(c)) t.after = numbersIn(c);
+      else if (/^(after|needs|waits for|depends on)\b/i.test(c)) t.after = needsIn(c);
       else if (/^(none|-|–|—|n\/a|nothing)$/i.test(c)) t.after ??= [];
       else if (/^(must|should|could)\b/i.test(c)) t.priority = c.match(/^\w+/)[0].toLowerCase();
-      else if (/^\d+(\.\d+)?$/.test(c) && t.days === null) t.days = cleanDays(+c);
-      else if (/^[\d\s,&]+$/.test(c)) t.after = numbersIn(c);
+      else if (/^(\d+(\.\d+)?\s*[-–]\s*)?\d+(\.\d+)?$/.test(c) && t.days === null) t.days = cleanDays(+c.match(/[\d.]+$/)[0]);
+      else if (/^[\d\s,&–-]+$/.test(c)) t.after = needsIn(c);
       else if (/^(who|by|owner)\s*:?\s+/i.test(c)) t.who = c.replace(/^(who|by|owner)\s*:?\s+/i, '');
       else if (!t.who && c.split(/\s+/).length <= 3 && t.priority) t.who = c;
       else t.note = t.note ? `${t.note} ${c}` : c;
@@ -98,15 +117,17 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
     // A plain line can end with its length, "after 2", a day, or all of them.
     for (let i = 0; i < 4; i++) {
       const e = !t.on && !t.notBefore && (name.match(dayAtEnd) || name.match(eventDay)); if (e) { name = e[1]; setDay(e[2], e[3]); }
-      const a = t.after === null && name.match(afterAtEnd); if (a) { name = a[1]; t.after = numbersIn(a[2]); }
-      const w = t.days === null && name.match(waitAtEnd); if (w) { name = w[1]; t.kind = 'wait'; t.days = toDays(w[2] || w[4], w[3] || w[5], perWeek); }
-      const d = t.days === null && name.match(lengthAtEnd); if (d) { name = d[1]; t.days = toDays(d[2], d[3], perWeek); }
+      // “after 5” after a plain space is only another task when the lines have numbers or a length comes first. “Call Mom after 5” is a time.
+      const a = t.after === null && name.match(afterAtEnd); if (a && (marked(a[2]) || t.n !== null || findLength(a[1]))) { name = a[1]; t.after = needsIn(a[3]); }
+      const w = t.days === null && name.match(waitAtEnd); if (w && (w[3] ? isLength(w[1], w[2], w[3], w[4]) : marked(w[2]))) { name = w[1]; t.kind = 'wait'; t.days = toDays(w[3] || w[5], w[4] || w[6], perWeek); }
+      const long = t.days === null && name.match(lengthAtEnd), waits = long && /^wait(ing)?(\b.*\sfor)?$/i.test(long[1]);         // “Wait a day,” “Wait for the paint to dry for 2 days”
+      if (long && (waits || findLength(name))) { name = waits ? long[1].replace(/\s+for$/i, '') : long[1]; t.days = toDays(long[3], long[4], perWeek); }
     }
     const kind = name.match(/^(wait|waiting|milestone|event)\s*:\s*(.+)$/i) || name.match(/^(.+?)\s*\((wait|waiting|milestone|event)\)$/i);
     if (kind) { const word = /^(wait|waiting|milestone|event)$/i.test(kind[1]) ? 1 : 2; t.kind = /^mile/i.test(kind[word]) ? 'milestone' : /^event/i.test(kind[word]) ? 'event' : 'wait'; name = t.kind === 'wait' && !/^wait/i.test(kind[3 - word]) ? `Wait: ${kind[3 - word]}` : kind[3 - word]; }
     name = name.replace(/[\s,;:(\[–—-]+$/, '').trim();
     if (!name) continue;
-    if (t.kind === 'work' && /^wait(ing)? (for|until|on)\b/i.test(name)) t.kind = 'wait';
+    if (t.kind === 'work' && /^wait(ing)?( (for|until|on)\b|$)/i.test(name)) t.kind = 'wait';
     t.name = name[0].toUpperCase() + name.slice(1);
     if (t.on) t.kind = 'event';                       // “on April 17”: it happens on a set day
     if (t.kind === 'milestone') t.days = 0; else if (t.kind === 'event') t.days ||= 1;
@@ -177,11 +198,15 @@ Only if this project needs them, two more kinds of line:
 export function planAsText(p, plan, now) {
   const day = iso => dayText(iso, +now.slice(0, 4)), at = id => plan.tasks.get(id), out = [], g = plan.goal, name = g && `“${p.tasks.find(t => t.id === g.id).name}”`;
   const room = plan.margin === null ? 0 : Math.floor(Math.abs(plan.margin) / DAY), spare = room ? `${room} work ${room === 1 ? 'day' : 'days'} to spare` : 'nothing to spare';
-  const finish = plan.allDone ? `Finished ${day(plan.finishDate)}.` : plan.finishDate ? `Finishes ${day(plan.finishDate)}.` : 'Nothing planned yet.';
+  const but = plan.held ? `, not counting ${plan.held} ${plan.held === 1 ? 'task' : 'tasks'} on hold` : '';
+  const finish = plan.allDone ? `Finished ${day(plan.finishDate)}.` : plan.finishDate ? `Finishes ${day(plan.finishDate)}${but}.` : plan.paused ? 'Everything left is on hold.' : 'Nothing planned yet.';
   const met = plan.met && p.tasks.find(t => t.id === plan.met);
   const due = met ? ` “${met.name}” was ${day(met.on)}.` : p.due ? ` Due ${day(p.due)}${plan.allDone || plan.margin === null ? '' : plan.margin < 0 ? `, so it’s late` : `, with ${spare}`}.` : '';
-  const bigDay = g && (g.passed ? `${name} was ${day(g.on)}.` : g.short ? `${name} is ${day(g.on)}, and the work before it ends ${day(g.readyDate)}, so it’s late.` : g.left ? `${name} is ${day(g.on)}, with ${spare}.` : `${name} is ${day(g.on)}, and everything before it is done.`);
-  out.push(p.name, `${day(now)}. ${bigDay || finish + due}`);
+  const bigDay = g && (g.passed ? `${name} was ${day(g.on)}.` : g.short ? `${name} is ${day(g.on)}, and ${g.left ? 'the work before it' : 'what has to come first'} ends ${day(g.readyDate)}, so it’s late.` : g.left ? `${name} is ${day(g.on)}, with ${spare}${but}.` : g.held ? `${name} is ${day(g.on)}, and what’s left before it is on hold.` : `${name} is ${day(g.on)}, and ${g.others ? 'the work' : 'everything'} before it is done.`);
+  // The other dates that won't be made
+  const missed = p.tasks.filter(t => t.id !== g?.id && at(t.id).short > 0).map(t => `The work for “${t.name}” on ${day(t.on)} ends ${daysText(at(t.id).short)} too late.`);
+  const firm = p.tasks.filter(t => at(t.id).late).map(t => `“${t.name}” has to happen by ${day(t.target)}, and the plan has it on ${day(at(t.id).endDate)}.`);
+  out.push(p.name, `${day(now)}. ${bigDay || finish + due}`, ...missed, ...firm);
   const list = (title, tasks, tail) => { if (tasks.length) out.push('', title, ...tasks.map(t => `- ${t.name}${tail(t)}`)); };
   const weekAgo = addDays(now, -7), who = t => t.who && t.who !== 'Me' ? `, ${t.who}` : '';
   list('Done in the last week', p.tasks.filter(t => t.status === 'done' && t.doneOn > weekAgo && t.doneOn <= now), t => ` (${day(t.doneOn)})`);
@@ -189,6 +214,7 @@ export function planAsText(p, plan, now) {
   const next = plan.order.map(id => p.tasks.find(t => t.id === id)).filter(t => t.status === 'todo');
   list('Next', next.slice(0, 8), t => t.kind === 'milestone' || at(t.id).startDate === at(t.id).endDate && t.kind === 'event' ? ` (${day(at(t.id).endDate)})` : ` (${day(at(t.id).startDate)}${at(t.id).startDate === at(t.id).endDate ? '' : ` to ${day(at(t.id).endDate)}`}${who(t)})`);
   if (next.length > 8) out.push(`- and ${next.length - 8} more`);
+  list('On hold', p.tasks.filter(t => at(t.id).hold), t => t.status === 'hold' ? who(t) : ` (waits for “${p.tasks.find(x => x.id === at(t.id).by).name}”)`);
   const open = type => p.notes.filter(n => n.type === type && !n.closed);
   list('Problems right now', open('issue').map(n => ({ name: n.text.split('\n')[0], who: n.who })), who);
   list('Biggest risks', open('risk').filter(n => n.chance * n.impact >= 4).sort((a, b) => b.chance * b.impact - a.chance * a.impact).slice(0, 3).map(n => ({ name: n.text.split('\n')[0] })), () => '');

@@ -7,9 +7,9 @@
 // Each rule belongs to a lesson (lessons.js), where the reason and its source are.
 // Where a number is this app's own pick and not a source's, the comment says so.
 
-import { DAY, addDays, day, daysText, flow, isSet, stillWaitingFor, workDaysBetween, personOf } from './engine.js?v=1';
+import { DAY, addDays, day, daysText, quoted, flow, isSet, stillWaitingFor, workDaysBetween, personOf } from './engine.js?v=1';
 
-const list = tasks => { const n = tasks.map(t => `“${t.name}”`); return n.length < 2 ? n.join('') : n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`; };
+const list = (tasks, end) => quoted(tasks.map(t => t.name), { end });
 const some = (n, one, many) => n === 1 ? one : many.replace('#', n);
 
 // The first word of a task that says what to do. Not a full list of verbs, so the rule only asks a question.
@@ -40,22 +40,24 @@ export function soundsLikeEvent(project, plan) {
 }
 
 // These only go away when something is done about them. The others can be waved off with “It's fine.”
-export const STAYS = new Set(['late', 'happened', 'missed', 'dayless', 'nameless', 'length', 'wip', 'bare']);
+export const STAYS = new Set(['late', 'happened', 'missed', 'firm', 'dayless', 'nameless', 'length', 'wip', 'bare']);
 export function checkPlan(project, plan, now) {
   const found = [], fine = new Set(project.fine || []);
   const add = (rule, lesson, title, text, fix, tasks = [], no) => found.push({ rule, lesson, title, text, fix, tasks: tasks.map(t => t.id), no });
   const open = (rule, tasks) => tasks.filter(t => !fine.has(`${rule}:${t.id}`));
-  const all = project.tasks, active = all.filter(t => t.status !== 'done' && t.status !== 'hold'), at = id => plan.tasks.get(id);
+  const all = project.tasks, at = id => plan.tasks.get(id), active = all.filter(t => t.status !== 'done' && !at(t.id).hold);
   const work = active.filter(t => t.kind === 'work'), date = iso => day(iso, +now.slice(0, 4)), goal = plan.goal, theDay = goal && all.find(t => t.id === goal.id);
   if (!active.length) return found;
 
-  if (plan.margin !== null && plan.margin < 0) add('late', 'late', goal ? `“${theDay.name}” is ${date(goal.on)}, and the work before it ends ${date(goal.readyDate)}` : `The plan ends ${daysText(plan.margin)} late`, 'Something has to give: the work, the help, the order or the date.', { label: 'Make it fit', go: 'fit' });
+  if (plan.margin !== null && plan.margin < 0) add('late', 'late', goal ? `“${theDay.name}” is ${date(goal.on)}, and ${goal.left ? 'the work before it' : 'what has to come first'} ends ${date(goal.readyDate)}` : `The plan ends ${daysText(plan.margin)} late`, 'Something has to give: the work, the help, the order or the date.', { label: 'Make it fit', go: 'fit' });
 
   // Things on a set day: over, not ready in time, or still without a day.
   const events = active.filter(t => t.kind === 'event'), past = events.filter(t => isSet(t) && at(t.id).endDate < now);
   if (past.length) add('happened', 'real', `Did ${list(past)} happen?`, `It was ${date(past[0].on)}. If it happened, tap Done. If it moved, give it the new day.`, { label: 'Update it', go: 'task', id: past[0].id }, past);
   const missed = events.filter(t => t !== theDay && !past.includes(t) && at(t.id).short > 0);
   if (missed.length) add('missed', 'late', `${list(missed)} won’t be ready in time`, `The work it needs runs ${daysText(at(missed[0].id).short)} past ${date(missed[0].on)}. Move some of it up, or move the day.`, { label: 'Look at it', go: 'task', id: missed[0].id }, missed);
+  const firm = active.filter(t => at(t.id).late);
+  if (firm.length) add('firm', 'late', firm.length > 1 ? `${list(firm)} come after their firm dates` : `${list(firm)} comes after its firm date`, `${firm.length > 1 ? `“${firm[0].name}”` : 'It'} has to happen by ${date(firm[0].target)}, and the plan has it on ${date(at(firm[0].id).endDate)}. Move some of the work before it up, or ask if the date can move.`, { label: 'Look at it', go: 'task', id: firm[0].id }, firm);
   const dayless = events.filter(t => !t.on);
   if (dayless.length) add('dayless', 'fixed', `What day is ${list(dayless)}?`, 'Until it has one, the plan treats it like any other task.', { label: 'Set the day', go: 'task', id: dayless[0].id }, dayless);
   const maybe = [soundsLikeEvent(project, plan)].filter(Boolean);
@@ -74,8 +76,8 @@ export function checkPlan(project, plan, now) {
   if (project.unsure && active.length > 1) add('order', ...(project.unsure === 'app' ? ['first', 'Does every task really wait for the one above it?', 'The app assumed so. If two can happen at the same time, the finish may move up.']
     : ['draft', 'Has anybody checked the order?', 'If an AI drafted this list, what has to come first is where it slips most.']), { label: 'Check the order', go: 'order' });
 
-  const held = open('held', active.filter(t => t.needs.some(n => all.find(x => x.id === n)?.status === 'hold')));
-  if (held.length) add('held', 'first', `${list(held)} ${held.length > 1 ? 'wait' : 'waits'} for something that’s on hold`, 'For now the plan acts as if the held task isn’t there. Is that right?', { label: 'Look at it', go: 'task', id: held[0].id }, held);
+  const stuck = open('held', all.filter(t => t.status === 'todo' && at(t.id).hold)), behind = [...new Set(stuck.map(t => at(t.id).by))];
+  if (stuck.length) add('held', 'first', `${list(stuck)} ${stuck.length > 1 ? 'wait' : 'waits'} for ${behind.length > 1 ? 'something that’s on hold' : `“${all.find(t => t.id === behind[0]).name},” which is on hold`}`, `So ${stuck.length > 1 ? 'they’re' : 'it’s'} out of the plan for now, too. If ${stuck.length > 1 ? 'one of them' : 'it'} can go ahead anyway, take the link away.`, { label: 'Look at it', go: 'task', id: stuck[0].id }, stuck);
 
   // NASA's advice is under twice the time between updates; checking a plan once a week makes that ten work days.
   const long = open('long', work.filter(t => (t.days || 0) > 10));
@@ -83,9 +85,9 @@ export function checkPlan(project, plan, now) {
 
   // Loose ends: nothing waits for them. One is fine, because something has to come last. With a big day ahead, that's the day,
   // and what comes after it doesn't count. Another event on a set day can't slide, so it isn't loose either.
-  const waitedFor = new Set(active.flatMap(t => stillWaitingFor(all, t))), ends = active.filter(t => !waitedFor.has(t.id) && !goal?.after.has(t.id));
+  const waitedFor = new Set(all.filter(t => t.status !== 'done').flatMap(t => t.needs)), ends = active.filter(t => !waitedFor.has(t.id) && !goal?.after.has(t.id));
   const last = theDay || [...ends].sort((a, b) => (b.kind === 'milestone') - (a.kind === 'milestone') || at(b.id).end - at(a.id).end)[0], loose = open('loose', ends.filter(t => t !== last && !isSet(t)));
-  if (loose.length) add('loose', 'ends', some(loose.length, `Nothing waits for ${list(loose)}`, 'Nothing waits for # of the tasks'), loose.length === 1 ? 'It could slide for weeks, and the finish date wouldn’t notice.' : `They could slide for weeks, and the finish date wouldn’t notice: ${list(loose)}.`,
+  if (loose.length) add('loose', 'ends', some(loose.length, `Nothing waits for ${list(loose)}`, 'Nothing waits for # of the tasks'), loose.length === 1 ? 'It could slide for weeks, and the finish date wouldn’t notice.' : `They could slide for weeks, and the finish date wouldn’t notice: ${list(loose, '.')}`,
     last.kind === 'milestone' || isSet(last) ? { label: `Link ${loose.length === 1 ? 'it' : 'them'} to “${last.name}”`, go: 'link', id: last.id } : { label: 'Add a finish line', go: 'finish' }, loose);
 
   // The U.S. Department of Energy's schedule check asks about float over 44 work days.
@@ -95,17 +97,17 @@ export function checkPlan(project, plan, now) {
 
   const names = new Map(); for (const t of active) { const k = t.name.toLowerCase(); names.set(k, [...(names.get(k) || []), t]); }
   const same = open('same', [...names.values()].filter(l => l.length > 1).flat());
-  if (same.length > 1) add('same', 'names', `${same.length} tasks share a name`, `Next month you won’t know which is which: ${list(same)}.`, { label: 'Rename one', go: 'task', id: same[0].id }, same);
+  if (same.length > 1) add('same', 'names', `${same.length} tasks share a name`, `Next month you won’t know which is which: ${list(same, '.')}`, { label: 'Rename one', go: 'task', id: same[0].id }, same);
 
   const vague = open('vague', work.filter(t => !saysWhatToDo(t.name)));
-  if (vague.length) add('vague', 'verb', some(vague.length, 'Does this name say what to do?', 'Do these names say what to do?'), `${list(vague)}. A name that starts with a verb is easier to start.`, { label: 'Rename', go: 'task', id: vague[0].id }, vague);
+  if (vague.length) add('vague', 'verb', some(vague.length, 'Does this name say what to do?', 'Do these names say what to do?'), `${list(vague, '.')} A name that starts with a verb is easier to start.`, { label: 'Rename', go: 'task', id: vague[0].id }, vague);
 
   // The Department of Energy flags a big schedule when more than 5% of its tasks are pinned. For small plans this app waits for three, and a quarter.
   const pinned = open('pinned', active.filter(t => t.notBefore && t.notBefore > now));
   if (pinned.length >= 3 && pinned.length > active.length / 4) add('pinned', 'fixed', `${pinned.length} tasks are pinned to a date`, 'Pinned dates don’t move when something slips, so they can’t warn you. Keep the ones the world picked.', { label: 'Look at one', go: 'task', id: pinned[0].id }, pinned);
 
   const nobody = open('nobody', work.filter(t => !personOf(t)));
-  if (nobody.length) add('nobody', 'name', some(nobody.length, 'One task has nobody’s name on it', '# tasks have nobody’s name on them'), `${list(nobody)}. Who’ll see it through?`, { label: 'Pick someone', go: 'task', id: nobody[0].id }, nobody);
+  if (nobody.length) add('nobody', 'name', some(nobody.length, 'One task has nobody’s name on it', '# tasks have nobody’s name on them'), `${list(nobody, '.')} Who’ll see it through?`, { label: 'Pick someone', go: 'task', id: nobody[0].id }, nobody);
 
   if (['scrum', 'hybrid'].includes(project.method)) {
     const room = project.sprintWeeks * project.workdays.length, big = open('big', work.filter(t => (t.days || 1) > room));
@@ -193,7 +195,7 @@ const TIPS = [
 ];
 
 export function tipContext(project, plan, now, sprint) {
-  const f = flow(project, now), active = project.tasks.filter(t => t.status !== 'done' && t.status !== 'hold'), event = soundsLikeEvent(project, plan);
+  const f = flow(project, now), active = project.tasks.filter(t => t.status !== 'done' && !plan.tasks.get(t.id)?.hold), event = soundsLikeEvent(project, plan);
   const tiny = active.find(t => t.kind === 'work' && t.days && t.days <= 0.5 && plan.tasks.get(t.id)?.critical);
   return {
     project, plan, now, event, date: iso => day(iso, +now.slice(0, 4)),

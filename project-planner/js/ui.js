@@ -65,13 +65,13 @@ export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}
 // How a plan stands, in a few words: when it finishes, or, when everything leads up to an event, the room before it.
 // Whole days only: half a day over is nothing to promise, but half a day short is still short.
 const whole = m => count(Math.floor(m / DAY), 'day'), room = m => m < 0 ? `${daysText(m)} short` : m < DAY ? 'Nothing to spare' : `${whole(m)} to spare`;
-export const standing = plan => plan.goal && plan.margin !== null ? room(plan.margin) : `Finishes ${day(plan.finishDate)}`;
+export const standing = plan => plan.paused ? 'Everything left is on hold' : plan.goal && plan.margin !== null ? room(plan.margin) : `Finishes ${day(plan.finishDate)}`;
 // How much one task can move, in a few words.
 export const slack = (p, plan, a) => a.critical ? 'Can’t slip' : a.past ? `Comes after “${p.tasks.find(t => t.id === plan.goal.id).name}”` : `Can wait until ${day(a.latestEndDate)}`;
 // What a change does: how the plan stands now, and how it stood before if that's different. `better` says which way it went.
 export function moved(was, is) {
-  const now = is.finishDate ? standing(is) : '';
-  if (!now || !was.finishDate || !!was.goal !== !!is.goal || standing(was) === now) return { now, before: '', better: false };
+  const now = is.finishDate || is.paused ? standing(is) : '';
+  if (!is.finishDate || !was.finishDate || !!was.goal !== !!is.goal || standing(was) === now) return { now, before: '', better: false };
   const better = is.goal ? is.margin > was.margin : is.finishDate < was.finishDate, m = was.margin;
   return { now, better, before: is.goal ? `${better ? 'up' : 'down'} from ${m < 0 ? room(m) : m < DAY ? 'nothing' : is.margin < 0 ? room(m) : whole(m)}` : `${better ? 'up from' : 'moved from'} ${day(was.finishDate)}` };
 }
@@ -83,6 +83,27 @@ export function fold(id, label, content, { open = false, extra, cls = '' } = {})
   const el = h('details', { class: `fold ${cls}`.trim(), open: isOpen, 'data-key': `fold-${id}` }, h('summary', {}, h('span', { class: 'fold-name' }, label), extra && h('span', { class: 'fold-extra' }, extra), icon('next', 20)), h('div', { class: 'fold-in' }, content));
   el.addEventListener('toggle', () => folds.set(id, el.open));
   return el;
+}
+
+// ---------- Keeping the focus ----------
+// Remembers what has the focus, to find it again once everything is drawn anew: by its key, or else by what it is and says.
+// If it's gone, the button or link that came before it. (Never another field: that would bring up a phone's keyboard.)
+export function remember(place, el = document.activeElement) {
+  if (!el || el === place || !place.contains(el)) return () => null;
+  const says = x => x.getAttribute('data-key') || [x.tagName, x.textContent, x.getAttribute('aria-label')].join('|'), PRESS = 'a[href], button, summary', tag = el.tagName, mine = says(el);
+  const before = [...place.querySelectorAll(PRESS)].filter(x => x !== el && x.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).map(says).reverse();
+  return now => { const same = [...now.querySelectorAll(tag)].find(x => says(x) === mine); if (same) return same;
+    const all = new Map([...now.querySelectorAll(PRESS)].map(x => [says(x), x])); return all.get(before.find(x => all.has(x))) || null; };
+}
+
+// ---------- A date, picked or typed ----------
+// While somebody is still typing (no day yet, or a year like 2, 20, 202), nothing happens. A date left half typed goes back to the last whole one.
+let inUse = null;          // the field being typed in: between its month and its day, the browser says for a moment that nothing has the focus
+export function dateBox(label, value, pick, { required, ...props } = {}) {
+  let last = value || ''; const good = el => el.value ? el.value >= '2000-01-01' && el.value <= '2099-12-31' : !required && !el.validity.badInput;
+  const take = el => { if (good(el) && el.value !== last) { last = el.value; pick(last || null); } };
+  return h('input', { type: 'date', min: '2000-01-01', max: '2099-12-31', required, value: last, 'aria-label': label, ...props, on: {
+    change: e => { inUse = e.target; take(e.target); inUse = null; }, blur: e => { if (good(e.target)) take(e.target); else e.target.value = last; } } });
 }
 
 // ---------- One choice out of a few ----------
@@ -97,6 +118,32 @@ const sheets = [];
 let afterClose = null, closing = false;          // closing: already on the way back, so a second tap does nothing
 export const sheetIsOpen = () => sheets.length > 0;
 
+// While a finger or a mouse button is down, or Tab is moving on, a sheet holds still. Leaving a field can change what the sheet
+// says, and a button that's replaced in the middle of a press loses the tap. The sheet is drawn again right after.
+let still = false; const toDraw = new Set();
+const letGo = () => { still = false; for (const s of [...toDraw]) s.draw(); };
+addEventListener('mousedown', e => { if (!e.button) still = true; }, true);
+for (const name of ['mouseup', 'dragend']) addEventListener(name, () => setTimeout(letGo), true);
+addEventListener('click', () => { still = false; }, true);
+addEventListener('keydown', e => { if (e.key === 'Tab') { still = true; setTimeout(letGo); } }, true);
+
+// Puts new content into a sheet, except for the field somebody is typing in: that one stays, and everything around it changes.
+// (A date field that's replaced after its month would send the day into the month again.) False means it couldn't be done.
+function fillAround(was, now, field, twin) {
+  const path = (el, top) => { const out = []; for (; el && el !== top; el = el.parentNode) out.unshift(el); return out; }, a = path(field, was), b = path(twin, now);
+  if (a.length !== b.length || a.some((el, i) => el.tagName !== b[i].tagName)) return false;
+  let from = was, to = now;
+  a.forEach((el, i) => {
+    while (from.firstChild !== el) from.firstChild.remove();
+    while (el.nextSibling) el.nextSibling.remove();
+    while (to.firstChild !== b[i]) from.insertBefore(to.firstChild, el);
+    while (b[i].nextSibling) from.append(b[i].nextSibling);
+    [from, to] = [el, b[i]];
+  });
+  if (field.type !== 'date' && field.value !== twin.value) field.value = twin.value;
+  return true;
+}
+
 export function sheet({ title, body, foot, onClose, cls = '' }) {
   const changing = typeof title === 'function', words = changing ? title() : title;          // a title that follows what's picked inside
   const box = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-label': typeof words === 'string' ? words : 'Details' });
@@ -105,11 +152,15 @@ export function sheet({ title, body, foot, onClose, cls = '' }) {
     box, onClose,
     close() { if (!closing) { closing = true; history.back(); } },
     draw() {
-      const top = inside.scrollTop, key = box.contains(document.activeElement) ? document.activeElement.closest('[data-key]')?.getAttribute('data-key') : null;
-      fill(inside, body(api)); if (changing) head.firstChild.textContent = title();
-      if (foot) { fill(feet, foot(api)); feet.hidden = !feet.childNodes.length; }
+      if (still) return void toDraw.add(api);
+      toDraw.delete(api);
+      const top = inside.scrollTop, at = inUse && box.contains(inUse) ? inUse : document.activeElement, below = !!feet?.contains(at), find = remember(inside, at);
+      const next = h('div', {}, body(api)), twin = find(next);
+      const typing = twin && twin !== at && at.matches('input:not([type=checkbox]), textarea');
+      if (!typing || !fillAround(inside, next, at, twin)) { inside.replaceChildren(...next.childNodes); if (twin) twin.focus({ preventScroll: true }); }
+      if (changing) head.firstChild.textContent = title();
+      if (foot) { fill(feet, foot(api)); feet.hidden = !feet.childNodes.length; if (below) feet.querySelector('.main')?.focus({ preventScroll: true }); }
       inside.scrollTop = top;
-      if (key) inside.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
     },
   };
   const head = h('div', { class: 'sheet-head' }, h('h2', { tabindex: '-1' }, words), button(icon('close'), api.close, { class: 'icon-button', 'aria-label': 'Close' }));
@@ -129,7 +180,7 @@ export function sheet({ title, body, foot, onClose, cls = '' }) {
 addEventListener('popstate', () => {
   closing = false;
   const depth = history.state?.sheet || 0;
-  while (sheets.length > depth) { const s = sheets.pop(); if (s.box.open) s.box.close(); s.box.remove(); s.onClose?.(); }
+  while (sheets.length > depth) { const s = sheets.pop(); toDraw.delete(s); if (s.box.open) s.box.close(); s.box.remove(); s.onClose?.(); }
   if (!sheets.length && afterClose) { const next = afterClose; afterClose = null; next(); }
 });
 // Do something once every sheet is closed (like opening another screen).
@@ -140,19 +191,19 @@ export function closeAll(then) {
 }
 
 // ---------- A short message at the bottom, with one thing you can do about it. A tap on its words puts it away. ----------
-let gone, shownAt = 0;
+let gone, coming, shownAt = 0;
+export const hideToast = () => { cancelAnimationFrame(coming); clearTimeout(gone); document.querySelector('.toast')?.classList.remove('on'); };
 export function toast(text, ...actions) {
+  hideToast();
   let el = document.querySelector('.toast');
   if (!el) { el = h('div', { class: 'toast', role: 'status' }); document.body.append(el); }
-  clearTimeout(gone);
-  const hide = () => { el.classList.remove('on'); clearTimeout(gone); };
-  fill(el, h('span', { on: { click: hide } }, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { hide(); act(); })));
+  fill(el, h('span', { on: { click: hideToast } }, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { hideToast(); act(); })));
   shownAt = performance.now();
-  requestAnimationFrame(() => el.classList.add('on'));
-  gone = setTimeout(hide, actions.length ? 9000 : 4000);
+  coming = requestAnimationFrame(() => el.classList.add('on'));
+  gone = setTimeout(hideToast, actions.length ? 9000 : 4000);
 }
 // On the way to another screen, an old message goes. One that was shown a moment ago is about that move, so it stays.
-export const hideOldToast = () => { if (performance.now() - shownAt > 900) document.querySelector('.toast')?.classList.remove('on'); };
+export const hideOldToast = () => { if (performance.now() - shownAt > 900) hideToast(); };
 
 export async function copyText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch { /* older browsers, and some in-app ones */ }

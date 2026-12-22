@@ -75,6 +75,10 @@ p .plain { padding: 0; }
 .aside { color: var(--muted); font-size: 15.5px; margin-top: 16px; }
 .empty { color: var(--muted); padding: 12px 0; }
 .late { color: var(--red-text); font-weight: 600; }
+/* The browser won't save: stays under the bar at the top until it does. */
+.not-saving { position: sticky; top: 54px; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px var(--side) 12px; background: var(--page); border-block: 2px solid var(--red); }
+.home-head + .not-saving { top: 0; }
+.not-saving p { flex: 1 1 260px; font-size: 16px; line-height: 1.35; }
 .late.after { padding: 12px 0; }
 .pre { white-space: pre-line; }
 .small-title { font-size: 17px; font-weight: 600; font-stretch: 100%; letter-spacing: 0; margin: 26px 0 6px; }

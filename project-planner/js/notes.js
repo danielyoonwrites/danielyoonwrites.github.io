@@ -1,8 +1,8 @@
 // Notes: decisions, risks, issues, changes and plain notes.
 
-import { h, button, link, icon, rich, fold, choices, sheet, day, toast, closeAll } from './ui.js?v=1';
+import { h, button, link, icon, rich, fold, choices, sheet, dateBox, day, toast, closeAll } from './ui.js?v=1';
 import { cleanNote } from './store.js?v=1';
-import { makePlan } from './engine.js?v=1';
+import { planFor } from './engine.js?v=1';
 import { tipContext } from './coach.js?v=1';
 import { tipStrip } from './plan.js?v=1';
 import * as state from './state.js?v=1';
@@ -24,7 +24,7 @@ export function notesScreen(id) {
   const p = state.project(id), now = state.now();
   const sorted = { issue: (a, b) => a.closed - b.closed || b.on.localeCompare(a.on), risk: (a, b) => a.closed - b.closed || b.chance * b.impact - a.chance * a.impact };
   return { title: p.name, back: '#/', project: p, tab: 'notes', body: [
-    tipStrip(id, 'notes', tipContext(p, makePlan(p, { now }), now)),
+    tipStrip(id, 'notes', tipContext(p, planFor(p, now), now)),
     h('p', { class: 'field-name' }, 'Write something down'),
     h('div', { class: 'chips' }, Object.entries(KINDS).map(([k, [one]]) => button(one, () => openNote(id, { type: k }), { class: 'chip', 'data-key': `add-${k}` }))),
     !p.notes.length ? h('p', { class: 'empty' }, 'Nothing here yet. After a meeting or a big choice, write one line: what was decided, and why.')
@@ -43,8 +43,9 @@ export function openNote(pid, { id, type = 'note', text = '' } = {}) {
     n.type === 'risk' && [level('How likely is it?', 'chance', ['1 Low', '2 Medium', '3 High']), level('How much would it hurt?', 'impact', ['1 Low', '2 Medium', '3 High']),
       h('p', { class: `exposure ${size(n)}` }, rich(`${n.chance} × ${n.impact} = ${n.chance * n.impact}. `), n.chance * n.impact >= 6 ? 'That’s a big one, so give it a plan today.' : n.chance * n.impact >= 3 ? 'Keep an eye on it.' : 'Good to know, and nothing to do for now.'),
       h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'If it happens, then I’ll…'), h('span', { class: 'hint' }, rich('A [contingency plan|contingency-plan]. Easier to make today than on the day.')), h('textarea', { rows: 2, value: n.plan || '', 'data-key': 'plan', on: { input: e => { n.plan = e.target.value; } } }))],
+    n.type === 'issue' && was?.plan && h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'The plan you made for this'), h('textarea', { rows: 2, value: n.plan || '', 'data-key': 'plan', on: { input: e => { n.plan = e.target.value; } } })),
     ['issue', 'change', 'risk', 'decision'].includes(n.type) && h('label', { class: 'field' }, h('span', { class: 'field-name' }, { issue: 'Who’s on it?', change: 'Who agreed?', risk: 'Who’s watching it?', decision: 'Who decided?' }[n.type]), h('input', { type: 'text', maxlength: 40, value: n.who, 'data-key': 'who', on: { input: e => { n.who = e.target.value; } } })),
-    h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'When'), h('input', { type: 'date', value: n.on, 'data-key': 'on', on: { change: e => { if (e.target.value) n.on = e.target.value; } } })),
+    h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'When'), dateBox('When', n.on, v => { n.on = v; }, { required: true, 'data-key': 'on' })),
     n.link && link('Where it happened', n.link, { class: 'plain' }),
     was && h('div', { class: 'row-buttons' },
       n.type === 'risk' && !n.closed && button('It happened: make it an issue', () => { n = { ...cleanNote({ ...n, type: 'issue', on: now, text: n.text || 'x' }), text: n.text }; s.box.querySelector('h2').textContent = 'Issue'; s.draw(); }, { class: 'second' }),

@@ -1,8 +1,8 @@
 // The first screen, making a project, its settings, and the backup file.
 
-import { makePlan, moveDue, daysText, DAY } from './engine.js?v=1';
-import { h, button, icon, rich, fold, sheet, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=1';
-import { cleanProject, backupText, readBackup, uid } from './store.js?v=1';
+import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=1';
+import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=1';
+import { cleanProject, backupText, readBackup, compare, uid } from './store.js?v=1';
 import { readList, makeTasks } from './read.js?v=1';
 import { LESSONS } from './lessons.js?v=1';
 import { TERMS } from './terms.js?v=1';
@@ -14,15 +14,18 @@ import * as state from './state.js?v=1';
 
 // ---------- The first screen ----------
 function projectRow(p) {
-  const plan = makePlan(p, { now: state.now() }), open = p.tasks.filter(t => t.status !== 'done' && t.status !== 'hold'), doing = open.filter(t => t.status === 'doing');
-  const when = !p.tasks.length ? 'No tasks yet' : plan.allDone ? `Finished ${day(plan.finishDate)}` : plan.goal ? `${plan.goal.passed ? 'It was ' : ''}${dayWithName(plan.goal.on)}` : plan.finishDate ? `Finishes ${dayWithName(plan.finishDate)}` : 'Everything is on hold';
+  const plan = planFor(p, state.now()), open = p.tasks.filter(t => t.status !== 'done' && t.status !== 'hold'), doing = open.filter(t => t.status === 'doing');
+  const when = !p.tasks.length ? 'No tasks yet' : plan.allDone ? `Finished ${day(plan.finishDate)}` : plan.goal ? `${plan.goal.passed ? 'It was ' : ''}${dayWithName(plan.goal.on)}` : plan.finishDate ? `Finishes ${dayWithName(plan.finishDate)}` : 'Everything left is on hold';
   const late = plan.margin !== null && plan.margin < 0 && !plan.allDone, next = doing[0] || plan.order.map(id => p.tasks.find(t => t.id === id)).find(t => t.status === 'todo');
   return h('li', {}, h('a', { class: 'line', href: `#/p/${p.id}` }, h('span', {}, h('strong', {}, p.name), h('small', {}, when, late && [', ', h('b', { class: 'late' }, `${daysText(plan.margin)} ${plan.goal ? 'short' : 'late'}`)], next && `. ${doing[0] ? 'Now' : 'Next'}: ${next.name}`)), icon('next', 20)));
 }
 
+// One plan that can't be shown doesn't take the others with it.
+const rowFor = p => { try { return projectRow(p); } catch (e) { console.error(e); return h('li', {}, h('a', { class: 'line', href: `#/p/${p.id}` }, h('span', {}, h('strong', {}, p.name), h('small', {}, 'The app can’t show this one right now.')), icon('next', 20))); } };
+
 // A small picture of a real plan, from the example.
 function preview() {
-  const p = exampleProject(state.now()), plan = makePlan(p, { now: state.now() });
+  const p = exampleProject(state.now()), plan = planFor(p, state.now());
   const ids = plan.order.filter(id => ['crop', 'tall', 'text', 'clips', 'week', 'polish', 'done'].includes(id));
   return h('a', { class: 'preview', href: '#/p/example', 'aria-label': 'Look at a real plan, the video editor on this site' },
     h('span', { class: 'preview-head' }, h('span', {}, 'Video editor'), h('strong', {}, dayWithName(plan.finishDate))), timeline(p, plan, state.now(), { ids, ticks: 3 }),
@@ -38,7 +41,7 @@ export function homeScreen() {
     h('div', { class: 'row-buttons' }, any && button('Save a backup file', saveBackup, { class: 'second' }), button('Open a backup file', openBackup, { class: any ? 'plain' : 'second' }))]);
   const learn = h('section', { class: 'home-learn' }, h('h2', {}, 'Learn as you go'), h('p', {}, `${LESSONS.length} tips on how to run a project and why, and ${TERMS.length} terms in plain English.`), learnRows());
   if (any) return { title: 'Your projects', home: true, body: [
-    h('ul', { class: 'lines big-lines' }, list.map(projectRow)),
+    h('ul', { class: 'lines big-lines' }, list.map(rowFor)),
     h('div', { class: 'row-buttons' }, h('a', { class: 'main', href: '#/new' }, state.draft() ? 'Finish the one you started' : 'Plan another'), h('a', { class: 'plain', href: '#/p/example' }, 'Look at a real one')), learn, backup] };
   return { title: 'Know what to do today, and when you’ll be done.', home: true, hero: true, body: [
     h('div', { class: 'hero' }, h('div', {}, h('p', { class: 'lead' }, 'Type what needs doing. The app works out the dates, shows you what can’t slip, and teaches you how project managers think along the way.'),
@@ -46,21 +49,33 @@ export function homeScreen() {
     learn, backup] };
 }
 
-function saveBackup() { download(`project-planner-${state.now()}.json`, backupText(state.everything()), 'application/json'); state.backedUp(); toast('Saved a backup file. Keep it somewhere you’ll find it.'); }
+export function saveBackup() { download(`project-planner-${state.now()}.json`, backupText(state.everything()), 'application/json'); state.backedUp(); toast('Saved a backup file. Keep it somewhere you’ll find it.'); }
 function openBackup() {
   const pick = h('input', { type: 'file', accept: '.json,application/json', on: { change: async () => {
     const f = pick.files[0]; if (!f) return; const saved = f.size < 2e7 ? readBackup(await f.text()) : null;
     if (!saved) return toast('That isn’t a backup from this app.');
-    state.bringBack(saved); toast(`${count(saved.projects.length, 'project')} brought back.`); } } });
+    const { missing, newer, older } = compare(saved, state.projects());
+    const take = more => { const took = [...missing, ...newer, ...more], r = state.bringBack(saved, took), names = list => list.length > 1 ? count(list.length, 'project') : `“${list[0].name}”`;
+      toast([missing.length && `${count(missing.length, 'project')} brought back.`, newer.length && `${names(newer)} ${newer.length > 1 ? 'were' : 'was'} newer in the file, so that’s what you have now.`, more.length && `${names(more)} ${more.length > 1 ? 'are' : 'is'} back to how the file has it.`,
+        !took.length && (older.length ? 'Nothing changed.' : 'Everything in that file is already here.')].filter(Boolean).join(' '), took.length > 0 && ['Undo', r.undo]); };
+    if (older.length) whichOne(older, take); else take([]); } } });
   pick.click();
+}
+// Only asked when the file has an older copy of something that's here. Closing it keeps the ones here.
+function whichOne(older, then) {
+  const one = older.length === 1, mine = state.project(older[0].id), when = p => p.changed ? day(today(new Date(p.changed))) : ''; let picked = [];
+  const dates = one && when(mine) && when(older[0]) && when(mine) !== when(older[0]) ? ` The one here was changed ${when(mine)}, and the one in the file ${when(older[0])}.` : ` The ${one ? 'one' : 'ones'} here ${one ? 'was' : 'were'} changed later.`;
+  const s = sheet({ title: one ? 'Which one do you want?' : 'Which ones do you want?', body: () => [
+    h('p', { class: 'reading' }, one ? `“${older[0].name}” is in that file, and it’s here, too.` : `${count(older.length, 'project')} in that file are here, too: ${quoted(older.map(p => p.name), { end: '.' })}`, dates),
+    h('div', { class: 'row-buttons' }, button(one ? 'Keep the one here' : 'Keep the ones here', () => s.close(), { class: 'main' }), button(one ? 'Use the one from the file' : 'Use the ones from the file', () => { picked = older; s.close(); }, { class: 'second' }))],
+    onClose: () => then(picked) });
 }
 
 // ---------- A new project, one thing on each screen ----------
 const fresh = () => ({ name: '', goal: '', start: state.now(), due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' });
 const dayChips = (value, set) => h('div', { class: 'chips week' }, [1, 2, 3, 4, 5, 6, 0].map(d => button(LONG_DAYS[d].slice(0, 3), () => set(value.includes(d) ? value.filter(x => x !== d) : [...value, d].sort()), { 'aria-pressed': String(value.includes(d)), 'aria-label': LONG_DAYS[d], 'data-key': `weekday-${d}` })));
-const daysOffBox = (value, set) => { let picked = '';
-  return h('div', { class: 'field' }, h('span', { class: 'hint' }, 'Holidays, trips, any day you won’t work on this.'), value.length > 0 && h('div', { class: 'chips' }, value.map(d => button([day(d), icon('close', 16)], () => set(value.filter(x => x !== d)), { class: 'chip on', 'aria-label': `Remove ${day(d)}` }))),
-    h('span', { class: 'date-row' }, h('input', { type: 'date', 'aria-label': 'A day off', 'data-key': 'day-off', on: { change: e => { picked = e.target.value; } } }), button('Add', () => { if (picked) set([...new Set([...value, picked])].sort()); }, { class: 'second' }))); };
+const daysOffBox = (value, set) => h('div', { class: 'field' }, h('span', { class: 'hint' }, 'Holidays, trips, any day you won’t work on this.'), value.length > 0 && h('div', { class: 'chips' }, value.map(d => button([day(d), icon('close', 16)], () => set(value.filter(x => x !== d)), { class: 'chip on', 'aria-label': `Remove ${day(d)}` }))),
+    h('span', { class: 'date-row' }, dateBox('A day off', '', () => {}, { 'data-key': 'day-off' }), button('Add', e => { const picked = e.currentTarget.parentNode.querySelector('input').value; if (picked) set([...new Set([...value, picked])].sort()); }, { class: 'second', 'data-key': 'add-day-off' })));
 
 // After a plan is made, the three steps behind it are over: going back passes them by and ends on the first screen.
 let justMade = false;
@@ -79,8 +94,8 @@ export function newScreen(step = 1) {
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'It’s done when…'), h('span', { class: 'hint' }, rich('Something a friend could check just by looking. You can skip this and come back.')), h('textarea', { rows: 3, maxlength: 600, value: d.goal, placeholder: 'the walls are blue and a guest can sleep in there', on: { input: e => keep({ goal: e.target.value }) } })),
     h('div', { class: 'row-buttons' }, h('button', { type: 'submit', class: 'main' }, 'Next')))] };
   if (step === 2) return { title: 'When can you work on it?', back: '#/new/1', body: [head,
-    h('div', { class: 'two' }, h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Starts'), h('input', { type: 'date', value: d.start, on: { change: e => keep({ start: e.target.value || state.now() }) } })),
-      h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), h('input', { type: 'date', value: d.due, on: { change: e => keep({ due: e.target.value }) } }))),
+    h('div', { class: 'two' }, h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Starts'), dateBox('Starts', d.start, v => keep({ start: v }), { required: true })),
+      h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), dateBox('Due', d.due, v => keep({ due: v || '' })))),
     h('p', { class: 'hint' }, 'No due date? Leave it empty.'),
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), h('span', { class: 'hint' }, 'Only the days you’ll really have for this project.'), dayChips(d.workdays, v => again({ workdays: v }))),
     fold('new-off', 'Days off', daysOffBox(d.daysOff, v => again({ daysOff: v })), { extra: d.daysOff.length ? String(d.daysOff.length) : '' }),
@@ -99,13 +114,13 @@ export function openSettings(pid) {
   const s = sheet({ title: 'About this project', body: () => [
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Name'), h('input', { type: 'text', maxlength: 80, value: p.name, 'data-key': 'name', on: { input: e => { p.name = e.target.value; } } })),
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'It’s done when…'), h('span', { class: 'hint' }, 'Something a friend could check just by looking.'), h('textarea', { rows: 3, maxlength: 600, value: p.goal, 'data-key': 'goal', on: { input: e => { p.goal = e.target.value; } } })),
-    h('div', { class: 'two' }, h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Starts'), h('input', { type: 'date', value: p.start, 'data-key': 'start', on: { change: e => { if (e.target.value) set({ start: e.target.value }); } } })),
-      h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), h('input', { type: 'date', value: p.due || '', 'data-key': 'due', on: { change: e => { const due = e.target.value || null; set({ due, tasks: moveDue(was, due).tasks }); } } }))),
+    h('div', { class: 'two' }, h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Starts'), dateBox('Starts', p.start, v => set({ start: v }), { required: true, 'data-key': 'start' })),
+      h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), dateBox('Due', p.due, due => set({ due, tasks: moveDue(was, due).tasks }), { 'data-key': 'due' }))),
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), dayChips(p.workdays, v => { if (v.length) set({ workdays: v }); })),
     fold('settings-off', 'Days off', daysOffBox(p.daysOff, v => set({ daysOff: v })), { extra: p.daysOff.length ? String(p.daysOff.length) : '' }),
     p.baseline && h('div', { class: 'row-buttons' }, button('Remove the baseline', () => set({ baseline: null }), { class: 'plain' })),
     !p.example && h('div', { class: 'row-buttons' }, button('Delete this project', () => { gone = true; closeAll(() => { state.remove(pid); location.replace('#/'); toast(`Deleted “${was.name}.”`, ['Undo', () => state.put(was)]); }); }, { class: 'plain danger' }))],
-    foot: () => { const plan = makePlan(p, { now: state.now() }); return h('p', {}, h('span', {}, plan.finishDate && !plan.allDone ? [h('b', {}, standing(plan)), !plan.goal && plan.margin !== null && (plan.margin < 0 ? `, ${daysText(plan.margin)} late` : `, ${count(Math.floor(plan.margin / DAY), 'day')} to spare`)] : ''), button('Close', () => s.close(), { class: 'main' })); },
+    foot: () => { const plan = planFor(p, state.now()); return h('p', {}, h('span', {}, (plan.finishDate || plan.paused) && !plan.allDone ? [h('b', {}, standing(plan)), !plan.goal && plan.margin !== null && (plan.margin < 0 ? `, ${daysText(plan.margin)} late` : `, ${count(Math.floor(plan.margin / DAY), 'day')} to spare`)] : ''), button('Close', () => s.close(), { class: 'main' })); },
     onClose: () => { if (gone) return; const next = { ...p, name: p.name.trim() || was.name }; if (JSON.stringify(cleanProject(next)) === JSON.stringify(cleanProject(was))) return state.catchUp();
       const r = state.change(pid, x => ({ ...moveDue(x, next.due), name: next.name, goal: next.goal, start: next.start, workdays: next.workdays, daysOff: next.daysOff, baseline: next.baseline })), along = r.is.tasks.find(t => was.tasks.some(o => o.id === t.id && o.on !== t.on));
       toast(along ? `Saved. “${along.name}” moved to ${day(along.on)}, too.` : 'Saved.', ['Undo', r.undo]); } });
