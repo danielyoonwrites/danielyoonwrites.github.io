@@ -63,6 +63,20 @@ for (const lang of LANGS) for (const big of [false, true]) job(() => open("#home
   same(`the top of every screen in ${lang}${big ? ", larger text" : ""}`, wrong, []);
 }, { lang, big, width: 360, height: 640 }));
 
+// The same 911 button in a short window: a phone held sideways, and a low window on a computer.
+for (const lang of LANGS) for (const big of [false, true]) job(() => open("#home", async p => {
+  const hidden = [];
+  for (const [width, height] of [[640, 280], [740, 320], [915, 340], [960, 485], [1280, 560]]) {
+    await p.setViewportSize({ width, height });
+    for (const r of ["#home", "#report", "#transit"]) {
+      await p.evaluate(r => { location.hash = r; }, r); await p.waitForFunction(r => document.documentElement.dataset.screen === r.slice(1), r);
+      const spare = await p.evaluate(() => { scrollTo(0, 0); return Math.floor(document.querySelector(".tabs").getBoundingClientRect().top - document.getElementById("sosCall").getBoundingClientRect().bottom); });
+      if (spare < 0) hidden.push(`${width}x${height} ${r}: ${-spare}px hidden`);
+    }
+  }
+  same(`911 is in view in a short window in ${lang}${big ? ", larger text" : ""}`, hidden, []);
+}, { lang, big, width: 640, height: 280 }));
+
 // ---- The skip link keeps you on the screen you're on, and moves focus to the main area.
 for (const r of SCREENS) job(() => open("#" + r, async p => {
   const before = await title(p);
