@@ -216,7 +216,7 @@ export function tryToStart(pid, id) {
   if (p.method !== 'kanban' || f.wip < p.wipLimit) return startTask(pid, id);
   const s = sheet({ title: `You already have ${f.wip} going`, body: () => [
     h('p', { class: 'reading' }, `Your limit is ${p.wipLimit}. Finish one of these first, or find out what it’s stuck on.`),
-    h('ul', { class: 'items' }, f.doing.map(d => { const t = p.tasks.find(x => x.id === d.id); return h('li', {}, h('span', { class: 'today-name' }, h('strong', {}, t.name), h('small', {}, `Day ${d.age}`)), button('Done', () => closeAll(() => finishTask(pid, t.id)), { class: 'small' })); })),
+    h('ul', { class: 'items' }, f.doing.map(d => { const t = p.tasks.find(x => x.id === d.id); return h('li', {}, h('span', { class: 'today-name' }, h('strong', {}, t.name), h('small', {}, `Day ${d.age}`)), button('Done', () => closeAll(() => finishTask(pid, t.id)), { class: 'small', 'aria-label': `Done: ${t.name}` })); })),
     h('div', { class: 'row-buttons' }, button('Start it anyway', () => closeAll(() => startTask(pid, id)), { class: 'second' }), button('Why have a limit?', () => openLesson('finish-first'), { class: 'plain' }))] });
   return s;
 }

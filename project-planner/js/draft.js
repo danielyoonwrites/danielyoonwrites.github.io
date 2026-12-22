@@ -14,7 +14,7 @@ import * as state from './state.js?v=3';
 const notesFrom = read => [...read.risks.map(r => ({ type: 'risk', ...r })), ...read.assumptions.map(a => ({ type: 'note', text: `We’re assuming: ${a}` }))];
 const made = read => ({ ...makeTasks(read), notes: notesFrom(read) });
 // A list that somebody typed or pasted
-export const fromList = (text, how) => made(readList(text, how));
+export const fromList = (text, how) => made(readBox('list', text, how));
 // What to say when some links in a list couldn't be made
 export const aboutLinks = made => [made.broken > 0 && `The list went round in a circle, so ${count(made.broken, 'link')} had to go.`, made.lost > 0 && `${count(made.lost, 'link')} pointed at a task that isn’t there.`, made.broken + made.lost > 0 && 'Check the order.'].filter(Boolean).join(' ');
 
@@ -33,14 +33,14 @@ const readBox = (from, text, how) => readList(withoutRequest(text), { ...how, fo
 let last = {};
 function readDraft(key, how) {
   const { from, text, add } = onLook(key), list = isNew(key) && from !== 'list' ? state.box(key, 'list') : '', is = JSON.stringify([from, text, add, list, how]); if (last.is === is) return last.read;
-  const its = from ? readBox(from, text, how) : readAnswer(text, how), typed = from === 'list' ? its.rest.join('\n') : list;
+  const its = from ? readBox(from, text, how) : { ...readAnswer(text, how), unread: [] }, typed = from === 'list' ? its.rest.join('\n') : list;
   last = { is, read: { ...keepAll(typed, its, { ...how, add: !!typed && add === typed, under: from === 'list' ? '' : 'What you typed' }), typed } }; return last.read;
 }
 // As tasks, without the ones that were left out
 export function fromDraft(key, how) { const { out } = onLook(key), all = made(readDraft(key, how)); return { ...all, tasks: out.map(i => all.tasks[i]?.id).filter(Boolean).reduce((list, id) => withoutTask(list, id), all.tasks) }; }
 
-// If the plan is made from the button's draft, an answer that's still in its box wasn't used.
-export const unused = key => { const a = onLook(key), answer = state.box(key, 'answer'); return a && !a.from && answer.trim() ? { list: '', answer } : null; };
+// An answer that's still in its box when the plan is made from something else wasn't used, so it goes along with the project.
+export const unused = key => { const answer = state.box(key, 'answer'); return onLook(key)?.from !== 'answer' && withoutRequest(answer).trim() ? { list: '', answer } : null; };
 
 // ---------- One draft at a time for each project ----------
 // The key is the project's id; the one that's still being typed in has an id, too. The AI goes on writing while somebody looks at
@@ -70,10 +70,9 @@ function start(key, { about, how }) {
 }
 const over = job => { clearInterval(job.clock); writing.delete(job.key); stayAwake(); };
 function finish(job, { end, why, seconds, cents }) {
-  const { key, how, on } = job, text = end === 'done' ? job.text : end === 'declined' ? '' : whole(job.text), { tasks, assumptions } = readAnswer(text, how), got = tasks.length ? { text, end, seconds, cents, out: [], add: '', on } : null;
+  const { key, how, on } = job, text = end === 'done' ? job.text : end === 'declined' ? '' : whole(job.text), read = readAnswer(text, how), { tasks } = read, got = tasks.length ? { text, end, seconds, cents, out: [], add: '', on } : null;
   over(job); state.setAnswer(key, end === 'stopped' ? null : got);
-  // An answer without any tasks can be the right one: about a list that has everything, the AI says just that, as something it assumes.
-  if (!got && end !== 'stopped') trouble.set(key, end === 'none' ? why : end !== 'done' ? end : !isNew(key) && assumptions.length ? 'nothing' : 'empty');
+  if (!got && end !== 'stopped') trouble.set(key, end === 'none' ? why : end !== 'done' ? end : nothingNew(key, read) ? 'nothing' : 'empty');
   if (end === 'stopped') { redraw(key); return toast(why ? 'Stopped before the AI began. It may still count as one of today’s drafts.' : 'Stopped. It still counts as one of today’s drafts.', got && ['Keep what came', () => putBack(key, got)]); }
   if (open?.key === key && !open.ai || !redraw(key, { say: got && `${TITLE.look}, ${count(tasks.length, 'task')}.` })) news(key);          // under “Paste a list,” nobody sees it yet
 }
@@ -203,30 +202,31 @@ const ownChat = (key, { about, how, write, off, open: isOpen }) => { const box =
 // says what comes next: `then`, or a look at it first. An AI's answer always gets that, and so does a list that has lines in it which don't fit in.
 // `then.also`: the button takes what's in that box along, so an answer that's still waiting there isn't forgotten.
 function textBox(key, from, { label, hint, example, how, write, then }) {
-  const read = (which = from) => readBox(which, state.box(key, which), how), lookFirst = r => then?.also && read(then.also).tasks.length ? then.also : r.drafted || r.rest.length ? from : '';
+  const read = (which = from) => readBox(which, state.box(key, which), how), lookFirst = r => then?.also && read(then.also).tasks.length ? then.also : r.drafted || r.rest.length || r.unread.length ? from : '';
   const tap = () => { const which = lookFirst(read()); if (!which) then.go(); else if (!lookAt(key, which, how)) now(box).focus(); };
   const box = h('textarea', { rows: then ? 8 : 5, value: state.box(key, from), spellcheck: 'true', 'data-key': from, placeholder: example, on: { input: e => { write({ [from]: e.target.value }); say(); } } });
   const said = h('p', { class: 'hint read-count', role: 'status', 'data-key': `said-${from}` }), next = button('', tap, { class: then ? 'main' : 'second', 'data-key': `use-${from}` });
   const now = el => (box.closest('dialog, main') || next.closest('dialog, main'))?.querySelector(`[data-key=${el.dataset.key}]`) || el;          // drawn again while somebody types: the box stays, and what's around it is new
   const say = () => {
-    const r = read(), n = r.tasks.length, none = r.tasks.filter(t => t.days === null).length;
+    const r = read(), n = r.tasks.length, none = r.tasks.filter(t => t.days === null).length, out = r.rest.length + r.unread.length;
     now(next).textContent = lookFirst(r) ? 'Look it over' : then.label;
-    fill(now(said), n ? [count(n, 'task'), n > none ? ` read, ${count(n - none, 'length')}` : ' read', r.risks.length > 0 && `, ${count(r.risks.length, 'risk')}`, '.', none > 0 && n > none && ` ${none} without a length.`, r.rest.length > 0 && ` ${count(r.rest.length, 'other line')} left out.`]
-      : !box.value.trim() ? ' ' : !withoutRequest(box.value).trim() ? 'That’s the request. Paste it into an AI chat, and copy what the AI answers.' : nothingMissing(key, from, r) ? 'No new tasks in it.' : 'No tasks in it yet.');
+    fill(now(said), n ? [count(n, 'task'), n > none ? ` read, ${count(n - none, 'length')}` : ' read', r.risks.length > 0 && `, ${count(r.risks.length, 'risk')}`, '.', none > 0 && n > none && ` ${none} without a length.`, out > 0 && ` ${count(out, 'other line')} left out.`, r.bare.length > 0 && ` ${quoted(r.bare.map(brief))} ${r.bare.length > 1 ? 'have no tasks under them' : 'has no tasks under it'}.`]
+      : !box.value.trim() ? ' ' : !withoutRequest(box.value).trim() ? 'That’s the request. Paste it into an AI chat, and copy what the AI answers.' : from === 'answer' && nothingNew(key, r) ? 'No new tasks in it.' : 'No tasks in it yet.');
   };
   say(); return { field: [h('label', { class: 'field' }, h('span', { class: 'field-name' }, label), hint && h('span', { class: 'hint' }, hint), box), said], next, say };
 }
-// About a list that has everything, an AI says just that, as something it assumes.
-const nothingMissing = (key, from, { tasks, assumptions }) => from === 'answer' && !isNew(key) && !tasks.length && assumptions.length > 0;
+// About a list that has everything, an AI says just that, as something it assumes: “Assume | Nothing is missing.” (Or in another language, and then it's
+// the only line.) Anything else it wrote is still worth reading, so then its box isn't emptied.
+const SAYS_SO = /^nothing(?: else)?(?: is|['’]s) missing\W*$/i, onlyThat = r => r.assumptions.length === 1 && !r.risks.length && !r.rest.length && !r.unread.length;
+const nothingNew = (key, r) => !isNew(key) && !r.tasks.length && (onlyThat(r) || r.assumptions.some(a => SAYS_SO.test(a)));
 // From a box to the look-over. False: there's nothing in it to look at.
 function lookAt(key, from, how) {
   const text = state.box(key, from), read = readBox(from, text, how);
-  if (nothingMissing(key, from, read)) { begin(key); trouble.set(key, 'nothing'); state.setBox(key, { [from]: '' }); return redraw(key, { up: true }); }
-  if (!read.tasks.length) return false; if (full(state.project(key) || { tasks: [] }, Math.max(read.tasks.length, read.rest.length))) return true;
-  hideToast(); if (from === 'answer') trouble.delete(key); pasted.set(key, { from, text, end: 'done', seconds: 0, cents: null, out: [], add: '', on: Date.now(), since: performance.now() }); return redraw(key, { begins: true });
+  if (from === 'answer' && nothingNew(key, read)) { begin(key); trouble.set(key, 'nothing'); if (onlyThat(read) && SAYS_SO.test(read.assumptions[0])) state.setBox(key, { answer: '' }); return redraw(key, { up: true }); }
+  if (!read.tasks.length) return false; if (noRoom(key, read.tasks.length)) return true;
+  hideToast(); if (from === 'answer') trouble.delete(key); pasted.set(key, { from, text, end: 'done', seconds: 0, cents: null, out: [], add: '', on: Date.now() }); return redraw(key, { begins: true });
 }
-// The button that uses it can be right where “Look it over” was, so the second one of two quick taps doesn't count.
-const afterLook = (key, act) => () => { if (!(performance.now() - pasted.get(key)?.since < 500)) act(); };
+const noRoom = (key, more) => full(state.project(key) || { tasks: [] }, more);
 
 // ---------- While it's being written ----------
 // Its parts (the deliverables), in the order they come
@@ -251,24 +251,27 @@ const elsewhereView = key => h('section', { class: 'draft' }, heading(key, h('p'
 const HOW_IT_ENDED = { cut: 'The AI ran out of room, so the end may be missing.', lost: 'It broke off, so the end may be missing.', stopped: 'You stopped it, so the end is missing.' };
 const long = t => daysText(t.days * DAY);
 const facts = t => [t.kind === 'milestone' ? 'Milestone' : t.kind === 'event' ? ['Event', t.on && day(t.on), t.days > 1 && long(t)].filter(Boolean).join(', ') : t.days === null ? 'No length' : t.kind === 'wait' ? `${long(t)} of waiting` : long(t), t.who && t.who !== 'Me' && t.who, t.priority && t.priority !== 'must' && t.priority, t.note && 'with a note'].filter(Boolean).join(', ');
+// A line as it's shown in a sentence. Its cells had tabs or a | between them.
+const brief = s => { const x = s.replace(/[\s|]+/g, ' ').trim(); return x.length > 80 ? `${x.slice(0, 70).replace(/\s+\S*$/, '')}…` : x.replace(/\.$/, ''); };
 // The typed tasks it doesn't have. One that somebody typed twice can be in there once. In a pasted list, it's what's around the draft, and that
 // can be anything: a task, or a sentence the AI wrote below its answer.
 function whatIsMissing({ found, missing }, from) {
-  const has = new Set(found.map(t => t.name)), names = list => [...new Set(list.map(t => t.name.length > 80 ? `${t.name.slice(0, 70).replace(/\s+\S*$/, '')}…` : t.name.replace(/\.$/, '')))], often = names(missing.filter(t => has.has(t.name))), not = names(missing.filter(t => !has.has(t.name))), many = (list, one, more) => list.length > 1 ? more : one;
+  const has = new Set(found.map(t => t.name)), names = list => [...new Set(list.map(t => brief(t.name)))], often = names(missing.filter(t => has.has(t.name))), not = names(missing.filter(t => !has.has(t.name))), many = (list, one, more) => list.length > 1 ? more : one;
   return (from === 'list' ? [not.length > 0 && `${quoted(not)} ${many(not, 'isn’t in the draft. It', 'aren’t in the draft. They')} looked different from the other lines.`, often.length > 0 && `${quoted(often)} ${many(often, 'is', 'are')} on your list more often than in the draft.`]
     : [not.length > 0 && `You typed ${quoted(not, { end: '.' })} The draft doesn’t have ${many(not, 'it', 'them')} in those words.`, often.length > 0 && `You typed ${quoted(often)} more often than the draft has ${many(often, 'it', 'them')}.`]).filter(Boolean).join(' ');
 }
 
 // `ends` says in a few words what kind of plan it makes.
 function lookView(key, how, { ends } = {}) {
-  const a = onLook(key), read = readDraft(key, how), { tasks, risks, assumptions, missing } = read, out = new Set(a.out), left = tasks.filter((t, i) => !out.has(i)).length, id = `${key}-${a.on}`;
-  const set = (change, how) => { setLook(key, change); redraw(key, how); }, addBack = () => set({ add: read.typed, out: a.out.filter(i => i < tasks.length) }, { up: true });
+  const a = onLook(key), read = readDraft(key, how), { tasks, risks, assumptions, missing, unread } = read, out = new Set(a.out), left = tasks.filter((t, i) => !out.has(i)).length, id = `${key}-${a.on}`;
+  const set = (change, how) => { setLook(key, change); redraw(key, how); }, addBack = () => { if (!noRoom(key, left + missing.length)) set({ add: read.typed, out: a.out.filter(i => i < tasks.length) }, { up: true }); };
   const row = ({ t, i }) => h('li', {}, h('label', { class: `pick ${out.has(i) ? 'off' : ''}` }, h('input', { type: 'checkbox', checked: !out.has(i), 'data-key': `keep-${i}`, on: { change: () => set({ out: out.has(i) ? a.out.filter(x => x !== i) : [...a.out, i] }) } }), h('span', {}, t.name, h('small', {}, facts(t)))));
   const list = items => h('ul', { class: 'dots' }, items.map(x => h('li', {}, x)));
   return h('section', { class: 'draft' }, heading(key, [ends !== undefined && h('p', {}, `${count(left, 'task')}. `, ends), h('p', { class: 'hint' }, 'Open a part to leave something out.')]),
     HOW_IT_ENDED[a.end] && h('p', { class: 'trouble' }, HOW_IT_ENDED[a.end]),
     passcode() && a.cents !== null && h('p', { class: 'hint' }, `Only you see this: it took ${count(a.seconds, 'second')} and cost ${count(a.cents, 'cent')}.`),
     missing.length > 0 && h('div', { class: 'state' }, h('p', {}, whatIsMissing(read, a.from)), button(missing.length === 1 ? 'Add it' : 'Add them', addBack, { class: 'second' })),
+    unread.length > 0 && h('p', { class: 'hint' }, `${quoted([...new Set(unread.map(brief))])} ${unread.length > 1 ? 'aren’t tasks, so they’re' : 'isn’t a task, so it’s'} left out.`),
     assumptions.length > 0 && fold(`guess-${id}`, ['What it guessed', h('small', {}, 'Is any of this wrong?')], [list(assumptions), h('p', { class: 'hint' }, rich('Each guess is an [assumption|assumption]. They go into your notes, so you can check them.'))], { extra: String(assumptions.length) }),
     partsOf(tasks).map(([name, items]) => { const kept = items.filter(x => !out.has(x.i)); return fold(`part-${id}-${name}`, [name || 'Everything else', h('small', { class: 'cut' }, kept.map(x => x.t.name).join(', ') || 'Left out')], h('ul', { class: 'picks' }, items.map(row)), { extra: kept.length < items.length ? `${kept.length} of ${items.length}` : String(items.length) }); }),
     risks.length > 0 && fold(`risks-${id}`, ['What could go wrong', h('small', {}, 'With a plan for each')], [list(risks.map(r => r.text)), h('p', { class: 'hint' }, 'These go into your notes, too.')], { extra: String(risks.length) }));
@@ -287,7 +290,7 @@ export function listStep(d, how, { keep, make }) {
   if (at === 'look') {
     const { tasks } = fromDraft(key, how), is = onLook(key).end === 'done' && tasks.length > 0 && planFor(cleanProject({ ...d, due: d.due || null, tasks }), state.now()), m = is && !is.goal && is.margin !== null ? is.margin : null;
     const late = is && is.margin !== null && is.margin < 0, ends = is && is.finishDate ? h('b', { class: late ? 'late' : null }, standing(is), m !== null && (late ? `, ${daysText(m)} late` : m >= DAY && `, ${count(Math.floor(m / DAY), 'day')} to spare`), '.') : '';
-    return [lookView(key, how, { ends }), h('div', { class: 'row-buttons' }, button('Make the plan', afterLook(key, make), { class: 'main' }), leave(key))];
+    return [lookView(key, how, { ends }), h('div', { class: 'row-buttons' }, button('Make the plan', make, { class: 'main' }), leave(key))];
   }
   // Writing a long list out again would take the AI all the room it has. What's missing from it fits, so that's the way for one.
   const tooLong = () => d.list.trim().length > MOST.typed, hint = h('p', { class: 'hint' }), say = () => fill(hint, tooLong() ? 'Your list is too long for the AI to write out again. Make the plan first. Then tap “Let AI draft it” on Tasks, and it adds what’s missing.'
@@ -319,6 +322,6 @@ export function openAdd(pid, ai) {
     list: () => { list = textBox(pid, 'list', { label: 'One task on each line', hint: HOW_TO_TYPE, example: EXAMPLE, how, write, then: { label: 'Add these', go: () => add() } }); return list.field; } };
   const s = sheet({ title: () => TITLE[at()], onClose: () => { if (open?.s !== s) return; open = null; if (ai) trouble.delete(pid); pasted.delete(pid); dispatchEvent(new Event('redraw')); },
     body: () => BODY[at()](),
-    foot: () => { if (at() === 'list') return h('p', {}, h('span', {}, ''), list.next); if (at() !== 'look') return null; const n = fromDraft(pid, how).tasks.length; return h('p', {}, h('span', {}, n ? count(n, 'task') : 'Everything is left out.'), n > 0 && button('Add these', afterLook(pid, () => add(true)), { class: 'main' })); } });
+    foot: () => { if (at() === 'list') return h('p', {}, h('span', {}, ''), list.next); if (at() !== 'look') return null; const n = fromDraft(pid, how).tasks.length; return h('p', {}, h('span', {}, n ? count(n, 'task') : 'Everything is left out.'), n > 0 && button('Add these', () => add(true), { class: 'main' })); } });
   open = { key: pid, s, ai }; return s;
 }

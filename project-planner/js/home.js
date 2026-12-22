@@ -2,7 +2,7 @@
 
 import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=3';
 import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=3';
-import { cleanProject, backupText, readBackup, compare, uid } from './store.js?v=3';
+import { cleanProject, backupText, readBackup, compare, typedIn, uid } from './store.js?v=3';
 import { LESSONS } from './lessons.js?v=3';
 import { TERMS } from './terms.js?v=3';
 import { timeline } from './plan.js?v=3';
@@ -56,10 +56,13 @@ function openBackup() {
   const pick = h('input', { type: 'file', accept: '.json,application/json', on: { change: async () => {
     const f = pick.files[0]; if (!f) return; const saved = f.size < 2e7 ? readBackup(await f.text()) : null;
     if (!saved) return toast('That isn’t a backup from this app.');
-    const { missing, newer, older } = compare(saved, state.projects());
-    const take = more => { const took = [...missing, ...newer, ...more], r = state.bringBack(saved, took), names = list => list.length > 1 ? count(list.length, 'project') : `“${list[0].name}”`;
-      toast([missing.length && `${count(missing.length, 'project')} brought back.`, newer.length && `${names(newer)} ${newer.length > 1 ? 'were' : 'was'} newer in the file, so that’s what you have now.`, more.length && `${names(more)} ${more.length > 1 ? 'are' : 'is'} back to how the file has it.`,
-        !took.length && (older.length ? 'Nothing changed.' : 'Everything in that file is already here.')].filter(Boolean).join(' '), took.length > 0 && ['Undo', r.undo]); };
+    const { missing, newer, older } = compare(saved, state.projects()), names = list => list.length > 1 ? count(list.length, 'project') : `“${list[0].name}”`;
+    const take = more => {
+      const took = [...missing, ...newer, ...more], kept = older.filter(p => !more.includes(p)), { undo, begun, boxes } = state.bringBack(saved, took, kept);
+      toast([missing.length ? `${count(missing.length, 'project')} brought back${begun === 'back' ? ', and the one you’d started' : ''}.` : begun === 'back' && 'The project you’d started is back.',
+        newer.length && `${names(newer)} ${newer.length > 1 ? 'were' : 'was'} newer in the file, so that’s what you have now.`, more.length && `${names(more)} ${more.length > 1 ? 'are' : 'is'} back to how the file has it.`,
+        boxes.length && `What you’d typed for ${names(boxes)} is back, too.`, begun === 'waits' && 'The file has a project you’d started, too. Finish the one here, and then open the file again.',
+        !took.length && !boxes.length && !begun && (kept.length ? 'Nothing changed.' : 'Everything in that file is already here.')].filter(Boolean).join(' '), (took.length || boxes.length || begun === 'back') && ['Undo', undo]); };
     if (older.length) whichOne(older, take); else take([]); } } });
   pick.click();
 }
@@ -86,7 +89,6 @@ export function startOver() {
   const was = state.draft(), its = state.answer(was.id); state.setDraft(null); if (location.hash === '#/new') dispatchEvent(new Event('redraw')); else location.replace('#/new');
   toast(was.name.trim() ? `“${was.name.trim()}” is gone.` : 'All of that is gone.', ['Undo', () => { state.setDraft(was); if (its) state.setAnswer(was.id, its); dispatchEvent(new Event('redraw')); }]);
 }
-const typedIn = d => !!d && [d.name, d.goal, d.list, d.answer].some(x => x?.trim());
 
 // After a plan is made, the three steps behind it are over: going back passes them by and ends on the first screen.
 let justMade = false;
@@ -94,7 +96,7 @@ const passBy = () => { history.back(); setTimeout(() => { if (justMade && locati
 
 export function newScreen(step = 1) {
   if (justMade && !state.draft()) { queueMicrotask(passBy); return { title: 'New project', back: '#/', body: [] }; }
-  const d = { ...fresh(), ...(state.draft() || {}) }; if (!state.draft()) d.start = state.now(); else if (!state.draft().id) state.setDraft(d);
+  const was = state.draft(), d = { ...fresh(), ...was }; if (was && !was.id) { d.id = uid('n'); state.setDraft(d); }          // from before they had one
   const keep = change => { Object.assign(d, change); state.setDraft(d); }, again = change => { keep(change); dispatchEvent(new Event('redraw')); };
   const to = n => { location.hash = `#/new/${n}`; };
   const head = h('p', { class: 'kicker' }, `Step ${step} of 3`);
@@ -119,7 +121,7 @@ export function newScreen(step = 1) {
     if (!n) { missing(drafted ? 'Keep at least one task.' : 'Type at least one task.'); return document.querySelector('[data-key="list"]')?.focus(); }
     if (full({ tasks: [] }, n)) return;
     const p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: made.notes });
-    state.put(p, { quiet: true, boxes: drafted && unused(d.id) }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
+    state.put(p, { quiet: true, boxes: unused(d.id) }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
     if (made.broken || made.lost) toast(aboutLinks(made));
   };
   return { title: 'What needs doing?', back: '#/new/2', body: [head, listStep(d, how, { keep, make })] };

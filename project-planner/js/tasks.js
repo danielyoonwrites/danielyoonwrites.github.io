@@ -2,7 +2,7 @@
 
 import { DAY, planFor, daysText, quoted, wouldLoop, reopen, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=3';
 import { h, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll } from './ui.js?v=3';
-import { cleanTask, uid } from './store.js?v=3';
+import { cleanTask, uid, LONGEST } from './store.js?v=3';
 import { readList, makeTasks, addTasks } from './read.js?v=3';
 import { openAdd, aboutLinks, stage } from './draft.js?v=3';
 import { tipContext, checkPlan } from './coach.js?v=3';
@@ -91,9 +91,9 @@ export function openTask(pid, id, preset = {}) {
         t.status !== 'done' && h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'What kind is it?'), choices('Kind', [['work', 'Work'], ['wait', 'Waiting'], ['milestone', 'Milestone'], ['event', 'Event']], t.kind, k => set({ kind: k, days: k === 'milestone' ? 0 : t.days || (k === 'event' ? 1 : null), who: k === 'work' ? t.who || 'Me' : '', on: k === 'event' ? t.on || t.notBefore || p.due : t.on }), { key: 'kind' }),
           h('p', { class: 'hint' }, { work: 'Somebody has to do it.', wait: 'Time passes, and nobody’s working.', milestone: 'A moment to reach. It takes no time.', event: 'It happens on its own day, ready or not, like a party or a class.' }[t.kind])),
         t.status !== 'done' && h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Could it go if time runs short?'), h('span', { class: 'hint' }, rich('This sorting is called [MoSCoW|moscow].')), choices('Priority', [['must', 'Must have'], ['should', 'Should have'], ['could', 'Could have']], t.priority, v => set({ priority: v }), { key: 'pri' })),
-        h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Part of'), h('span', { class: 'hint' }, rich('The [deliverable|deliverable] it belongs to, like “Guest list.”')), h('input', { type: 'text', list: 'groups', maxlength: 60, value: t.group, 'data-key': 'group', on: { input: e => { t.group = e.target.value; } } }), h('datalist', { id: 'groups' }, [...new Set(p.tasks.map(x => x.group).filter(Boolean))].map(g => h('option', { value: g })))),
+        h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Part of'), h('span', { class: 'hint' }, rich('The [deliverable|deliverable] it belongs to, like “Guest list.”')), h('input', { type: 'text', list: 'groups', maxlength: 140, value: t.group, 'data-key': 'group', on: { input: e => { t.group = e.target.value; } } }), h('datalist', { id: 'groups' }, [...new Set(p.tasks.map(x => x.group).filter(Boolean))].map(g => h('option', { value: g })))),
         t.status === 'todo' && t.kind !== 'event' && date('Not before', 'notBefore', 'Only if something outside the project picks the day. It’s a [constraint|constraint].'),
-        h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Notes'), h('textarea', { rows: 3, value: t.note, maxlength: 1000, 'data-key': 'note', on: { input: e => { t.note = e.target.value; } } })),
+        h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Notes'), h('textarea', { rows: 3, value: t.note, maxlength: LONGEST, 'data-key': 'note', on: { input: e => { t.note = e.target.value; } } })),
         was && h('div', { class: 'row-buttons' }, t.status === 'done' ? button('It isn’t done after all', () => set({ status: 'todo', doneOn: null, startedOn: null }), { class: 'plain' }) : t.status === 'doing' ? button('It hasn’t started', () => set({ status: 'todo', startedOn: null }), { class: 'plain' }) : null,
           isOpen(t) && t.kind !== 'milestone' && t.kind !== 'event' && button('Put it on hold', () => set({ status: 'hold' }), { class: 'plain' }), button('Delete', () => { gone = true; closeAll(() => deleteTask(pid, t.id)); }, { class: 'plain danger' }))])],
     foot: () => { const next = planOf(t); if (t.status === 'done' || next.loop || !next.finishDate && !next.paused) return null; const m = moved(before, next);

@@ -134,6 +134,20 @@ for (const name of ['mouseup', 'dragend']) addEventListener(name, () => setTimeo
 addEventListener('click', () => { still = false; }, true);
 addEventListener('keydown', e => { if (e.key === 'Tab') { still = true; setTimeout(letGo); } }, true);
 
+// ---------- Two quick taps ----------
+// Some people tap twice out of habit, or once more when a slow phone doesn't answer right away. If the first tap has put something else under the finger
+// by then, the second one isn't meant for that, so it does nothing. Two taps on the same thing are still two. (The header is the same on every screen,
+// so there “Back, Back” goes back twice. A label counts as one thing with its box: some browsers send a tap on to the box.)
+const QUICK = 500, SAME_SPOT = 24;          // milliseconds, and pixels: half a button
+const thing = el => { const x = el.closest('label') || el.closest('a[href], button, summary, input, select, textarea, .toast span') || (el.matches('dialog') ? el : null);
+  return x && [x.closest('.head') ? '' : location.hash, x.tagName, x.closest('[role=group]')?.getAttribute('aria-label'), x.getAttribute('data-key'), x.getAttribute('aria-label'), x.textContent].join('|'); };
+let tapped = null;
+addEventListener('click', e => {
+  if (!e.detail) return;                    // from a keyboard
+  const now = { at: e.timeStamp, x: e.clientX, y: e.clientY, on: thing(e.target) };
+  if (tapped?.on && tapped.on !== now.on && now.at - tapped.at < QUICK && Math.hypot(now.x - tapped.x, now.y - tapped.y) < SAME_SPOT) { e.preventDefault(); e.stopImmediatePropagation(); } else tapped = now;
+}, true);
+
 // Puts new content into a sheet, except for the field somebody is typing in: that one stays, and everything around it changes.
 // (A date field that's replaced after its month would send the day into the month again.) False means it couldn't be done.
 function fillAround(was, now, field, twin) {

@@ -1,6 +1,6 @@
 // What's open right now, and the one way to change it: change(id, fn). Everything saves by itself.
 
-import { load, save, cleanProject, isMine } from './store.js?v=3';
+import { load, save, cleanProject, typedIn, sameWords, isMine } from './store.js?v=3';
 import { exampleProject } from './example.js?v=3';
 import { planFor, today } from './engine.js?v=3';
 import { toast, hideToast, sheetIsOpen } from './ui.js?v=3';
@@ -84,13 +84,21 @@ const homeless = new Map();
 const bringHome = () => { for (const [key, a] of [...homeless]) if (db.projects.some(p => p.id === key)) { homeless.delete(key); if ((answer(key) || a).on === a.on) setAnswer(key, a); } };
 
 export const everything = () => db;
-// Takes these projects from a backup file (compare() in store.js says which ones differ), along with the tips that were read and the practice.
-export function bringBack(saved, projects) {
+// Takes these projects from a backup file (compare() in store.js says which ones differ), along with the tips that were read and the practice. What the
+// file has in their boxes, and what an AI wrote for them, comes back wherever there's nothing here. So does the project that was still being typed in.
+// If another one is being typed in here, that one stays. `kept` are the projects that somebody wants as they are here.
+// Gives back an undo, `begun`: 'back' or 'waits', and `boxes`: the projects that got nothing else back.
+export function bringBack(saved, projects, kept = []) {
   const all = fresh(), here = new Map(all.projects.map(p => [p.id, p])), taken = new Map(projects.map(p => [p.id, p])), practice = { ...all.practice };
   for (const [id, x] of Object.entries(saved.practice)) if (!practice[id] || x.due > practice[id].due) practice[id] = x;
   const swap = p => { const x = taken.get(p.id); return !x ? p : { ...x, changed: x.changed > p.changed ? x.changed : stamp(p) }; };          // an older one that was picked on purpose counts as changed today
-  hideToast(); keep({ ...all, projects: [...projects.filter(p => !here.has(p.id)), ...all.projects.map(swap)], practice, read: { ...all.read, ...saved.read } }); redraw();
-  return { undo: () => { const now_ = fresh(); keep({ ...now_, projects: now_.projects.filter(p => !taken.has(p.id) || here.has(p.id)).map(p => taken.has(p.id) ? here.get(p.id) : p) }); redraw(); } };
+  const begun = !typedIn(saved.draft) || sameWords(saved.draft, all.draft) ? '' : typedIn(all.draft) ? 'waits' : 'back', draft = begun === 'back' ? saved.draft : all.draft;
+  const open = id => (taken.has(id) || here.has(id) || draft?.id === id) && !kept.some(p => p.id === id), came = which => Object.keys(saved[which]).filter(id => open(id) && !all[which][id]);
+  const boxes = came('boxes'), answers = came('answers'), some = (from, ids) => Object.fromEntries(ids.map(id => [id, from[id]]));
+  hideToast(); keep({ ...all, projects: [...projects.filter(p => !here.has(p.id)), ...all.projects.map(swap)], practice, read: { ...all.read, ...saved.read }, draft, boxes: { ...all.boxes, ...some(saved.boxes, boxes) }, answers: { ...all.answers, ...some(saved.answers, answers) } }); redraw();
+  const but = (now, ids) => some(now, Object.keys(now).filter(id => !ids.includes(id)));
+  const undo = () => { const now_ = fresh(); keep({ ...now_, projects: now_.projects.filter(p => !taken.has(p.id) || here.has(p.id)).map(p => taken.has(p.id) ? here.get(p.id) : p), draft: begun === 'back' && now_.draft?.id === draft.id ? all.draft : now_.draft, boxes: but(now_.boxes, boxes), answers: but(now_.answers, answers) }); redraw(); };
+  return { undo, begun, boxes: all.projects.filter(p => !taken.has(p.id) && (boxes.includes(p.id) || answers.includes(p.id))) };
 }
 export function backedUp() { keep({ ...fresh(), backedUp: now() }); }
 

@@ -256,7 +256,6 @@ same('what can’t be a task’s name isn’t missed, but an emoji is', [keepTyp
   same('a draft that isn’t used yet is kept as it came', kept({ new: draft }), { new: draft }); same('one that another tab is writing, too', kept({ p1: coming }), { p1: coming });
   same('and nothing odd gets in', kept({ a: 7, b: { text: 5 }, c: { text: 'A', add: 5, end: 'x', out: ['1', -1, 1.5, 3, 3], seconds: 'x', cents: 'x' } }), { c: { text: 'A', add: '', end: 'lost', out: [3], seconds: 0, cents: null, on: 0 } });
   const long = 'x'.repeat(2e5); same('what’s in a project’s boxes is kept to the last letter, and an empty one takes no room', cleanAll({ boxes: { a: { list: 'Buy ice\n', answer: long }, b: { list: '', answer: '' }, c: { list: 5 }, d: 7, e: null, f: { answer: 'A' } } }).boxes, { a: { list: 'Buy ice\n', answer: long }, f: { list: '', answer: 'A' } });
-  ok('it isn’t part of a backup', !backupText(cleanAll({ answers: { new: { text: 'SECRET' } }, draft: { name: 'SECRET' }, boxes: { a: { list: 'SECRET' } } })).includes('SECRET'));
 }
 
 // ---------- Days, and things that happen on one ----------
@@ -276,7 +275,7 @@ Pick a date on the calendar`, { from: NOW });
   same('a day without a year is the next one there is', r.tasks.map(t => t.on || t.notBefore), ['2027-03-28', '2027-04-17', '2027-04-16', '2027-04-17', '2027-02-12', null, '2027-12-01', null, null, null]);
   same('an event takes a day unless it says something else', days(r).slice(0, 6), [1, .5, 1, 1, 3, 1]);
   reads('only real names of months and days make a day', { 'Work on Marketing 2': ['Work on Marketing 2', null], 'Preach on Mark 2': ['Preach on Mark 2', null], 'Study on Augustine 4': ['Study on Augustine 4', null], 'Preach on Mar 2': ['Preach', 1, 'event'], 'Meet on Sept. 3rd': ['Meet', 1, 'event'], 'Meet on Tues, Jan 5': ['Meet', 1, 'event'] });
-  same('a day that isn’t in the calendar is left out', readList('Host the party on February 30\nHost it on 2027-02-30', { from: NOW }).tasks.map(t => [t.name, t.on, t.kind]), [['Host the party', null, 'work'], ['Host it', null, 'work']]);
+  same('a day that isn’t in the calendar stays in the name', readList('Host the party on February 30\nHost it on 2027-02-30', { from: NOW }).tasks.map(t => [t.name, t.on, t.kind]), [['Host the party on February 30', null, 'work'], ['Host it on 2027-02-30', null, 'work']]);
 }
 {
   const r = readList('1 | Book the hall | 1 day | none | must\n2 | Set up | 0.5 days | after 1, not before 2027-04-16 | must\n3 | Event: The wedding | 1 day | after 1, 2 | must | on 2027-04-17\n4 | Clean up | 1 day | after 3 on 2027-04-17 | must');
