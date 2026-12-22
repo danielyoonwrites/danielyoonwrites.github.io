@@ -8,7 +8,7 @@ It's built as a template. A later city gets its own "city pack" (one file of fac
 ## Rules
 - Every fact comes from an official city, library, school, or agency page that was opened, with its link and the date it was checked.
 - When two official pages disagree, go by the one closest to the source: a department's own page over the city's phone directory, and OCTA's schedule over Metrolink's note about buses.
-- 911 stays alone in its red bar at the top of every screen, apart from every other number.
+- 911 stays alone in its own red bar on every screen: under the search box on Home, and under the screen's name everywhere else. It's in view as soon as a screen opens, on a phone held sideways too. Red is only for 911.
 - No payments, accounts, sign-ins, or personal information. Every official action opens the official page. The city's request form has a robot check, so the app never fills it in or sends it.
 - No city seal or logo. "Unofficial" and "Not affiliated with the City of Buena Park" stay visible.
 - Don't scrape the city's site. Open a page to read it, and never copy pages in bulk.
@@ -17,18 +17,30 @@ It's built as a template. A later city gets its own "city pack" (one file of fac
 - Old news takes itself down: anything that stops being true on its own has a last day in the city pack.
 
 ## Screens
-Home has eight large tiles, a search box, and a "This week" section. Every other screen has a button back to Home.
-1. Home: search, tiles, any holiday trash delay, and one city alert.
+The top of every screen has "Unofficial," a button for larger text (A+), the three languages, and the screen's name. A bar stays at the bottom: Home, Bus, Phone, and Report. Every screen but Home also has a way back at the top left. On a bus screen it goes back to the stops.
+1. Home: a photo with the date and the app's name on it, search, 911, eight colored buttons, "This week" (any holiday trash delay, and one city alert), and a card for the next bus. The card's button looks for stops nearby right away.
 2. Phone numbers: 11 non-emergency numbers and the three fire stations that serve the city.
 3. Report a problem: 10 choices that open to show who to contact.
-4. Civic groups: under five needs (have a say, be ready for disasters, food and housing help, students and families, service clubs and veterans).
-5. Events and news: the next five library events, a link to the city's calendar, and recent city news.
-6. Getting around: bus times, the Metrolink station and the buses that stop there, and senior rides.
-7. Library: where it is during the renovation, hours, the next five holiday changes, catalog, and calendar.
-8. All services A to Z: 20 services.
-9. About this app: unofficial notice, who made it, how to report a mistake, sources, accessibility, and languages.
+4. Getting around: bus times, the Metrolink station and the buses that stop there, and senior rides.
+5. Library: where it is during the renovation, hours, the next five holiday changes, catalog, and calendar.
+6. Events and news: the next five library events, a link to the city's calendar, and recent city news.
+7. Civic groups: under five needs (have a say, be ready for disasters, food and housing help, students and families, service clubs and veterans).
+8. All services: 20 services, from A to Z.
+9. About this app: unofficial notice, who made it, how to report a mistake, sources, photos, accessibility, and languages.
 
-Bus times opens from Getting around, one step per screen: find a stop (by location, street, or search), pick the cross street, pick the direction, then see that stop's next buses and every time for a day.
+Bus times opens from the bar, from Home's bus card, and from Getting around. It's one step per screen: find a stop (by location, street, or search), pick the cross street, pick the direction, then see that stop's next buses and every time for a day.
+
+## The opening screen
+- All eight buttons fit on the first screen, because the photo gives up height on a short phone. Measured from 344 pixels wide: the window has to be at least 604 pixels tall in English and Korean, and 732 in Spanish. With larger text, the buttons go two across and need some scrolling.
+- On a phone held sideways, 911 moves beside the search box and the bar gets thinner, so nothing covers 911.
+- White words on a photo need a contrast of at least 4.5 to 1. The dark fade behind them is sized to the words, so it follows larger text and longer languages.
+- On a computer, the photo is a card with rounded corners, and the bar floats.
+
+## The photos
+Both are from Flickr, under Creative Commons licenses that allow a changed copy. The license asks for credit, a link to the license, and a note of what was changed. That's at the bottom of Home and in About. The website's Projects page credits the lake photo too, because the app's picture there shows it.
+- Home: "Ralph B Clark Park," by Fido, July 21, 2011, CC BY 2.0, https://www.flickr.com/photos/elfidomx/5964341533. Cropped to leave out a person at the right edge, and brightened. One tiny figure on the far shore can't be recognized. About half of the park is in Fullerton. Its only lake on the Census Bureau's 2025 map is inside Buena Park.
+- The bus card: "Buena Park Station," by Adam Moss, October 5, 2016, CC BY-SA 2.0, https://www.flickr.com/photos/roadgeek/30250652672. Cropped to the sign, because the rest shows a person. A changed copy keeps the same license.
+- A new photo needs a license that allows changes, its page opened and read, and nobody recognizable in it. Unsplash and Wikimedia Commons turn away programs like Claude, so a person has to look there.
 
 ## Bus times
 - 381 OC Bus stops in and near Buena Park, up to half a mile past the city's edges, from OCTA's public schedule file, https://octa.net/current/google_transit.zip, linked from https://octa.net/about/about-octa/open-data.
@@ -38,11 +50,14 @@ Bus times opens from Getting around, one step per screen: find a stop (by locati
 - OCTA owns the data and gives no warranty. Its terms, https://www.octa.net/about/about-octa/terms-of-use, allow non-commercial use, so the app stays free. If anyone ever pays for it, OCTA's written permission comes first.
 
 ## How the code works
-- `index.html` is the whole app. `C` is the city pack. `T` holds the interface text in three languages. `views` has one function per screen. `render()` draws the screen named after the `#` in the address, like `#numbers` or `#stop/0784`.
-- `t("key")` gets interface text, and `L(object)` picks the language from `{en, es, ko}`. Both fall back to English. `esc()` makes text from a city pack safe to put on the page: always use it.
-- `from(url, day)` prints the small "From: site, checked date" line. Without a day it uses the pack's own `checked` date.
+- `index.html` is the whole app. `C` is the city pack. `T` holds the interface text in three languages. `SCREENS` lists the eight buttons, with each one's icon and color, and `TABS` lists the bar at the bottom.
+- `views` has one function per screen. `render()` draws the screen named after the `#` in the address, like `#numbers` or `#stop/0784`, and the top, the bar, and the bottom around it. A screen can set `top` to change its name and its way back.
+- `t("key")` gets interface text, and `L(object)` picks the language from `{en, es, ko}`. Both fall back to English. In the page's HTML, `data-t="key"` fills in the text, and `data-a="key"` fills in the label a screen reader says. `esc()` makes text from a city pack safe to put on the page: always use it.
+- `from(url, day)` prints the small "From: site, checked date" line. Without a day it uses the pack's own `checked` date. `credit(photo)` prints a photo's credit.
 - `still(item)` is true through the item's `until` day. The alert and city news use it.
 - `cityNow()` reads the clock in Buena Park, wherever the phone is. A bus at 12:24 a.m. belongs to the day before, so it's stored as minute 1464.
+- `keepUp()` runs every 20 seconds and whenever the app comes back into view. It updates the bus times, and draws Home again when the date has changed.
+- `seek` remembers that Home's bus card was tapped, so the bus screen starts looking for stops once its times have loaded.
 - Only two settings are saved, in the visitor's browser: `mbp-lang` (language) and `mbp-big` (larger text).
 
 ## Keep it current
@@ -52,7 +67,11 @@ Run the checks: `node my-buena-park/tests/check.mjs`. They print the last day ea
 - City alert: replace it, or let it run out.
 - Links: open every one in a real browser and read what it says. A dead page can still answer as if it were fine: the city's own request page still links to an old planning form that opens and says it "does not exist."
 - Change the pack's `checked` date only after reading every page in the pack again.
-- Browsers keep a copy of each file for a while. After changing `cities/buena-park.js`, raise its `?v=` number in `index.html`. After changing `cities/buena-park-bus.js`, raise its number in the city pack (`transit.bus.data`), and then the pack's own.
+- Browsers keep a copy of each file for a while, so a changed file needs a higher `?v=` number:
+  - `cities/buena-park.js`: its number in `index.html`.
+  - `cities/buena-park-bus.js`: its number in the city pack (`transit.bus.data`), and then the pack's own.
+  - A photo: its number in the city pack (`photos`), and then the pack's own. Home's photo also has its address in `index.html` (`<img id="pic">`), so that it loads first.
+- If Home changes a lot, take the app's picture on the website again: `images/projects/my-buena-park.webp`, 484 by 760 pixels.
 
 ## Update the bus times
 Once OCTA's next schedule has started (the current one ends February 13, 2027):
