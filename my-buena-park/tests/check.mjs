@@ -3,45 +3,58 @@
 import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { stamped } from "../scripts/stamp.mjs";
 let playwright;
 try { playwright = createRequire(import.meta.url)("playwright"); }
 catch { playwright = createRequire(process.cwd() + "/")("playwright"); }
 
-const app = new URL("../", import.meta.url);
-const server = createServer(async (q, r) => {
-  const path = q.url.split("?")[0].slice(1) || "index.html"; // without the ?v= number
-  const kind = { js: "text/javascript", webp: "image/webp" }[path.split(".").pop()] || "text/html";
-  try { const b = await readFile(new URL(path, app)); r.writeHead(200, { "content-type": kind }).end(b); }
-  catch { r.writeHead(404).end(); }
-});
-await new Promise(done => server.listen(0, "127.0.0.1", done));
-const site = `http://localhost:${server.address().port}/`;
-const browser = await playwright.chromium.launch();
+const app = new URL("../", import.meta.url), read = file => readFile(new URL(file, app), "utf8");
+const servers = [];
+// Like GitHub Pages, it ignores the ?v= after a file's name and lets a browser keep the page for 10 minutes. (GitHub allows
+// that for every file; here the others are asked for each time, as they are after those 10 minutes.) `net` can change files,
+// slow one down (in milliseconds), break one, or take the whole website away.
+async function website(net = {}) {
+  const server = createServer(async (q, r) => {
+    const path = q.url.split("?")[0].slice(1) || "index.html";
+    const kind = { js: "text/javascript", webp: "image/webp", png: "image/png", webmanifest: "application/manifest+json" }[path.split(".").pop()] || "text/html";
+    if (net.slow?.[path]) await new Promise(done => setTimeout(done, net.slow[path]));
+    if (net.down || net.broken === path) return q.socket.destroy();
+    try { const body = net.files?.[path] ?? await readFile(new URL(path, app)); r.writeHead(200, { "content-type": kind, "cache-control": path === "index.html" ? "max-age=600" : "no-store" }).end(body); }
+    catch { r.writeHead(404).end(); }
+  });
+  servers.push(server);
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  return `http://localhost:${server.address().port}/`;
+}
+const site = await website();
+const browser = await playwright.chromium.launch({ args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"] }); // no internet: the app must work without the outside font
 let passed = 0, failed = 0;
 const check = (name, ok, detail = "") => { ok ? passed++ : failed++; if (!ok || process.argv.includes("--all")) console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok ? "" : "  " + detail}`); };
 const same = (name, got, want) => check(name, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
 
+const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
+const COMPUTER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 // Opens a screen on a phone-sized window, at a chosen Buena Park time, language, place, and kind of phone.
-async function open(hash, use, { at = "2026-12-22T12:00", lang = "en", big = false, spot, zone = "America/Los_Angeles", width = 390, height = 844, dark = false, agent, setup, noData } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? "dark" : "light", timezoneId: zone, userAgent: agent, geolocation: spot, permissions: spot ? ["geolocation"] : [] });
-  await ctx.route(u => u.hostname !== "localhost", r => r.abort()); // the app must work without the outside font
+async function open(hash, use, { at = "2026-12-22T12:00", lang = "en", big = false, spot, zone = "America/Los_Angeles", width = 390, height = 844, dark = false, agent = ANDROID, setup, noData, from = site, helper = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? "dark" : "light", timezoneId: zone, userAgent: agent, geolocation: spot, permissions: spot ? ["geolocation"] : [], serviceWorkers: helper ? "allow" : "block" });
   if (noData) await ctx.route("**/*-bus.js?*", r => r.abort());
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
   page.on("pageerror", e => check(`no script errors on ${hash}`, false, e.message));
   await page.clock.setFixedTime(new Date(at + (at < "2027-03-14" || at > "2027-11-07" ? "-08:00" : "-07:00")));
-  await page.addInitScript(([l, b]) => { localStorage.setItem("mbp-lang", l); localStorage.setItem("mbp-big", b ? "1" : "0"); }, [lang, big]);
+  await page.addInitScript(([l, b]) => { if (location.protocol === "about:") return; localStorage.setItem("mbp-lang", l); localStorage.setItem("mbp-big", b ? "1" : "0"); }, [lang, big]);
   if (setup) await page.addInitScript(setup);
-  await page.goto(site + hash);
+  await page.goto(from + hash);
   if (/^#(bus|stop)/.test(hash) && !noData) await page.waitForSelector("#view .from");
   try { return await use(page, ctx); } catch (e) { check(`${hash} ran to the end`, false, e.message.split("\n")[0]); } finally { await ctx.close(); }
 }
 const text = (page, where = "#view") => page.locator(where).innerText();
 const title = page => page.locator("#title").textContent();
 const jobs = [];
-const job = f => jobs.push(f);
+const job = f => jobs.push(f), slowJob = f => jobs.unshift(f); // the ones that wait on purpose start first
 const LANGS = ["en", "es", "ko"];
-const SCREENS = ["home", "numbers", "report", "groups", "events", "transit", "library", "services", "about", "bus", "bus/Beach", "bus/Beach%20%26%20La%20Palma", "stop/0784"];
+const SCREENS = ["home", "numbers", "report", "groups", "events", "transit", "library", "services", "about", "add", "bus", "bus/Beach", "bus/Beach%20%26%20La%20Palma", "stop/0784"];
 
 // ---- The top of every screen: its name, "Unofficial," the way back, and 911 on the first screenful, alone in its red bar.
 for (const lang of LANGS) for (const big of [false, true]) job(() => open("#home", async p => {
@@ -379,7 +392,7 @@ job(() => open("#stop/0784", async (p, ctx) => {
 // ---- Every screen in every language: nothing blank and nothing wider than a small phone. The top, the bar, the labels
 // for screen readers, and the bus screens also have nothing left in English. (Other screens still have some: a known gap.)
 const ENGLISH = /\b(toward|Next|Pick|Find|Stops?|Stop number|in \d+ min|Text \d|Back to|schedule for|checked|next day|Home|Phone|Report|Bus|Call|Unofficial|Main menu|Language|larger text|sign at|lake with)\b/;
-for (const lang of LANGS) for (const hash of ["#home", "#numbers", "#report", "#groups", "#events", "#transit", "#library", "#services", "#about", "#bus", "#bus/Beach", "#bus/Beach%20%26%20La%20Palma", "#bus/Fullerton%20Park%20and%20Ride", "#stop/0784", "#stop/nope"]) job(() => open(hash, async p => {
+for (const lang of LANGS) for (const hash of ["#home", "#numbers", "#report", "#groups", "#events", "#transit", "#library", "#services", "#about", "#add", "#bus", "#bus/Beach", "#bus/Beach%20%26%20La%20Palma", "#bus/Fullerton%20Park%20and%20Ride", "#stop/0784", "#stop/nope"]) job(() => open(hash, async p => {
   if (hash.startsWith("#stop/0")) await p.click("details summary");
   const all = await text(p, "body"), wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const mine = (await p.evaluate(bus => [...document.querySelectorAll(bus ? "body" : "header, .sos, .tabs")].map(e => e.innerText).concat([...document.querySelectorAll("header [aria-label], .sos, .tabs, #pic, .ride img")].map(e => e.getAttribute("aria-label") || e.alt)).join("\n"), /^#(bus|stop)/.test(hash)))
@@ -398,11 +411,224 @@ for (const lang of LANGS) for (const big of [false, true]) for (const hash of ["
   check(`the search hint fits on ${hash} in ${lang}${big ? ", larger text" : ""}`, need <= room, `needs ${need}px, has ${room}px`);
 }, { lang, big, width: 360 }));
 
-// ---- Browsers keep files for a while, so each file the page loads carries a version number to raise when it changes.
-job(() => open("#bus", async p => same("every file has a version number", await p.evaluate(() => [...document.scripts].map(s => s.src).concat(Object.values(CITY_PACKS["buena-park"].photos).map(f => f.file)).filter(u => u && !/\?v=\d+$/.test(u))), [])));
+// ---- The icon on a home screen: the facts a phone reads before it adds the app, and the pictures.
+job(async () => {
+  const facts = JSON.parse(await readFile(new URL("manifest.webmanifest", app), "utf8"));
+  same("what a phone reads about the app", [facts.name, facts.short_name, facts.id, facts.start_url, facts.scope, facts.display, /unofficial/.test(facts.description)], ["My Buena Park", "My Buena Park", "/my-buena-park/", "./", "./", "standalone", true]);
+  same("a picture for each use", facts.icons.map(i => `${i.sizes} ${i.purpose}`), ["192x192 any", "512x512 any", "512x512 maskable"]);
+  // Each picture is the size it says, and solid: a phone can show black where a picture is see-through.
+  for (const [file, size] of [["icons/icon-180.png", "180x180"], ...facts.icons.map(i => [i.src.split("?")[0], i.sizes])]) {
+    const b = await readFile(new URL(file, app));
+    same(`${file} for ${size}`, [`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, b[25] === 2 ? "solid" : "see-through"], [size, "solid"]);
+  }
+});
+job(() => open("#home", async (p, ctx) => {
+  const chrome = await ctx.newCDPSession(p), { errors } = await chrome.send("Page.getAppManifest"), { installabilityErrors } = await chrome.send("Page.getInstallabilityErrors");
+  same("Chrome finds nothing wrong with adding the app to a phone", [errors, installabilityErrors.map(e => e.errorId).filter(e => e !== "in-incognito")], [[], []]); // a test browser is always private
+}));
+
+// The card on Home, and the steps. A test browser never offers to add an app, so this stands in for Chrome's offer.
+const offer = p => p.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = async () => { window.asked = (window.asked || 0) + 1; }; dispatchEvent(e); return e.defaultPrevented; });
+const where = p => p.evaluate(() => location.hash + (window.asked ? `, Chrome's window opened ${window.asked} time${window.asked > 1 ? "s" : ""}` : ""));
+const names = p => p.evaluate(() => [...document.querySelectorAll(".steps")].map(e => [...e.querySelectorAll("b")].map(b => b.textContent).join(" > ")));
+const seen = (p, id) => p.locator("#" + id).isVisible();
+job(() => open("#home", async p => {
+  check("Home ends with the card for a phone's home screen", await p.evaluate(() => document.getElementById("view").lastElementChild.id === "keep" && document.querySelector("#keep img").naturalWidth === 192));
+  await p.click("#add"); await p.waitForSelector(".steps");
+  same("without Chrome's offer, the button opens the steps", [await where(p), await title(p), await seen(p, "addnow")], ["#add", "Add to home screen", false]);
+  await offer(p);
+  same("the button joins the steps when the offer comes", await seen(p, "addnow"), true);
+  await p.click("#addnow");
+  same("and it opens Chrome's window", [await where(p), await seen(p, "addnow")], ["#add, Chrome's window opened 1 time", false]);
+  await p.evaluate(() => dispatchEvent(new Event("appinstalled"))); await p.waitForSelector(".tiles");
+  same("once the app is on the phone, Home shows without the card", [await where(p), await seen(p, "keep")], ["#home, Chrome's window opened 1 time", false]);
+}));
+job(() => open("#home", async p => {
+  check("Chrome's own banner stays away", await offer(p));
+  await p.click("#add");
+  same("with the offer, one tap opens Chrome's window", await where(p), "#home, Chrome's window opened 1 time");
+  await p.click("#add"); await p.waitForSelector(".steps");
+  same("after a no, the next tap opens the steps", await where(p), "#add, Chrome's window opened 1 time");
+}));
+job(() => open("#home", async p => {
+  await p.evaluate(() => dispatchEvent(new Event("appinstalled")));
+  await p.reload(); await p.waitForSelector(".tiles");
+  same("the card stays away the next time", await seen(p, "keep"), false);
+  await p.evaluate(() => { location.hash = "#about"; }); await p.waitForSelector(".first");
+  same("and About leaves it out", await p.locator('a[href="#add"]').count(), 0);
+  await p.evaluate(() => { location.hash = "#home"; }); await p.waitForSelector(".tiles"); await offer(p);
+  same("the card is back once the app is off the phone", await seen(p, "keep"), true);
+}));
+for (const [kind, agent, setup] of [["an iPhone", IPHONE, () => { navigator.standalone = true; }], ["an Android phone", ANDROID, () => { const real = window.matchMedia; window.matchMedia = q => q.includes("standalone") ? { matches: true } : real(q); }]])
+  job(() => open("#home", async p => same(`opened from its icon on ${kind}, there's no card`, await seen(p, "keep"), false), { agent, setup }));
+job(() => open("#home", async p => {
+  same("a computer has no card, and keeps Chrome's own offer", [await p.locator("#keep").count(), await offer(p)], [0, false]);
+  await p.evaluate(() => { location.hash = "#about"; }); await p.click('a[href="#add"]'); await p.waitForSelector(".steps");
+  same("About opens the steps for both phones on a computer", (await names(p)).map(n => n.split(" > ")[0]), ["Safari", "Chrome"]);
+}, { agent: COMPUTER, width: 1280, height: 800 }));
+// The buttons, word for word from Apple's and Google's own instructions in each language, opened on December 22, 2026.
+for (const [lang, iphone, apple, android, google] of [
+  ["en", "Safari > Share > Page Menu > Add to Home Screen > Open as Web App > Add", "https://support.apple.com/guide/iphone/iphea86e5236/ios", "Chrome > More > Install and create shortcut > Install", "hl=en&"],
+  ["es", "Safari > Compartir > Menú de página > Agregar a Inicio > Abrir como app web > Agregar", "https://support.apple.com/es-lamr/guide/iphone/iphea86e5236/ios", "Chrome > Más > Instalar y crear acceso directo > Instalar", "hl=es-419&"],
+  ["ko", "Safari > 공유 > 페이지 메뉴 > 홈 화면에 추가 > 웹 앱으로 열기 > 추가", "https://support.apple.com/ko-kr/guide/iphone/iphea86e5236/ios", "Chrome > 더보기 > 설치 및 바로가기 만들기 > 설치", "hl=ko&"],
+]) for (const [kind, agent, want, page] of [["iPhone", IPHONE, iphone, apple], ["Android", ANDROID, android, google]]) job(() => open("#add", async p => {
+  same(`the ${kind} steps in ${lang}`, await names(p), [want]);
+  check(`the ${kind} steps in ${lang} link to where they come from`, (await p.locator(".steps + .from a").getAttribute("href")).includes(page));
+}, { lang, agent }));
+
+// ---- Without internet (sw.js). Each check has a website of its own, which can change, slow down, or go away.
+const until = async (what, f) => { for (let i = 0; i < 100; i++) { if (await f()) return; await new Promise(done => setTimeout(done, 100)); } throw new Error(`waited 10 seconds until ${what}`); };
+const boxes = p => p.evaluate(() => caches.keys());
+const box = p => p.evaluate(async () => (await (await caches.open("my-buena-park-1")).keys()).map(r => r.url.replace(location.origin + "/", "")).sort());
+const own = names => names.filter(name => !name.startsWith("https://fonts."));
+const savedPage = p => p.evaluate(async () => { const box = await caches.open("my-buena-park-1"), last = (await box.keys()).map(r => r.url).filter(url => url.includes("?saved=")).sort().pop(); return last ? (await box.match(last)).text() : ""; });
+const saved = p => until("the copy is saved", async () => await p.evaluate(() => !!navigator.serviceWorker.controller) && await savedPage(p));
+const isNew = p => until("the update is saved", async () => (await savedPage(p)).includes("NEW PAGE"));
+const reopen = async p => { const address = p.url().split("#")[0]; await p.goto("about:blank"); await p.goto(address); await p.waitForSelector(".tiles"); };
+// No internet, and more than 10 minutes later: the browser's own copies have run out, so only the app's copy can help.
+const cut = async (p, net) => { net.down = true; await (await p.context().newCDPSession(p)).send("Network.clearBrowserCache"); };
+const go = async (p, r) => { await p.evaluate(r => { location.hash = r; }, r); await p.waitForFunction(r => document.documentElement.dataset.screen === r.slice(1).split("/")[0], r); };
+// An update: Home's line of credits, the first phone number, and the name of a bus stop all change. It also names a page on
+// another website that has a stamp like ours, which the copy must leave alone.
+const NEW_PAGE = { "index.html": (await read("index.html")).replace("<body", "<!-- https://example.com/watch?v=0123abcd --><body").replace("photos:(", 'photos:(...a)=>"NEW PAGE "+T.en.oldPhotos(...a),oldPhotos:(') };
+const UPDATE = stamped({
+  ...NEW_PAGE,
+  "cities/buena-park.js": (await read("cities/buena-park.js")).replace("(714) 562-3500", "(714) 000-0000"),
+  "cities/buena-park-bus.js": (await read("cities/buena-park-bus.js")).replaceAll("Knott's Berry Farm", "NEW STOP"),
+});
+const OLD = "old page, old city file, old buses", NEW = "new page, new city file, new buses";
+const version = async p => {
+  const page = (await text(p, "#foot")).includes("NEW PAGE") ? "new" : "old", city = await p.evaluate(() => CITY_PACKS["buena-park"].cityHall.phone.includes("000-0000") ? "new" : "old");
+  await go(p, "#stop/0784"); await p.waitForSelector("#view .from");
+  return `${page} page, ${city} city file, ${(await title(p)).includes("NEW STOP") ? "new" : "old"} buses`;
+};
+const offline = async (net, use, options = {}) => { const from = await website(net); slowJob(() => open("#home", async (p, ctx) => { await use(p, ctx, from); }, { from, helper: true, ...options })); };
+{
+  const net = {};
+  await offline(net, async (p, ctx, from) => {
+    await saved(p);
+    same("the copy is this whole app and nothing else", own(await box(p)).map(name => name.replace(/\?saved=\d+$|\?v=[\da-f]{8}$/, found => found[1] === "s" ? "the page" : "")), ["the page", "cities/buena-park-bus.js", "cities/buena-park-lake.webp", "cities/buena-park-station.webp", "cities/buena-park.js", "icons/icon-180.png", "icons/icon-192.png", "manifest.webmanifest"]);
+    await cut(p, net);
+    for (const address of ["", "index.html", "?fbclid=1"]) { await p.goto(from + address); check(`without internet, /${address} opens`, await p.locator(".tile").count() === 8); }
+    await p.locator("#keep").scrollIntoViewIfNeeded();
+    await p.waitForFunction(() => [...document.images].every(i => i.complete)).catch(() => {});
+    same("and its pictures show", await p.evaluate(() => [...document.images].map(i => i.naturalWidth > 0)), [true, true, true]);
+    await go(p, "#stop/0784"); await p.waitForSelector("#view .next");
+    check("and so do the bus times", await p.locator("#view .next").count() > 0);
+    const whole = own(await box(p)); net.down = false;
+    await p.evaluate(async () => { const box = await caches.open("my-buena-park-1"); for (const r of await box.keys()) if (r.url.includes("-bus.js")) await box.delete(r); });
+    await reopen(p); same("a file that goes missing from the copy comes back", own(await box(p)), whole);
+  });
+}
+{
+  const net = {};
+  await offline(net, async p => {
+    await saved(p); await until("the old copy is gone", async () => !(await boxes(p)).includes("my-buena-park-0"));
+    same("only this app's own old copy is thrown away", await boxes(p), ["living-in-the-word-1", "my-buena-park-1"]);
+    net.files = UPDATE; await reopen(p);
+    same("a correction shows the next time the app opens", await version(p), NEW);
+    await isNew(p); await cut(p, net);
+    await reopen(p); same("and then without internet, too", await version(p), NEW);
+    check("the last page isn't kept", own(await box(p)).filter(name => name.includes("?saved=")).length === 1);
+  }, { setup: () => { // copies that were there before the app's helper started
+    if (location.protocol === "about:") return;
+    const real = navigator.serviceWorker.register.bind(navigator.serviceWorker);
+    navigator.serviceWorker.register = async (...x) => { if (!await caches.has("my-buena-park-1")) for (const name of ["my-buena-park-0", "living-in-the-word-1"]) await caches.open(name); return real(...x); };
+  } });
+}
+{
+  const net = {};
+  await offline(net, async p => {
+    await saved(p);
+    net.files = UPDATE; net.slow = { "cities/buena-park-bus.js": 6000 };
+    const start = Date.now(); await reopen(p); const waited = Date.now() - start;
+    check("an update on a slow connection gets 4 seconds, and then the copy opens", waited > 3500 && waited < 5800, `${waited} ms`);
+    await isNew(p);
+    same("an old page keeps its own old files, even after the new ones arrive", await version(p), OLD);
+    net.slow = {}; await reopen(p); same("and the next time, everything is new", await version(p), NEW);
+  });
+}
+{
+  const net = {};
+  await offline(net, async p => {
+    await saved(p); const before = await box(p);
+    net.files = UPDATE; net.broken = "cities/buena-park-bus.js"; await reopen(p);
+    same("when part of an update doesn't arrive, the last whole version opens", await version(p), OLD);
+    net.broken = ""; net.files = { "index.html": UPDATE["index.html"] }; await reopen(p);
+    same("and when old files still arrive with the new page", await version(p), OLD);
+    same("the copy stays as it was", await box(p), before);
+    await cut(p, net); await reopen(p);
+    same("without internet, too", await version(p), OLD);
+    net.down = false; net.files = UPDATE; await reopen(p);
+    same("and once all of it arrives, the new one opens", await version(p), NEW);
+  });
+}
+// A phone in trouble. While a box named "full" is there, nothing more fits on the phone. (Chrome throws the old file away before
+// it finds that there's no room for the new one, so this does too.) With "unreadable," nothing can be read. With "two," the
+// saving of a page waits for another one, before and after, so two updates are always at it at the same moment. (No two get the
+// same time, because pages saved in the same thousandth of a second share a name, and then there's only one to count.)
+const TROUBLE = `const { put, match } = Cache.prototype, line = [], clock = Date.now; let last = 0;
+Date.now = () => last = Math.max(clock(), last + 1);
+const meet = () => new Promise(done => { line.push(done); if (line.length === 2) line.splice(0).forEach(go => go()); });
+Cache.prototype.put = async function (url, file) {
+  if (await caches.has("full")) { await this.delete(url); throw new Error("no room"); }
+  const two = String(url).includes("?saved=") && await caches.has("two");
+  if (two) await meet();
+  await put.call(this, url, file);
+  if (two) await meet();
+};
+Cache.prototype.match = async function (...x) { if (!await caches.has("unreadable")) return match.apply(this, x); throw new Error("can't read"); };\n`;
+{
+  const helper = { "sw.js": TROUBLE + await read("sw.js") }, net = { files: helper };
+  await offline(net, async p => {
+    await saved(p); const before = await box(p);
+    await p.evaluate(() => caches.open("full"));
+    for (const [files, shows] of [[NEW_PAGE, "new page, old city file, old buses"], [UPDATE, NEW]]) {
+      net.down = false; net.files = { ...files, ...helper }; await reopen(p);
+      same("on a full phone, a correction still shows", await version(p), shows);
+      await cut(p, net); await reopen(p);
+      same("and the last whole copy still opens without internet", [await version(p), await box(p)], [OLD, before]);
+    }
+    net.down = false; await p.evaluate(() => caches.delete("full")); await reopen(p); await isNew(p);
+    await p.evaluate(() => caches.open("unreadable")); await reopen(p);
+    same("when the copy can't be read, the app opens from the internet", await version(p), NEW);
+  });
+  const twice = { files: helper };
+  await offline(twice, async (p, ctx, from) => {
+    await saved(p); await p.evaluate(() => caches.open("two")); twice.files = { ...UPDATE, ...helper };
+    const tabs = [await ctx.newPage(), await ctx.newPage()]; await Promise.all(tabs.map(tab => tab.goto(from)));
+    same("two updates at the same moment don't throw away each other's page", own(await box(p)).filter(name => name.includes("?saved=")).length, 2);
+  });
+}
+// The lettering comes from Google. This stands in for its instructions, which name one file for each alphabet.
+{
+  const LINK = "https://fonts.gstatic.com/s/figtree/v9/", asked = [];
+  const css = [["latin-ext", "U+0100-02BA"], ["latin", "U+0000-00FF"]].map(([a, letters]) => `/* ${a} */\n@font-face { font-family: 'Figtree'; src: url(${LINK}${a}.woff2) format('woff2'); unicode-range: ${letters}; }`).join("\n");
+  await offline({}, async (p, ctx) => {
+    await saved(p);
+    let slow = false; // then the helper never gets an answer, but the page does
+    await ctx.route("https://fonts.googleapis.com/**", r => { if (slow && r.request().serviceWorker()) return; asked.push("instructions"); r.fulfill({ contentType: "text/css", headers: { "access-control-allow-origin": "*" }, body: css }); });
+    await ctx.route(LINK + "*", r => { asked.push(r.request().url().replace(LINK, "")); r.fulfill({ contentType: "font/woff2", headers: { "access-control-allow-origin": "*" }, body: "stand-in" }); });
+    await reopen(p); await until("the lettering is saved", async () => (await box(p)).some(name => name.includes("fonts.googleapis.com")));
+    same("the lettering is saved on a later try, for the Latin alphabet only", (await box(p)).filter(name => name.includes("gstatic")), [LINK + "latin.woff2"]);
+    asked.length = 0; await reopen(p); await p.waitForTimeout(400);
+    same("and isn't asked for again", asked, []);
+    await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).unregister(); await caches.delete("my-buena-park-1"); });
+    slow = true; await reopen(p); const start = Date.now();
+    await saved(p); const waited = Date.now() - start;
+    check("lettering that never comes doesn't hold up the copy for long", waited < 7000, `${waited} ms`);
+  });
+}
+
+// ---- Stamps: a phone that keeps a copy asks for a file again only when its stamp has changed.
+job(async () => {
+  const right = stamped();
+  for (const [file, now] of Object.entries(right)) check(`the stamps in ${file} are right`, now === await read(file), "run this: node my-buena-park/scripts/stamp.mjs");
+  same("every file that the app names has a stamp", Object.values(right).join("\n").match(/["'](\.\/)?((cities|icons)\/[\w.-]+|manifest\.webmanifest)["']/g), null);
+});
 
 // Six screens at a time, to keep this under a minute.
 await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await jobs.shift()(); }));
-await browser.close(); server.close();
+await browser.close(); servers.forEach(s => s.close());
 console.log(failed ? `\n${failed} failed, ${passed} passed` : `\nAll ${passed} passed`);
 process.exit(failed ? 1 : 0);

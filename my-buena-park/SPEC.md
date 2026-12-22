@@ -18,7 +18,7 @@ It's built as a template. A later city gets its own "city pack" (one file of fac
 
 ## Screens
 The top of every screen has "Unofficial," a button for larger text (A+), the three languages, and the screen's name. A bar stays at the bottom: Home, Bus, Phone, and Report. Every screen but Home also has a way back at the top left. On a bus screen it goes back to the stops.
-1. Home: a photo with the date and the app's name on it, search, 911, eight colored buttons, "This week" (any holiday trash delay, and one city alert), and a card for the next bus. The card's button looks for stops nearby right away.
+1. Home: a photo with the date and the app's name on it, search, 911, eight colored buttons, "This week" (any holiday trash delay, and one city alert), a card for the next bus, whose button looks for stops nearby right away, and, on a phone, a card that adds the app to its home screen.
 2. Phone numbers: 11 non-emergency numbers and the three fire stations that serve the city.
 3. Report a problem: 10 choices that open to show who to contact.
 4. Getting around: bus times, the Metrolink station and the buses that stop there, and senior rides.
@@ -27,6 +27,8 @@ The top of every screen has "Unofficial," a button for larger text (A+), the thr
 7. Civic groups: under five needs (have a say, be ready for disasters, food and housing help, students and families, service clubs and veterans).
 8. All services: 20 services, from A to Z.
 9. About this app: unofficial notice, who made it, how to report a mistake, sources, photos, accessibility, and languages.
+
+Add to home screen, with the steps for iPhones and Android phones, opens from Home's last card and from About.
 
 Bus times opens from the bar, from Home's bus card, and from Getting around. It's one step per screen: find a stop (by location, street, or search), pick the cross street, pick the direction, then see that stop's next buses and every time for a day.
 
@@ -41,6 +43,20 @@ Both are from Flickr, under Creative Commons licenses that allow a changed copy.
 - Home: "Ralph B Clark Park," by Fido, July 21, 2011, CC BY 2.0, https://www.flickr.com/photos/elfidomx/5964341533. Cropped to leave out a person at the right edge, and brightened. One tiny figure on the far shore can't be recognized. About half of the park is in Fullerton. Its only lake on the Census Bureau's 2025 map is inside Buena Park.
 - The bus card: "Buena Park Station," by Adam Moss, October 5, 2016, CC BY-SA 2.0, https://www.flickr.com/photos/roadgeek/30250652672. Cropped to the sign, because the rest shows a person. A changed copy keeps the same license.
 - A new photo needs a license that allows changes, its page opened and read, and nobody recognizable in it. Unsplash and Wikimedia Commons turn away programs like Claude, so a person has to look there.
+
+## The icon
+- It's a small drawing of the lake photo at the top of the app: three trees and their reflection. It has no words, because the phone writes the name under it. It has nothing from the city's logo (a ring, a clock tower, palm trees, clouds, and gold letters), and no red, which is only for 911.
+- `icons/icon.svg` is the drawing. The pictures beside it are made from it: 180 pixels for iPhones, 192 and 512 for Android. They have square corners and no see-through parts, because the phone cuts the shape itself. After a change, draw it in Chromium at each size, save each as a solid PNG, and run `scripts/stamp.mjs`.
+- `manifest.webmanifest` tells Chrome the name, the icons, and how the app opens. Never change its `id`: with another one, phones would see a different app.
+- Home's last card shows on phones and tablets only. Its button opens Chrome's own window for adding an app, once Chrome has offered it. Until then, and on iPhones, which never offer it, the button opens the steps. The button names in the steps are Apple's and Google's own, from their help pages in each language, and the page is linked under them. On a computer, About opens the steps for both kinds of phone.
+- The card goes away once the app is on the phone, and comes back when Chrome offers it again. In Safari on an iPhone, nothing tells the page that the app was added, so the card stays there.
+
+## Opening without internet
+- `sw.js` keeps a copy of the app in the browser from the first visit, whether or not someone adds the icon. The copy has everything in the app: the facts, the bus times, the photos, and the lettering. Links to other sites still need internet.
+- Each time the app opens, it looks for the newest version first. If all of it arrives within 4 seconds, that one opens, so a correction shows right away. If not, the last whole version opens, and the new one is there the next time.
+- A copy is a whole version or nothing. The last one stays until all of the new one is in, even on a phone with no room left, and a page that's still open during an update keeps its own files.
+- The copy can only help. If a phone has no room for one, or can't read it, the app opens from the internet as usual.
+- To take the app down one day, publish a page that says so in its place. If the page were only deleted, phones would keep opening their copy.
 
 ## Bus times
 - 381 OC Bus stops in and near Buena Park, up to half a mile past the city's edges, from OCTA's public schedule file, https://octa.net/current/google_transit.zip, linked from https://octa.net/about/about-octa/open-data.
@@ -58,7 +74,8 @@ Both are from Flickr, under Creative Commons licenses that allow a changed copy.
 - `cityNow()` reads the clock in Buena Park, wherever the phone is. A bus at 12:24 a.m. belongs to the day before, so it's stored as minute 1464.
 - `keepUp()` runs every 20 seconds and whenever the app comes back into view. It updates the bus times, and draws Home again when the date has changed.
 - `seek` remembers that Home's bus card was tapped, so the bus screen starts looking for stops once its times have loaded.
-- Only two settings are saved, in the visitor's browser: `mbp-lang` (language) and `mbp-big` (larger text).
+- `offer` holds Chrome's offer to add the app, until a tap uses it. `kept` is true once the app is on the phone. `showOffer()` shows or hides the card and the button to match.
+- Three settings are saved, in the visitor's browser: `mbp-lang` (language), `mbp-big` (larger text), and `mbp-kept` (the app is on this phone).
 
 ## Keep it current
 Run the checks: `node my-buena-park/tests/check.mjs`. They print the last day each list covers. After that day the app leaves the item out and keeps the link to the official page, so nothing old shows. To add more:
@@ -67,10 +84,7 @@ Run the checks: `node my-buena-park/tests/check.mjs`. They print the last day ea
 - City alert: replace it, or let it run out.
 - Links: open every one in a real browser and read what it says. A dead page can still answer as if it were fine: the city's own request page still links to an old planning form that opens and says it "does not exist."
 - Change the pack's `checked` date only after reading every page in the pack again.
-- Browsers keep a copy of each file for a while, so a changed file needs a higher `?v=` number:
-  - `cities/buena-park.js`: its number in `index.html`.
-  - `cities/buena-park-bus.js`: its number in the city pack (`transit.bus.data`), and then the pack's own.
-  - A photo: its number in the city pack (`photos`), and then the pack's own. Home's photo also has its address in `index.html` (`<img id="pic">`), so that it loads first.
+- After changing any file, run `node my-buena-park/scripts/stamp.mjs`. It puts a stamp after the name of every file that the app names, like `buena-park.js?v=a9db3351`, worked out from what's in the file. Phones that keep a copy ask for a file again only when its stamp has changed, and they use the stamp to tell whether the right file arrived. The checks fail until the stamps are right.
 - If Home changes a lot, take the app's picture on the website again: `images/projects/my-buena-park.webp`, 484 by 760 pixels.
 
 ## Update the bus times
