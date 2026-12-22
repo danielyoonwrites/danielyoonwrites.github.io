@@ -1,0 +1,163 @@
+// The planner's small server. The app sends it a project, it asks the AI for a first list of tasks, and it passes the answer on
+// while the AI is still writing. It works out no dates: the app does that.
+//
+//   GET  /status                           how many free drafts this visitor has left
+//   POST /draft   { project, passcode? }   the AI's answer, as it comes
+//   POST /owner   { passcode }             what was used today and this month
+//   GET  /                                 for Dan, in a browser: is it running, and are both secrets there?
+//
+// It runs in Dan's Cloudflare account as a Worker named “project-planner.” Cloudflare puts this file there after every merge.
+// Two secrets live only in Cloudflare's dashboard, never in this file, because everyone can read it:
+//   ANTHROPIC_API_KEY   the key to the AI
+//   PASSCODE            what Dan types to use his own drafts
+//
+// What it keeps: numbers. How many drafts today and this month, what they cost, and a scrambled code for each connection that
+// used one today. Never what anybody typed, and never what the AI wrote.
+
+import { DurableObject } from 'cloudflare:workers';
+import { AI, MOST, rules, question, centsFor } from '../js/ask.js';
+
+const SITE = 'https://danielyoonwrites.github.io';
+
+// Dan's limits (December 22, 2026: 2 drafts a day for each visitor, 20 for all of them together). Every draft is paid from the
+// $100 a month of API credit in his plan, which Living in the Word uses, too. Raising any of these is his decision.
+const EACH = 2;             // free drafts a day for one visitor (one internet connection)
+const EVERYONE = 20;        // free drafts a day for all visitors together
+const OWNER = 10;           // drafts a day with the passcode
+const MONTH = 6000;         // cents. When a month's drafts have cost $60, nobody gets another one until the next month.
+const ASIDE = 10;           // cents set aside for a draft while it's being written, until its real cost is known
+const TRIES = 10;           // wrong passcodes a day from one connection
+
+// ---------- The counts ----------
+// One small record for the whole app. Everything in here runs one at a time, so two visitors can never take the same last draft.
+export class Counts extends DurableObject {
+  // Today's numbers and this month's. A new day or a new month starts at zero.
+  page() {
+    const was = this.ctx.storage.kv.get('page') || {}, day = today(), month = day.slice(0, 7), d = was.day === day ? was : {}, m = was.month === month ? was : {};
+    return { day, free: d.free || 0, owner: d.owner || 0, people: d.people || {}, wrong: d.wrong || {}, month, drafts: m.drafts || 0, cents: m.cents || 0, trouble: was.trouble || null };
+  }
+  keep(page) { this.ctx.storage.kv.put('page', page); }
+
+  // pass: 'right', 'wrong', or '' for a visitor. Says why there's no draft, or '' if there is one.
+  why(p, who, pass) {
+    if (pass && (p.wrong[who] || 0) >= TRIES) return 'too-many-tries';
+    if (pass === 'wrong') return 'passcode';
+    if (p.cents + ASIDE > MONTH) return 'month';
+    if (pass) return p.owner >= OWNER ? 'you' : '';
+    return (p.people[who] || 0) >= EACH ? 'you' : p.free >= EVERYONE ? 'everyone' : '';
+  }
+  left(p, who, pass) { return this.why(p, who, pass) ? 0 : pass ? OWNER - p.owner : Math.min(EACH - (p.people[who] || 0), EVERYONE - p.free); }
+  // A wrong passcode counts. The list stays short: at 500 connections, the one that's been on it longest makes room.
+  missed(p, who) { if (Object.keys(p.wrong).length >= 500 && !p.wrong[who]) delete p.wrong[Object.keys(p.wrong)[0]]; p.wrong[who] = (p.wrong[who] || 0) + 1; this.keep(p); }
+
+  look(who, pass) {
+    const p = this.page(), why = this.why(p, who, pass);
+    if (why === 'passcode') this.missed(p, who);
+    if (pass !== 'right' || why === 'too-many-tries') return { left: this.left(p, who, pass), why };
+    return { left: this.left(p, who, pass), why, today: { yours: p.owner, visitors: p.free }, month: { drafts: p.drafts, cents: p.cents }, most: { yours: OWNER, visitors: EVERYONE, cents: MONTH }, trouble: p.trouble };
+  }
+  // Takes one draft, and sets its money aside.
+  take(who, pass) {
+    const p = this.page(), why = this.why(p, who, pass);
+    if (why === 'passcode') this.missed(p, who);
+    if (why) return { why };
+    if (pass) p.owner++; else { p.free++; p.people[who] = (p.people[who] || 0) + 1; }
+    p.drafts++; p.cents = round(p.cents + ASIDE); this.keep(p);
+    return { left: this.left(p, who, pass), ticket: { day: p.day, month: p.month, who, pass } };
+  }
+  // What became of it. If the cost isn't known, the money set aside stays on the books. `back`: the AI never wrote anything, so it doesn't count.
+  settle({ day, month, who, pass }, { cents = ASIDE, back = false, trouble = null }) {
+    const p = this.page();
+    if (p.month === month) { p.cents = round(p.cents - ASIDE + (back ? 0 : cents)); if (back) p.drafts--; }
+    if (p.day === day && back) { if (pass) p.owner--; else { p.free--; p.people[who]--; } }
+    p.trouble = trouble && { why: trouble, on: p.day }; this.keep(p);
+  }
+}
+const round = cents => Math.max(0, Math.round(cents * 100) / 100);
+// The day in California, where Dan lives: the counts start over at midnight there.
+const today = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(Date.now())).map(x => [x.type, x.value])); return `${p.year}-${p.month}-${p.day}`; };
+
+// ---------- Who's asking ----------
+const scramble = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, '0')).join('');
+// The same home or phone can have countless of the newer, long addresses. Their first half says which connection it is.
+export function connection(address) {
+  if (!address.includes(':')) return address;
+  const [a, b] = address.split('::'), start = a ? a.split(':') : [], end = b ? b.split(':') : [];
+  return [...start, ...(b === undefined ? [] : Array(Math.max(0, 8 - start.length - end.length)).fill('0')), ...end].slice(0, 4).map(x => x.replace(/^0+(?=.)/, '').toLowerCase()).join(':');
+}
+const whoIs = async (request, env) => (await scramble(`${env.PASSCODE}|${today()}|${connection(request.headers.get('CF-Connecting-IP') || '')}`)).slice(0, 20);
+const passOf = async (typed, env) => !typed ? '' : await scramble(String(typed).trim()) === await scramble(env.PASSCODE.trim()) ? 'right' : 'wrong';
+
+// ---------- What comes in ----------
+// Only these fields, only this long. Nothing else a visitor sends ever reaches the AI, so this can't be used as a chat.
+const text = (v, most) => typeof v === 'string' ? v.replace(/[<>]/g, ' ').replace(/\r\n?/g, '\n').trim().slice(0, most).toWellFormed() : '';
+const line = (v, most) => text(v, 1000).replace(/\s+/g, ' ').slice(0, most).toWellFormed();
+const date = v => { try { return v >= '2000-01-01' && v <= '2099-12-31' && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v ? v : ''; } catch { return ''; } };
+export function clean(p) {
+  if (!p || typeof p !== 'object') return null;
+  const name = line(p.name, MOST.name), start = date(p.start); if (!name || !start) return null;
+  const have = []; let room = MOST.have; for (const x of Array.isArray(p.have) ? p.have : []) { const one = line(x, MOST.each); if (!one) continue; if ((room -= one.length + 3) < 0) break; have.push(one); }
+  return { name, goal: text(p.goal, MOST.goal), start, due: date(p.due), workdays: [...new Set(Array.isArray(p.workdays) ? p.workdays : [])].filter(d => Number.isInteger(d) && d >= 0 && d <= 6).sort(),
+    room: Number.isInteger(p.room) && p.room > 0 && p.room < 1e5 ? p.room : 0, typed: text(p.typed, MOST.typed), have };
+}
+async function bodyOf(request) {
+  const words = await request.text(); if (words.length > 30000) return null;
+  try { const body = JSON.parse(words); return body && typeof body === 'object' ? body : null; } catch { return null; }
+}
+
+// ---------- Asking the AI ----------
+// While it thinks, it can say in a few words what it's working on (“titles”). They're a beta: if Anthropic ever turns them down, it goes on without.
+const ask = (project, env, titles) => fetch('https://api.anthropic.com/v1/messages', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json', authorization: `Bearer ${env.ANTHROPIC_API_KEY.trim()}`, 'anthropic-version': '2026-10-21', ...(titles ? { 'anthropic-beta': 'thinking-display-titles-2026-12-01' } : {}) },
+  body: JSON.stringify({ model: AI.model, max_tokens: 8000, stream: true, output_config: { effort: 'medium' }, ...(titles ? { thinking: { type: 'adaptive', display: 'titles' } } : {}), system: rules(project), messages: [{ role: 'user', content: question(project) }] }),
+});
+// Why the AI said no, in one word. credit: the month's money is gone. busy: too much going on right now. key: the key is wrong or has run out.
+async function whyNot(answer) {
+  let error = {}; try { error = (await answer.json()).error || {}; } catch { /* no reason given */ }
+  console.error(`The AI said no: ${answer.status} ${error.type || ''} ${String(error.message || '').slice(0, 200)}`);
+  if (error.details?.error_code === 'enforced_spend_limit_reached' || /usage limits|credit balance/i.test(error.message || '')) return 'credit';
+  return answer.status === 429 || answer.status === 529 ? 'busy' : answer.status === 401 || answer.status === 403 ? 'key' : 'ai';
+}
+// What an answer cost, from the answer itself: the first event says how much the AI read, and one near the end how much it wrote.
+// Without both (it broke off), the cost isn't known.
+export function costIn(answer) {
+  const said = kind => [...answer.matchAll(new RegExp(`^event: ${kind}\\r?\\ndata: (.+)$`, 'gm'))].map(m => JSON.parse(m[1])).pop(), first = said('message_start'), last = said('message_delta');
+  return first && last ? centsFor({ ...first.message.usage, ...last.usage }) : undefined;
+}
+
+// ---------- The three things it does ----------
+async function draft(body, who, pass, env, ctx, reply) {
+  const project = clean(body.project); if (!project) return reply({ error: 'project' }, 400);
+  const counts = env.COUNTS.getByName('all'), { why, left, ticket } = await counts.take(who, pass);
+  if (why) return reply({ error: why }, why === 'passcode' ? 403 : 429);
+  let answer, trouble = 'ai';
+  try { answer = await ask(project, env, true); if (answer.status === 400) answer = await ask(project, env, false); if (!answer.ok) trouble = await whyNot(answer); } catch { answer = null; }
+  if (!answer?.ok) { await counts.settle(ticket, { back: true, trouble }); return reply({ error: trouble }, trouble === 'busy' || trouble === 'credit' ? 429 : 502); }
+  // One copy goes to the phone as it comes. The other one is read for its cost, but only after the phone has everything (or hung up):
+  // reading both at once held the phone's copy back until the very end (measured in Cloudflare's runtime, December 22, 2026).
+  const [copy, second] = answer.body.tee(), { readable: toPhone, writable } = new IdentityTransformStream();
+  ctx.waitUntil(copy.pipeTo(writable, { preventCancel: true }).catch(() => {}).then(() => new Response(second).text()).then(costIn).catch(() => undefined).then(cents => counts.settle(ticket, { cents })));
+  return reply(toPhone, 200, { 'content-type': 'text/event-stream; charset=utf-8', 'x-drafts-left': String(left) });
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const path = new URL(request.url).pathname, mine = request.headers.get('Origin') === SITE;
+    const headers = { 'cache-control': 'no-store', vary: 'Origin', ...(mine ? { 'access-control-allow-origin': SITE, 'access-control-expose-headers': 'x-drafts-left' } : {}) };
+    const reply = (what, status = 200, more = { 'content-type': 'application/json' }) => new Response(what === null || what instanceof ReadableStream ? what : JSON.stringify(what), { status, headers: { ...headers, ...(what === null ? {} : more) } });
+    const missing = ['ANTHROPIC_API_KEY', 'PASSCODE'].filter(name => !env[name]?.trim());
+    if (path === '/' && request.method === 'GET') return new Response(`The Project planner’s server is running. ${missing.length ? `Still missing in Cloudflare: ${missing.join(' and ')}.` : 'Both secrets are in place.'}`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+    if (!mine) return reply({ error: 'site' }, 403);
+    if (request.method === 'OPTIONS') { Object.assign(headers, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }); return reply(null, 204); }
+    if (request.method !== (path === '/status' ? 'GET' : 'POST') || !['/status', '/draft', '/owner'].includes(path)) return reply({ error: 'address' }, 404);
+    if (missing.length) return reply({ left: 0, why: 'setup', error: 'setup', missing }, path === '/draft' ? 503 : 200);
+    try {
+      const who = await whoIs(request, env);
+      if (path === '/status') return reply(await env.COUNTS.getByName('all').look(who, ''));
+      const body = await bodyOf(request); if (!body) return reply({ error: 'project' }, 400);
+      const pass = await passOf(body.passcode, env);
+      return path === '/draft' ? await draft(body, who, pass, env, ctx, reply) : reply(await env.COUNTS.getByName('all').look(who, pass || 'wrong'));
+    } catch (e) { console.error(e); return reply({ error: 'server' }, 500); }
+  },
+};
