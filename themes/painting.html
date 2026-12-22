@@ -167,6 +167,9 @@
     .work .leaf img { width: 100%; height: auto; aspect-ratio: 484 / 600; object-fit: cover; object-position: top; filter: sepia(0.2) saturate(0.85); }
     .work h2 { margin: 0 0 6px; font: 500 clamp(22px, 6.2vw, 27px)/1.14 Fraunces, Georgia, serif; }
     .work .about { margin: 0 0 8px; font: 400 14.5px/1.5 Inter, sans-serif; color: #2E2A23; }
+    /* A photo credit, under the leaf it belongs to */
+    .work .credit { grid-column: 1 / -1; margin: 0; font: 400 12px/1.5 Inter, sans-serif; color: #2E2A23; }
+    .work .credit a { color: inherit; text-underline-offset: 2px; }
 
     .last h2 { margin: 0 0 16px; font: 400 italic clamp(30px, 9vw, 44px)/1.05 Fraunces, Georgia, serif; }
     .last ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -260,7 +263,7 @@
   <!-- The way back to the regular site -->
   <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=5"></script>
+  <script src="content.js?v=6"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -295,7 +298,8 @@
           make('p', { class: 'small' }, project.label),
           make('h2', null, make('a', { href: project.url, draggable: 'false' }, project.name)),
           make('p', { class: 'about' }, project.line),
-          make('a', { class: 'go', href: project.url, draggable: 'false' }, project.open))));
+          make('a', { class: 'go', href: project.url, draggable: 'false' }, project.open)),
+        window.creditLine(project)));
     });
     strip.appendChild(make('section', { class: 'station last' },
       make('h2', null, 'The end of the painting'),
