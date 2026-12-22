@@ -682,7 +682,7 @@ const PARTS = {
   async files() {
     await part('files', { store: saved(project(POTLUCK, { due: '2027-01-08' })), more: CLIPBOARD }, async ({ page, open, tap, check, toast, act, store, one, has }) => {
       const grab = async press => { const [d] = await Promise.all([page.waitForEvent('download'), press()]); return [d.suggestedFilename(), await readFile(await d.path(), 'utf8')]; };
-      await open(); await page.locator('[data-key=fold-backup] summary').click(); const [name, backup] = await grab(() => tap('Save a backup file')); check('a backup file with today’s date', name, `project-planner-${TODAY}.json`);
+      await open(); await page.locator('[data-key=fold-backup] summary').click(); const [name, backup] = await grab(() => tap('Save a backup file')); check('a backup file with today’s date', name, `project-plans-backup-${TODAY}.json`);
       await page.evaluate(k => localStorage.removeItem(k), KEY); await page.reload(); await page.waitForSelector('main'); check('everything is gone', await page.locator('h1').innerText(), 'Know what to do today, and when you’ll be done.');
       const give = async text => { await page.locator('[data-key=fold-backup] summary').click(); const [chooser] = await Promise.all([page.waitForEvent('filechooser'), tap('Open a backup file')]); await chooser.setFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) }); await page.waitForTimeout(150); };
       await give('{"hello": 1}'); check('a wrong file is turned away', await toast(), 'That isn’t a backup from this app.'); await page.reload(); await page.waitForSelector('main');

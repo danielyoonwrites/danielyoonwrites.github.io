@@ -144,11 +144,11 @@ for (const [what, body] of [['no project', {}], ['no name', { project: { ...part
 check('another website may not', [(await call('/status', undefined, { origin: 'https://example.com' })).status, (await call('/status', undefined, { origin: '' })).status, (await call('/draft', { project: party }, { origin: 'https://example.com' })).headers.get('access-control-allow-origin')], [403, 403, null]);
 { const a = await call('/draft', undefined, { method: 'OPTIONS' }); check('the browser may ask first', [a.status, a.headers.get('access-control-allow-origin'), a.headers.get('access-control-allow-methods'), a.headers.get('access-control-allow-headers')], [204, SITE, 'GET, POST', 'content-type']); }
 check('other addresses', [(await call('/', {})).status, (await call('/draft')).status, (await call('/status', {})).status, (await call('/page')).status], [404, 404, 404, 404]);
-check('opened in a browser, it says it’s running', await (await call('/', undefined, { origin: '' })).text(), 'The Project planner’s server is running. Both secrets are in place.');
+check('opened in a browser, it says it’s running', await (await call('/', undefined, { origin: '' })).text(), 'The server of Assistant to the Project Manager is running. Both secrets are in place.');
 await fresh({ PASSCODE: '' }); asked = []; check('a secret is missing: it says which one, and asks nobody', [await said(await call('/status')), (await draft()).error, asked.length], [{ status: 200, left: 0, why: 'setup', error: 'setup', missing: ['a PASSCODE with at least 12 letters'] }, 'setup', 0]);
 await fresh({ PASSCODE: ' elevenchars ' }); check('a passcode that’s too short is as good as none', [(await owner('elevenchars')).why, (await draft({ passcode: 'elevenchars' })).error, asked.length], ['setup', 'setup', 0]);
-check('and in a browser, too', await (await call('/', undefined, { origin: '' })).text(), 'The Project planner’s server is running. Still missing in Cloudflare: a PASSCODE with at least 12 letters.');
-await fresh({ ANTHROPIC_API_KEY: '', PASSCODE: '' }); check('both at once', await (await call('/', undefined, { origin: '' })).text(), 'The Project planner’s server is running. Still missing in Cloudflare: ANTHROPIC_API_KEY and a PASSCODE with at least 12 letters.');
+check('and in a browser, too', await (await call('/', undefined, { origin: '' })).text(), 'The server of Assistant to the Project Manager is running. Still missing in Cloudflare: a PASSCODE with at least 12 letters.');
+await fresh({ ANTHROPIC_API_KEY: '', PASSCODE: '' }); check('both at once', await (await call('/', undefined, { origin: '' })).text(), 'The server of Assistant to the Project Manager is running. Still missing in Cloudflare: ANTHROPIC_API_KEY and a PASSCODE with at least 12 letters.');
 
 // ---------- It comes while it's being written ----------
 await fresh(); ai = () => writing(events(), 15);

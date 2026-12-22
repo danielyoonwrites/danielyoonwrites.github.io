@@ -1,4 +1,4 @@
-# Project planner: decisions
+# Assistant to the Project Manager: decisions
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces. "Claude's" marks what Claude chose; Dan can change any of it.
 
@@ -273,3 +273,12 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Why: a task with days to spare still takes its person's time, so taking it off their hands can help the one that decides the date. And without a due date, leaving something out could make another event the big day, and then the app compared two different things.
 - It doesn't work out a whole plan for each change. First it estimates the most a change could give, and only what looks promising is tried for real. Compared with trying every single change on 9,000 made-up plans, it missed one.
 - A plan of 60 tasks takes it less than two tenths of a second on Claude's computer. Not timed on a phone.
+
+### December 22, 2026: its name is "Assistant to the Project Manager" (Dan's choice)
+- Decision: that's the name wherever a visitor sees one: at the top of its first screen, in the browser's tab, on a shared link, on its card. The folder, the address and the server stay `project-planner`, so no link breaks. The icon on a phone's home screen says "Planner," because there's little room for its name. A backup file is now called `project-plans-backup-` and the day, which says what's in it.
+- Dan: "maybe a name like: Assistant to the Regional Manager" and "Joke from the office," then "A" to Claude's three.
+- Why: it keeps his joke and says what the app is for, so it also makes sense to somebody who doesn't know the show.
+- Turned down: "Assistant to the Regional Manager" (the joke exactly, but without the show nobody can guess it's about projects, and a small AI agent on GitHub already has the name: https://github.com/Chandramani/atrm) and "Days to Spare" (what a plan says at the top; short and serious, but without the joke, and it doesn't say "project"). Cut before he saw the three: "What Comes First," because the App Store has "Which Thing First?" (https://apps.apple.com/us/app/id416983558).
+- The catch, which he knew: a joke in the name can look less serious to some people. It wasn't tested on readers.
+- Checked December 22, 2026: the U.S. trademark office's search has no result for the exact phrase (https://tmsearch.uspto.gov/search/search-information), and none of the 38 apps that Apple's search gives for it in the U.S. App Store has this name (https://itunes.apple.com/search?term=assistant+to+the+project+manager&entity=software&country=us&limit=50). For Google Play only a web search, which found none. That's not a lawyer's check.
+- Thrown away: the working name "Project planner."

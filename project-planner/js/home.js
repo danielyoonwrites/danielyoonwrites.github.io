@@ -1,17 +1,17 @@
 // The first screen, making a project, its settings, and the backup file.
 
-import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=4';
-import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS, goInstead } from './ui.js?v=4';
-import { cleanProject, backupText, readBackup, compare, typedIn, uid } from './store.js?v=4';
-import { LESSONS } from './lessons.js?v=4';
-import { TERMS } from './terms.js?v=4';
-import { timeline } from './plan.js?v=4';
-import { learnRows } from './learn.js?v=4';
-import { listStep, stage, fromList, fromDraft, unused, aboutLinks, openSent } from './draft.js?v=4';
-import { look } from './ai.js?v=4';
-import { full } from './actions.js?v=4';
-import { exampleProject } from './example.js?v=4';
-import * as state from './state.js?v=4';
+import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=5';
+import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS, goInstead } from './ui.js?v=5';
+import { cleanProject, backupText, readBackup, compare, typedIn, uid } from './store.js?v=5';
+import { LESSONS } from './lessons.js?v=5';
+import { TERMS } from './terms.js?v=5';
+import { timeline } from './plan.js?v=5';
+import { learnRows } from './learn.js?v=5';
+import { listStep, stage, fromList, fromDraft, unused, aboutLinks, openSent } from './draft.js?v=5';
+import { look } from './ai.js?v=5';
+import { full } from './actions.js?v=5';
+import { exampleProject } from './example.js?v=5';
+import * as state from './state.js?v=5';
 
 // ---------- The first screen ----------
 function projectRow(p) {
@@ -51,7 +51,7 @@ export function homeScreen() {
     learn, backup] };
 }
 
-export function saveBackup() { download(`project-planner-${state.now()}.json`, backupText(state.everything()), 'application/json'); state.backedUp(); toast('Saved a backup file. Keep it somewhere you’ll find it.'); }
+export function saveBackup() { download(`project-plans-backup-${state.now()}.json`, backupText(state.everything()), 'application/json'); state.backedUp(); toast('Saved a backup file. Keep it somewhere you’ll find it.'); }
 function openBackup() {
   const pick = h('input', { type: 'file', accept: '.json,application/json', on: { change: async () => {
     const f = pick.files[0]; if (!f) return; const saved = f.size < 2e7 ? readBackup(await f.text()) : null;

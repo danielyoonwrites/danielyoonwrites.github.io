@@ -1,6 +1,6 @@
-# Project planner (a working name)
+# Assistant to the Project Manager
 
-An app and a trainer in one, for anyone with a project and a date. You type what needs doing; the app works out when each thing happens, shows what can't slip and what can wait, and switches between Waterfall, Scrum, Kanban and a mix. Along the way it explains why, one tip at a time, each with its source.
+The folder, the address and the server are called `project-planner`. An app and a trainer in one, for anyone with a project and a date. You type what needs doing; the app works out when each thing happens, shows what can't slip and what can wait, and switches between Waterfall, Scrum, Kanban and a mix. Along the way it explains why, one tip at a time, each with its source.
 
 - Read `SPEC.md` (what it does and the rules), `DECISIONS.md` (choices and reasons) and `PROGRESS.md` (where it stands).
 - The app is plain files, no build step, no accounts: `index.html`, `style.css` and small modules in `js/`. Plans are saved in the visitor's own browser (`localStorage`, key `project-planner:v1`).

@@ -1,6 +1,6 @@
-# Project planner: spec
+# Assistant to the Project Manager: spec
 
-"Project planner" is a working name. Dan chooses the real one.
+The folder, the address and the server are called `project-planner`. Why the app has this name: `DECISIONS.md`, December 22, 2026.
 
 ## Who it's for
 

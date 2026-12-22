@@ -1,6 +1,6 @@
-# Project planner: progress (updated December 22, 2026)
+# Assistant to the Project Manager: progress (updated December 22, 2026)
 
-A planner and a trainer in one ("Project planner" is a working name). Live at https://danielyoonwrites.github.io/project-planner. Not linked from the website yet, and search engines are asked not to list it. Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
+A planner and a trainer in one, in the folder `project-planner`. Live at https://danielyoonwrites.github.io/project-planner. Not linked from the website yet, and search engines are asked not to list it. Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
 
 ## Where it stands
 - **The first version** (pull request 174, merged December 22, 2026): a new project in three short steps; the plan as Waterfall, Scrum, Kanban or Hybrid with one tap; what to do today, what can't slip, and how to finish sooner; Tasks, Notes and a Coach that checks the plan; the trainer with 60 tips, 90 terms, 42 practice questions and 38 sources; the video editor's real story as the example.
@@ -19,14 +19,13 @@ A planner and a trainer in one ("Project planner" is a working name). Live at ht
 2. If he likes, the new dates on his phone: two short checks, in pull request 181 under "How to check it." Claude did both on the live page the same day, in a test browser.
 
 ## Open questions, one at a time
-1. The name. Dan's idea (December 22, 2026): "maybe a name like: Assistant to the Regional Manager" ("Joke from the office"). Asked the same day, with a picture of each: A "Assistant to the Project Manager" (Claude's pick), B his idea, C "Days to Spare," which is what a plan says at the top. Opened the same day: a small AI agent on GitHub is already called "Assistant to the Regional Manager" (https://github.com/Chandramani/atrm), and the U.S. trademark office's search has no results for any of the three as an exact phrase (https://tmsearch.uspto.gov/search/search-information). Seen in search results only: Deloitte's "Assistant Project Manager." Cut: "What Comes First," because the App Store has "Which Thing First?" (https://apps.apple.com/us/app/id416983558). None of the names was tested on readers. An "A" that came in while Claude was working was meant for another chat, so the question is still open.
-2. The words for its card on the Projects page.
-3. The look: what he likes and what he doesn't.
+1. The words for its card on the Projects page. Asked December 22, 2026, because the words have to answer it: "If you saw this app on someone else's site, what would make you scroll past it?" Claude's guess at the strongest objection: "There are already a hundred planner apps. Why this one?"
+2. The look: what he likes and what he doesn't.
 
 ## Next step
-**On the website, for everyone** (Dan, December 22, 2026: "I want this on the portfolio site, i want everyone to see it because it is impressive"): the name and the card's words, settled with him in chat first (`.claude/rules/website.md`). Then the card, at the top of the Projects page, because the newest app goes first (`CLAUDE.md`), with a picture and a "How I built it" note, and the `noindex` line in `index.html` comes out. Its address stays, whatever name he picks.
+**On the website, for everyone** (Dan, December 22, 2026: "I want this on the portfolio site, i want everyone to see it because it is impressive"). Its name is settled, "Assistant to the Project Manager" (his "A," the same day), and it's in the app on this branch, with search engines allowed. Still missing: the card's words, settled with him in chat first (`.claude/rules/website.md`), then the card at the top of the Projects page (the newest app goes first, `CLAUDE.md`), a picture, a "How I built it" note, and Home and the three other looks, which always show the three latest: this app, My Buena Park and Bearings.
 
-Rehearsed in a separate copy on December 22, 2026, with every check passing; nothing of it is on the website or in this branch yet. The planner goes first on the Projects page and in its notes, first of Home's three cards, on the middle phone, and first in the three other looks, and the video editor leaves Home. What the rehearsal showed: a long name needs two lines in the app's header at 320 pixels (more room above and below, both lines about the same length); wider side margins from 440 pixels on keep the app's mark clear of the round corner of Home's phone; and `check-projects-page.mjs` ends with "96 passed, 0 failed" with nine projects.
+All of it was rehearsed in a separate copy on December 22, 2026, with every check passing (`check-projects-page.mjs` ends with "102 passed, 0 failed" with nine projects). What it showed: the long name needs two lines at the top of the app at 320 pixels, so there's more room above and below it now; and from 440 pixels on the side margins are wider, which also keeps the app's mark clear of the round corner of Home's phone.
 
 Then whatever Dan finds on his phone. Later ideas are in `SPEC.md`, "Left for later."
 

@@ -1,14 +1,14 @@
 // “Let AI draft it”: asking, watching it being written, and looking it over before anything is added.
 // Also the two ways without the button: an answer that's copied from any AI chat, and a list that's typed or pasted.
 
-import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=4';
-import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=4';
-import { cleanProject, isMine } from './store.js?v=4';
-import { readList, makeTasks, addTasks, keepAll } from './read.js?v=4';
-import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=4';
-import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=4';
-import { tell, full } from './actions.js?v=4';
-import * as state from './state.js?v=4';
+import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=5';
+import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=5';
+import { cleanProject, isMine } from './store.js?v=5';
+import { readList, makeTasks, addTasks, keepAll } from './read.js?v=5';
+import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=5';
+import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=5';
+import { tell, full } from './actions.js?v=5';
+import * as state from './state.js?v=5';
 
 // ---------- From words to tasks ----------
 const notesFrom = read => [...read.risks.map(r => ({ type: 'risk', ...r })), ...read.assumptions.map(a => ({ type: 'note', text: `We’re assuming: ${a}` }))];

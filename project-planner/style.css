@@ -1,4 +1,4 @@
-/* Project planner: the look.
+/* Assistant to the Project Manager: the look.
    White paper, dark ink, and the tools for marking it up: a red pen for what can't slip, a blue pen for what can wait,
    and a highlighter for words you can tap. Phone first; the changes for a computer are at the end. */
 
@@ -12,6 +12,7 @@
   color-scheme: light;
 }
 @media (max-width: 340px) { :root { --side: 15px; } }
+@media (min-width: 440px) { :root { --side: 26px; } }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding: 70px 0 90px; }
@@ -53,7 +54,7 @@ p .plain { padding: 0; }
 .head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; min-height: 54px; background: var(--page); padding: 0 calc(var(--side) - 14px); }
 .home-head { position: static; padding: 0 var(--side); }
 .head-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; }
+.brand { display: inline-flex; align-items: center; gap: 9px; padding: 8px 0; font-weight: 600; line-height: 1.2; text-wrap: balance; }
 .brand i { width: 22px; height: 16px; background: linear-gradient(var(--red), var(--red)) 0 0 / 13px 4px no-repeat, linear-gradient(var(--blue), var(--blue)) 5px 6px / 11px 4px no-repeat, linear-gradient(var(--ink), var(--ink)) 11px 12px / 11px 4px no-repeat; }
 .tabs { position: fixed; inset: auto 0 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--page); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
 .tabs a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--tabs); color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 500; border-top: 3px solid transparent; margin-top: -1px; }

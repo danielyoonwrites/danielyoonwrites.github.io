@@ -1,8 +1,8 @@
 // Turns a typed or pasted list into tasks, and writes the plan out again (as text to send, and as a calendar file).
 // No page code here, so it can be tested on its own.
 
-import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=4';
-import { uid, cleanTask, cleanLinks, cleanDays, LONGEST } from './store.js?v=4';
+import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=5';
+import { uid, cleanTask, cleanLinks, cleanDays, LONGEST } from './store.js?v=5';
 
 // ---------- Reading a list ----------
 // One rule stands over all of this: nothing goes missing without a word. What can't be read as a length, a day, a link or a person stays in the
@@ -575,5 +575,5 @@ export function calendarFile(p, plan, stamp = new Date()) {
   const events = plan.order.flatMap(id => { const t = p.tasks.find(x => x.id === id), at = plan.tasks.get(id);
     return event(`${p.id}-${id}`, `${t.name}${t.who && t.who !== 'Me' ? ` (${t.who})` : ''}`, t.kind === 'milestone' ? at.endDate : at.startDate, at.endDate); });
   if (p.due && !plan.goal && !plan.met) events.push(...event(`${p.id}-due`, `${p.name} is due`, p.due, p.due));
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//danielyoonwrites.github.io//Project planner//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${safe(p.name)}`, ...events, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//danielyoonwrites.github.io//Assistant to the Project Manager//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${safe(p.name)}`, ...events, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
