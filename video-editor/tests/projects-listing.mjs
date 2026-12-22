@@ -59,7 +59,8 @@ for (const width of [320, 360]) {
     /Android phone in Chrome/.test((await entry.locator('.post-date').allTextContents()).join(' ')));   // two gray lines since pull request 142: what Dan set out to learn, then this one
   check(`${width}: nothing wider than the screen`, await page.evaluate((w) => document.documentElement.scrollWidth <= w, width));
   const links = await entry.locator('a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
-  check(`${width}: both links go to the video editor`, links.length === 2 && links.every((h) => h === 'video-editor/'), JSON.stringify(links));
+  // The picture, the name and "Open the video editor"
+  check(`${width}: its three links go to the video editor`, links.length === 3 && links.every((h) => h === 'video-editor/'), JSON.stringify(links));
   await entry.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}${width}-1-list.png` });
 

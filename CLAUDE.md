@@ -56,6 +56,7 @@ The short version. Every step, and how to work beside other sessions, is in `CLO
 - Tools are allowed (Dan's decision, November 24, 2026: "If it is safe and ok to use tools and frameworks and npm, use it"; root `DECISIONS.md`). Use npm, a framework or a build step when it makes an app better or quicker to build, and say in plain words what was used and why. Two things to plan for: GitHub Pages publishes files exactly as they are, so an app that needs a build step or its own server is hosted where that can run (Vercel or Cloudflare, for example) or gets a build step in the publish workflow; and the apps already built as plain files stay that way unless Dan asks to change one.
 - Keep the code clear and commented so the next session can pick it up. Dan never edits code by hand (November 24, 2026), so nothing has to be kept hand-editable.
 - Every page must look good on a phone first, then on a computer.
+- The newest app goes first (Dan's rule, December 22, 2026: "whenever we add a new app, add it to the top and the front, pushing the older ones back"). When an app goes on the website, it goes at the top of the Projects page and its "How I built it" notes, first of Home's three cards, and on the phone in front in Home's opening picture. The older ones move back one place and keep their order. This is only for apps Dan has put on the website: a hidden or private app stays hidden until he says to show it. Every step is in `.claude/rules/website.md`, "Newest first."
 
 ## Projects in this repository
 
