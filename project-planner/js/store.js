@@ -1,7 +1,7 @@
-// Everything the app remembers, kept in this browser only (localStorage). Nothing is sent anywhere.
+// Everything the app remembers, kept in this browser only (localStorage). Nothing in this file sends anything.
 // clean…() makes sure that whatever comes in (an old save, a backup file, a pasted list) is safe to use.
 
-import { findLoop, isDate, today } from './engine.js?v=2';
+import { findLoop, isDate, today } from './engine.js?v=3';
 
 const KEY = 'project-planner:v1';
 export const KINDS = ['work', 'wait', 'milestone', 'event'];
@@ -99,6 +99,14 @@ const cleanCounts = v => {
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (x && typeof x === 'object' && date(x.due)) out[k.slice(0, 40)] = { step: whole(x.step, 0, 20, 0), due: x.due };
   return out;
 };
+// What an AI wrote for a project, before anybody used it: the words as they came, how the answer ended, and which tasks somebody left out.
+export const ENDS = ['done', 'cut', 'lost', 'stopped'];
+const cleanAnswers = v => {
+  const out = {};
+  if (v && typeof v === 'object') for (const [k, a] of Object.entries(v)) if (a && typeof a === 'object' && typeof a.text === 'string')
+    out[k.slice(0, 40)] = { text: a.text.slice(0, 60000), end: oneOf(a.end, ENDS, 'lost'), out: [...new Set((Array.isArray(a.out) ? a.out : []).filter(n => Number.isInteger(n) && n >= 0))].slice(0, MOST_TASKS), seconds: whole(a.seconds, 0, 1e5, 0), cents: Number.isFinite(a.cents) ? a.cents : null, on: whole(a.on, 0, 1e15, 0) };
+  return out;
+};
 const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };
 
 export function cleanAll(raw = {}) {
@@ -108,6 +116,7 @@ export function cleanAll(raw = {}) {
     read: cleanFlags(raw.read),               // lessons already opened
     got: cleanFlags(raw.got),                 // yellow tips already put away
     draft: raw.draft && typeof raw.draft === 'object' ? raw.draft : null,   // a project that's still being typed in
+    answers: cleanAnswers(raw.answers),
     backedUp: date(raw.backedUp),
   };
 }

@@ -63,7 +63,7 @@ export class Counts extends DurableObject {
     if (why) return { why };
     if (pass) p.owner++; else { p.free++; p.people[who] = (p.people[who] || 0) + 1; }
     p.drafts++; p.cents = round(p.cents + ASIDE); this.keep(p);
-    return { left: this.left(p, who, pass), ticket: { day: p.day, month: p.month, who, pass } };
+    return { ticket: { day: p.day, month: p.month, who, pass } };
   }
   // What became of it. If the cost isn't known, the money set aside stays on the books. `back`: the AI never wrote anything, so it doesn't count.
   settle({ day, month, who, pass }, { cents = ASIDE, back = false, trouble = null }) {
@@ -129,7 +129,7 @@ export function costIn(answer) {
 // ---------- The three things it does ----------
 async function draft(body, who, pass, env, ctx, reply) {
   const project = clean(body.project); if (!project) return reply({ error: 'project' }, 400);
-  const counts = env.COUNTS.getByName('all'), { why, left, ticket } = await counts.take(who, pass);
+  const counts = env.COUNTS.getByName('all'), { why, ticket } = await counts.take(who, pass);
   if (why) return reply({ error: why }, why === 'passcode' ? 403 : 429);
   let answer, trouble = 'ai';
   try { answer = await ask(project, env, true); if (answer.status === 400) answer = await ask(project, env, false); if (!answer.ok) trouble = await whyNot(answer); } catch { answer = null; }
@@ -138,13 +138,13 @@ async function draft(body, who, pass, env, ctx, reply) {
   // reading both at once held the phone's copy back until the very end (measured in Cloudflare's runtime, December 22, 2026).
   const [copy, second] = answer.body.tee(), { readable: toPhone, writable } = new IdentityTransformStream();
   ctx.waitUntil(copy.pipeTo(writable, { preventCancel: true }).catch(() => {}).then(() => new Response(second).text()).then(costIn).catch(() => undefined).then(cents => counts.settle(ticket, { cents })));
-  return reply(toPhone, 200, { 'content-type': 'text/event-stream; charset=utf-8', 'x-drafts-left': String(left) });
+  return reply(toPhone, 200, { 'content-type': 'text/event-stream; charset=utf-8' });
 }
 
 export default {
   async fetch(request, env, ctx) {
     const path = new URL(request.url).pathname, mine = request.headers.get('Origin') === SITE;
-    const headers = { 'cache-control': 'no-store', vary: 'Origin', ...(mine ? { 'access-control-allow-origin': SITE, 'access-control-expose-headers': 'x-drafts-left' } : {}) };
+    const headers = { 'cache-control': 'no-store', vary: 'Origin', ...(mine ? { 'access-control-allow-origin': SITE } : {}) };
     const reply = (what, status = 200, more = { 'content-type': 'application/json' }) => new Response(what === null || what instanceof ReadableStream ? what : JSON.stringify(what), { status, headers: { ...headers, ...(what === null ? {} : more) } });
     const missing = ['ANTHROPIC_API_KEY', 'PASSCODE'].filter(name => !env[name]?.trim());
     if (path === '/' && request.method === 'GET') return new Response(`The Project planner’s server is running. ${missing.length ? `Still missing in Cloudflare: ${missing.join(' and ')}.` : 'Both secrets are in place.'}`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });

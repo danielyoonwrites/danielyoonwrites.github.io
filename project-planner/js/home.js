@@ -1,17 +1,17 @@
 // The first screen, making a project, its settings, and the backup file.
 
-import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=2';
-import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=2';
-import { cleanProject, backupText, readBackup, compare, uid } from './store.js?v=2';
-import { readList, makeTasks } from './read.js?v=2';
-import { LESSONS } from './lessons.js?v=2';
-import { TERMS } from './terms.js?v=2';
-import { timeline } from './plan.js?v=2';
-import { learnRows } from './learn.js?v=2';
-import { listBox, notesFrom, aboutLinks } from './tasks.js?v=2';
-import { full } from './actions.js?v=2';
-import { exampleProject } from './example.js?v=2';
-import * as state from './state.js?v=2';
+import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=3';
+import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS } from './ui.js?v=3';
+import { cleanProject, backupText, readBackup, compare, uid } from './store.js?v=3';
+import { LESSONS } from './lessons.js?v=3';
+import { TERMS } from './terms.js?v=3';
+import { timeline } from './plan.js?v=3';
+import { learnRows } from './learn.js?v=3';
+import { listStep, stage, fromList, fromDraft, aboutLinks, openSent } from './draft.js?v=3';
+import { look } from './ai.js?v=3';
+import { full } from './actions.js?v=3';
+import { exampleProject } from './example.js?v=3';
+import * as state from './state.js?v=3';
 
 // ---------- The first screen ----------
 function projectRow(p) {
@@ -37,7 +37,8 @@ export function homeScreen() {
   justMade = false;
   const list = state.projects(), any = list.length > 0;
   const backup = fold('backup', 'Where your plans are kept', [
-    h('p', {}, 'Only in this browser, on this device. Nothing you type is sent anywhere. If you clear the browser’s data, your plans go with it, so save a backup file now and then.'),
+    h('p', {}, 'Only in this browser, on this device. Nothing you type is sent anywhere, unless you ask the AI for a draft. ', button('What’s sent then?', openSent, { class: 'plain' })),
+    h('p', {}, 'If you clear the browser’s data, your plans go with it, so save a backup file now and then.'),
     state.everything().backedUp && h('p', { class: 'hint' }, `Last backup: ${day(state.everything().backedUp)}.`),
     h('div', { class: 'row-buttons' }, any && button('Save a backup file', saveBackup, { class: 'second' }), button('Open a backup file', openBackup, { class: any ? 'plain' : 'second' }))]);
   const learn = h('section', { class: 'home-learn' }, h('h2', {}, 'Learn as you go'), h('p', {}, `${LESSONS.length} tips on how to run a project and why, and ${TERMS.length} terms in plain English.`), learnRows());
@@ -92,6 +93,7 @@ export function newScreen(step = 1) {
   const head = h('p', { class: 'kicker' }, `Step ${step} of 3`);
   const missing = text => { toast(text); };
   if (step > 1 && !d.name) { queueMicrotask(() => location.replace('#/new/1')); return { title: 'New project', back: '#/', body: [] }; }
+  if (step > 1) look();                    // so the last step knows already whether there's a draft left
   if (step === 1) return { title: 'What’s the project?', back: '#/', body: [head, h('form', { on: { submit: e => { e.preventDefault(); if (!d.name.trim()) { missing('Give it a name first.'); return e.target.querySelector('input').focus(); } to(2); } } },
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Name'), h('input', { type: 'text', maxlength: 80, value: d.name, autocomplete: 'off', enterkeyhint: 'next', placeholder: 'Paint the spare room', on: { input: e => keep({ name: e.target.value }) } })),
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'It’s done when…'), h('span', { class: 'hint' }, rich('Something a friend could check just by looking. You can skip this and come back.')), h('textarea', { rows: 3, maxlength: 600, value: d.goal, placeholder: 'the walls are blue and a guest can sleep in there', on: { input: e => keep({ goal: e.target.value }) } })),
@@ -103,11 +105,16 @@ export function newScreen(step = 1) {
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), h('span', { class: 'hint' }, 'Only the days you’ll really have for this project.'), dayChips(d.workdays, v => again({ workdays: v }))),
     fold('new-off', 'Days off', daysOffBox(d, (v, quiet) => (quiet ? keep : again)(v)), { extra: d.daysOff.length ? String(d.daysOff.length) : '' }),
     h('div', { class: 'row-buttons' }, button('Next', () => { if (!d.workdays.length) return missing('Pick at least one day.'); if (d.due && d.due < d.start) return missing('It’s due before it starts. Check the two dates.'); keep({ daysOff: withOff(d), off: '' }); to(3); }, { class: 'main' }))] };
-  return { title: 'What needs doing?', back: '#/new/2', body: [head, listBox({ about: () => ({ ...d, due: d.due || null }), text: d.list, perWeek: d.workdays.length, from: d.start, onInput: v => keep({ list: v }) }),
-    h('div', { class: 'row-buttons' }, button('Make the plan', () => { const read = readList(d.list, { perWeek: d.workdays.length, from: d.start }); if (!read.tasks.length) { missing('Type at least one task.'); return document.querySelector('[data-key="list"]').focus(); } if (full({ tasks: [] }, read.tasks.length)) return;
-      const made = makeTasks(read), p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: notesFrom(read) });
-      state.put(p, { quiet: true }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
-      if (made.broken || made.lost) toast(aboutLinks(made)); }, { class: 'main' }))] };
+  const how = { perWeek: d.workdays.length, from: d.start };
+  const make = () => {
+    const drafted = stage('new') === 'look', made = drafted ? fromDraft('new', how) : fromList(d.list, how), n = made.tasks.length;
+    if (!n) { missing(drafted ? 'Keep at least one task.' : 'Type at least one task.'); return document.querySelector('[data-key="list"]')?.focus(); }
+    if (full({ tasks: [] }, n)) return;
+    const p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: made.notes });
+    state.put(p, { quiet: true }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
+    if (made.broken || made.lost) toast(aboutLinks(made));
+  };
+  return { title: 'What needs doing?', back: '#/new/2', body: [head, listStep(d, how, { keep, make })] };
 }
 
 // ---------- Settings of one project ----------

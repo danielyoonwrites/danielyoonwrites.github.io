@@ -1,14 +1,15 @@
-// The Tasks screen, the sheet for one task, and adding many at once.
+// The Tasks screen, the sheet for one task, and the sheets for the order and the musts.
 
-import { DAY, planFor, daysText, quoted, wouldLoop, reopen, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=2';
-import { h, fill, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll, copyText } from './ui.js?v=2';
-import { cleanTask, uid } from './store.js?v=2';
-import { readList, makeTasks, addTasks, aiRequest } from './read.js?v=2';
-import { tipContext, checkPlan } from './coach.js?v=2';
-import { tipStrip, tryToStart, go } from './plan.js?v=2';
-import { openLesson } from './learn.js?v=2';
-import { finishTask, deleteTask, tell, full } from './actions.js?v=2';
-import * as state from './state.js?v=2';
+import { DAY, planFor, daysText, quoted, wouldLoop, reopen, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=3';
+import { h, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll } from './ui.js?v=3';
+import { cleanTask, uid } from './store.js?v=3';
+import { readList, makeTasks, addTasks } from './read.js?v=3';
+import { openAdd, aboutLinks, stage } from './draft.js?v=3';
+import { tipContext, checkPlan } from './coach.js?v=3';
+import { tipStrip, tryToStart, go } from './plan.js?v=3';
+import { openLesson } from './learn.js?v=3';
+import { finishTask, deleteTask, tell, full } from './actions.js?v=3';
+import * as state from './state.js?v=3';
 
 const LENGTHS = [[0.25, '¼', 'a quarter of a day'], [0.5, '½', 'half a day'], [1, '1', '1 day'], [2, '2', '2 days'], [3, '3', '3 days'], [5, '5', '5 days']];
 const days = n => daysText(n * DAY);
@@ -23,9 +24,6 @@ function taskRow(p, t, plan) {
     t.days === null && t.kind !== 'milestone' && t.kind !== 'event' && h('div', { class: 'ask-length' }, h('span', {}, 'How many days?'), choices(`Length of ${t.name}`, LENGTHS, null, n => tell(state.change(p.id, x => ({ ...x, tasks: x.tasks.map(y => y.id === t.id ? { ...y, days: n } : y) })), `${t.name}: ${days(n)}.`), { cls: 'chips tight' })));
 }
 
-// What to say when some links in a list couldn't be made.
-export const aboutLinks = made => [made.broken > 0 && `The list went round in a circle, so ${count(made.broken, 'link')} had to go.`, made.lost > 0 && `${count(made.lost, 'link')} pointed at a task that isn’t there.`, made.broken + made.lost > 0 && 'Check the order.'].filter(Boolean).join(' ');
-
 export function tasksScreen(id) {
   const p = state.project(id), now = state.now(), plan = planFor(p, now);
   const open = p.tasks.filter(isOpen), held = p.tasks.filter(t => t.status === 'hold'), done = p.tasks.filter(t => t.status === 'done');
@@ -37,7 +35,7 @@ export function tasksScreen(id) {
   return { title: p.name, back: '#/', project: p, tab: 'tasks', body: [
     tipStrip(id, 'tasks', tipContext(p, plan, now)),
     h('form', { class: 'quick-add', on: { submit: add } }, h('span', { class: 'field-name' }, 'Add a task'), h('div', {}, input, h('button', { type: 'submit', class: 'main' }, 'Add'))),
-    h('p', { class: 'row-buttons' }, button('Paste a list', () => openAdd(id), { class: 'plain' }), button('Let AI draft it', () => openAdd(id, true), { class: 'plain' }), open.length > 1 && button('Check the order', () => openOrder(id), { class: 'plain' })),
+    h('p', { class: 'row-buttons' }, button('Paste a list', () => openAdd(id), { class: 'plain' }), button({ ask: 'Let AI draft it', write: 'The AI is writing', look: 'Look at the AI’s draft' }[stage(id)], () => openAdd(id, true), { class: 'plain', 'data-key': 'ai' }), open.length > 1 && button('Check the order', () => openOrder(id), { class: 'plain' })),
     !open.length ? h('p', { class: 'empty' }, done.length ? 'Everything on the list is done.' : 'Nothing on the list yet.')
       : many ? groups.map(g => { const list = open.filter(t => t.group === g); return fold(`group-${id}-${g}`, h('strong', {}, g || 'Everything else'), h('ul', { class: 'lines' }, list.map(t => taskRow(p, t, plan))), { open: groups.length < 4 || g === groups[0], extra: count(list.length, 'task'), cls: 'wide' }); })
         : [groups[0] && h('h2', { class: 'small-title' }, groups[0]), h('ul', { class: 'lines' }, open.map(t => taskRow(p, t, plan)))],
@@ -168,30 +166,4 @@ export function openPriorities(pid) {
     h('ul', { class: 'marks' }, [...marks].map(([id, v]) => h('li', {}, h('span', {}, names.get(id)), choices(names.get(id), [['must', 'Must'], ['should', 'Should'], ['could', 'Could']], v, x => { marks.set(id, x); s.draw(); }, { cls: 'chips tight', key: `mark-${id}` }))))],
     foot: () => h('p', {}, count([...marks.values()].filter(v => v !== 'must').length, 'task') + ' could go', button('Close', () => s.close(), { class: 'main' })),
     onClose: () => { if (JSON.stringify([...marks]) !== start) tell(state.change(pid, p => ({ ...p, tasks: p.tasks.map(t => marks.has(t.id) ? { ...t, priority: marks.get(t.id) } : t) })), 'Saved.'); } });
-}
-
-// ---------- Many at once: typed, pasted, or drafted by an AI ----------
-// The same box is used here and when a project is made.
-export function listBox({ about, text = '', onInput, ai = false, perWeek = 5, from }) {
-  const said = h('p', { class: 'hint read-count', role: 'status' });
-  const say = () => { const r = readList(text, { perWeek, from }), n = r.tasks.length, none = r.tasks.filter(t => t.days === null).length;
-    fill(said, n ? [count(n, 'task'), n > none ? ` read, ${count(n - none, 'length')}` : ' read', r.risks.length > 0 && `, ${count(r.risks.length, 'risk')}`, '.', none > 0 && n > none && ` ${none} without a length.`] : ' '); };
-  const box = h('textarea', { rows: 8, value: text, spellcheck: 'true', 'data-key': 'list', placeholder: 'Write the guest list, half a day\nChoose a menu, 1 day\nSend the invitations, 2 days', on: { input: e => { text = e.target.value; say(); onInput(text); } } });
-  say();
-  const steps = h('ol', { class: 'steps' },
-    h('li', {}, h('span', {}, 'Copy the request. It has your project in it, and tells the AI how to answer.'), button('Copy the request', async e => { const b = e.currentTarget, ok = await copyText(aiRequest(about())); b.textContent = ok ? 'Copied' : 'It wouldn’t copy'; setTimeout(() => { b.textContent = 'Copy the request'; }, 3000); }, { class: 'second' })),
-    h('li', {}, h('span', {}, 'Paste it into any AI chat, like ', link('Claude', 'https://claude.ai'), ', ', link('ChatGPT', 'https://chatgpt.com/'), ' or ', link('Gemini', 'https://gemini.google.com'), '. Send it, and copy the whole answer.')),
-    h('li', {}, h('span', {}, 'Come back and paste the answer in the box below.')));
-  return [fold('ai-draft', ['Let AI draft it', h('small', {}, 'For when you don’t know where to start')], [steps, h('p', { class: 'hint' }, 'This app never sees your AI account. An AI slips most often on what has to come first, so check the order it gives you.')], { open: ai }),
-    h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'One task on each line'), h('span', { class: 'hint' }, 'Add how long it takes if you know, like “2 days.” Rows copied from a spreadsheet work, too, titles and all.'), box), said];
-}
-export function notesFrom(read) {
-  return [...read.risks.map(r => ({ type: 'risk', ...r })), ...read.assumptions.map(a => ({ type: 'note', text: `We’re assuming: ${a}` }))];
-}
-function openAdd(pid, ai) {
-  let text = ''; const p = state.project(pid), how = { perWeek: p.workdays.length, from: state.now() };
-  const s = sheet({ title: ai ? 'Let AI draft it' : 'Paste a list', body: () => [listBox({ about: () => state.project(pid), onInput: v => { text = v; }, ai: !!ai, ...how })],
-    foot: () => h('p', {}, h('span', {}, ''), button('Add these', () => { const read = readList(text, how); if (!read.tasks.length) return s.box.querySelector('textarea').focus(); if (full(state.project(pid), read.tasks.length)) return;
-      closeAll(() => { const made = makeTasks(read), r = state.change(pid, x => ({ ...x, tasks: addTasks(x, made), notes: [...x.notes, ...notesFrom(read)], unsure: x.unsure || made.unsure })); tell(r, [`Added ${count(made.tasks.length, 'task')}.`, aboutLinks(made)].filter(Boolean).join(' ')); }); }, { class: 'main' })) });
-  return s;
 }

@@ -1,12 +1,12 @@
 // What's open right now, and the one way to change it: change(id, fn). Everything saves by itself.
 
-import { load, save, cleanProject, isMine } from './store.js?v=2';
-import { exampleProject } from './example.js?v=2';
-import { planFor, today } from './engine.js?v=2';
-import { toast, hideToast, sheetIsOpen } from './ui.js?v=2';
+import { load, save, cleanProject, isMine } from './store.js?v=3';
+import { exampleProject } from './example.js?v=3';
+import { planFor, today } from './engine.js?v=3';
+import { toast, hideToast, sheetIsOpen } from './ui.js?v=3';
 
 export const now = () => today();
-let db = load(), example = null, example_got = {}, stale = false, unsaved = false;
+let db = load(), example = null, example_got = {}, example_answer = null, stale = false, unsaved = false;
 let redraw = () => {};
 export const onChange = fn => { redraw = fn; };
 
@@ -22,7 +22,7 @@ const stamp = p => Math.max(Date.now(), (p?.changed || 0) + 1);           // whe
 export const projects = () => db.projects;
 export const project = id => id === 'example' ? (example ??= exampleProject(now())) : db.projects.find(p => p.id === id);
 export const typed = new Map();              // project → what's in its “Add a task” box, so that drawing the screen again keeps it
-export const forgetExample = () => { example = null; example_got = {}; typed.delete('example'); };
+export const forgetExample = () => { example = null; example_got = {}; example_answer = null; typed.delete('example'); };
 
 // fn gets the project and gives back the changed one. Returns { before, after } plans, to see what the change did.
 // Any change puts an older message away: its Undo would take this change back, too.
@@ -43,7 +43,7 @@ export function put(p, { quiet } = {}) {
   else { const all = fresh(), here = all.projects.find(x => x.id === p.id), is = { ...p, changed: stamp(here || p) }; keep({ ...all, projects: here ? all.projects.map(x => x.id === p.id ? is : x) : [is, ...all.projects] }); }
   if (!quiet) redraw();
 }
-export function remove(id) { hideToast(); const all = fresh(); keep({ ...all, projects: all.projects.filter(p => p.id !== id) }); }
+export function remove(id) { hideToast(); const all = fresh(); keep({ ...all, projects: all.projects.filter(p => p.id !== id), answers: without(all.answers, id) }); }
 
 export const got = id => id === 'example' ? example_got : db.got;
 export function putAway(id, tip) { if (id === 'example') example_got = { ...example_got, [tip]: 1 }; else { const all = fresh(); keep({ ...all, got: { ...all.got, [tip]: 1 } }); } }
@@ -53,8 +53,17 @@ export function markRead(id) { if (!db.read[id]) { const all = fresh(); keep({ .
 export const practice = () => db.practice;
 export function setPractice(id, value) { const all = fresh(); keep({ ...all, practice: { ...all.practice, [id]: value } }); }
 
+// The project that's still being typed in. Once it's made or gone, so is what an AI wrote for it.
 export const draft = () => db.draft;
-export function setDraft(value) { const all = fresh(); keep({ ...all, draft: value }); }
+export function setDraft(value) { const all = fresh(); keep({ ...all, draft: value, answers: value ? all.answers : without(all.answers, 'new') }); }
+
+// What an AI wrote for a project and nobody has used yet. 'new' is the one that's still being typed in.
+const without = (all, key) => { const { [key]: gone, ...rest } = all; return rest; };
+export const answer = key => key === 'example' ? example_answer : db.answers[key] || null;
+export function setAnswer(key, value) {
+  if (key === 'example') { example_answer = value; return; }
+  const all = fresh(); keep({ ...all, answers: { ...without(all.answers, key), ...(value ? { [key]: value } : {}) } });
+}
 
 export const everything = () => db;
 // Takes these projects from a backup file (compare() in store.js says which ones differ), along with the tips that were read and the practice.

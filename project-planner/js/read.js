@@ -1,8 +1,8 @@
-// Turns a typed or pasted list into tasks, writes the request for an AI chat, and writes the plan out again
-// (as text to send, and as a calendar file). No page code here, so it can be tested on its own.
+// Turns a typed or pasted list into tasks, and writes the plan out again (as text to send, and as a calendar file).
+// No page code here, so it can be tested on its own.
 
-import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=2';
-import { uid, cleanTask, cleanLinks, cleanDays } from './store.js?v=2';
+import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=3';
+import { uid, cleanTask, cleanLinks, cleanDays } from './store.js?v=3';
 
 // ---------- Reading a list ----------
 
@@ -222,46 +222,6 @@ export function addTasks(p, made) {
   const guess = p.unsure === 'app' && (made.unsure === 'app' || made.tasks.length < 2), i = end ? p.tasks.indexOf(end) : p.tasks.length;
   const tasks = [...p.tasks.slice(0, i), ...made.tasks.map((t, k) => guess && above && !k && !t.needs.length ? { ...t, needs: [above.id] } : t), ...p.tasks.slice(i)], newest = made.tasks.at(-1)?.id;
   return guess && end && newest && !wouldLoop(tasks, end.id, newest) ? tasks.map(t => t.id === end.id ? { ...t, needs: [...t.needs, newest] } : t) : tasks;
-}
-
-// ---------- Asking an AI chat ----------
-
-const DAYNAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-export function aiRequest(p) {
-  return `Help me break a project into tasks. I’ll paste your answer into a planning app, and the app works out the dates.
-
-Project: ${p.name}
-It’s done when: ${p.goal || '(I haven’t said yet. Write what you’d assume.)'}
-Starts: ${p.start}. Due: ${p.due || 'no due date'}.
-Work days: ${(p.workdays || [1, 2, 3, 4, 5]).map(d => DAYNAMES[d]).join(', ')}.
-
-How to break it down:
-- Start from the deliverables, the things that will exist at the end. Split each one into tasks.
-- Start every task with a verb. Each name has to make sense on its own.
-- Keep tasks between a quarter of a day and 5 days. Split anything bigger.
-- Waiting (an approval, a delivery, paint drying) gets its own line that starts with “Wait for.”
-- Something that happens on a set day (a wedding, a class, an inspection) is an event. Everything it needs comes before it.
-- After “after,” list only the tasks that truly have to finish first. If two could happen at the same time, don’t link them.
-- Mark each task must, should or could.
-- End with one milestone that waits for the last tasks.
-- Give lengths, not dates. Only events, and tasks that can’t start until a set day, get a date.
-- Don’t make up facts about me or the project. If you have to guess something, put it on an “Assume” line.
-- Use between 8 and 30 tasks.
-
-Answer with one code block and nothing else, in exactly this format:
-# Name of a deliverable
-1 | Name of a task | 2 days | none | must
-2 | Name of another task | 0.5 days | after 1 | should
-3 | Wait for something | 3 days | after 2 | must
-# Finish
-4 | Milestone: what’s true at the end | 0 | after 2, 3 | must
-Risk | What may happen, so what would follow | chance 2 | impact 3 | If that happens, then what to do
-Assume | Something you had to guess
-
-Chance and impact go from 1 (low) to 3 (high).
-Only if this project needs them, two more kinds of line:
-5 | Event: something that happens on a set day | 1 day | after 3 | must | on ${p.due || '2027-04-17'}
-6 | Task that can’t start until a set day | 0.5 days | after 3 | must | not before ${addDays(p.due || '2027-04-17', -1)}`;
 }
 
 // ---------- Writing the plan out ----------

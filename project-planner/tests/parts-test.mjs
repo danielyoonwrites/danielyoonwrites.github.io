@@ -2,7 +2,9 @@
 //   node project-planner/tests/parts-test.mjs
 
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
-import { readList, makeTasks, addTasks, aiRequest, planAsText, calendarFile } from '../js/read.js?v=1';
+import { readList, makeTasks, addTasks, planAsText, calendarFile } from '../js/read.js?v=1';
+import { aiRequest, rules, question, centsFor } from '../js/ask.js?v=1';
+import { listener } from '../js/ai.js?v=1';
 import { makePlan, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
 import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
 import { LESSONS } from '../js/lessons.js?v=1';
@@ -119,11 +121,31 @@ same('a task that would wait for itself is a link that can’t be made', [makeTa
 same('one task has no order to check', makeTasks(readList('A')).unsure, undefined);
 same('an order somebody typed needs no check', makeTasks(readList('Buy paint, 1 day\nPaint, 2 days, after 1')).unsure, undefined);
 same('waiting, written the way people write it', readList('Wait for the permit, 5 days waiting\nLet the paint dry, 1 day of waiting\nPermit, wait 2 weeks\nWait for Sam, 3 days\nWait tables at the fair, 1 day').tasks.map(t => [t.name, t.kind, t.days]), [['Wait for the permit', 'wait', 5], ['Let the paint dry', 'wait', 1], ['Permit', 'wait', 10], ['Wait for Sam', 'wait', 3], ['Wait tables at the fair', 'work', 1]]);
+// ---------- Asking an AI ----------
 {
-  const r = readList(aiRequest({ name: 'X', goal: 'Y', start: NOW, due: '2027-04-17', workdays: [1, 2, 3, 4, 5] }).split('in exactly this format:\n')[1]);
-  same('the request asks for exactly the format it can read', [r.tasks.map(t => [t.kind, t.days, t.on, t.notBefore, t.after]), r.risks.map(x => [x.chance, x.impact, x.plan]), r.assumptions.length, makeTasks(r).lost],
-    [[['work', 2, null, null, []], ['work', .5, null, null, [1]], ['wait', 3, null, null, [2]], ['milestone', 0, null, null, [2, 3]], ['event', 1, '2027-04-17', null, [3]], ['work', .5, null, '2027-04-16', [3]]], [[2, 3, 'If that happens, then what to do']], 1, 0]);
-  ok('without a due date the request still shows how a day is written', /on \d{4}-\d\d-\d\d\n/.test(aiRequest({ name: 'X', start: NOW, due: null })));
+  const p = { name: 'X', goal: 'Y', start: NOW, due: '2027-04-17', workdays: [1, 2, 3, 4, 5] }, sample = words => readList(words.split('in exactly this format:\n')[1]);
+  for (const [who, words] of [['the request', aiRequest(p)], ['the button', rules(p)]]) { const r = sample(words);
+    same(`${who} asks for exactly the format the app can read`, [r.tasks.map(t => [t.kind, t.days, t.on, t.notBefore, t.after, t.who]), r.risks.map(x => [x.chance, x.impact, x.plan]), r.assumptions.length, makeTasks(r).lost],
+      [[['work', 2, null, null, [], ''], ['work', .5, null, null, [1], ''], ['wait', 3, null, null, [2], ''], ['milestone', 0, null, null, [2, 3], ''], ['event', 1, '2027-04-17', null, [3], ''], ['work', .5, null, '2027-04-16', [3], ''], ['work', 1, null, null, [3], 'Sam']], [[2, 3, 'If that happens, then what to do']], 1, 0]); }
+  ok('without a due date the request still shows how a day is written', /on \d{4}-\d\d-\d\d\n/.test(aiRequest({ name: 'X', start: NOW, due: null })) && !aiRequest({ name: 'X', start: NOW, due: null }).includes('null'));
+  const more = { ...p, room: 3, typed: 'Call Sam', have: ['Buy paint', 'Paint'] };
+  same('a list that’s there already is named, and gets no second finish line', [question(more).includes('- Buy paint\n- Paint\n'), sample(rules(more)).tasks.map(t => t.kind).includes('milestone'), rules(more).includes('between 8 and 30'), rules(p).includes('between 8 and 30')], [true, false, false, true]);
+  same('the button keeps the rules and what was typed apart', [question(more), rules(more).includes('Call Sam')], [`<project>\nProject: X\nIt’s done when: Y\nStarts: 2026-12-21. Due: 2027-04-17. That’s 3 work days.\nWork days: Monday, Tuesday, Wednesday, Thursday, Friday.\nThese tasks are on my list already. Leave them out, and write only what’s missing:\n- Buy paint\n- Paint\nWhat I’ve written down so far. Keep every task in it, in my words, and add what’s missing:\nCall Sam\n</project>`, false]);
+  same('what an answer costs', [centsFor({ input_tokens: 1400, output_tokens: 3000 }), centsFor({}), centsFor()], [6.56, 0, 0]);
+
+  // The AI's events, cut into pieces anywhere, the way a network does it
+  const events = [{ type: 'message_start', message: { usage: { input_tokens: 9, output_tokens: 1 } } }, { type: 'ping' }, { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'Looking at the dates\n' } }, { type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: '' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: '# Café\n1 | ' } }, { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Bake “bread”' } }, { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 70 } }, { type: 'message_stop' }];
+  const wire = events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+  const hear = (words, size) => { let text = ''; const titles = [], { take, got } = listener({ onTitle: t => titles.push(t), onText: t => { text += t; } }); for (let i = 0; i < words.length; i += size) take(words.slice(i, i + size)); return [text, titles, got]; }, all = ['# Café\n1 | Bake “bread”', ['Looking at the dates'], { stop: 'end_turn', broke: false, usage: { input_tokens: 9, output_tokens: 70 } }];
+  for (const size of [1, 7, 64, 1e5]) same(`the answer is read right in pieces of ${size}`, hear(wire, size), all);
+  same('with Windows line ends, too', hear(wire.replaceAll('\n\n', '\r\n\r\n').replace(/^(event: \w+)\n/gm, '$1\r\n'), 5), all);
+  same('an error in the middle, and a line that makes no sense', hear(`data: {oops\n\ndata: ${JSON.stringify({ type: 'error', error: { type: 'overloaded_error' } })}\n\n`, 9)[2], { stop: '', broke: true, usage: {} });
+}
+{
+  const kept = v => cleanAll({ answers: v }).answers;
+  same('a draft that isn’t used yet is kept as it came', kept({ new: { text: 'A', end: 'cut', out: [2, 0], seconds: 41, cents: 6.5, on: 7 } }), { new: { text: 'A', end: 'cut', out: [2, 0], seconds: 41, cents: 6.5, on: 7 } });
+  same('and nothing odd gets in', kept({ a: 7, b: { text: 5 }, c: { text: 'A', end: 'x', out: ['1', -1, 1.5, 3, 3], seconds: 'x', cents: 'x' } }), { c: { text: 'A', end: 'lost', out: [3], seconds: 0, cents: null, on: 0 } });
+  ok('it isn’t part of a backup', !backupText(cleanAll({ answers: { new: { text: 'SECRET' } }, draft: { name: 'SECRET' } })).includes('SECRET'));
 }
 
 // ---------- Days, and things that happen on one ----------

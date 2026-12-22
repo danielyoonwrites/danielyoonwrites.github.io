@@ -59,7 +59,7 @@ const call = (what, body, { ip = '203.0.113.5', origin = SITE, method = body ===
 const said = async answer => ({ status: answer.status, ...await answer.json() });
 const settled = async () => { if (!real) { await Promise.all(waiting); waiting = []; } else await wait(150); };
 // One whole draft: asks, reads to the end, and waits until it's on the books.
-const draft = async (more = {}, how) => { const a = await call('/draft', { project: party, ...more }, how); const words = await a.text(); await settled(); return { status: a.status, left: a.headers.get('x-drafts-left'), words, error: a.status === 200 ? undefined : JSON.parse(words).error }; };
+const draft = async (more = {}, how) => { const a = await call('/draft', { project: party, ...more }, how); const words = await a.text(); await settled(); return { status: a.status, words, error: a.status === 200 ? undefined : JSON.parse(words).error }; };
 const owner = async (passcode = PASS, how) => said(await call('/owner', { passcode }, how));
 const status = async how => { const { left, why } = await said(await call('/status', undefined, how)); return [left, why]; };
 
@@ -67,8 +67,7 @@ const status = async how => { const { left, why } = await said(await call('/stat
 await fresh();
 check('a new visitor has two', await status(), [2, '']);
 { const d = await draft();
-  check('the answer comes through whole', d.words, events().join(''));
-  check('and says how many are left', [d.status, d.left], [200, '1']);
+  check('the answer comes through whole', [d.status, d.words], [200, events().join('')]);
   check('one is gone', await status(), [1, '']);
   const [{ url, headers, body }] = asked;
   check('it asks Anthropic', [url, headers.authorization, headers['anthropic-version'], headers['content-type']], ['https://api.anthropic.com/v1/messages', 'Bearer key-for-tests', '2026-10-21', 'application/json']);
@@ -81,15 +80,15 @@ check('a new visitor has two', await status(), [2, '']);
   check('its real cost is on the books', [o.month, o.today, o.left, o.trouble], [{ drafts: 1, cents: 5.6 }, { yours: 0, visitors: 1 }, 10, null]); }
 
 // ---------- The limits ----------
-check('the second one', (await draft()).left, '0');
+check('the second one', (await draft()).status, 200);
 check('no third one', [(await draft()).error, asked.length], ['you', 2]);
 check('the visitor is told why', await status(), [0, 'you']);
 check('somebody else still has two', await status({ ip: '203.0.113.6' }), [2, '']);
-check('the passcode has its own', [(await draft({ passcode: PASS })).left, (await draft({ passcode: ` ${PASS} ` })).left], ['9', '8']);
+check('the passcode has its own', [(await draft({ passcode: PASS })).status, (await draft({ passcode: ` ${PASS} ` })).status, (await owner()).left], [200, 200, 8]);
 check('and they aren’t counted as a visitor’s', (await owner()).today, { yours: 2, visitors: 2 });
 for (let i = 0; i < 9; i++) await Promise.all([draft({}, { ip: `198.51.100.${i}` }), draft({}, { ip: `198.51.100.${i}` })]);
 check('twenty for all visitors together', [(await owner()).today, (await draft({}, { ip: '192.0.2.77' })).error, await status({ ip: '192.0.2.77' })], [{ yours: 2, visitors: 20 }, 'everyone', [0, 'everyone']]);
-check('the passcode still works then', (await draft({ passcode: PASS })).left, '7');
+check('the passcode still works then', [(await draft({ passcode: PASS })).status, (await owner()).left], [200, 7]);
 for (let i = 0; i < 7; i++) await draft({ passcode: PASS });
 check('ten a day with the passcode', [(await draft({ passcode: PASS })).error, (await owner()).left], ['you', 0]);
 check('the month adds up', (await owner()).month, { drafts: 30, cents: 168 });
@@ -97,7 +96,7 @@ check('the month adds up', (await owner()).month, { drafts: 30, cents: 168 });
 await fresh(); asked = [];
 { const all = await Promise.all(Array.from({ length: 6 }, () => draft())); check('six at the same moment: two get one', all.map(d => d.status).sort(), [200, 200, 429, 429, 429, 429]); }
 await fresh();
-check('one home, many addresses', [(await draft({}, { ip: '2001:db8:1:2:aaaa::1' })).left, (await draft({}, { ip: '2001:db8:1:2:bbbb:cccc:dddd:eeee' })).left, await status({ ip: '2001:0db8:0001:0002::9' }), await status({ ip: '2001:db8:1:3::1' })], ['1', '0', [0, 'you'], [2, '']]);
+check('one home, many addresses', [(await draft({}, { ip: '2001:db8:1:2:aaaa::1' })).status, (await draft({}, { ip: '2001:db8:1:2:bbbb:cccc:dddd:eeee' })).status, await status({ ip: '2001:0db8:0001:0002::9' }), await status({ ip: '2001:db8:1:3::1' })], [200, 200, [0, 'you'], [2, '']]);
 
 // ---------- The passcode ----------
 await fresh();
