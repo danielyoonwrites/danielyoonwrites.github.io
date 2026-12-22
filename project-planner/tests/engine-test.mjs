@@ -395,6 +395,9 @@ same('taking a task out hands its needs on', E.withoutTask([T('a', 1), T('b', 1,
   // the big one, it could begin only two days later than that. If it's one of a day, and another of a day goes first, everything could wait for four days.
   const packs = [T('build', 3), T('call', .25), T('cook', 1), T('clean', 1)];
   same('in sprints, the plan leaves the most room it can before the big day, whatever the list’s order', [packs, [...packs].reverse()].map(tasks => says({ start: '2026-12-09', due: '2026-12-23', method: 'scrum', sprintWeeks: 1, tasks: [...tasks, T('party', 1, [], { kind: 'event', on: '2026-12-23', who: '' })] }, '2026-12-09')), Array(2).fill(['2026-12-23', 4]));
+  // Weeks from Monday, and five and a half days of work: one thing has to begin in the second week. If it takes a day and a half, it could begin on that Thursday at noon at the
+  // latest, three and a half days later. If it takes a day, it could begin on Friday morning. So one of those goes last.
+  same('in sprints, it can be what goes last that makes the room', says({ due: '2026-12-21', method: 'scrum', sprintWeeks: 1, sprintStart: MON, tasks: [T('call', 1), T('clean', 1), T('build', 2), T('cook', 1.5), T('party', 1, [], { kind: 'event', on: '2026-12-21', who: '' })] }, MON), ['2026-12-21', 4]);
   // You measured and cut this morning: three quarters of a day. Then I began to sew, for a day. So I sand, for a day, after that, though I could have begun with it at noon.
   const begun = E.planFor({ start: MON, tasks: [T('measure', .5, [], { who: 'You', status: 'done', startedOn: MON, doneOn: MON }), T('cut', .25, ['measure'], { who: 'You', status: 'done', startedOn: MON, doneOn: MON }), T('sand', 1, ['measure']), T('sew', 1, ['cut'], on(MON))] }, MON);
   same('what somebody has begun goes first, even if something else could have begun earlier that day', ['sew', 'sand'].map(id => [begun.tasks.get(id).startDate, begun.tasks.get(id).endDate]), [[MON, '2026-12-08'], ['2026-12-08', '2026-12-09']]);
@@ -402,6 +405,8 @@ same('taking a task out hands its needs on', E.withoutTask([T('a', 1), T('b', 1,
   const both = [T('sew', 5, [], on(MON)), T('sort', 5, [], on(MON))];
   same('two things going at once take their ten days, whatever the day', ['07', '08', '09', '10', '11'].map(d => says({ due: '2026-12-22', tasks: both }, `2026-12-${d}`)), Array(5).fill(['2026-12-18', 2]));
   same('and if the first one isn’t done when it should be, the plan says so', says({ due: '2026-12-22', tasks: both }, '2026-12-14'), ['2026-12-21', 1.75]);
+  // Somebody else needs one of the two, and then three days. So that one goes first, wherever it is on the list: over on Thursday, not on Friday.
+  same('of two things begun on one day, the one with more behind it goes first', ['sew', 'sort'].map(id => says({ tasks: [T('sew', 1, [], on(MON)), T('sort', 1, [], on(MON)), T('pack', 3, [id], { who: 'You' })] }, MON)[0]), ['2026-12-10', '2026-12-10']);
   // “Done” without “Start.” Before noon, the rest of the day is still there for the next task. After noon it isn't, today and tomorrow. (That's what `thatDay` says, set by js/actions.js.)
   const books = more => [T('sort', 1, [], { status: 'done', startedOn: null, doneOn: MON, ...more }), T('move', 1, ['sort']), T('back', 1, ['move'])];
   same('ticked off in the morning without a start: the next one can begin today, until today is over', [MON, '2026-12-08'].map(now => says({ due: '2026-12-11', tasks: books({}) }, now)), [['2026-12-08', 3], ['2026-12-09', 2]]);
@@ -567,6 +572,11 @@ const everyChange = (project, plan, now) => {
 let worked = 0;
 const quickIsBest = (project, now) => { const plan = E.planFor(project, now), g = plan.goal, ways = E.waysToFinishSooner({ ...project, get start() { worked++; return project.start; } }, now, 9);
   return JSON.stringify(everyChange(project, plan, now)) === JSON.stringify(['drop', 'help', 'overlap'].map(kind => [kind, ways.filter(w => w.kind === kind).map(w => String(g ? -w.margin : w.finishDate)).sort()])); };
+
+// Three people, one after the other. Without what's in the middle, the last one still waits for the first, so the estimate is the real thing: seven days of work, or what they leave before the party.
+same('the estimate: what was behind a task that’s left out waits for what was before it', [{}, { due: '2026-12-23' }].map(more => {
+  const line = [T('plan', 3), T('order', 2, ['plan'], { who: 'You', priority: 'could' }), T('build', 4, ['order'], { who: 'Sam' }), ...(more.due ? [T('party', 1, ['build'], { kind: 'event', on: more.due, who: '' })] : [])], project = { start: MON, ...more, tasks: line };
+  const best = E.atBest(E.planFor(project, MON), { without: 'order' }); return more.due ? -best / D : E.toIso(best); }), ['2026-12-15', 5]);
 
 // Three where it's close. A wait has a day of its own, but the work before it runs past that day, because one person does it all. A milestone comes behind such a wait. And
 // it's evening: I've done my day's work, and somebody else could still do the rest today.
