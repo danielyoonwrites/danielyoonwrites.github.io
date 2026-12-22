@@ -940,6 +940,8 @@ const look = () => {
   for (const e of box.querySelectorAll('p, small, span, button, a, li, label')) if (seen(e) && e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13) out.push(`“${e.textContent.trim().slice(0, 30)}” is only ${getComputedStyle(e).fontSize}`);
   return [...new Set(out)].slice(0, 6);
 };
+// With a message at the bottom of the screen: is anything that can be tapped stuck behind it, even with the page scrolled all the way down?
+const behind = () => { const el = document.createElement('div'); el.className = 'toast on'; el.innerHTML = '<span>The draft for “Neighborhood potluck” didn’t work out.</span><button type="button">See why</button>'; document.body.append(el); scrollTo(0, 1e6); const t = el.getBoundingClientRect(); const out = [...document.querySelectorAll('main button, main a, main input, main textarea, main summary')].filter(e => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.bottom > t.top && r.top < t.bottom && r.right > t.left && r.left < t.right; }).map(e => e.textContent.trim().slice(0, 30)); el.remove(); scrollTo(0, 0); return out; };
 const LONG = project(POTLUCK + '\n10 | A task with averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces and then some more words after it | 12 days | after 9 | could | Bartholomew Featherstonehaugh', { due: '2026-12-28', name: 'The spring neighborhood potluck and block party with everybody on our street' });
 // With a project that's being typed in, and an AI's draft with long words in it
 const HALF = { id: 'half', name: LONG.name, goal: '', start: TODAY, due: '2026-12-28', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' }, WORDY = { text: `${PARTY}\n${POTLUCK}\n12 | Pay for averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces | 3 days | none | could | Bartholomew Featherstonehaugh`, end: 'cut', out: [1], seconds: 40, cents: 6.5, on: 1 };
@@ -960,7 +962,7 @@ for (const width of [320, 360, 1280]) {
   PARTS[`size${width}`] = () => Promise.all([
     part(`size${width}`, { width, height: width > 900 ? 900 : 640, store: LONGER, ai: AI }, async ({ page, open, check, tap }) => {
       await open('#/p/demo'); check(`the dates above the chart at ${width}`, await page.evaluate(axes), [140, []]);
-      for (const [hash, name] of SCREENS) { await open(hash); check(`${name} at ${width}`, await page.evaluate(look), []); }
+      for (const [hash, name] of SCREENS) { await open(hash); check(`${name} at ${width}`, [await page.evaluate(look), await page.evaluate(behind)], [[], []]); }
       for (const m of ['Waterfall', 'Scrum', 'Kanban', 'Hybrid']) { await open('#/p/demo'); await tap(m); check(`${m} at ${width}`, await page.evaluate(look), []); }
     }),
     part(`size${width}-sheets`, { width, height: width > 900 ? 900 : 640, store: LONGER, ai: AI }, async ({ page, open, check, tap }) => {
