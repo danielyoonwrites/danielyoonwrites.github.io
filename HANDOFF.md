@@ -32,13 +32,13 @@ This repository is public. Keep personal details out of this file.
 ## Where things stand (December 22, 2026)
 
 - Latest: the project planner's first version (pull request 174), its AI (175), its better dates (181) and its place on the website, under its name, Assistant to the Project Manager (185); My Buena Park on the website (176 and 179); Home always showing the three latest projects (182), with no introduction over them (184). Before them, December 19 to 21, 2026: the website's new look, Bearings, the themes, and no About page (pull requests 163 to 173). Every pull request, with its reason, is in `CHANGELOG.md`; so are the sessions' summaries up to November 5, 2026.
-- Next: what Dan finds when he tries the planner on his phone, and what he thinks of its look (`project-planner/PROGRESS.md`). Ready to go when he picks one: Idea board's build step 6, the server and signing in; the video editor's build step 8, shape and crop; Living in the Word, where Dan chooses what comes next (the options are in its `PROGRESS.md`).
+- Next: nothing is under way. Ready to go when Dan picks one: Idea board's build step 6, the server and signing in; the video editor's build step 8, shape and crop; Living in the Word, where Dan chooses what comes next (the options are in its `PROGRESS.md`).
 
 ## Waiting on Dan
 
 To merge: Photo Filters (item 7). Everything else is a check or a question. Item 2 has a date.
 
-1. Assistant to the Project Manager (the project planner): it's on the website, and the first plan he made with its AI on his phone made sense to him ("Plan makes sense"). Next: a short check on his phone, then one question, its look. Both are in `project-planner/PROGRESS.md`, "Waiting on Dan."
+1. Assistant to the Project Manager (the project planner): nothing. It's on the website, and asked to look at it on his phone, and at how the app looks, he answered "It's good!" (December 22, 2026).
 2. Living in the Word's AI key works (seen in the live app December 22, 2026) and runs out January 11, 2027. On January 5 a reminder comes to his phone, with every step (`living-in-the-word/PROGRESS.md`, "Waiting on Dan," item 7).
 3. Living in the Word, after that: three example sets from his phone, and the older checks for pull requests 119, 120, 126, 127, 128, 130, 132, 133, 134 and 136, and 77, 93 and 95. Every step is in `living-in-the-word/PROGRESS.md` ("Waiting on Dan").
 4. Idea board: the Projects page on his phone, the dots on his computer, photos on his phone. Every step is in `idea-board/PROGRESS.md` (its item 1 still starts with merging pull request 124, already done).

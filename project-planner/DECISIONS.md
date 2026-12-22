@@ -6,13 +6,13 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 
 One line each; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
-- Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps; the AI inside the app is for him with a passcode, and for visitors 2 free drafts a day each, 20 a day for all of them together.
+- Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps; the AI inside the app is for him with a passcode, and for visitors 2 free drafts a day each, 20 a day for all of them together; it's on his website for everyone; its name is "Assistant to the Project Manager"; he approved the words of its card and its note; and its look stays as it is.
 - How it works (Claude's): dates never come from an AI; plain files, saved in the browser; one person does one task at a time; waiting counts every day on the calendar; a plan that somebody follows doesn't move by itself, and its tasks keep their order; what somebody has begun goes first; events stay on their day, and the days to spare before one are the least room anything has; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
 - The AI draft (Claude's): a small server of its own that keeps numbers only; 10 drafts a day for Dan, and a stop at $60 a month for everyone; the draft shows while it's written; nothing is added before someone looks it over; copy and paste with any AI chat is always there; if the AI declines, no other AI takes over.
 - Lists and boxes (Claude's): what's in a box stays there until it's used, and only a tap leads on; an AI's answer is always looked over first; nothing from a list goes missing without a word; when in doubt, the words stay in the task's name; the backup file holds everything that's typed, never the passcode.
 - Getting around (Claude's): two quick taps on one spot count as one, except on the Back arrow; Back never leads around in a circle.
 - How it teaches (Claude's): one tip at a time; every tip shows who says so, and the app's own picks are labeled; every way to finish sooner shows its price.
-- How it looks (Claude's): "Red pen, blue pen." Not on the website yet.
+- How it looks (Claude's, and good with Dan): "Red pen, blue pen."
 
 ## Log: Dan's
 
@@ -291,3 +291,8 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - From 440 pixels on, the app's mark and name sit 12 pixels lower on the first screen, and the headline stays where it was. In the phone in front on Home, the round corner cut off a piece of the mark.
 - Three new checks in `tests/parts-test.mjs`: the website has to say the same number of drafts a day as `server/worker.js`, the app's name has to be the same everywhere, and the browser's tab has to say the same before and after the app starts.
 - Thrown away: the old description ("Type what needs doing. The app works out the dates…"). The first screen still says it.
+
+### December 22, 2026: the look stays (Dan)
+- Decision: "Red pen, blue pen" stays as it is.
+- Dan: "It's good!" That was his answer after pull request 185, when Claude asked him to open the website and the app on his phone and to name one thing he likes about the look and one he doesn't. He named nothing to change.
+- Closes the open question about the look (December 21, 2026: "the look, 'Red pen, blue pen'").
