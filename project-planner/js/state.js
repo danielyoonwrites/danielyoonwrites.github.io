@@ -6,7 +6,7 @@ import { planFor, today } from './engine.js?v=3';
 import { toast, hideToast, sheetIsOpen } from './ui.js?v=3';
 
 export const now = () => today();
-let db = load(), example = null, example_got = {}, stale = false, unsaved = false;
+let db = load(), example = null, example_got = {}, example_boxes = {}, stale = false, unsaved = false;
 let redraw = () => {};
 export const onChange = fn => { redraw = () => { stale = false; fn(); }; };
 
@@ -22,7 +22,7 @@ const stamp = p => Math.max(Date.now(), (p?.changed || 0) + 1);           // whe
 export const projects = () => db.projects;
 export const project = id => id === 'example' ? (example ??= exampleProject(now())) : db.projects.find(p => p.id === id);
 export const typed = new Map();              // project → what's in its “Add a task” box, so that drawing the screen again keeps it
-export const forgetExample = () => { example = null; example_got = {}; typed.delete('example'); };
+export const forgetExample = () => { example = null; example_got = {}; example_boxes = {}; typed.delete('example'); };
 
 // fn gets the project and gives back the changed one. Returns { before, after } plans, to see what the change did, and an undo that says
 // whether it worked. Any change puts an older message away: its Undo would take this change back, too.
@@ -37,18 +37,19 @@ export function change(id, fn, { quiet } = {}) {
   const undo = () => { const here = id === 'example' ? example : fresh().projects.find(p => p.id === id); if (here?.changed === is.changed) { put(was); return true; } toast('It has changed again since, so that can’t be undone.'); return false; };
   return { was, is, before: planFor(was, now()), after: planFor(is, now()), undo };
 }
-export function put(p, { quiet, its } = {}) {          // `its`: what an AI wrote for it, if that comes back, too
+export function put(p, { quiet, its, boxes } = {}) {          // `its`: what an AI wrote for it, and `boxes`: what's in its boxes, if that comes back, too
   hideToast();
   if (p.id === 'example') example = p;
-  else { const all = fresh(), here = all.projects.find(x => x.id === p.id), is = { ...p, changed: stamp(here || p) }; keep({ ...all, projects: here ? all.projects.map(x => x.id === p.id ? is : x) : [is, ...all.projects], answers: its ? { ...all.answers, [p.id]: its } : all.answers }); }
+  else { const all = fresh(), here = all.projects.find(x => x.id === p.id), is = { ...p, changed: stamp(here || p) }; keep({ ...all, projects: here ? all.projects.map(x => x.id === p.id ? is : x) : [is, ...all.projects], answers: its ? { ...all.answers, [p.id]: its } : all.answers, boxes: boxes ? { ...all.boxes, [p.id]: boxes } : all.boxes }); }
   if (!quiet) redraw();
 }
-// Deleting a project takes what an AI wrote for it along. Gives back an undo that returns both, even if the AI finished in the meantime.
+// Deleting a project takes along what an AI wrote for it and what's in its boxes. Gives back an undo that returns it all, even if the AI
+// finished in the meantime.
 const bin = new Map();                       // project → what an AI wrote for it, once it's deleted
 export function remove(id) {
-  hideToast(); const all = fresh(), was = all.projects.find(p => p.id === id) || project(id); bin.set(id, all.answers[id] || null);
-  keep({ ...all, projects: all.projects.filter(p => p.id !== id), answers: without(all.answers, id) });
-  return () => { const its = bin.get(id); bin.delete(id); put(was, { its }); };          // in one go: between two, another tab could put its own draft in, and lose it
+  hideToast(); const all = fresh(), was = all.projects.find(p => p.id === id) || project(id), boxes = all.boxes[id]; bin.set(id, all.answers[id] || null);
+  keep({ ...all, projects: all.projects.filter(p => p.id !== id), answers: without(all.answers, id), boxes: without(all.boxes, id) });
+  return () => { const its = bin.get(id); bin.delete(id); put(was, { its, boxes }); };          // in one go: between two, another tab could put its own draft in, and lose it
 }
 
 export const got = id => id === 'example' ? example_got : db.got;
@@ -62,6 +63,15 @@ export function setPractice(id, value) { const all = fresh(); keep({ ...all, pra
 // The project that's still being typed in. Once it's made or gone, so is what an AI wrote for it.
 export const draft = () => db.draft;
 export function setDraft(value) { const all = fresh(), was = all.draft?.id; keep({ ...all, draft: value, answers: was && was !== value?.id ? without(all.answers, was) : all.answers }); }
+
+// What's typed or pasted into a project's boxes and not used yet: { list, answer }. The one that's still being typed in keeps its own.
+export const box = (key, which) => (key === 'example' ? example_boxes : db.draft?.id === key ? db.draft : db.boxes[key])?.[which] || '';
+export function setBox(key, change) {
+  if (key === 'example') { example_boxes = { ...example_boxes, ...change }; return; }
+  const all = fresh(), is = { ...all.boxes[key], ...change };
+  if (all.draft?.id === key) keep({ ...all, draft: { ...all.draft, ...change } });
+  else if (all.projects.some(p => p.id === key)) keep({ ...all, boxes: is.list || is.answer ? { ...all.boxes, [key]: is } : without(all.boxes, key) });
+}
 
 // What an AI wrote for a project and nobody has used yet. The key is the project's id; the one that's still being typed in has one, too.
 const without = (all, key) => { const { [key]: gone, ...rest } = all; return rest; };

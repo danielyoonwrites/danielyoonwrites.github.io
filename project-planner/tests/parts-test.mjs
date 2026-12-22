@@ -2,8 +2,8 @@
 //   node project-planner/tests/parts-test.mjs
 
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
-import { readList, makeTasks, addTasks, pairUp, keepTyped, linesFor, planAsText, calendarFile } from '../js/read.js?v=1';
-import { aiRequest, rules, question, centsFor, whatFits, MOST } from '../js/ask.js?v=1';
+import { readList, makeTasks, addTasks, pairUp, keepTyped, keepAll, planAsText, calendarFile } from '../js/read.js?v=1';
+import { aiRequest, withoutRequest, rules, question, centsFor, whatFits, MOST } from '../js/ask.js?v=1';
 import { listener } from '../js/ai.js?v=1';
 import { makePlan, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
 import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
@@ -82,11 +82,27 @@ same('in a table, an event finds its day under Date, Due or Start, and anything 
 same('people, with and without a capital', said(['mom', 'the caterer', 'Sam', 'my wife', 'our landlord', 'urgent', 'see the folder', 'the usual place', 'Needs paint', '3 pm'].map(x => `Bake | 1 day | must | ${x}`).join('\n')).map(t => t.who ?? `(${t.note})`), ['mom', 'the caterer', 'Sam', 'my wife', 'our landlord', '(urgent)', '(see the folder)', '(the usual place)', '(Needs paint)', '(3 pm)']);
 same('and what is clearly something else is read', said('Rent a truck | 1 day | after 3 (once it’s dry) | must (required by law) | Sam and Ana Lee\nPaint | 1 day | after 9, not before March 3 | should-have | You'),
   [{ name: 'Rent a truck', days: 1, after: [3], who: 'Sam and Ana Lee', priority: 'must', note: 'required by law' }, { name: 'Paint', days: 1, notBefore: '2027-03-03', after: [9], who: 'Me', priority: 'should' }]);
-same('talk around a list in columns is left out', names(readList('Here is the plan:\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1 | must\nHope that helps')), ['Write the plan', 'Show it']);
 same('a table copied from a spreadsheet can have “#” for its first title', said('#\tTask\tDays\tOwner\tStatus\n1\tBook the room\t2\tSam\tDone\n2\tPrint invitations\t1\tAna\tNot started'), said('No.\tTask\tDays\tOwner\tStatus\n1\tBook the room\t2\tSam\tDone\n2\tPrint invitations\t1\tAna\tNot started'));
 same('and its columns are read', said('#\tTask\tDays\tOwner\n1\tBook the room\t2\tSam').map(t => [t.name, t.days, t.who]), [['Book the room', 2, 'Sam']]);
-same('how many lines were left out as talk', ['Bake bread\nHere it is:\n1 | A | 1 day\n2 | B | 1 day\nGood luck', 'Bake bread\n\n```\n1 | A | 1 day\n2 | B | 1 day\n```\nGood luck', '# Food\n1 | A | 1 day\n2 | B | 1 day', 'Bake bread\nBuy ice'].map(x => { const r = readList(x); return [r.tasks.length, r.talk]; }), [[2, 3], [2, 2], [2, 0], [2, 0]]);
-same('a code block that was cut off still counts', names(readList('Okay\n```text\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1')), ['Write the plan', 'Show it']);
+
+// ---------- Which lines are the list ----------
+// The tasks a text gives, the lines that were left out, and whether it counts as an AI's. No line may ever go missing without being told.
+const T = '```', cut = (text, form) => { const r = readList(text, { from: NOW, form }); return [names(r), r.rest, r.drafted]; }, AB = '1 | A | 1 day | none | must\n2 | B | 1 day | after 1 | must';
+same('what stands around an AI’s list is left out, line by line', cut(`Here is the plan:\nBake bread\n${AB}\nHope that helps`), [['A', 'B'], ['Here is the plan:', 'Bake bread', 'Hope that helps'], true]);
+same('headings aren’t', cut(`# Food\n${AB}`), [['A', 'B'], [], true]); same('somebody’s own list keeps every line', cut('Bake bread\nBuy ice\nCall Sam: 2 days'), [['Bake bread', 'Buy ice', 'Call Sam'], [], false]);
+same('one line of an AI’s is enough if everything is in it', cut('1 | Buy tape | 1 day | none | must\nLet me know if you need more!'), [['Buy tape'], ['Let me know if you need more!'], true]);
+same('and one that has less in it is a task like the others', cut('1 | Buy tape | 1 day\nCall Sam'), [['Buy tape', 'Call Sam'], [], false]);
+same('from an AI chat, any line in its form is enough', [cut('1 | Buy tape | 1 day\nGood luck!', 'answer'), cut('All good!\nAssume | Nothing is missing', 'answer')], [[['Buy tape'], ['Good luck!'], true], [[], ['All good!'], true]]);
+same('and if there’s none, it’s read like any other list', cut('- Buy tape, 1 day\n- Call Sam', 'answer'), [['Buy tape', 'Call Sam'], [], true]);
+same('from the button, only that form counts', [cut('I need to know more first.\nWhat is it for?', 'only'), cut('1 | A | 1 day', 'only'), cut('- Buy tape, 1 day', 'only')], [[[], ['I need to know more first.', 'What is it for?'], true], [['A'], [], true], [[], ['- Buy tape, 1 day'], true]]);
+same('of a code block, only what’s in it counts', cut(`Bake bread\n\n${T}\n${AB}\n${T}\nGood luck\n\n| Part | Tasks |\n|---|---|\n| 1 | 2 |`), [['A', 'B'], ['Bake bread', 'Good luck', '| Part | Tasks |', '| 1 | 2 |'], true]);
+same('wherever its marks are', [`${T}${AB}${T}\nBye`, `${T}text\n${AB}${T}\nBye`, `${T}\n${AB}\n${T} \nBye`, `${T} \n${AB}\nBye`].map(x => cut(x)), Array(4).fill([['A', 'B'], ['Bye'], true]));
+same('one that was cut off counts, and so does one in two parts', [cut(`Okay\n${T}text\n${AB}\n3 | C | 1`), cut(`${T}\n${AB}\nHere’s the rest:\n${T}\n# More\n3 | C | 1 day | after 2 | must\n${T}\nDone!`), cut(`${T}\n${AB}\n${T}\nand\n${T}\n3 | C | 1 day | after 2 | must\n${T}`)], [[['A', 'B', 'C'], ['Okay'], true], [['A', 'B', 'C'], ['Here’s the rest:', 'Done!'], true], [['A', 'B', 'C'], ['and'], true]]);
+same('a block around somebody’s own list is no reason to leave out what’s in it', cut(`${T}\nBuy tape, 1 day\nCall Sam\n${T}`), [['Buy tape', 'Call Sam'], [], false]);
+same('an AI’s lines under a table of somebody’s own', said(`Task | Days | Who\nBook the band | 1 | Ana\n${AB}`).map(t => [t.name, t.days, t.who ?? '', t.after ?? null]), [['Book the band', 1, 'Ana', null], ['A', 1, '', []], ['B', 1, '', [1]]]);
+same('a row without any words of its own, like “Risks,” is only a title', ['Task | Days\nBook the band | 1\nRisks | \nPay the band | 1', 'Task | Days\nBook the band | 1\nRisks\nPay the band | 1', `${AB}\nRisk | | |\nRisks:\nAssume |`, 'Risk | 2 | 3\nRisk | high |'].map(x => { const r = readList(x); return [r.tasks.map(t => [t.name, t.group]), r.risks.length, r.assumptions.length]; }),
+  [[[['Book the band', ''], ['Pay the band', 'Risks']], 0, 0], [[['Book the band', ''], ['Pay the band', 'Risks']], 0, 0], [[['A', ''], ['B', '']], 0, 0], [[], 0, 0]]);
+same('what a risk says is found wherever it stands', readList('Risk | high | It rains | 2 | Rent a tent\nRisk | chance 1 | impact 3 | Nobody comes\nAssume | Impact on traffic is small').risks.map(x => [x.text, x.chance, x.impact, x.plan]), [['It rains', 3, 2, 'Rent a tent'], ['Nobody comes', 1, 3, '']]);
 same('an empty paste', readList('').tasks, []); same('only lines and dashes', readList('---\n***\n\n   ').tasks, []);
 
 // ---------- Making tasks ----------
@@ -166,14 +182,26 @@ same('what can’t be a task’s name isn’t missed, but an emoji is', [keepTyp
   same('a risk without a number typed keeps the AI’s', both('Risk: It rains', 'Risk | It rains | 3 | 1 | Stay home').risks.map(x => [x.chance, x.impact, x.plan]), [[3, 1, 'Stay home']]);
   same('nothing typed changes nothing', both('', '1 | Sign | 0.5 days | none | must').tasks.map(of), [['Sign', 'work', .5, '', null, null, 'must', '', '']]);
 
-  // Added back at the end, in the draft's own numbers. What comes out has to read the way it went in.
-  const add = (typed, drafted) => linesFor(readList(typed, { from: NOW }).tasks, readList(drafted, { from: NOW }).tasks);
-  same('what comes first is said in the draft’s numbers', add('1 | Sand | 1 day\n2 | Paint | 2 days | after 1\n3 | Hang the lamp | 0.25 days | after 1, 2', '5 | Paint | 1 day | none | must\n9 | Clean | 1 day | after 5 | must'), ['# What you typed', '10 | Sand | 1 days | none | must', '11 | Hang the lamp | 0.25 days | after 10, 5 | must']);
-  same('and each goes under its own heading', add('# Kitchen\nPaint the walls\n# Bathroom\nPaint the walls\nTile', '# Bathroom\n1 | Paint the walls | 1 day\n2 | Clean | 1 day'), ['# Kitchen', '3 | Paint the walls |  | none | must', '# Bathroom', '4 | Tile |  | none | must']);
-  same('nothing is missing: nothing to add', add('Paint', '1 | Paint | 1 day | none | must'), []);
+  // Added back at the end, in the draft's own numbers
+  const add = (typed, drafted, under = 'What you typed') => { const its = readList(drafted, { from: NOW }), r = keepTyped(readList(typed, { from: NOW }), its, { add: true, under }); return { all: r.tasks, new: r.tasks.slice(its.tasks.length), missing: r.missing }; };
+  same('what comes first is said in the draft’s numbers', add('1 | Sand | 1 day\n2 | Paint | 2 days | after 1\n3 | Hang the lamp | 0.25 days | after 1, 2', '5 | Paint | 1 day | none | must\n9 | Clean | 1 day | after 5 | must').new.map(t => [t.n, t.name, t.group, t.after]), [[10, 'Sand', 'What you typed', []], [11, 'Hang the lamp', 'What you typed', [10, 5]]]);
+  same('each goes under its own heading, if it has one', add('# Kitchen\nPaint the walls\n# Bathroom\nPaint the walls\nTile', '# Bathroom\n1 | Paint the walls | 1 day\n2 | Clean | 1 day').new.map(t => [t.name, t.group]), [['Paint the walls', 'Kitchen'], ['Tile', 'Bathroom']]);
+  same('after that, nothing is missing', [add('Sand\nPaint', '1 | Paint | 1 day | none | must').missing, add('Paint', '1 | Paint | 1 day | none | must').new], [[], []]);
   const odd = 'Wait for the permit, 2 weeks\nParty, on April 17\nMilestone: the room is ready\nCall Sam at 3 pm (twice)\nBuy 2 lamps - blue\nSign the lease, 1 day, not before April 2\nFix it, 1½ days\nClean room 2\n“Quote” the price\n植物に水をやる, 2 days\nPick a name\n🎂', facts = t => [t.name, t.kind, t.days, t.noLength, t.on, t.notBefore, t.who, t.note];
-  same('and it’s read the way it was typed', readList(`1 | Something else | 1 day | none | must\n${add(odd, '1 | Something else | 1 day | none | must').join('\n')}`, { from: NOW }).tasks.slice(1).map(facts), readList(odd, { from: NOW }).tasks.map(facts));
-  const people = 'Task | Days | Who\nBake bread | 1 | mary\nFix the printer | 1 | IT dept\nCall the city | 1 | Sam'; same('with whoever does it, however the name is written', readList(`1 | Eat | 1 day\n${add(people, '1 | Eat | 1 day\n2 | Rest | 1 day').join('\n')}`).tasks.slice(1).map(t => [t.name, t.who, t.note]), [['Bake bread', 'mary', ''], ['Fix the printer', 'IT dept', ''], ['Call the city', 'Sam', '']]);
+  same('and each is the way it was typed', add(odd, '1 | Something else | 1 day | none | must').new.map(facts), readList(odd, { from: NOW }).tasks.map(facts));
+  same('with whoever does it, how far along it is, and its note', add('Task | Days | Who | Status | Notes\nBake bread | 1 | mary | Done | Two loaves\nCall the city | 1 | IT dept | In progress | ', '1 | Eat | 1 day | none | must').new.map(t => [t.name, t.who, t.status, t.note]), [['Bake bread', 'mary', 'done', 'Two loaves'], ['Call the city', 'IT dept', 'doing', '']]);
+
+  // Somebody's own list can have an AI's lines in it, too, with other lines around them. None of it goes missing without being told.
+  const whole = (typed, add) => { const r = keepAll(typed, readList('1 | Paint | 1 day | none | must\n2 | Clean | 1 day | after 1 | must', { from: NOW, form: 'answer' }), { from: NOW, add, under: 'What you typed' }); return [names(r), r.missing.map(t => t.name)]; };
+  same('a list with an AI’s lines and others', [whole(`Buy ice\n${AB}\nClean, 2 days`), whole(`Buy ice\n${AB}\nClean, 2 days`, true)], [[['Paint', 'Clean'], ['A', 'B', 'Buy ice']], [['Paint', 'Clean', 'A', 'B', 'Buy ice'], []]]);
+  same('a code block, rows around it, and more around them', [whole(`Buy ice\n1 | C | 1 day\n2 | D | 1 day\n${T}\n${AB}\n${T}\nSweep`), whole(`Buy ice\n1 | C | 1 day\n2 | D | 1 day\n${T}\n${AB}\n${T}\nSweep`, true)], [[['Paint', 'Clean'], ['A', 'B', 'C', 'D', 'Buy ice', 'Sweep']], [['Paint', 'Clean', 'A', 'B', 'C', 'D', 'Buy ice', 'Sweep'], []]]);
+  same('nothing typed', whole(''), [['Paint', 'Clean'], []]);
+
+  // What waits for what, once both are in one list
+  const order = (typed, drafted) => { const { tasks } = makeTasks({ tasks: add(typed, drafted).all }), name = id => tasks.find(t => t.id === id).name; return tasks.map(t => `${t.name}: ${t.needs.map(name).join(' + ')}`); };
+  same('a list without any order stays one, and what’s added comes after it', order('Sand\nTile', '1 | Paint | 1 day\n2 | Clean | 1 day'), ['Paint: ', 'Clean: Paint', 'Sand: Clean', 'Tile: Sand']);
+  same('it keeps its order if what’s added has one of its own', order('1 | Sand | 1 day | none\n2 | Tile | 1 day | after 1', '1 | Paint | 1 day\n2 | Clean | 1 day'), ['Paint: ', 'Clean: Paint', 'Sand: ', 'Tile: Sand']);
+  same('and what’s added to a list with an order waits for nothing, unless it says so', order('Sand\nTile', '1 | Paint | 1 day | none | must\n2 | Clean | 1 day | after 1 | must'), ['Paint: ', 'Clean: Paint', 'Sand: ', 'Tile: ']);
 }
 
 // Made-up lists, and drafts that forgot some of it, put it in another order and gave it other lengths. Whatever somebody typed is in there in the
@@ -185,9 +213,9 @@ same('what can’t be a task’s name isn’t missed, but an emoji is', [keepTyp
   for (let round = 0; round < 1500; round++) {
     const names = [...new Set(Array.from({ length: 2 + Math.floor(rnd() * 5) }, () => `${pick(DO)} ${pick(IT)}`))], typed = `Task\tDays\tWho\tPriority\tStatus\tNotes\n${names.map(n => [n, pick(LONG), pick(WHO), pick(RANK), pick(DONE), pick(NOTE)].join('\t')).join('\n')}`, mine = readList(typed, { from: NOW }); lists.add(typed);
     const its = [...names.filter(() => rnd() < .65), 'Think about the budget', 'Make a map'].map(n => [rnd(), n]).sort((a, b) => a[0] - b[0]).map(([, n], i) => `${i + 1} | ${n} | ${pick(LONG)} | ${i && rnd() < .5 ? `after ${i}` : 'none'} | ${pick(RANK) || 'must'}${rnd() < .5 ? ` | who: ${pick(WHO) || 'Sam'}` : ''}`).join('\n');
-    const first = keepTyped(mine, readList(its, { from: NOW })), all = keepTyped(mine, readList(`${its}\n${linesFor(first.mine, first.tasks, first.pairs).join('\n')}`, { from: NOW }));
+    const first = keepTyped(mine, readList(its, { from: NOW })), all = keepTyped(mine, readList(its, { from: NOW }), { add: true });
     const is = t => [t.name, t.kind, t.days, t.who, t.note], fine = mine.tasks.every(t => { const same = all.tasks.filter(x => x.name === t.name), x = same[0]; return same.length === 1 && is(t).every((v, i) => v === is(x)[i] || v === null || v === '') && (!t.status || x.status === t.status) && (!t.priority || x.priority === t.priority); });
-    if (!fine || all.missing.length || all.tasks.length !== names.length + 2) wrong.push(`${typed}\n--\n${its}`);
+    if (!fine || all.missing.length || all.tasks.length !== first.tasks.length + first.missing.length || all.tasks.length !== names.length + 2) wrong.push(`${typed}\n--\n${its}`);
   }
   same('nothing that somebody typed gets lost or mixed up', [wrong.length, wrong[0]?.replace(/\t/g, ' | ')], [0, undefined]); ok('in 1,500 different lists', lists.size === 1500, lists.size);
 }
@@ -203,6 +231,7 @@ same('what can’t be a task’s name isn’t missed, but an emoji is', [keepTyp
   const more = { ...p, room: 3, typed: 'Call Sam', have: ['Buy paint', 'Paint'] };
   same('a list that’s there already is named, and gets no second finish line', [question(more).includes('- Buy paint\n- Paint\n'), sample(rules(more)).tasks.map(t => t.kind).includes('milestone'), rules(more).includes('between 8 and 30'), rules(p).includes('between 8 and 30')], [true, false, false, true]);
   same('the button keeps the rules and what was typed apart', [question(more), rules(more).includes('Call Sam')], [`<project>\nProject: X\nIt’s done when: Y\nStarts: 2026-12-21. Due: 2027-04-17. That’s 3 work days.\nWork days: Monday, Tuesday, Wednesday, Thursday, Friday.\nThese tasks are on my list already. Leave them out, and write only what’s missing:\n- Buy paint\n- Paint\nWhat I’ve written down so far. Keep every task in it, in my words, and add what’s missing:\nCall Sam\n</project>`, false]);
+  const asked = aiRequest({ ...more, typed: 'Call Sam | 1 day | who: Sam' }); same('a request that comes back isn’t an answer', [asked, `${asked}\n\n${AB}`, `Hi\n${asked}\n${asked}\nBye`, AB, '', 'Help me break a project into tasks'].map(withoutRequest), ['', `\n\n${AB}`, 'Hi\n\n\nBye', AB, '', 'Help me break a project into tasks']);
   same('what an answer costs', [centsFor({ input_tokens: 1400, output_tokens: 3000 }), centsFor({}), centsFor()], [6.56, 0, 0]);
 
   // How many names of a list it can read
@@ -220,10 +249,11 @@ same('what can’t be a task’s name isn’t missed, but an emoji is', [keepTyp
 }
 {
   const kept = v => cleanAll({ answers: v }).answers;
-  same('a draft that isn’t used yet is kept as it came', kept({ new: { text: 'A', typed: 'Call Sam', end: 'cut', out: [2, 0], seconds: 41, cents: 6.5, on: 7 } }), { new: { text: 'A', typed: 'Call Sam', end: 'cut', out: [2, 0], seconds: 41, cents: 6.5, on: 7 } });
-  same('one that another tab is writing, too', kept({ p1: { text: '', typed: '', end: 'writing', out: [], seconds: 0, cents: null, on: 7 } }), { p1: { text: '', typed: '', end: 'writing', out: [], seconds: 0, cents: null, on: 7 } });
-  same('and nothing odd gets in', kept({ a: 7, b: { text: 5 }, c: { text: 'A', typed: 5, end: 'x', out: ['1', -1, 1.5, 3, 3], seconds: 'x', cents: 'x' } }), { c: { text: 'A', typed: '', end: 'lost', out: [3], seconds: 0, cents: null, on: 0 } });
-  ok('it isn’t part of a backup', !backupText(cleanAll({ answers: { new: { text: 'SECRET' } }, draft: { name: 'SECRET' } })).includes('SECRET'));
+  const draft = { text: 'A', add: 'Call Sam', end: 'cut', out: [2, 0], seconds: 41, cents: 6.5, on: 7 }, coming = { text: '', add: '', end: 'writing', out: [], seconds: 0, cents: null, on: 7 };
+  same('a draft that isn’t used yet is kept as it came', kept({ new: draft }), { new: draft }); same('one that another tab is writing, too', kept({ p1: coming }), { p1: coming });
+  same('and nothing odd gets in', kept({ a: 7, b: { text: 5 }, c: { text: 'A', add: 5, end: 'x', out: ['1', -1, 1.5, 3, 3], seconds: 'x', cents: 'x' } }), { c: { text: 'A', add: '', end: 'lost', out: [3], seconds: 0, cents: null, on: 0 } });
+  const long = 'x'.repeat(2e5); same('what’s in a project’s boxes is kept to the last letter, and an empty one takes no room', cleanAll({ boxes: { a: { list: 'Buy ice\n', answer: long }, b: { list: '', answer: '' }, c: { list: 5 }, d: 7, e: null, f: { answer: 'A' } } }).boxes, { a: { list: 'Buy ice\n', answer: long }, f: { list: '', answer: 'A' } });
+  ok('it isn’t part of a backup', !backupText(cleanAll({ answers: { new: { text: 'SECRET' } }, draft: { name: 'SECRET' }, boxes: { a: { list: 'SECRET' } } })).includes('SECRET'));
 }
 
 // ---------- Days, and things that happen on one ----------

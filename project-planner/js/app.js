@@ -6,7 +6,7 @@
 
 import { planFor } from './engine.js?v=3';
 import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold } from './ui.js?v=3';
-import { homeScreen, newScreen, saveBackup } from './home.js?v=3';
+import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=3';
 import { planScreen, openMenu, go } from './plan.js?v=3';
 import { tasksScreen } from './tasks.js?v=3';
 import { notesScreen } from './notes.js?v=3';
@@ -48,7 +48,7 @@ const stillSaved = () => state.notSaving() ? '' : ' Your plans are still saved.'
 function screenThatFailed(e) {
   console.error(e); const [, first, id, tab] = location.hash.split('/'), p = first === 'p' && state.project(id), words = 'This screen didn’t open';
   return { title: words, back: '#/', ...(p ? { project: p, tab: TABS.some(t => t[0] === tab) ? tab : 'plan' } : {}), body: [p && h('h2', { class: 'big-answer' }, words),
-    h('p', { class: 'reading' }, `The app made a mistake here.${stillSaved()}${p ? ' The other tabs may still work.' : ''}`), h('div', { class: 'row-buttons' }, button('Save a backup file', saveBackup, { class: 'main' }), h('a', { class: 'second', href: '#/' }, 'Your projects'))] };
+    h('p', { class: 'reading' }, `The app made a mistake here.${stillSaved()}${p ? ' The other tabs may still work.' : ''}`), h('div', { class: 'row-buttons' }, button('Save a backup file', saveBackup, { class: 'main' }), h('a', { class: 'second', href: '#/' }, 'Your projects'), first === 'new' && state.draft() && button('Start over', startOver, { class: 'plain' }))] };
 }
 // Shown on every screen for as long as the browser won't save. Only the first time, a screen reader reads it out.
 function savingStrip(news) {

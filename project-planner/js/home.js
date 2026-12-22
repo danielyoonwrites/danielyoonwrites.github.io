@@ -7,7 +7,7 @@ import { LESSONS } from './lessons.js?v=3';
 import { TERMS } from './terms.js?v=3';
 import { timeline } from './plan.js?v=3';
 import { learnRows } from './learn.js?v=3';
-import { listStep, stage, fromList, fromDraft, aboutLinks, openSent } from './draft.js?v=3';
+import { listStep, stage, fromList, fromDraft, unused, aboutLinks, openSent } from './draft.js?v=3';
 import { look } from './ai.js?v=3';
 import { full } from './actions.js?v=3';
 import { exampleProject } from './example.js?v=3';
@@ -81,6 +81,13 @@ const withOff = ({ daysOff, off }) => off ? [...new Set([...daysOff, off])].sort
 const daysOffBox = ({ daysOff: value, off }, set) => h('div', { class: 'field' }, h('span', { class: 'hint' }, 'Holidays, trips, any day you won’t work on this.'), value.length > 0 && h('div', { class: 'chips' }, value.map(d => button([day(d), icon('close', 16)], () => set({ daysOff: value.filter(x => x !== d) }), { class: 'chip on', 'aria-label': `Remove ${day(d)}` }))),
     h('span', { class: 'date-row' }, dateBox('A day off', off, v => { off = v || ''; set({ off }, true); }, { 'data-key': 'day-off' }), button('Add', () => off && set({ daysOff: withOff({ daysOff: value, off }), off: '' }), { class: 'second', 'data-key': 'add-day-off' })));
 
+// A half-typed project can be dropped, to begin with another one or because one of its screens doesn't open. What an AI wrote for it goes along.
+export function startOver() {
+  const was = state.draft(), its = state.answer(was.id); state.setDraft(null); if (location.hash === '#/new') dispatchEvent(new Event('redraw')); else location.replace('#/new');
+  toast(was.name.trim() ? `“${was.name.trim()}” is gone.` : 'All of that is gone.', ['Undo', () => { state.setDraft(was); if (its) state.setAnswer(was.id, its); dispatchEvent(new Event('redraw')); }]);
+}
+const typedIn = d => !!d && [d.name, d.goal, d.list, d.answer].some(x => x?.trim());
+
 // After a plan is made, the three steps behind it are over: going back passes them by and ends on the first screen.
 let justMade = false;
 const passBy = () => { history.back(); setTimeout(() => { if (justMade && location.hash.startsWith('#/new')) { justMade = false; dispatchEvent(new Event('redraw')); } }, 500); };
@@ -97,7 +104,7 @@ export function newScreen(step = 1) {
   if (step === 1) return { title: 'What’s the project?', back: '#/', body: [head, h('form', { on: { submit: e => { e.preventDefault(); if (!d.name.trim()) { missing('Give it a name first.'); return e.target.querySelector('input').focus(); } to(2); } } },
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Name'), h('input', { type: 'text', maxlength: 80, value: d.name, autocomplete: 'off', enterkeyhint: 'next', placeholder: 'Paint the spare room', on: { input: e => keep({ name: e.target.value }) } })),
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'It’s done when…'), h('span', { class: 'hint' }, rich('Something a friend could check just by looking. You can skip this and come back.')), h('textarea', { rows: 3, maxlength: 600, value: d.goal, placeholder: 'the walls are blue and a guest can sleep in there', on: { input: e => keep({ goal: e.target.value }) } })),
-    h('div', { class: 'row-buttons' }, h('button', { type: 'submit', class: 'main' }, 'Next')))] };
+    h('div', { class: 'row-buttons' }, h('button', { type: 'submit', class: 'main' }, 'Next'), typedIn(state.draft()) && ['ask', 'look'].includes(stage(d.id)) && button('Start over', startOver, { class: 'plain', 'data-key': 'start-over' })))] };
   if (step === 2) return { title: 'When can you work on it?', back: '#/new/1', body: [head,
     h('div', { class: 'two' }, h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Starts'), dateBox('Starts', d.start, v => keep({ start: v }), { required: true })),
       h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), dateBox('Due', d.due, v => keep({ due: v || '' })))),
@@ -107,11 +114,12 @@ export function newScreen(step = 1) {
     h('div', { class: 'row-buttons' }, button('Next', () => { if (!d.workdays.length) return missing('Pick at least one day.'); if (d.due && d.due < d.start) return missing('It’s due before it starts. Check the two dates.'); keep({ daysOff: withOff(d), off: '' }); to(3); }, { class: 'main' }))] };
   const how = { perWeek: d.workdays.length, from: d.start };
   const make = () => {
+    if (state.draft()?.id !== d.id) return;          // made already: a second tap on a slow phone, or in another tab
     const drafted = stage(d.id) === 'look', made = drafted ? fromDraft(d.id, how) : fromList(d.list, how), n = made.tasks.length;
     if (!n) { missing(drafted ? 'Keep at least one task.' : 'Type at least one task.'); return document.querySelector('[data-key="list"]')?.focus(); }
     if (full({ tasks: [] }, n)) return;
     const p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: made.notes });
-    state.put(p, { quiet: true }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
+    state.put(p, { quiet: true, boxes: drafted && unused(d.id) }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
     if (made.broken || made.lost) toast(aboutLinks(made));
   };
   return { title: 'What needs doing?', back: '#/new/2', body: [head, listStep(d, how, { keep, make })] };

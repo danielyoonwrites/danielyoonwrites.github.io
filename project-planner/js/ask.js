@@ -35,6 +35,7 @@ const HOW = p => `How to break it down:
 
 const SOME_DAY = '2027-04-17';          // how a day is written, when there's no due date
 const dayBefore = iso => new Date(Date.parse(iso) - 864e5).toISOString().slice(0, 10);
+const LAST = '7 | Task for somebody the project names | 1 day | after 3 | must | who: Sam';          // the last line of every request
 const format = ({ due, have }) => `# Name of a deliverable
 1 | Name of a task | 2 days | none | must
 2 | Name of another task | 0.5 days | after 1 | should
@@ -48,7 +49,7 @@ Chance and impact go from 1 (low) to 3 (high).
 Only if this project needs them, three more kinds of line:
 5 | Event: something that happens on a set day | 1 day | after 3 | must | on ${due || SOME_DAY}
 6 | Task that can’t start until a set day | 0.5 days | after 3 | must | not before ${dayBefore(due || SOME_DAY)}
-7 | Task for somebody the project names | 1 day | after 3 | must | who: Sam`;
+${LAST}`;
 
 // ---------- The project ----------
 
@@ -68,7 +69,8 @@ const about = p => [
 ].filter(Boolean).join('\n');
 
 // One text for any AI chat. The answer comes back in one block, because that's easy to copy.
-export const aiRequest = p => `Help me break a project into tasks. I’ll paste your answer into a planning app, and the app works out the dates.
+const FIRST = 'Help me break a project into tasks. I’ll paste your answer into a planning app';
+export const aiRequest = p => `${FIRST}, and the app works out the dates.
 
 ${about(p)}
 
@@ -76,6 +78,9 @@ ${HOW(p)}
 
 Answer with one code block and nothing else, in exactly this format:
 ${format(p)}`;
+
+// The request is still in the clipboard if somebody forgot to copy the answer, and a whole chat has it at the top. What's left without it is the answer.
+export function withoutRequest(text) { const from = text.indexOf(FIRST), to = from < 0 ? -1 : text.indexOf(LAST, from); return to < 0 ? text : withoutRequest(text.slice(0, from) + text.slice(to + LAST.length)); }
 
 // For the button: the rules go in one place, and what somebody typed in another, so that nobody's typing can change the rules.
 export const rules = p => `You break projects into tasks for people who may never have run one. A planning app reads your answer line by line and works out every date itself.

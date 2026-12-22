@@ -85,6 +85,8 @@ export function fold(id, label, content, { open = false, extra, cls = '' } = {})
   return el;
 }
 
+export const unfold = id => folds.set(id, true);          // it's open the next time it's drawn
+
 // ---------- Keeping the focus ----------
 // Remembers what has the focus, to find it again once everything is drawn anew: by its key, or else by what it is and says.
 // If it's gone, the button or link that came before it. (Never another field: that would bring up a phone's keyboard.)
@@ -200,10 +202,10 @@ export function closeAll(then) {
 let gone, coming, shownAt = 0;
 export const hideToast = () => { cancelAnimationFrame(coming); clearTimeout(gone); document.querySelectorAll('.toast').forEach(t => t.classList.remove('on')); };
 export function toast(text, ...actions) {
-  hideToast();
+  hideToast(); let used = false;          // two quick taps on “Undo” are one
   const place = sheets.at(-1)?.box || document.body; let el = place.querySelector(':scope > .toast');             // on top of an open sheet, never behind it
   if (!el) { el = h('div', { class: 'toast', role: 'status' }); place.append(el); }
-  fill(el, h('span', { on: { click: hideToast } }, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { hideToast(); act(); })));
+  fill(el, h('span', { on: { click: hideToast } }, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { if (used) return; used = true; hideToast(); act(); })));
   shownAt = performance.now();
   coming = requestAnimationFrame(() => el.classList.add('on'));
   gone = setTimeout(hideToast, actions.length ? 9000 : 4000);

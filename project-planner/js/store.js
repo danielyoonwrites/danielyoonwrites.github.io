@@ -99,14 +99,20 @@ const cleanCounts = v => {
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (x && typeof x === 'object' && date(x.due)) out[k.slice(0, 40)] = { step: whole(x.step, 0, 20, 0), due: x.due };
   return out;
 };
-// What an AI wrote for a project, before anybody used it: the words as they came, what somebody had typed before that, how the answer ended,
-// and which tasks were left out. “writing” isn't an end: it's still coming, in this tab or in another one.
-export const ENDS = ['writing', 'done', 'cut', 'lost', 'stopped'], MOST_LETTERS = 60000;          // in an answer. More than that is never cut off without a word (takeAnswer() in draft.js).
-const letters = v => typeof v === 'string' ? v.slice(0, MOST_LETTERS) : '';
+const text = v => typeof v === 'string' ? v : '';
+// What an AI wrote for a project, before anybody used it: the words as they came, how the answer ended, which tasks were left out, and what
+// somebody had typed, once that was added to it. “writing” isn't an end: it's still coming, in this tab or in another one.
+export const ENDS = ['writing', 'done', 'cut', 'lost', 'stopped'];
 const cleanAnswers = v => {
   const out = {};
   if (v && typeof v === 'object') for (const [k, a] of Object.entries(v)) if (a && typeof a === 'object' && typeof a.text === 'string')
-    out[k.slice(0, 40)] = { text: letters(a.text), typed: letters(a.typed), end: oneOf(a.end, ENDS, 'lost'), out: [...new Set((Array.isArray(a.out) ? a.out : []).filter(n => Number.isInteger(n) && n >= 0))].slice(0, MOST_TASKS), seconds: whole(a.seconds, 0, 1e5, 0), cents: Number.isFinite(a.cents) ? a.cents : null, on: whole(a.on, 0, 1e15, 0) };
+    out[k.slice(0, 40)] = { text: a.text, add: text(a.add), end: oneOf(a.end, ENDS, 'lost'), out: [...new Set((Array.isArray(a.out) ? a.out : []).filter(n => Number.isInteger(n) && n >= 0))].slice(0, MOST_TASKS), seconds: whole(a.seconds, 0, 1e5, 0), cents: Number.isFinite(a.cents) ? a.cents : null, on: whole(a.on, 0, 1e15, 0) };
+  return out;
+};
+// What's typed or pasted into a project's two boxes, and not used yet: a list of one's own, and an answer from an AI chat
+const cleanBoxes = v => {
+  const out = {};
+  if (v && typeof v === 'object') for (const [k, b] of Object.entries(v)) if (text(b?.list) || text(b?.answer)) out[k.slice(0, 40)] = { list: text(b.list), answer: text(b.answer) };
   return out;
 };
 const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };
@@ -119,6 +125,7 @@ export function cleanAll(raw = {}) {
     got: cleanFlags(raw.got),                 // yellow tips already put away
     draft: raw.draft && typeof raw.draft === 'object' ? raw.draft : null,   // a project that's still being typed in
     answers: cleanAnswers(raw.answers),
+    boxes: cleanBoxes(raw.boxes),
     backedUp: date(raw.backedUp),
   };
 }

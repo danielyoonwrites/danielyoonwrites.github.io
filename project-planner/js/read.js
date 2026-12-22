@@ -94,27 +94,42 @@ function titlesIn(cells) {
 const STATUS = { done: /^(?:done|completed?|finished|closed|100 ?%)$/i, doing: /^(?:in progress|started|doing|ongoing|under ?way|[1-9]\d? ?%)$/i, hold: /^(?:on hold|paused)$/i, todo: /^(?:not (?:yet )?started|to[ -]?do|open|new|planned|0 ?%)$/i };
 
 const HOW_MUCH = { low: 1, medium: 2, moderate: 2, high: 3 };
+const levelCell = /^(?:(?:chance|likelihood|probability|impact|severity)\s*:?\s*)?(?:[1-3]|low|medium|moderate|high)?$/i;          // it says how likely or how bad, and nothing else
 const level = s => /\d/.test(s) ? numbersIn(s)[0] : HOW_MUCH[s.toLowerCase().match(/low|medium|moderate|high/)?.[0]];
 
-// An AI’s answer often has a sentence before and after the list. If there’s a code block, only that counts. `around`: how many lines are left out then.
-export function listIn(text) {
-  const all = String(text || ''), BLOCK = /```[^\n]*\n([\s\S]*?)(?:```|$)/g, blocks = [...all.matchAll(BLOCK)].map(m => m[1]).filter(b => b.trim());
-  return { lines: (blocks.length ? blocks.join('\n') : all).split(/\r?\n/), around: blocks.length ? all.replace(BLOCK, '').split('\n').filter(l => l.trim()).length : 0 };
+// ---------- Which lines are the list ----------
+// The form an AI is asked for: “1 | name | …”, and “Risk | …” or “Assume | …”. One line can be enough to know it, if everything is in it.
+const ROW = /^\s*\|?\s*#?\d+\s*\|/, WHOLE_ROW = /^\s*\|?\s*#?\d+\s*\|[^|]*\|[^|]*\|\s*(?:none|after\b[^|]*?)\s*\|\s*(?:must|should|could)\b/i, SIDE = /^\s*\|?\s*(?:risk|assume|assumption)s?\s*\|/i, HEADING = /^\s*#/;
+// Every line that says something, without bold and invisible letters, and whether it's in a code block. The ``` around a block isn't always on
+// its own line, and a long answer can come in two parts: a block that never ends, and then another one.
+function linesOf(text) {
+  const raws = String(text || '').replace(/[\u200b\ufeff]|\*\*|__/g, '').split(/\r?\n/).filter(l => l.trim()), all = []; let inside = false;
+  const add = line => { if (line.trim() && !/^[-=_*|:\s]+$/.test(line)) all.push({ line, inside }); };
+  raws.forEach((raw, i) => {
+    const starts = raw.match(/^\s*```(?!.*```)(.*)$/), ends = !starts && inside && raw.match(/^((?:(?!```).)+)```\s*$/); if (!starts && !ends) return add(raw);
+    if (ends) add(ends[1]); const word = starts && /^\s*[\w-]*\s*$/.test(starts[1]), [next = '', after = ''] = [...(starts && !word ? [starts[1]] : []), raws[i + 1], raws[i + 2]];
+    inside = !inside || !!starts && (word && !!starts[1].trim() || ROW.test(next) || HEADING.test(next) && ROW.test(after)); if (starts && !word) add(starts[1]);
+  });
+  return all;
+}
+// An AI's answer often has a sentence before and after the list. `rest` is what's left out because of that: whoever asks shows it, so no line
+// goes missing without a word. If the list is in a code block, only the block counts. `form` says where the text comes from:
+//   ''        a list that may be anybody's. It's in the AI's form (`drafted`) from two such lines on, or with one whole one.
+//   'answer'  copied from an AI chat. Any line in that form is enough, and if there's none, it's read like any other list.
+//   'only'    from the button. Nothing but that form counts, so “Sorry, I need to know more” never becomes a task.
+function sortOut(text, form) {
+  const all = linesOf(text), rows = all.filter(x => ROW.test(x.line)), drafted = form === 'only' || rows.length > 1 || rows.some(x => WHOLE_ROW.test(x.line)) || form === 'answer' && (rows.length > 0 || all.some(x => SIDE.test(x.line)));
+  const block = (rows.length ? rows : all).some(x => x.inside), counts = x => (!block || x.inside) && (!drafted || x.line.includes('|') || HEADING.test(x.line));
+  return { lines: all.filter(counts).map(x => x.line), rest: all.filter(x => !counts(x)).map(x => x.line), drafted };
 }
 
-// Gives { tasks: [{ n, name, days, kind, on, notBefore, group, after, who, priority, note }], risks, assumptions, drafted, talk }.
-// `drafted`: it's in the form an AI was asked for. `talk`: how many lines were left out because of that.
-// `from` is the day a date without a year is counted from.
-export function readList(text, { perWeek = 5, from = today() } = {}) {
-  const out = { tasks: [], risks: [], assumptions: [], drafted: false, talk: 0 };
+// Gives { tasks: [{ n, name, days, kind, on, notBefore, group, after, who, priority, note }], risks, assumptions, drafted, rest }.
+// `drafted`: an AI made it. `rest`: the lines that were left out. `from` is the day a date without a year is counted from.
+export function readList(text, { perWeek = 5, from = today(), form = '' } = {}) {
+  const { lines, rest, drafted } = sortOut(text, form), out = { tasks: [], risks: [], assumptions: [], drafted: drafted || form !== '', rest };
   let group = '', columns = null;                     // columns: what the table's titles say
-  // If the lines are “1 | name | …”, the ones without a | are only talk (headings stay).
-  const { lines, around } = listIn(text); out.talk = around;
-  const inColumns = out.drafted = lines.filter(l => /^\s*\|?\s*#?\d+\s*\|/.test(l)).length > 1;
   for (const raw of lines) {
-    let s = raw.replace(/[\u200b\ufeff]/g, '').replace(/\*\*|__/g, '').trim();
-    if (!s || /^```/.test(s) || /^[-=_*|:\s]+$/.test(s)) continue;
-    if (inColumns && !s.includes('|') && !s.startsWith('#')) { out.talk++; continue; }
+    let s = raw.trim();
     const piped = /^\|/.test(s); if (piped && columns?.piped !== false) s = s.slice(1);           // a | on the outside isn't a column
     s = s.replace(/\|$/, '').trim();
 
@@ -122,20 +137,21 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
     const heading = !/^#+ *[|\t]/.test(s) && s.match(/^#+(?!#|\d)\s*(.+)$/) || (!s.includes('|') && s.match(/^([^:]{1,60}):$/));
     if (heading) { group = heading[1].replace(/^\d+[.)]\s*/, '').replace(/:$/, '').trim(); continue; }
 
-    let cells = (s.includes('|') ? s.split('|') : raw.includes('\t') ? raw.replace(/\s+$/, '').split('\t') : [s]).map(c => c.replace(/\*\*|__/g, '').trim());
+    let cells = (s.includes('|') ? s.split('|') : raw.includes('\t') ? raw.replace(/\s+$/, '').split('\t') : [s]).map(c => c.trim());
     if (!s.includes('|') && !columns) while (cells.length > 1 && !cells[0]) cells.shift();         // a line that's only pushed in
     const titles = cells.length > 1 && titlesIn(cells); if (titles) { columns = titles; columns.piped = piped; continue; }
+    if (columns && columns[0].kind !== 'n' && WHOLE_ROW.test(s)) columns = null;          // an AI's own line under somebody's table
 
-    // Risks and assumptions
-    const tag = cells[0].replace(/^[\s>*•·–—-]+/, '').match(/^(risk|assume|assumption)s?\s*(?::\s*(.*))?$/i);
-    if (tag && (tag[2] || cells.length > 1)) {
-      const rest = [tag[2], ...cells.slice(1)].filter(Boolean);
-      if (/^risk/i.test(tag[1])) {
-        // “chance 2 | impact 3,” or only “2 | 3,” or “high | low”
-        const about = rest.slice(1), named = word => about.find(x => word.test(x)), bare = about.filter(x => /^([1-3]|low|medium|moderate|high)$/i.test(x));
-        const chance = named(/^(chance|likelihood|probability)\b/i) ?? bare.shift(), impact = named(/^(impact|severity)\b/i) ?? bare.shift();
-        out.risks.push({ text: rest[0], chance: chance && level(chance), impact: impact && level(impact), plan: about.filter(x => x !== chance && x !== impact).join(' ') });
-      } else out.assumptions.push(rest.join(' '));
+    // Risks and assumptions. A row without any words of its own, like “Risks” in a table, is only a title.
+    const first = cells[0].replace(/^[\s>*•·–—-]+/, ''), tag = first.match(/^(risk|assume|assumption)s?\s*(?::\s*(.*))?$/i);
+    if (tag) {
+      const said = [tag[2], ...cells.slice(1)].filter(Boolean), risk = /^risk/i.test(tag[1]), at = risk ? said.findIndex(x => !levelCell.test(x)) : said.length - 1;
+      if (at < 0) { if (!drafted) group = first; continue; }
+      if (!risk) { out.assumptions.push(said.join(' ')); continue; }
+      // “chance 2 | impact 3,” or only “2 | 3,” or “high | low”
+      const about = said.filter((x, i) => i !== at), named = word => about.find(x => word.test(x)), bare = about.filter(x => /^([1-3]|low|medium|moderate|high)$/i.test(x));
+      const chance = named(/^(chance|likelihood|probability)\b/i) ?? bare.shift(), impact = named(/^(impact|severity)\b/i) ?? bare.shift();
+      out.risks.push({ text: said[at], chance: chance && level(chance), impact: impact && level(impact), plan: about.filter(x => x !== chance && x !== impact).join(' ') });
       continue;
     }
 
@@ -268,11 +284,11 @@ export function pairUp(typed, list) {
   return pairs;
 }
 // What an AI wrote, with everything back in it that somebody typed about a task: the AI's form has no place for a note, and an AI may
-// change a length or forget who does it. If it isn't quite the same task, only the note goes along. `mine` are the typed tasks, and
-// `missing` the ones that aren't there. (Both lists are what readList gives.)
+// change a length or forget who does it. If it isn't quite the same task, only the note goes along. (Both lists are what readList gives.)
+// `missing` are the typed tasks the AI's list doesn't have. With `add`, they're at its end, under the heading they were typed under, or `under`.
 const saysSame = (a, b) => a.trim() === b.trim() || plain(a) !== '' && plain(a) === plain(b);
 const withNote = (its, mine) => [its, ...mine.split('\n').filter(x => !its.split('\n').some(y => saysSame(x, y)))].filter(Boolean).join('\n');
-export function keepTyped(typed, drafted) {
+export function keepTyped(typed, drafted, { add = false, under = '' } = {}) {
   const tasks = drafted.tasks.map(t => ({ ...t })), pairs = pairUp(typed.tasks, drafted.tasks), missing = typed.tasks.filter((t, i) => pairs[i].at < 0 && bare(t.name));
   pairs.forEach(({ at, same }, i) => {
     const t = typed.tasks[i], to = tasks[at]; if (!to) return;
@@ -283,19 +299,21 @@ export function keepTyped(typed, drafted) {
     for (const what of ['who', 'on', 'notBefore', 'priority', 'status']) if (t[what]) to[what] = t[what];
   });
   const risks = drafted.risks.map(r => ({ ...r, ...Object.fromEntries(Object.entries(typed.risks.find(x => saysSame(x.text, r.text)) || {}).filter(([, v]) => v)) }));
-  return { ...drafted, tasks, mine: typed.tasks, pairs, missing, risks: [...risks, ...typed.risks.filter(x => !risks.some(r => saysSame(r.text, x.text)))], assumptions: [...drafted.assumptions, ...typed.assumptions.filter(x => !drafted.assumptions.some(y => saysSame(x, y)))] };
+  return { ...drafted, tasks: add && missing.length ? withMissing(tasks, typed.tasks, pairs, under) : tasks, missing: add ? [] : missing, found: typed.tasks.filter(t => !missing.includes(t)),
+    risks: [...risks, ...typed.risks.filter(x => !risks.some(r => saysSame(r.text, x.text)))], assumptions: [...drafted.assumptions, ...typed.assumptions.filter(x => !drafted.assumptions.some(y => saysSame(x, y)))] };
 }
-// The typed tasks an AI's list doesn't have, as lines to go at its end, under the heading they were typed under. If somebody typed what comes
-// first, that's said in the list's own numbers.
-export function linesFor(typed, list, pairs = pairUp(typed, list)) {
-  const places = byNumber(typed), number = (t, i) => t.n ?? i + 1, out = new Map(); let last = Math.max(0, ...list.map(number));
-  const mine = typed.map((t, i) => pairs[i].at >= 0 ? number(list[pairs[i].at], pairs[i].at) : bare(t.name) ? ++last : null);
-  typed.forEach((t, i) => {
-    if (pairs[i].at >= 0 || !mine[i]) return; const after = (t.after || []).map(n => mine[places.get(n)]).filter(n => n && n !== mine[i]), heading = `# ${t.group || 'What you typed'}`;
-    const line = [mine[i], `${{ milestone: 'Milestone: ', event: 'Event: ' }[t.kind] || ''}${t.name}`, t.days === null || t.noLength ? '' : `${t.days} days`, after.length ? `after ${after.join(', ')}` : 'none', t.priority || 'must', t.who ? `who: ${t.who}` : null, t.on && `on ${t.on}`, t.notBefore && `not before ${t.notBefore}`].filter(x => x || x === '').join(' | ');
-    out.set(heading, [...(out.get(heading) || []), line]);
-  });
-  return [...out].flatMap(([heading, lines]) => [heading, ...lines]);
+// The same with somebody's own list as text. If only some of its lines count as the list (sortOut), the others are read after that, by themselves.
+export function keepAll(text, its, { add, under, ...how } = {}) {
+  const mine = readList(text, how), { missing = [], found = [] } = its, r = keepTyped(mine, its, { add, under }), all = { ...r, missing: [...missing, ...r.missing], found: [...found, ...r.found] };
+  return mine.rest.length ? keepAll(mine.rest.join('\n'), all, { add, under, ...how }) : all;
+}
+// If somebody typed what comes first, that still holds, in the list's own numbers. And if the list says nothing about order, each of its tasks
+// waits for the one above it (makeTasks). That's written down here once a typed one says something else.
+function withMissing(list, typed, pairs, under) {
+  const places = byNumber(typed), number = (t, i) => t.n ?? i + 1, chain = !list.some(t => t.after !== null) && typed.some(t => t.after !== null); let last = Math.max(0, ...list.map(number));
+  const mine = typed.map((t, i) => pairs[i].at >= 0 ? number(list[pairs[i].at], pairs[i].at) : bare(t.name) ? ++last : null), free = chain || list.some(t => t.after !== null);
+  return [...list.map((t, i) => chain ? { ...t, after: i ? [number(list[i - 1], i - 1)] : [] } : t),
+    ...typed.flatMap((t, i) => pairs[i].at >= 0 || !mine[i] ? [] : [{ ...t, n: mine[i], group: t.group || under, after: free ? (t.after || []).map(n => mine[places.get(n)]).filter(n => n && n !== mine[i]) : null }])];
 }
 
 // Where new tasks go in a project that has some already: above the finish line, if the list ends with a milestone or an event.
