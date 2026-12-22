@@ -24,7 +24,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - December 7, 2026: no Instagram anywhere on the website (Dan's request).
 - October 24, 2026: a celadon Subscribe button, not Substack's form; four hand-picked posts under "Start here."
 - October 24, 2026: Latest posts filled in on GitHub through Jina Reader, before each publish.
-- October 24, 2026: the menu has no Home link (it is Writing, Projects since December 21, 2026); Projects lists every project first, then "How I built it" as fold-outs. Since November 4, 2026, each has a small "What I set out to learn" line, and Quiet room is off the page for now.
+- October 24, 2026: the menu has no Home link (it is Writing, Projects since December 21, 2026); Projects lists every project first, then "How I built it" as fold-outs. Since November 4, 2026, each has a small "What I set out to learn" line, and Quiet room is off the page for now. Since December 22, 2026, there's no introduction over the projects, there or on Home.
 - December 22, 2026: the newest app goes first, and the older ones move back: the top of the Projects page and its notes, the first of Home's three cards, and the phone in front on Home (Dan's rule). Home always shows the three latest, until he names the three he'd recommend. Only for apps Dan has put on the website; if the newest is a Bible app, ask him first. It replaces "most impressive first" (November 4, 2026). The steps and the order now are in `.claude/rules/website.md`, "Newest first."
 - December 7, 2026: the Shared Bible commentary is on the Projects page, as "Web app · For my church," with a link to its own address (it lives outside this repository, under the working name Margin); its code is private for now.
 - November 3, 2026: the video editor is on the Projects page as a web app in progress, with a link and a gray line saying it's made for an Android phone in Chrome (Dan's "A"); its line says only what it does today.
@@ -118,6 +118,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Decision: a fourth page, Projects. It says once, at the top, that he builds the projects with AI. Quiet room is listed as in progress, with no link.
 - Why: Quiet room has no link because the room is shared by private link. Not recorded for the rest.
 - Status: partly replaced by November 4, 2026: the Projects page in Dan's order, selling his work in plain words, with Quiet room off it (pull request 142): Quiet room is off the page until it works.
+- Status: "It says once, at the top, that he builds the projects with AI" was replaced by December 22, 2026: no introduction over the projects (pull request 184).
 
 ### October 24, 2026: Projects: all projects first, then "How I built it" (pull request 27)
 - Decision: all projects come first and stay short (label, name, one friendly line, link). The "How I built it" notes (what I wanted, the problem, what I decided, the trade-off) come after, in their own section, as fold-outs. Never put the notes inside the project list. Add each new app to both parts.
@@ -201,7 +202,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - How the words were chosen (Claude's, put to Dan with the pull request and its screenshots): confident, but every claim true and taken from each project's own notes (for example "a step harder" and "New skill: a small server, so the AI key stays secret" in the video editor's and Living in the Word's specs). "What I set out to learn" fits both "what I was trying to learn" and "try differently." Every line shows whole on a phone 320 pixels wide, with the site's own fonts (the video editor's first wording, "A phone video editor with ...," ran to 4 lines there and was shortened). The learning line uses the small gray style the video editor's iPhone line already used (`post-date`), so `style.css` didn't change. The "How I built it" notes keep their words.
 - Turned down: the first draft's introduction, "Web apps I design and ship with AI as my engineering partner. I make every product decision, and each one takes on something I hadn’t built before." (Dan: "sounds too fake"), and its page summary ("designs and ships"); claims the projects can't back up (like "used by my small group": Living in the Word's group isn't signed in yet); a new style for the learning line (it would change `style.css` and every page's `?v=`).
 - Replaces: "Quiet room is listed as in progress with no link" (October 24, 2026), and, for the Projects page only, the Substack's voice (October 24, 2026). Revisit if: Quiet room works again (it goes back with no link), or a project's abilities change (update its line, its learning line and its note together).
-- Status: its order was replaced by December 22, 2026: the newest app goes first (pull request 177). The rest stands.
+- Status: its order was replaced by December 22, 2026: the newest app goes first (pull request 177), and its introduction was taken out by December 22, 2026: no introduction over the projects (pull request 184). The rest stands.
 
 ### November 24, 2026: tools are allowed; "no build tools" is removed
 - Decision: npm, frameworks and build steps may be used when they make an app better or quicker to build. Claude says in plain words what was used and why. The apps already built as plain files stay as they are unless Dan asks to change one, and their own `SPEC.md` and `DECISIONS.md` files still describe how each was built.
@@ -407,6 +408,14 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Dan: "Shorten my bio," his answer when Claude offered it.
 - The three themes show the same words (`themes/content.js`). The short form for search engines and shared links stays as it is.
 - Replaces: the opening words of December 21, 2026. Don't add to the new ones unless he asks.
+
+### December 22, 2026: no introduction over the projects (pull request 184)
+- Decision: the two sentences over the projects are gone, from Home's "Projects" and from the top of the Projects page: "I build apps with AI, each one a step harder than the last. I decide what each one does, what it leaves out, and who it’s for." Nothing takes their place. On a phone, "All projects" now sits beside Home's "Projects" title. The three themes never had them.
+- Dan: "i don;t like this text", and "on the projects section, just take it out". The words were the same in both places, so Claude took them out of both, and told him so first.
+- What goes with them: the Projects page no longer tells a visitor that he builds the apps with AI, which it did "once, at the top" (October 24, 2026). Home still does, above his name and in his bio, and so does the Projects page's description for search engines and shared links. Claude told him, and asked whether a short line belongs in the small print at the bottom of the page. Until he answers, there's none.
+- Replaces: the introduction of November 4, 2026 (pull request 142).
+- Checked (December 22, 2026, on Claude's cloud computer): `node scripts/check-projects-page.mjs`, 94 passed, 0 failed; `node themes/tests/check.mjs`, 255 passed, 0 failed; `node video-editor/tests/projects-listing.mjs`, 20 passed, 0 failed; both pages in pictures, before and after, at 320, 360 and 1280 pixels wide. Not checked: a real phone, Safari, and the KakaoTalk in-app browser.
+- Revisit if: he wants words there again. They'd be settled with him in chat first.
 
 ### December 22, 2026: a check that runs by itself before Claude gives Dan steps (pull request 180)
 - Decision: Claude Code itself now stops Claude at two moments. Before an answer that asks Dan for something, it stops Claude once with a list to go through. After an answer that gives steps without "Checked:" and "Not seen:", it makes Claude send what's missing. How it works, and where: `CLOUD-NOTES.md`, "The automatic check."
