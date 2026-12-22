@@ -6,10 +6,23 @@ The website's own pages are plain HTML and CSS, with JavaScript where it helps. 
 ## Start here
 
 - At the start of a new session, read `HANDOFF.md`: where each project stands and what's waiting on Dan. How Dan likes to work is below, in "Working with Dan."
-- Before opening a pull request, working around a blocked site, testing a live page, or fixing Notion prompts, read `CLOUD-NOTES.md`.
+- Before opening a pull request, connecting a server in Cloudflare, working around a blocked site, testing a live page, or fixing Notion prompts, read `CLOUD-NOTES.md`.
 - The website's own rules (its pages, publishing and Latest posts, the words already chosen, and its links) are in `.claude/rules/website.md`, the website's design, "Celadon night" (since December 19, 2026), is in `.claude/rules/celadon-night.md`, and the "Moon jar" design that Fewer spam calls, First step smaller, Quiet room and Job search helper still use is in `.claude/rules/moon-jar.md`. Claude Code loads each by itself when working on the files it names at the top.
 
 ## Working with Dan
+
+### Check every step before Dan sees it
+
+Dan's rule, December 22, 2026: "when you tell me to do something, i expect you to double check," and "always check potential fails and get it right." Claude had told him to choose a repository in Cloudflare without saying that the planner is only a folder inside it, so he searched for it and found nothing. Then the folder setting was missed, and Cloudflare put the whole website where the planner's server belonged. Claude knew that could happen and hadn't warned him (root `DECISIONS.md`, the same day).
+
+Before giving him anything to do (a click, a setting, something to paste, a check on his phone), every time:
+
+1. Open the official page for that screen, in this session. Then find the last time he did the same thing: search the notes and the old pull requests, which hold steps that worked. If two sources use different names, give him both.
+2. Walk through it as he would: what's on the screen, what he'd look for or type, and what isn't there under the name he expects. Say so in the step.
+3. List what could go wrong, and put the warning in the step itself: a box that's easy to miss, two things with nearly the same name, a setting that's wrong unless he changes it, something shown only once, a phone changing what he types. Before a button that makes or changes something, say what the screen has to show first.
+4. Test from here whatever can be tested: the link, the address, the value he'll paste, the words he should see at the end.
+5. When he says it's done, check the result before giving him the next part. "Deployed" doesn't mean it works.
+6. Say what couldn't be checked, in one line, before he starts.
 
 ### Who you're working with
 

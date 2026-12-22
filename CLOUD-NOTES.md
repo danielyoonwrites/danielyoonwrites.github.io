@@ -85,8 +85,19 @@ When Dan says "do the rest," Claude works through the build plan one pull reques
 Each is a Cloudflare Worker in Dan's account, deployed by Cloudflare's tool Wrangler after every merge, with its settings in its own `wrangler.jsonc` and its secrets only in Cloudflare's dashboard:
 
 - `living-in-the-word` (`living-in-the-word/server/`): connected.
-- `project-planner` (`project-planner/server/`, December 22, 2026): deploys once Dan has done the setup in `project-planner/PROGRESS.md`, "Waiting on Dan."
+- `project-planner` (`project-planner/server/`): connected December 22, 2026; its setup is under way (`project-planner/PROGRESS.md`, "Waiting on Dan").
 - `video-editor-captions` (`video-editor/server/`, November 4, 2026): the captions are off for now, so it isn't connected or deployed.
+
+### Connecting a new server
+
+What Dan meets in Cloudflare, and where it went wrong on December 22, 2026 (the project planner). Read this before giving him the steps, with "Check every step before Dan sees it" in `CLAUDE.md`.
+
+1. He opens https://dash.cloudflare.com/?to=/:account/workers-and-pages and clicks "Create application." Three screens follow: "Select a method," "Select a repository," and "Create and deploy" (his screenshot, December 22, 2026).
+2. "Select a repository" lists repositories, not folders, so the app isn't there: he picks `danielyoonwrites.github.io`. Say so, or he'll search for the app and find nothing.
+3. "Create and deploy" has the two things that matter. The name has to be the `name` in the app's `wrangler.jsonc`. The folder, `<the app>/server`, goes in "Root directory" (its name under Settings, Builds, where he set Living in the Word's on October 29, 2026; pull request 90) or "Path," under "Advanced settings" (its name on Cloudflare's page about Artifacts). Which name this screen uses isn't known yet, so ask for a screenshot before he clicks "Deploy."
+4. Without the folder, nothing looks wrong: Cloudflare says it deployed, but it has put the whole website at the server's address. Open the address from here, and go on only when it answers in the server's own words. (The address has to be on this environment's list first: "workers.dev addresses," above.)
+5. To put it right, he sets the folder in that server's own Settings (not in Living in the Word's). The next merge builds it again, and so does "Retry build" in its build history.
+6. A pull request from Cloudflare named "Add Cloudflare Workers configuration" means it built from the top of the repository. Don't merge it.
 
 
 ## Dates, comparing branches, and what a long session costs
