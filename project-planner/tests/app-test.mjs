@@ -86,8 +86,8 @@ const byHand = () => { const real = window.fetch; window.fetch = (url, more) => 
 
 // ---------- One part: its own browser window, nothing shared with the others ----------
 const browser = await chromium.launch();
-// Two quick taps on one spot count as one for the app, unless they're on the same thing (js/ui.js). Somebody who means two different things takes longer
-// than that, and so do the checks: before a click near the last one, they wait. (page.mouse.click doesn't wait.)
+// Two quick taps on one spot count as one for the app (js/ui.js, "Two quick taps"). Somebody who means both of them takes longer than that, and so do
+// the checks: before a click near the last one, they wait. (page.mouse.click doesn't wait.)
 const lastTap = () => addEventListener('click', e => { if (e.detail) window.lastTap = [e.timeStamp, e.clientX, e.clientY]; }, true);
 {
   const page = await browser.newPage(), locator = Object.getPrototypeOf(page.locator('body')), click = locator.click; await page.close();
