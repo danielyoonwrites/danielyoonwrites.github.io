@@ -57,9 +57,11 @@ ok('and then goes through', run(unnamed) === null);
 
 // What counts as steps for Dan
 const steps = [STEPS, '1. **Check that it saved.** Reload https://example.com and scroll down to "Builds."', 'On your phone:\n1. Open the app.\n2. Tap "Save."',
-  '3. Under "Worker," click "Deploy."', '1) Go to https://example.com\n2) Sign in', '1. Tap “Let AI draft it.”', 'When you can, open https://example.com and look for the date.',
-  'Next, go to [the settings page](https://example.com) and turn it off.', 'Your next step is still to reload https://example.com and look for "Root directory."'];
+  '1. In the Claude app, tap "Customize."\n2. Under "Connectors," tap "Notion."', '1) Go to https://example.com\n2) Sign in', '1. Open the planner.\n2. Tap “Let AI draft it.”',
+  'When you can, open https://example.com and look for the date.', 'Next, go to [the settings page](https://example.com) and turn it off.',
+  'Your next step is still to reload https://example.com and look for "Root directory."'];
 const notSteps = ['', 'Done. It works.', '1. The heading "Projects" is too small.\n2. "Start here" reads like a button.\n3. The link to **Writing** is hard to see.',
+  '1. The header is crowded. Fix: turn off the "Subscribe" button on phones.\n2. The photo is dark. Fix: a lighter one.', '1. Open with the "door" story\n2. Open with a question',
   'Which one?\n\nA. Open with a question.\nB. Open with the story.', '1. A dark page with "Projects" first\n2. A light page with "Writing" first',
   '1. Opened https://example.com and read it.\n2. Clicked through "Settings."', 'I\'ll open https://example.com after the merge.', '1. The page has a button to open "Settings."',
   'The file says:\n```\n1. Open https://example.com\n```', 'Cloudflare says:\n> 1. Open https://example.com and click **Deploy**.\n\nThat page is out of date.',

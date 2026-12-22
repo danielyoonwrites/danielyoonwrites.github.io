@@ -31,16 +31,21 @@ What's needed now: the checks themselves, if they weren't done, then one short m
 
 // ---- Does an answer give Dan something to do on a screen? ----
 
-const VERB = '(?:open|go to|visit|reload|refresh|click|double-click|right-click|tap|press|type|paste|choose|select|turn (?:on|off)|switch (?:on|off)|sign in|log in|scroll|swipe|untick|uncheck|merge|install|download)';
+const VERB = '(?:open(?! with\\b)|go to|visit|reload|refresh|click|double-click|right-click|tap|press|type|paste|choose|select|turn (?:on|off)|switch (?:on|off)|sign in|log in|scroll|swipe|untick|uncheck|merge|install|download)';
 const NAMED = '(?:https?://|\\]\\(|["“`]|\\*\\*)';                    // a link, or a name in quotes, code or bold
 const START = '(?:^|[.:;,)*”"]\\s+|\\bthen\\s+|\\band\\s+)'; // where an instruction can begin
-const inNumberedLine = new RegExp(`${START}\\**${VERB}\\b.*${NAMED}`, 'i');
+const tellsHim = new RegExp(`${START}\\**${VERB}\\b.*${NAMED}`, 'i');  // an action word, then what to do it with
+const startsWithAction = new RegExp(`^\\**${VERB}\\b`, 'i');
 const linkToOpen = /(?<!\b(?:i|i'll|i’ll|i can|i will|i could|i couldn't|i couldn’t|let me|claude can|claude will)\s)\b(?:open|go to|visit|reload|refresh)\s+(?:\[[^\]]*\]\(|<)?https?:\/\//i;
 
 export function givesSteps(answer) {
   const text = answer.replace(/^(```|~~~)[\s\S]*?^\1/gm, '').replace(/^\s*>.*$/gm, ''); // not what's inside code or a quotation
   const numbered = [...text.matchAll(/^\s*\d+[.)]\s+(.*)$/gm)].map(m => m[1]);
-  return numbered.some(line => inNumberedLine.test(line)) || linkToOpen.test(text);
+  const told = numbered.filter(line => tellsHim.test(line));
+  // One such line without a link can be a fix in a list of problems, so it takes a second line to count.
+  return told.some(line => /https?:\/\//.test(line)) || told.length > 1
+    || (told.length === 1 && numbered.filter(line => startsWithAction.test(line)).length > 1)
+    || linkToOpen.test(text);
 }
 
 export const missingFrom = answer => ['Checked', 'Not seen'].filter(l => !new RegExp(`\\b${l}[*_]*:`, 'i').test(answer));
