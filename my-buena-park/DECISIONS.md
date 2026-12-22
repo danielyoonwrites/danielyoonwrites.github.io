@@ -23,3 +23,13 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 
 ### December 22, 2026: first on the Projects page
 - Decision: it's first there, because the newest app goes first (Dan's rule, pull request 177). It replaces fourth, after the Video editor. Details in the root `DECISIONS.md`.
+
+### December 22, 2026: an opening screen with real photos (pull request 179)
+- Decision: Home opens on a photo, and the app looks like an app. Dan: "i like the site, but it looks very underwhelming when we open it, can we change it, maybe with a picture of buena park, and things like that to make it look like a real app people might want to use? right now it looks like an outdates text blog." He also asked which free visuals could be used.
+- Which photo: Claude showed three openings in mock-ups (a lake photo, a street map, and Grand Avenue around 1941). Dan: "use the free visuals." He didn't name one, so Claude used its pick, the lake, and told him.
+- What changed: a photo with the date and the name on it, search over its bottom edge, eight colored buttons instead of eight tall tiles, "This week" as cards, a card for the next bus with the train station's sign, and a bar at the bottom of every screen. The other screens have the same frame, in blue. The blue, the gold, and the lettering stay.
+- 911 moved. It was at the very top. Now it's under the search box on Home, and under the screen's name everywhere else. The checks measure that it's in view as soon as a screen opens, in every language, with larger text, and on a phone held sideways.
+- Why a photo of the place: "users ignore purely decorative images that don't add real content to the page" (Nielsen Norman Group, 2010, https://www.nngroup.com/articles/photos-as-web-content/).
+- Why a bar with words instead of a menu button: people use links they can see more. In a study with 179 people, "On mobile people used the hidden navigation in 57% of the cases," against 86% when some of the links showed and the rest were in a menu (Nielsen Norman Group, 2016, https://www.nngroup.com/articles/hamburger-menus/).
+- Untested: whether this look makes people want to use the app.
+- Thrown away: the plain blue top, the line under each tile, "A to Z" in the name of All services, and the other two openings.
