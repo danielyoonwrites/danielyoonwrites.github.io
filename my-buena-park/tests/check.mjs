@@ -10,7 +10,8 @@ catch { playwright = createRequire(process.cwd() + "/")("playwright"); }
 const app = new URL("../", import.meta.url);
 const server = createServer(async (q, r) => {
   const path = q.url.split("?")[0].slice(1) || "index.html"; // without the ?v= number
-  try { const b = await readFile(new URL(path, app)); r.writeHead(200, { "content-type": path.endsWith(".js") ? "text/javascript" : "text/html" }).end(b); }
+  const kind = { js: "text/javascript", webp: "image/webp" }[path.split(".").pop()] || "text/html";
+  try { const b = await readFile(new URL(path, app)); r.writeHead(200, { "content-type": kind }).end(b); }
   catch { r.writeHead(404).end(); }
 });
 await new Promise(done => server.listen(0, "127.0.0.1", done));
@@ -21,8 +22,8 @@ const check = (name, ok, detail = "") => { ok ? passed++ : failed++; if (!ok || 
 const same = (name, got, want) => check(name, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
 
 // Opens a screen on a phone-sized window, at a chosen Buena Park time, language, place, and kind of phone.
-async function open(hash, use, { at = "2026-12-22T12:00", lang = "en", big = false, spot, zone = "America/Los_Angeles", width = 390, agent, setup, noData } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height: 844 }, timezoneId: zone, userAgent: agent, geolocation: spot, permissions: spot ? ["geolocation"] : [] });
+async function open(hash, use, { at = "2026-12-22T12:00", lang = "en", big = false, spot, zone = "America/Los_Angeles", width = 390, height = 844, dark = false, agent, setup, noData } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? "dark" : "light", timezoneId: zone, userAgent: agent, geolocation: spot, permissions: spot ? ["geolocation"] : [] });
   await ctx.route(u => u.hostname !== "localhost", r => r.abort()); // the app must work without the outside font
   if (noData) await ctx.route("**/*-bus.js?*", r => r.abort());
   const page = await ctx.newPage();
@@ -36,19 +37,97 @@ async function open(hash, use, { at = "2026-12-22T12:00", lang = "en", big = fal
   try { return await use(page, ctx); } catch (e) { check(`${hash} ran to the end`, false, e.message.split("\n")[0]); } finally { await ctx.close(); }
 }
 const text = (page, where = "#view") => page.locator(where).innerText();
+const title = page => page.locator("#title").textContent();
 const jobs = [];
 const job = f => jobs.push(f);
+const LANGS = ["en", "es", "ko"];
+const SCREENS = ["home", "numbers", "report", "groups", "events", "transit", "library", "services", "about", "bus", "bus/Beach", "bus/Beach%20%26%20La%20Palma", "stop/0784"];
+
+// ---- The top of every screen: its name, "Unofficial," the way back, and 911 on the first screenful, alone in its red bar.
+for (const lang of LANGS) for (const big of [false, true]) job(() => open("#home", async p => {
+  const go = r => p.evaluate(r => new Promise(done => { if (location.hash === "#" + r) return done(); addEventListener("hashchange", () => done(), { once: true }); location.hash = "#" + r; }), r);
+  const wrong = [], unofficial = { en: "Unofficial", es: "No oficial", ko: "비공식" }[lang], notCity = { en: "Not affiliated with the City of Buena Park", es: "No está afiliada con la Ciudad de Buena Park", ko: "부에나파크시와 관련이 없습니다" }[lang];
+  for (const r of SCREENS) {
+    await go(r);
+    if (/^(bus|stop)/.test(r)) await p.waitForSelector("#view .from");
+    const s = await p.evaluate(() => {
+      const box = e => e.getBoundingClientRect(), sos = document.querySelector(".sos"), bar = box(document.querySelector(".tabs")), call = document.getElementById("sosCall"), red = getComputedStyle(sos).backgroundColor;
+      return { names: document.querySelectorAll("h1").length, tab: document.title, top: scrollY, header: document.querySelector("header").innerText, foot: document.querySelector("footer").innerText,
+        call: call.getAttribute("href"), seen: box(call).bottom <= bar.top && box(call).top >= 0, phones: sos.querySelectorAll("a").length, wide: document.documentElement.scrollWidth - innerWidth,
+        red: [...document.querySelectorAll("body *")].filter(e => !e.closest(".sos, [data-sos]") && getComputedStyle(e).backgroundColor === red).length,
+        back: document.getElementById("back").offsetParent !== null, now: [...document.querySelectorAll(".tabs a")].map(a => a.getAttribute("aria-current") ? 1 : 0).join("") };
+    });
+    const tab = { home: "1000", numbers: "0010", report: "0001", bus: "0100", stop: "0100" }[r.split("/")[0]] || "0000";
+    if (s.names !== 1 || !s.tab.includes("My Buena Park") || s.top !== 0 || !s.header.includes(unofficial) || !s.foot.includes(notCity) || s.call !== "tel:911" || !s.seen || s.phones !== 1 || s.red || s.wide > 0 || s.back === (r === "home") || s.now !== tab) wrong.push([r, s]);
+  }
+  same(`the top of every screen in ${lang}${big ? ", larger text" : ""}`, wrong, []);
+}, { lang, big, width: 360, height: 640 }));
 
 // ---- The skip link keeps you on the screen you're on, and moves focus to the main area.
-for (const r of ["home", "numbers", "report", "groups", "events", "transit", "library", "services", "about", "bus", "bus/Beach", "stop/0784"]) job(() => open("#" + r, async p => {
-  const title = () => p.locator("#view h2").first().textContent();
-  const before = await title();
+for (const r of SCREENS) job(() => open("#" + r, async p => {
+  const before = await title(p);
   await p.keyboard.press("Tab");
   const onSkip = await p.evaluate(() => document.activeElement.className);
   await p.keyboard.press("Enter");
   await p.waitForTimeout(100);
-  same(`skip link on ${r}`, [onSkip, await title(), ...await p.evaluate(() => [location.hash, document.activeElement.id])], ["skip", before, "#" + r, "main"]);
+  same(`skip link on ${r}`, [onSkip, await title(p), ...await p.evaluate(() => [location.hash, document.activeElement.id])], ["skip", before, "#" + r, "main"]);
 }));
+
+// ---- The opening screen: the photos and their credits, the eight buttons, the cards, and the bar at the bottom.
+for (const lang of LANGS) job(() => open("#home", async p => {
+  await p.locator(".ride").scrollIntoViewIfNeeded();
+  await p.waitForFunction(() => [...document.querySelectorAll("#pic, .ride img")].every(i => i.complete && i.naturalWidth > 400));
+  const got = await p.evaluate(() => {
+    const photos = Object.values(CITY_PACKS["buena-park"].photos), foot = document.querySelector("footer"), links = [...foot.querySelectorAll("a")].map(a => a.href);
+    return { shown: ["#pic", ".ride img"].map(q => document.querySelector(q).getAttribute("src")), files: photos.map(f => f.file),
+      described: ["#pic", ".ride img"].every(q => document.querySelector(q).alt.length > 10), credited: photos.every(f => foot.innerText.includes(f.by) && foot.innerText.includes(f.title) && foot.innerText.includes(f.license) && links.includes(f.url) && links.includes(f.licenseUrl)),
+      tiles: [...document.querySelectorAll(".tile")].map(a => a.getAttribute("href")).join(" ") };
+  });
+  same(`photos and credits on Home in ${lang}`, [got.shown, got.described, got.credited], [got.files, true, true]);
+  same(`eight buttons on Home in ${lang}`, got.tiles, "#numbers #report #transit #library #events #groups #services #about");
+}, { lang }));
+job(() => open("#about", async p => check("About credits both photos and says what was changed", await p.evaluate(() => Object.values(CITY_PACKS["buena-park"].photos).every(f => {
+  const line = [...document.querySelectorAll("#view p")].find(x => x.innerText.includes(f.title));
+  return line && [f.by, f.license, "It was cropped"].every(w => line.innerText.includes(w)) && [f.url, f.licenseUrl].every(u => [...line.querySelectorAll("a")].some(a => a.href === u));
+})))));
+for (const [lang, date] of [["en", "Tuesday, December 22"], ["es", "martes, 22 de diciembre"], ["ko", "12월 22일 화요일"]]) job(() => open("#home", async p => {
+  same(`the date on Home in ${lang}`, await p.locator("#above").textContent(), date);
+  // A phone can keep the app open overnight.
+  await p.clock.setFixedTime(new Date("2026-12-28T08:00:00-08:00"));
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  check(`Home moves to the new day and week in ${lang}`, await p.locator("#above").textContent() !== date && /New Year's Day|Año Nuevo|새해 첫날/.test(await p.locator(".today .card .say").first().textContent()));
+}, { lang }));
+job(() => open("#home", async p => {
+  await p.locator(".tabs a").nth(2).click(); await p.waitForFunction(() => location.hash === "#numbers");
+  same("a new screen starts at its name", [await title(p), await p.evaluate(() => document.activeElement.id)], ["Phone numbers", "title"]);
+  await p.evaluate(() => scrollTo(0, 500));
+  await p.locator(".tabs a").nth(2).click(); await p.waitForTimeout(100);
+  same("tapping the bar's open screen goes back to its top", await p.evaluate(() => scrollY), 0);
+  await p.locator("#back").click(); await p.waitForSelector(".tiles");
+  same("the way back opens Home", await title(p), "My Buena Park");
+}));
+// Nothing hides behind the bar: not the end of the page, and not a link reached with the keyboard.
+for (const r of ["home", "numbers", "bus", "about"]) job(() => open("#" + r, async p => {
+  const hidden = await p.evaluate(async () => {
+    const bar = () => document.querySelector(".tabs").getBoundingClientRect().top, out = [];
+    scrollTo(0, document.documentElement.scrollHeight); await new Promise(requestAnimationFrame);
+    if (document.querySelector("footer .wrap").getBoundingClientRect().bottom > bar()) out.push("the end of the page");
+    return out;
+  });
+  await p.evaluate(() => { scrollTo(0, 0); document.getElementById("main").focus({ preventScroll: true }); });
+  for (let i = 0; i < 60; i++) {
+    await p.keyboard.press("Tab");
+    const at = await p.evaluate(() => { const e = document.activeElement, b = e.getBoundingClientRect(); return e.closest(".tabs") || e === document.body ? "" : b.bottom > document.querySelector(".tabs").getBoundingClientRect().top || b.top < 0 ? "hidden: " + e.innerText : "fine"; });
+    if (!at) break;
+    if (at !== "fine") hidden.push(at);
+  }
+  same(`nothing hides behind the bar on ${r}`, hidden, []);
+}, { width: 360, height: 640 }));
+// Typing opens the phone's keyboard, so results have to show in the upper part of the screen.
+job(() => open("#home", async p => {
+  await p.fill("#q", "water"); await p.waitForTimeout(100);
+  same("results show above the keyboard", await p.evaluate(() => [document.querySelector("#sres b").getBoundingClientRect().bottom < 330, document.getElementById("q").getBoundingClientRect().top >= 0]), [true, true]);
+}, { width: 360, height: 400 }));
 
 // ---- Holiday trash delays show in the right week. City rule: a Sunday holiday delays the
 // week that starts that day; a Saturday holiday delays nothing.
@@ -70,11 +149,11 @@ for (const [day, want, why] of [
   ["2034-01-03", "New Year's Day " + SUN, "week after Sunday New Year's Day 2034"],
   ["2027-03-10", NONE, "ordinary week"],
 ]) job(() => open("#home", async p => {
-  const msg = await p.locator(".today .card .big").first().textContent();
+  const msg = await p.locator(".today .card .say").first().textContent();
   check(`trash ${day}, ${why}`, msg.includes(want), msg);
 }, { at: day + "T12:00" }));
 
-for (const [lang, day, want] of [["en", "2026-12-22", "Because of Christmas Day, Friday pickups move one day later, to Saturday, December 26."], ["en", "2026-12-28", "Because of New Year's Day, Friday pickups move one day later, to Saturday, January 2."], ["es", "2026-12-22", "Por Navidad, la recolección del viernes se mueve un día, al sábado, 26 de diciembre."], ["ko", "2026-12-22", "크리스마스 때문에 금요일 수거가 하루 늦은 12월 26일 토요일로 미뤄집니다."]]) job(() => open("#home", async p => same(`a Friday trash holiday in ${lang} on ${day}`, await p.locator(".today .card .big").first().textContent(), want), { at: day + "T12:00", lang }));
+for (const [lang, day, want] of [["en", "2026-12-22", "Because of Christmas Day, Friday pickups move one day later, to Saturday, December 26."], ["en", "2026-12-28", "Because of New Year's Day, Friday pickups move one day later, to Saturday, January 2."], ["es", "2026-12-22", "Por Navidad, la recolección del viernes se mueve un día, al sábado, 26 de diciembre."], ["ko", "2026-12-22", "크리스마스 때문에 금요일 수거가 하루 늦은 12월 26일 토요일로 미뤄집니다."]]) job(() => open("#home", async p => same(`a Friday trash holiday in ${lang} on ${day}`, await p.locator(".today .card .say").first().textContent(), want), { at: day + "T12:00", lang }));
 
 // ---- The station: the overnight parking rule in each language, and the buses OCTA's schedule sends there.
 for (const [lang, want] of [["en", /1 a\.m\. to 4 a\.m\./], ["es", /1 a\.m\. a 4 a\.m\./], ["ko", /오전 1시.*4시/]]) job(() => open("#transit", async p => {
@@ -100,7 +179,7 @@ for (const zone of ["America/Los_Angeles", "Asia/Seoul"]) job(() => open("#stop/
     await p.fill("#busday", day);
     const got = await p.evaluate(() => {
       const order = s => { const [, h, m, x] = /(\d+):(\d+)(.*)/.exec(s); return (h % 12) * 60 + +m + (x === "p" ? 720 : x === "next" ? 1440 : 0); };
-      return [...document.querySelectorAll("#daytimes p")].filter(e => /^29A? toward Huntington Beach/.test(e.innerText)).flatMap(e => [...e.nextElementSibling.children].map(li =>
+      return [...document.querySelectorAll("#daytimes .bus")].filter(e => /^29A? toward Huntington Beach/.test(e.innerText)).flatMap(e => [...e.nextElementSibling.children].map(li =>
         li.innerText.replace(/\s+/g, " ").replace(" a.m. next day", "next").replace(" a.m.", "").replace(" p.m.", "p"))).sort((a, b) => order(a) - order(b)).join(" ");
     });
     same(`Route 29 on ${day}, ${why}, phone set to ${zone}`, got, want);
@@ -144,7 +223,7 @@ job(() => open("#stop/0784", async p => {
 const cards = p => p.locator(".today .card").count();
 for (const [day, want] of [["2027-01-31", 2], ["2027-02-01", 1]]) job(() => open("#home", async p => same(`the trash card, and the alert until its last day, on ${day}`, await cards(p), want), { at: day + "T12:00" }));
 for (const [day, events, news] of [["2026-12-22", 5, 3], ["2026-12-31", 5, 3], ["2027-01-01", 5, 2], ["2027-01-06", 5, 1], ["2027-02-16", 1, 0], ["2027-02-17", 0, 0]]) job(() => open("#events", async p => {
-  same(`library events and city news on ${day}`, await p.evaluate(() => { const lists = [...document.querySelectorAll("#view h3")].map(h => h.nextElementSibling.matches("ul") ? h.nextElementSibling.children.length : 0); return [lists[0], lists[2]]; }), [events, news]);
+  same(`library events and city news on ${day}`, await p.evaluate(() => { const lists = [...document.querySelectorAll("#view h2")].map(h => h.nextElementSibling.matches("ul") ? h.nextElementSibling.children.length : 0); return [lists[0], lists[2]]; }), [events, news]);
   same(`the library calendar, city calendar, and city news stay one tap away on ${day}`, await p.evaluate(() => ["buenaparklibrary.org/calendar", "buenapark.com/calendar.php", "buenapark.com/newslist.php"].map(u => !!document.querySelector(`#view a.go[href$="${u}"]`))), [true, true, true]);
 }, { at: day + "T12:00" }));
 for (const [day, first, count] of [["2026-12-26", "Thu, Dec 24 – Sat, Dec 26 Closed", 5], ["2026-12-27", "Mon, Dec 28 – Wed, Dec 30 Closes at 5 p.m.", 5], ["2027-12-31", "Fri, Dec 31 – Mon, Jan 3 Closed", 1], ["2028-01-04", undefined, 0]]) job(() => open("#library", async p => {
@@ -186,15 +265,15 @@ job(() => open("#bus", async (p, ctx) => {
   same("location isn't sent", sent, []);
   same("location isn't saved", [got.saved, got.session, got.cookie], [["mbp-big", "mbp-lang"], 0, ""]);
   await p.reload(); await p.waitForSelector("#busnear");
-  check("location is forgotten when the app reloads", !(await text(p)).includes("Stops near you"));
+  same("location is forgotten when the app reloads", await title(p), "Bus times");
   await p.click("#busnear"); await p.waitForSelector("a.stop");
-  check("finding stops works again after a reload", (await text(p)).includes("Stops near you"));
+  same("finding stops works again after a reload", await title(p), "Stops near you");
 }, { spot: KNOTTS }));
 job(() => open("#bus", async p => { await p.click("#busnear"); await p.waitForFunction(() => /outside the Buena Park area/.test(document.getElementById("busnote").textContent)); check("outside the area", true); }, { spot: FAR }));
 job(() => open("#bus", async p => {
   await p.click("#busnear"); await p.waitForFunction(() => /didn't share your location/.test(document.getElementById("busnote").textContent));
   check("location refused", true);
-  await p.click("a.back"); await p.waitForSelector(".tiles"); await p.goBack(); await p.waitForSelector("#busnote", { state: "attached" });
+  await p.click("#back"); await p.waitForSelector(".tiles"); await p.goBack(); await p.waitForSelector("#busnote", { state: "attached" });
   same("an old message is gone next time", await p.locator("#busnote").textContent(), "");
 }));
 job(() => open("#bus", async p => { await p.click("#busnear"); await p.waitForFunction(() => /couldn't find your location/.test(document.getElementById("busnote").textContent)); check("location not found", true); },
@@ -205,6 +284,24 @@ job(() => open("#bus", async p => {
   same("a late answer doesn't pull you off another screen", await p.evaluate(() => location.hash), "#numbers");
 }, { setup: () => { navigator.geolocation.getCurrentPosition = ok => setTimeout(() => ok({ coords: { latitude: 33.8462, longitude: -117.9981, accuracy: 20 } }), 300); } }));
 
+// "Find stops near me" on Home does the same in one tap: it opens the bus screen, which starts looking.
+job(() => open("#home", async p => {
+  await p.click("#ride"); await p.waitForSelector("a.stop");
+  same("the button on Home finds the stops nearby", [await title(p), await p.evaluate(() => location.hash), await p.locator("a.stop").count()], ["Stops near you", "#bus/near", 6]);
+  await p.goBack(); await p.waitForSelector("#busnear"); await p.waitForTimeout(300);
+  same("going back doesn't start another search", [await p.evaluate(() => location.hash), await p.locator("#busnote").textContent()], ["#bus", ""]);
+  await p.goBack(); await p.waitForSelector(".tiles");
+}, { spot: KNOTTS }));
+job(() => open("#home", async p => {
+  await p.click("#ride"); await p.waitForFunction(() => /didn't share your location/.test((document.getElementById("busnote") || {}).textContent));
+  check("the button on Home says so when location is refused, and offers the streets", await p.locator("#live .chips a").count() > 15);
+}));
+job(() => open("#home", async p => {
+  await p.click("#ride"); await p.evaluate(() => { location.hash = "#numbers"; }); await p.waitForTimeout(500);
+  await p.evaluate(() => { location.hash = "#bus"; }); await p.waitForSelector("#busnear"); await p.waitForTimeout(200);
+  same("leaving before the stops load cancels the search", [await p.evaluate(() => location.hash), await p.locator("#busnote").textContent()], ["#bus", ""]);
+}, { spot: KNOTTS, setup: () => { const add = Element.prototype.append; Element.prototype.append = function (...x) { setTimeout(() => add.apply(this, x), x[0].src ? 250 : 0); }; } }));
+
 // ---- Finding stops by typing.
 job(() => open("#bus", async p => {
   const find = async q => { await p.fill("#busq", q); return p.evaluate(() => [...document.querySelectorAll("#live a.stop b")].map(b => b.innerText.split(" & ").sort().join())); };
@@ -214,7 +311,7 @@ job(() => open("#bus", async p => {
   await find("zzzz");
   check("no match says so and still offers streets", (await text(p, "#live")).includes("No stop matched") && await p.locator("#live .chips a").count() > 15);
   same("no match is read aloud", await p.locator("#busfound").textContent(), "No stop matched. Check the spelling, or pick a street.");
-  await find("beach la palma"); await p.click("#live a.stop"); await p.waitForSelector(".when"); await p.click(".backs a.back"); await p.waitForSelector("#busq");
+  await find("beach la palma"); await p.click("#live a.stop"); await p.waitForSelector(".when"); await p.click("#back"); await p.waitForSelector("#busq");
   same("going back keeps the search", [await p.inputValue("#busq"), await p.locator("#live a.stop").count()], ["beach la palma", 4]);
 }));
 job(() => open("#home", async p => { await p.fill("#q", "bus"); check("home search finds bus times", await p.locator('#sres a[href="#bus"]').count() === 1); }));
@@ -226,7 +323,7 @@ job(() => open("#bus", async p => {
     const links = kind => [...document.querySelectorAll(`#live a[href^="#${kind}/"], .chips a[href^="#${kind}/"]`)].map(a => a.getAttribute("href"));
     const reached = new Set(), wrong = [], corners = new Set(), note = () => links("stop").forEach(h => reached.add(h.slice(6)));
     for (const street of links("bus")) { await go(street); links("bus").forEach(h => corners.add(h)); note(); }
-    for (const corner of corners) { await go(corner); note(); if (document.querySelector("#view h2").textContent !== decodeURIComponent(corner.slice(5)) || !links("stop").length) wrong.push(corner); }
+    for (const corner of corners) { await go(corner); note(); if (document.querySelector("#title").textContent !== decodeURIComponent(corner.slice(5)) || !links("stop").length) wrong.push(corner); }
     return { wrong, missed: CITY_BUS["buena-park"].stops.map(s => s[0]).filter(id => !reached.has(id)), corners: corners.size > 200 };
   });
   same("every stop can be reached by tapping", lost, { wrong: [], missed: [], corners: true });
@@ -262,20 +359,23 @@ job(() => open("#stop/0784", async (p, ctx) => {
   await p.waitForSelector("#busretry");
   check("a failed load says so and gives the phone number", (await text(p)).includes("didn't load") && (await text(p)).includes("(714) 636-7433"));
   await ctx.unroute("**/*-bus.js?*"); await p.click("#busretry"); await p.waitForSelector(".when");
-  same("Try again opens the stop", await p.locator("#view h2").first().innerText(), "Beach & Knott's Berry Farm");
+  same("Try again opens the stop", await title(p), "Beach & Knott's Berry Farm");
 }, { noData: true }));
 
-// ---- Every screen in every language: nothing blank and nothing wider than a small phone. The bus screens
-// also have nothing left in English. (Other screens still have some: a known gap.)
-const ENGLISH = /\b(toward|Next|Pick|Find|Stop number|in \d+ min|Text \d|Back to|schedule for|checked|next day)\b/;
-for (const lang of ["en", "es", "ko"]) for (const hash of ["#home", "#numbers", "#report", "#groups", "#events", "#transit", "#library", "#services", "#about", "#bus", "#bus/Beach", "#bus/Beach%20%26%20La%20Palma", "#bus/Fullerton%20Park%20and%20Ride", "#stop/0784", "#stop/nope"]) job(() => open(hash, async p => {
+// ---- Every screen in every language: nothing blank and nothing wider than a small phone. The top, the bar, the labels
+// for screen readers, and the bus screens also have nothing left in English. (Other screens still have some: a known gap.)
+const ENGLISH = /\b(toward|Next|Pick|Find|Stops?|Stop number|in \d+ min|Text \d|Back to|schedule for|checked|next day|Home|Phone|Report|Bus|Call|Unofficial|Main menu|Language|larger text|sign at|lake with)\b/;
+for (const lang of LANGS) for (const hash of ["#home", "#numbers", "#report", "#groups", "#events", "#transit", "#library", "#services", "#about", "#bus", "#bus/Beach", "#bus/Beach%20%26%20La%20Palma", "#bus/Fullerton%20Park%20and%20Ride", "#stop/0784", "#stop/nope"]) job(() => open(hash, async p => {
   if (hash.startsWith("#stop/0")) await p.click("details summary");
-  const t = await text(p), wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  check(`${hash} in ${lang}, small phone, larger text`, !/undefined|null|NaN|=>|Invalid/.test(t) && (lang === "en" || !/^#(bus|stop)/.test(hash) || !ENGLISH.test(t)) && wide <= 0, `${wide}px too wide; ${(t.match(ENGLISH) || [""])[0]}`);
+  const all = await text(p, "body"), wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const mine = (await p.evaluate(bus => [...document.querySelectorAll(bus ? "body" : "header, .sos, .tabs")].map(e => e.innerText).concat([...document.querySelectorAll("header [aria-label], .sos, .tabs, #pic, .ride img")].map(e => e.getAttribute("aria-label") || e.alt)).join("\n"), /^#(bus|stop)/.test(hash)))
+    .replace(/OC Bus/g, "");
+  const left = lang === "en" ? null : mine.match(ENGLISH);
+  check(`${hash} in ${lang}, small phone, larger text`, !/undefined|null|NaN|=>|Invalid/.test(all) && !left && wide <= 0, `${wide}px too wide; ${left ? left[0] : ""}`);
 }, { lang, big: true, width: 320, at: "2026-12-24T21:00" }));
 
 // ---- The hint inside each search box fits, with and without larger text.
-for (const lang of ["en", "es", "ko"]) for (const big of [false, true]) for (const hash of ["#home", "#bus"]) job(() => open(hash, async p => {
+for (const lang of LANGS) for (const big of [false, true]) for (const hash of ["#home", "#bus"]) job(() => open(hash, async p => {
   const [need, room] = await p.locator("input[type=search]").evaluate(i => {
     const s = getComputedStyle(i), pen = document.createElement("canvas").getContext("2d"); pen.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
     const button = getComputedStyle(i, "::-webkit-search-cancel-button").display === "none" ? 0 : parseFloat(s.fontSize);
@@ -285,7 +385,7 @@ for (const lang of ["en", "es", "ko"]) for (const big of [false, true]) for (con
 }, { lang, big, width: 360 }));
 
 // ---- Browsers keep files for a while, so each file the page loads carries a version number to raise when it changes.
-job(() => open("#bus", async p => same("every file has a version number", await p.evaluate(() => [...document.scripts].filter(s => s.src && !/\?v=\d+$/.test(s.src)).map(s => s.src)), [])));
+job(() => open("#bus", async p => same("every file has a version number", await p.evaluate(() => [...document.scripts].map(s => s.src).concat(Object.values(CITY_PACKS["buena-park"].photos).map(f => f.file)).filter(u => u && !/\?v=\d+$/.test(u))), [])));
 
 // Six screens at a time, to keep this under a minute.
 await Promise.all(Array.from({ length: 6 }, async () => { while (jobs.length) await jobs.shift()(); }));

@@ -14,6 +14,16 @@ window.CITY_PACKS["buena-park"] = {
   checked: "2026-12-20",
   languages: ["en", "es", "ko"],
   timezone: "America/Los_Angeles",
+  // The two photos on Home. Their pages and licenses were opened on December 22, 2026. Each license asks for the
+  // photographer's name, a link to the photo and the license, and a note of what was changed: Home and About show them all.
+  photos: {
+    home: { file: "cities/buena-park-lake.webp?v=1", title: "Ralph B Clark Park", by: "Fido", taken: "2011-07-21", url: "https://www.flickr.com/photos/elfidomx/5964341533",
+      license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/deed.en",
+      alt: { en: "A lake with grass and trees around it, at Ralph B. Clark Regional Park", es: "Un lago rodeado de pasto y árboles en el parque Ralph B. Clark", ko: "잔디와 나무로 둘러싸인 랠프 B. 클라크 공원의 호수" } },
+    bus: { file: "cities/buena-park-station.webp?v=1", title: "Buena Park Station", by: "Adam Moss", taken: "2016-10-05", url: "https://www.flickr.com/photos/roadgeek/30250652672",
+      license: "CC BY-SA 2.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/deed.en",
+      alt: { en: "The \"Buena Park\" sign at the train station", es: "El letrero \"Buena Park\" en la estación de tren", ko: "기차역의 \"Buena Park\" 표지판" } }
+  },
   cityHall: {
     address: "6650 Beach Blvd., Buena Park, CA 90621",
     phone: "(714) 562-3500",
