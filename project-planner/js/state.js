@@ -37,10 +37,10 @@ export function change(id, fn, { quiet } = {}) {
   const undo = () => { const here = id === 'example' ? example : fresh().projects.find(p => p.id === id); if (here?.changed === is.changed) { put(was); return true; } toast('It has changed again since, so that can’t be undone.'); return false; };
   return { was, is, before: planFor(was, now()), after: planFor(is, now()), undo };
 }
-export function put(p, { quiet } = {}) {
+export function put(p, { quiet, its } = {}) {          // `its`: what an AI wrote for it, if that comes back, too
   hideToast();
   if (p.id === 'example') example = p;
-  else { const all = fresh(), here = all.projects.find(x => x.id === p.id), is = { ...p, changed: stamp(here || p) }; keep({ ...all, projects: here ? all.projects.map(x => x.id === p.id ? is : x) : [is, ...all.projects] }); }
+  else { const all = fresh(), here = all.projects.find(x => x.id === p.id), is = { ...p, changed: stamp(here || p) }; keep({ ...all, projects: here ? all.projects.map(x => x.id === p.id ? is : x) : [is, ...all.projects], answers: its ? { ...all.answers, [p.id]: its } : all.answers }); }
   if (!quiet) redraw();
 }
 // Deleting a project takes what an AI wrote for it along. Gives back an undo that returns both, even if the AI finished in the meantime.
@@ -48,7 +48,7 @@ const bin = new Map();                       // project → what an AI wrote for
 export function remove(id) {
   hideToast(); const all = fresh(), was = all.projects.find(p => p.id === id) || project(id); bin.set(id, all.answers[id] || null);
   keep({ ...all, projects: all.projects.filter(p => p.id !== id), answers: without(all.answers, id) });
-  return () => { put(was, { quiet: true }); setAnswer(id, bin.get(id)); bin.delete(id); redraw(); };
+  return () => { const its = bin.get(id); bin.delete(id); put(was, { its }); };          // in one go: between two, another tab could put its own draft in, and lose it
 }
 
 export const got = id => id === 'example' ? example_got : db.got;

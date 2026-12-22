@@ -129,7 +129,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 
 ### December 22, 2026: what the AI is told, after trying it out
 - Decision: `js/ask.js` holds every word the AI gets, one version for the button and for copy and paste.
-- How it was tried: Claude's session has no key to the real AI, so helpers in the session stood in for it, with exactly the same words. Seven projects (moving a food pantry, a potluck with a list, a website in five days, a birthday in Korean, taxes with only a name, a new tool at an office, and a visitor who tried to make it write a poem), and then four more with better rules.
+- How it was tried: Claude's session has no key to the real AI, so helpers in the session stood in for it, with exactly the same words. Fourteen projects in three rounds: seven at first (moving a food pantry, a potluck with a list, a website in five days, a birthday in Korean, taxes with only a name, a new tool at an office, and a visitor who tried to make it write a poem), four more with better rules, and three with teams in them (an office move, a charity run, a second bakery).
 - What changed because of it: the AI had planned a five-day website for two people, though the app plans for one, so it came out a day late. Now the rules say that the app plans for one person unless the project names somebody, and that the work has to fit the work days there are. Names are kept under 10 words.
 
 ### December 22, 2026: what somebody typed beats what the AI wrote
@@ -146,6 +146,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 22, 2026: the AI says who does a task with "who:"
 - Decision: it ends a line with "who: IT dept," and not only with "IT dept."
 - Why: without the label, the app has to guess whether that's a person or a note. "IT dept" and "mary" don't look like names to it, so their work would have counted as yours, and the plan would have come out too long.
+- Tried on three projects with teams: every person and every team ("building services," "HR / Finance," "my sister-in-law") was read as the one who does the task.
 
 ### December 22, 2026: what happens with a long list
 - Decision: up to 3,000 letters in the box, the AI writes the list out again and adds to it. For more, the app asks you to make the plan first; then the AI reads the tasks' names (up to 12,000 letters) and writes only what's missing. The app says so when it can't read all of them.

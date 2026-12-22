@@ -119,11 +119,12 @@ const waiting = new Set();
 function waitFor(key) {
   if (waiting.has(key)) return; waiting.add(key); const { on } = state.answer(key);
   // The other tab saves its draft just before it lets go, and that can take a moment to get here.
-  const free = () => setTimeout(() => {
+  const free = () => state.answer(key) ? setTimeout(look, 300) : waiting.delete(key);          // Deleted here in the meantime? Then this starts over if that's undone.
+  const look = () => {
     waiting.delete(key); const a = state.answer(key); if (writing.has(key) || a?.end !== 'writing') return;
     if (a.on === on) { state.setAnswer(key, a.text ? { ...a, end: 'lost' } : null); if (!a.text) trouble.set(key, 'lost'); }
     redraw(key);
-  }, 300);
+  };
   (navigator.locks?.request(lockOf(key), { mode: 'shared' }, () => {}) || Promise.resolve()).then(free, free);
 }
 // Something was saved in the other tab: the draft in the open sheet may be used by now, or its project gone. (state.js has read it already.)
@@ -249,7 +250,7 @@ function lookView(key, how, { ends } = {}) {
     partsOf(tasks).map(([name, items]) => { const kept = items.filter(x => !out.has(x.i)); return fold(`part-${id}-${name}`, [name || 'Everything else', h('small', { class: 'cut' }, kept.map(x => x.t.name).join(', ') || 'Left out')], h('ul', { class: 'picks' }, items.map(row)), { extra: kept.length < items.length ? `${kept.length} of ${items.length}` : String(items.length) }); }),
     risks.length > 0 && fold(`risks-${id}`, ['What could go wrong', h('small', {}, 'With a plan for each')], [list(risks.map(r => r.text)), h('p', { class: 'hint' }, 'These go into your notes, too.')], { extra: String(risks.length) }));
 }
-const throwAway = key => button('Throw it away', () => { const a = state.answer(key); trouble.delete(key); state.setAnswer(key, null); redraw(key, { up: true }); toast('The draft is gone.', ['Undo', () => putBack(key, a)]); }, { class: 'plain', 'data-key': 'throw-away' });
+const throwAway = key => button('Throw it away', () => { const a = state.answer(key); trouble.delete(key); state.setAnswer(key, null); redraw(key); toast('The draft is gone.', ['Undo', () => putBack(key, a)]); }, { class: 'plain', 'data-key': 'throw-away' });
 
 // ---------- Where it's used ----------
 // The last step of a new project. d: what's been typed in so far.
