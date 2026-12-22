@@ -83,7 +83,7 @@ What leaves the app: a project's words when you tap "Let AI draft it," and the p
 The key to the AI can't be in the website, because anyone can read a website's code. So a small server holds it: `server/worker.js`, a Cloudflare Worker named `project-planner` in Dan's account, at https://project-planner.danyoonsignup.workers.dev. Cloudflare puts it online after every merge.
 
 - It takes only the fields listed above, cuts them to a length, and writes the request itself (`js/ask.js`). What a visitor types is marked as theirs and can't change the rules, so it's no use as a free chat.
-- It asks Claude Opus 5.6, at medium effort, for 8,000 tokens at most, and passes the answer on as it's written.
+- It asks Claude (which one is a line in `js/ask.js`), at medium effort, for 8,000 tokens at most, and passes the answer on as it's written.
 - It counts, one request at a time, so two people can't take the same last draft. It keeps numbers only: how many drafts today and this month, what they cost, what went wrong last, and a scrambled code of each connection that used one today. The code changes every day. Never what somebody typed, and never what the AI wrote.
 - When a month's drafts have cost $60, it stops until the next month, for Dan, too. After 10 wrong passcodes in a day from one connection, it takes none from there until the next day. The passcode needs at least 12 letters. Until it has that many, the server gives no drafts, and its own page says why. A day starts at midnight in California.
 - A draft that never came doesn't count. One that was stopped or broke off does, because the AI had started writing. That holds when somebody closes the app, too.
@@ -116,7 +116,7 @@ The real story of the video editor on this website: its finished steps with thei
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.
 - Two quick taps on the same spot count as one, because after the first another button often comes up right there. Only the Back arrow takes two.
-- Back goes to the screen you came from. If a link led right to a screen, it goes to the one above, up to the first screen.
+- In a project, the Back arrow leads to your list of projects. Everywhere else it goes to the screen you came from, and if a link led right to this one, to the one above it, up to the first screen.
 - At most 500 tasks in one project. The app says so before anything is lost.
 
 ## The look

@@ -118,7 +118,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 22, 2026: the draft shows while it's being written
 - Decision: the parts and their tasks appear as they come, with the seconds and a "Stop" button, and it goes on while you look at another screen.
 - Why: a draft is long. About the 13.6 seconds in Living in the Word, Dan said on November 3, 2026: "I feel like this is not a usable speed." A wait feels shorter when something happens (Claude's guess, not tested).
-- The AI: Claude Opus 5.6 at medium effort, the setting Anthropic's page says to start with (https://platform.claude.com/docs/en/build-with-claude/effort, read December 22, 2026). If it feels slow, "low" is one word in `server/worker.js`; the drafts could get worse.
+- The AI: Claude (which one is a line in `js/ask.js`) at medium effort, the setting Anthropic's page says to start with (https://platform.claude.com/docs/en/build-with-claude/effort, read December 22, 2026). If it feels slow, "low" is one word in `server/worker.js`; the drafts could get worse.
 
 ### December 22, 2026: nothing is added before you look it over
 - Decision: a draft is a proposal. It says whether it fits the due date, lists what the AI guessed, and lets you leave out parts or single tasks. If something you typed isn't in it, the app says so and offers to add it: a false alarm is better than a task that goes missing without a word.
@@ -155,7 +155,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Decision: what the app can't use from a list is said before anything is added. Lines that look different from the others come with "Add them." Lines that can't be a task by themselves, like the total of a table, and headings with nothing under them are named. For an AI's answer the other lines are only counted ("2 other lines left out."), because an AI often writes a sentence before and after its list.
 - Why: in the fourth check by fresh eyes, rows with an empty name cell went missing, and long paragraphs were cut off.
 - Room for long things: a note holds up to 20,000 letters, a heading 140, a sprint goal and the Definition of Done 600. A name that's too long keeps its beginning, and all of it goes into the task's note. Only tasks count toward the 500, not the sentences around them.
-- Not said, on purpose: a big heading right above a smaller one ("# Party," then "## Food"), an AI's own empty headings, and lines without a letter or a number.
+- Not said, on purpose: a big heading right above a smaller one ("# Party," then "## Food"), an AI's own empty headings, and lines without a word in them, like dashes or a number alone.
 - How it stays that way: each run of `tests/parts-test.mjs` makes up 3,000 lists and tables, some with Korean words, and looks for every word in the plan or in what's said.
 
 ### December 22, 2026: a table is read by its titles, or by what's in it
@@ -182,7 +182,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Tried by tapping every kind of button on every screen once and then twice, in a test browser, not on a phone yet. The half second and the size of the spot (24 pixels) are Claude's own pick.
 
 ### December 22, 2026: Back leads up, never around
-- Decision: the Back arrow goes to the screen somebody came from. If the app was opened by a link right to a screen, Back puts the one above in its place, up to the first screen.
+- Decision: in a project, the Back arrow leads to the list of projects. Everywhere else it goes to the screen somebody came from, and if a link led right to this one, to the one above it, up to the first screen.
 - Why: opened at step 3 of a new project, Back led to step 2 and then back to step 3, again and again.
 
 ### December 22, 2026: the backup file holds everything somebody typed
