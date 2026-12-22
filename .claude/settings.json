@@ -7,5 +7,32 @@
       "mcp__Notion__notion-create-pages",
       "mcp__Notion__notion-memory-search"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "WrapUp",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/check-steps.mjs"],
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/check-steps.mjs"],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
