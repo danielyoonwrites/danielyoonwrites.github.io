@@ -26,6 +26,8 @@ A planner and a trainer in one ("Project planner" is a working name). Live at ht
 ## Next step
 **On the website, for everyone** (Dan, December 22, 2026: "I want this on the portfolio site, i want everyone to see it because it is impressive"): the name and the card's words, settled with him in chat first (`.claude/rules/website.md`). Then the card, at the top of the Projects page, because the newest app goes first (`CLAUDE.md`), with a picture and a "How I built it" note, and the `noindex` line in `index.html` comes out. Its address stays, whatever name he picks.
 
+Rehearsed in a separate copy on December 22, 2026, with every check passing; nothing of it is on the website or in this branch yet. The planner goes first on the Projects page and in its notes, first of Home's three cards, on the middle phone, and first in the three other looks, and the video editor leaves Home. What the rehearsal showed: a long name needs two lines in the app's header at 320 pixels (more room above and below, both lines about the same length); wider side margins from 440 pixels on keep the app's mark clear of the round corner of Home's phone; and `check-projects-page.mjs` ends with "96 passed, 0 failed" with nine projects.
+
 Then whatever Dan finds on his phone. Later ideas are in `SPEC.md`, "Left for later."
 
 ## How to run and check it
