@@ -105,14 +105,25 @@ p{margin:0 0 12px}
 .card>h2:first-child,.card>:first-child>h2:first-child{margin-top:0}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .wide+.acts{margin-top:12px}
-.card h3{display:flex;align-items:center;gap:9px;margin:0 0 7px;font-size:.88rem;font-weight:700;color:var(--soft)}
-.card h3 .ic{width:34px;height:34px;border-radius:11px}.card h3 svg.i{width:20px;height:20px}
+.card h3,.alarm h2{display:flex;align-items:center;gap:9px;margin:0 0 7px;font-size:.88rem;font-weight:700;color:var(--soft)}
+.card h3 .ic,.alarm .ic{width:34px;height:34px;border-radius:11px}.card h3 svg.i,.alarm h2 svg.i{width:20px;height:20px}
 .card .say{font-size:1.08rem;font-weight:800;line-height:1.3;margin:0 0 10px;text-wrap:balance}
 .today{display:flex;gap:12px;margin:0 calc(var(--side)*-1);padding:2px var(--side) 18px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--side);scrollbar-width:none}
 .today .card{flex:0 0 min(300px,86%);scroll-snap-align:start;display:flex;flex-direction:column;font-size:.95rem;line-height:1.45}
 .today .card p{margin:0 0 6px}.today .card .from{margin:auto 0 0}
 .today .card:only-child{flex:1}
+.today:has([open]){align-items:flex-start}
 .big .today{flex-direction:column}
+/* A weather warning, right under the 911 bar. Amber, because red is only for 911. */
+.alarm{margin-top:14px;border:2px solid light-dark(#a85f00,#e39a35)}
+.alarm .say{font-size:1.25rem;margin-bottom:4px}.alarm p{margin-bottom:6px}
+.span{font-weight:700}.whole{display:inline-block}.span::first-letter,.span .whole:first-child::first-letter{text-transform:uppercase}
+.full summary{display:flex;align-items:center;gap:6px;min-height:48px;padding:6px 0;cursor:pointer;color:var(--link);font-weight:700;list-style:none}
+.full summary::-webkit-details-marker{display:none}
+.full summary svg.i{width:1.25rem;height:1.25rem;transition:transform .15s}
+.full[open] summary svg.i{transform:rotate(90deg)}
+.full div{border-left:3px solid var(--line);padding-left:14px;margin-bottom:12px;font-size:.95rem;line-height:1.5}
+.full div p{white-space:pre-line;margin-bottom:10px}
 @media(min-width:700px){.today .card{flex:1}}
 .ride{position:relative;overflow:hidden;min-height:150px;padding:16px;border-radius:22px;background:var(--deep);color:#fff;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px}
 .ride img{position:absolute;right:0;top:0;width:min(70%,440px);height:100%;object-fit:cover;object-position:50% 12%;mask-image:linear-gradient(90deg,transparent 4%,rgba(0,0,0,.34) 26%,#000 56%)}
@@ -238,7 +249,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=a9db3351"></script>
+<script src="cities/buena-park.js?v=493aa9ce"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -254,6 +265,7 @@ const ICON={
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+  sky:'<path d="M9 4.2V3M4.8 5.8 4 5M3.2 10H2M13.2 5.8 14 5"/><path d="M6.6 12.6A3.6 3.6 0 1 1 12 8.3"/><path d="M9.5 20h7.7a3.8 3.8 0 0 0 .5-7.6 5.2 5.2 0 0 0-9.9 1.2A3.3 3.3 0 0 0 9.5 20z"/>',
   search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
   pin:'<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21"/><circle cx="12" cy="9.5" r="2.5"/>',
   chat:'<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
@@ -265,8 +277,10 @@ const svg=(k)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}
 const T = {
   en:{skip:"Skip to main content",unofficial:"Unofficial",bigText:"A+, larger text",languages:"Language",emergency:"Emergency",menu:"Main menu",sos:"Emergency? Police, fire, or medical help.",sosCall:"Call 911",
     home:"Home",back:"Back to home",tabBus:"Bus",tabCall:"Phone",tabReport:"Report",numbers:"Phone numbers",report:"Report a problem",groups:"Civic groups",events:"Events and news",transit:"Getting around",library:"Library",services:"All services",about:"About this app",
-    search:"Search (try: water bill)",today:"This week",trash:"Trash pickup",noDelay:"No holiday delay this week.",alert:"City alert",
-    call:"Call",open:"Open page",from:"From",checked:"checked",results:"Results",noResults:"Nothing matched. Try another word, or call City Hall at (714) 562-3500.",
+    search:"Search (try: water bill)",today:"This week",trash:"Trash pickup",noDelay:"No holiday delay this week.",
+    weather:"Weather",nws:"National Weather Service",wxAsk:"Checking for weather alerts…",wxNone:(c)=>`No weather alerts for ${c} right now.`,wxMissed:"Couldn't check for weather alerts.",wxRetry:"The app will keep trying. You can also look at the forecast page.",forecast:"Forecast page",
+    wxLevels:["It's happening now, or expected soon. Take action to stay safe.","It's possible, but not certain. Be prepared.","It's less serious than a warning, but it can be dangerous if you aren't careful."],wxPart:(c)=>`It covers only part of ${c}.`,wxUntil:(d)=>`Until ${d}`,wxNoEnd:"until further notice",wxIssued:(d)=>`Issued ${d}`,exact:{720:"12:00 noon"},wxFull:"What to do, and the full text",wxText:"The full text",
+    call:"Call",open:"Open page",from:"From",checked:(d)=>`checked ${d}`,dash:"–",results:"Results",noResults:"Nothing matched. Try another word, or call City Hall at (714) 562-3500.",
     numbersLead:"For emergencies, use the red 911 button above. These numbers are for everything else.",fire:"Fire stations serving the city",
     reportLead:"Tap the problem that fits best to see who to contact.",
     groupsLead:"Groups you can join or turn to, by what you need.",needSay:"Have a say in city decisions",needPrepare:"Be ready for disasters",needHelp:"Food and housing help",needFamilies:"Students and families",needClubs:"Service clubs and veterans",
@@ -291,8 +305,10 @@ const T = {
     upcoming:(d,w)=>`Next trash holiday: ${d}, ${w}.`},
   es:{skip:"Ir al contenido",unofficial:"No oficial",bigText:"A+, letra más grande",languages:"Idioma",emergency:"Emergencia",menu:"Menú principal",sos:"¿Emergencia? Policía, bomberos o ayuda médica.",sosCall:"Llamar al 911",
     home:"Inicio",back:"Volver al inicio",tabBus:"Autobús",tabCall:"Teléfono",tabReport:"Reportar",numbers:"Teléfonos",report:"Reportar un problema",groups:"Grupos cívicos",events:"Eventos y noticias",transit:"Transporte",library:"Biblioteca",services:"Todos los servicios",about:"Acerca de esta app",
-    search:"Buscar (ej.: water bill)",today:"Esta semana",trash:"Recolección de basura",noDelay:"Esta semana no hay retraso por días festivos.",alert:"Aviso de la ciudad",
-    call:"Llamar",open:"Abrir página",from:"Fuente",checked:"revisado",results:"Resultados",noResults:"No hubo resultados. Pruebe otra palabra o llame al Ayuntamiento al (714) 562-3500.",
+    search:"Buscar (ej.: water bill)",today:"Esta semana",trash:"Recolección de basura",noDelay:"Esta semana no hay retraso por días festivos.",
+    weather:"El tiempo",nws:"Servicio Nacional de Meteorología",wxAsk:"Revisando si hay alertas del tiempo…",wxNone:(c)=>`No hay alertas del tiempo para ${c} en este momento.`,wxMissed:"No se pudo revisar si hay alertas del tiempo.",wxRetry:"La app seguirá intentándolo. También puede ver la página del pronóstico (en inglés).",forecast:"Página del pronóstico",
+    wxLevels:["Está ocurriendo o se espera pronto. Tome acción para protegerse.","Es posible, pero no hay certeza. Prepárese.","Es menos grave que un aviso (Warning), pero puede ser peligroso si no tiene cuidado."],wxPart:(c)=>`Cubre solo una parte de ${c}.`,wxUntil:(d)=>`Vigente hasta: ${d}`,wxNoEnd:"sin hora de fin anunciada",wxIssued:(d)=>`Se emitió: ${d}`,exact:{720:"12:00 del mediodía"},wxFull:"Qué hacer y texto completo (todo en inglés)",wxText:"El texto completo (en inglés)",
+    call:"Llamar",open:"Abrir página",from:"Fuente",checked:(d)=>`consultado: ${d}`,dash:"–",results:"Resultados",noResults:"No hubo resultados. Pruebe otra palabra o llame al Ayuntamiento al (714) 562-3500.",
     numbersLead:"Para emergencias, use el botón rojo del 911. Estos números son para todo lo demás.",fire:"Estaciones de bomberos de la ciudad",
     reportLead:"Toque el problema que mejor corresponda para ver a quién contactar.",
     groupsLead:"Grupos a los que puede unirse o pedir ayuda, según lo que necesite.",needSay:"Participar en decisiones de la ciudad",needPrepare:"Prepararse para desastres",needHelp:"Ayuda con comida y vivienda",needFamilies:"Estudiantes y familias",needClubs:"Clubes de servicio y veteranos",
@@ -317,8 +333,10 @@ const T = {
     upcoming:(d,w)=>`Próximo día festivo de basura: ${d}, ${w}.`},
   ko:{skip:"본문으로 건너뛰기",unofficial:"비공식",bigText:"A+, 글자 크게",languages:"언어",emergency:"응급",menu:"주요 메뉴",sos:"응급 상황인가요? 경찰, 화재, 의료 응급.",sosCall:"911에 전화",
     home:"홈",back:"홈으로 돌아가기",tabBus:"버스",tabCall:"전화",tabReport:"신고",numbers:"전화번호",report:"문제 신고",groups:"시민 단체",events:"행사와 소식",transit:"교통",library:"도서관",services:"전체 서비스",about:"앱 정보",
-    search:"검색 (예: water bill)",today:"이번 주",trash:"쓰레기 수거",noDelay:"이번 주에는 공휴일로 인한 수거 지연이 없습니다.",alert:"시 알림",
-    call:"전화",open:"페이지 열기",from:"출처",checked:"확인",results:"검색 결과",noResults:"결과가 없습니다. 다른 단어로 검색하거나 시청 (714) 562-3500에 전화하세요.",
+    search:"검색 (예: water bill)",today:"이번 주",trash:"쓰레기 수거",noDelay:"이번 주에는 공휴일로 인한 수거 지연이 없습니다.",
+    weather:"날씨",nws:"미국 국립기상청(NWS)",wxAsk:"기상 특보를 확인하는 중…",wxNone:(c)=>`현재 ${c}에 발효 중인 기상 특보가 없습니다.`,wxMissed:"기상 특보가 있는지 확인하지 못했습니다.",wxRetry:"앱이 계속 다시 확인합니다. 일기예보 페이지(영어)에서도 볼 수 있습니다.",forecast:"일기예보 페이지",
+    wxLevels:["현재 발생하고 있거나 곧 발생할 것으로 예상됩니다. 안전을 위해 바로 행동하세요.","발생할 가능성이 있지만 확실하지는 않습니다. 미리 대비하세요.","경보(Warning)보다는 덜 심각하지만, 조심하지 않으면 위험할 수 있습니다."],wxPart:(c)=>`${c} 일부 지역에만 해당합니다.`,wxUntil:(d)=>`${d}까지`,wxNoEnd:"별도 안내가 있을 때까지",wxIssued:(d)=>`${d} 발표`,exact:{0:"오전 0:00",720:"낮 12:00"},wxFull:"행동 요령과 전체 내용 (영어)",wxText:"전체 내용 (영어)",
+    call:"전화",open:"페이지 열기",from:"출처",checked:(d)=>`${d}\u00a0확인`,dash:"~",results:"검색 결과",noResults:"결과가 없습니다. 다른 단어로 검색하거나 시청 (714) 562-3500에 전화하세요.",
     numbersLead:"응급 상황에는 위의 빨간 911 버튼을 누르세요. 이 번호들은 그 밖의 모든 일을 위한 번호입니다.",fire:"시를 담당하는 소방서",
     reportLead:"가장 가까운 문제를 누르면 연락할 곳이 나옵니다.",
     groupsLead:"필요한 것에 따라 참여하거나 도움을 받을 수 있는 단체입니다.",needSay:"시정에 의견 내기",needPrepare:"재난 대비",needHelp:"식품 및 주거 지원",needFamilies:"학생과 가족",needClubs:"봉사 단체와 재향군인",
@@ -361,11 +379,11 @@ const still=x=>parse(x.until)>=today(); // `until` in the city pack is the last 
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}};
 const callBtn=(p,label)=>`<a class="call" href="tel:${tel(p)}" aria-label="${esc(t("call"))} ${esc(label||"")}, ${esc(p)}">${svg("phone")} ${esc(p)}</a>`;
 const goLink=(u,label)=>`<a class="go" href="${esc(u)}">${esc(label||t("open"))} ${svg("out")}<span class="sr"> (${esc(host(u))})</span></a>`;
-const from=(u,day=C.checked)=>`<p class="from">${esc(t("from"))}: <a href="${esc(u)}">${esc(host(u))}</a>${/\.pdf$/.test(u)?" (PDF)":""}, ${esc(t("checked"))} ${esc(fmt(parse(day)))}</p>`;
+const from=(u,day=C.checked)=>`<p class="from">${esc(t("from"))}: <a href="${esc(u)}">${esc(host(u))}</a>${/\.pdf$/.test(u)?" (PDF)":""}, ${esc(T[lang].checked(fmt(parse(day))))}</p>`;
 const icon=(k,color)=>`<span class="ic" style="--c:${color}">${svg(k)}</span>`;
 const longDate=d=>d.toLocaleDateString(loc(),{weekday:"long",month:"long",day:"numeric"});
 // A small card on Home: an icon, what it's about, and what it says
-const card=(ic,color,about,say,more)=>`<section class="card"><h3>${icon(ic,color)}${esc(about)}</h3><p class="say">${esc(say)}</p>${more}</section>`;
+const card=(ic,color,about,say,more,h="h3",kind="")=>`<section class="card ${kind}"><${h}>${icon(ic,color)}${esc(about)}</${h}><p class="say">${say}</p>${more}</section>`;
 // Every photo's license asks for the photographer's name, a link to the photo and the license, and a note of what was changed.
 const credit=p=>T[lang].photoBy(`<a href="${esc(p.url)}">${esc(p.title)}</a>`,esc(p.by),`<a href="${esc(p.licenseUrl)}">${esc(p.license)}</a>`);
 
@@ -394,7 +412,104 @@ function trashCard(){
     dow===5?T[lang].trashFri(name,sat.toLocaleDateString(loc(),{weekday:"long",month:"long",day:"numeric"})):T[lang].trashDelay(name)}
   const next=all.filter(h=>h.d>=now).sort((a,b)=>a.d-b.d)[0];
   const note=next&&next!==wk?`<p>${esc(T[lang].upcoming(L(next.n),fmt(next.d)))}</p>`:"";
-  return card("trash","#0f7a5a",t("trash"),msg,note+from(C.trash.source));
+  return card("trash","#0f7a5a",t("trash"),esc(msg),note+from(C.trash.source));
+}
+
+// ---- Weather warnings
+// While Home is open, the phone asks the National Weather Service every five minutes what covers the middle of the city,
+// and what covers the county: a storm's warning is drawn as a shape, which can touch just one end of the city.
+// It asks about the city, never about the person, and nothing is saved. If it can't ask, Home says so. It never guesses.
+const LEVELS=["Warning","Watch","Advisory","Statement","Alert"]; // how a name ends, most serious first
+const QUIET=/(Outlook|Forecast|Administrative Message|Test|Test Message)$/; // not warnings of any kind
+// The Spanish names are the Weather Service's own (SPEC.md lists the pages). None were found in Korean, so Korean names the kind of
+// weather. Each comes with the English name, because official Spanish isn't the same everywhere: the Weather Service says "aviso"
+// for a warning and "advertencia" for an advisory, and the official wording for phone alerts says "advertencia" for a warning.
+// A kind that isn't here stays in English.
+const NAMES={
+  "Tornado Warning":["Aviso de Tornado","토네이도"],"Tornado Watch":["Vigilancia de Tornado","토네이도"],
+  "Severe Thunderstorm Warning":["Aviso de Tormentas Eléctricas Severas","심각한 뇌우"],"Severe Thunderstorm Watch":["Vigilancia de Tormentas Eléctricas Severas","심각한 뇌우"],
+  "Flash Flood Warning":["Aviso de Inundaciones Repentinas","돌발 홍수"],"Flash Flood Watch":["Vigilancia de Inundaciones Repentinas","돌발 홍수"],
+  "Flood Warning":["Aviso de Inundaciones","홍수"],"Flood Watch":["Vigilancia de Inundaciones","홍수"],"Flood Advisory":["Advertencia de Inundaciones","홍수"],
+  "High Wind Warning":["Aviso de Vientos Fuertes","강풍"],"High Wind Watch":["Vigilancia de Vientos Fuertes","강풍"],"Wind Advisory":["Advertencia de Viento","강풍"],
+  "Extreme Heat Warning":["Aviso de Calor Extremo","폭염"],"Extreme Heat Watch":["Vigilancia de Calor Extremo","폭염"],"Heat Advisory":["Advertencia de Calor","폭염"],
+  "Freeze Warning":["Aviso de Congelación","영하 추위"],"Freeze Watch":["Vigilancia de Congelación","영하 추위"],"Frost Advisory":["Advertencia de Escarcha","서리"],"Cold Weather Advisory":["Advertencia de Tiempo Frío","한파"],"Extreme Cold Warning":["Aviso de Frío Extremo","한파"],"Extreme Cold Watch":["Vigilancia de Frío Extremo","한파"],
+  "Red Flag Warning":["Aviso de Bandera Roja","산불 위험 날씨"],"Fire Weather Watch":["Vigilancia de Riesgos por Incendios","산불 위험 날씨"],
+  "Dense Fog Advisory":["Advertencia de Niebla Densa","짙은 안개"],"Dust Storm Warning":["Aviso de Tormenta de Polvo","먼지 폭풍"],"Blowing Dust Advisory":["Advertencia de Levantamiento de Polvo","먼지바람"],"Air Quality Alert":["Aviso de Calidad del Aire","대기질 나쁨"],
+  "Tropical Storm Warning":["Aviso de Tormenta Tropical","열대성 폭풍"],"Tropical Storm Watch":["Vigilancia de Tormenta Tropical","열대성 폭풍"],"Special Weather Statement":["Comunicado Especial sobre las Condiciones del Tiempo","특별 기상 안내"]};
+const since=when=>Math.abs(Date.now()-when); // in milliseconds, even if the phone's clock was set back
+let warnings=[],askedAt=0,rest=0,knownAt=0,missed=false,wxDrawn=""; // rest: how long to wait before asking again
+
+async function askWeather(){
+  if(since(askedAt)<rest)return;
+  askedAt=Date.now();rest=300000;
+  try{
+    const ask=where=>fetch("https://api.weather.gov/alerts/active?"+where,{signal:AbortSignal.timeout(20000)}).then(r=>r.ok?r.json():Promise.reject(r.status));
+    const [here,county]=await Promise.all([ask("point="+C.weather.spot),ask("zone="+C.weather.county)]);
+    if(since(Date.parse(here.updated))>3600000)throw "old"; // the Weather Service's own list stopped being refreshed
+    const all=[...here.features,...county.features.filter(f=>f.geometry&&shapes(f).some(s=>touch(s,C.weather.edge)))];
+    warnings=[...new Map(all.map(f=>[f.id,f])).values()].flatMap(readWarning).sort((a,b)=>a.level-b.level||a.from-b.from);
+    knownAt=Date.now();missed=false;
+  }catch(e){missed=true;rest=60000}
+  drawWeather();
+}
+// What a card needs from one of the Weather Service's messages, or nothing if it's a test, or canceled, or replaced
+function readWarning(f){
+  const a=f.properties,at=s=>{const n=Date.parse(s);if(isNaN(n))throw s;return n};
+  if(QUIET.test(a.event)||a.status!=="Actual"||a.messageType==="Cancel"||a.urgency==="Past")return [];
+  // `ends` is when the weather ends. With a code (VTEC) but no end, it's on until further notice. With neither, the app says when it
+  // was issued, as the Weather Service does, and shows its headline, which often says how long. `expires` is only when the message
+  // runs out: often not the time in its words, so the app uses it just to take the message down.
+  const code=a.parameters.VTEC,open=!a.ends&&!code,head=a.parameters.NWSheadline?.[0];
+  // The text has parts, like "* WHAT...Northeast winds 20 to 30 mph." A storm says HAZARD instead, and fire weather has only IMPACTS.
+  const part=name=>new RegExp(`(?:^|\\n)(?:\\* )?${name}\\.\\.\\.([^]+?)(?=\\n\\s*\\n|\\n\\* |$)`).exec(a.description)?.[1];
+  return [{name:a.event,level:LEVELS.indexOf(a.event.split(" ").pop()),from:at(a.onset||a.effective),to:a.ends?at(a.ends):code?Infinity:at(a.expires),issued:open?at(a.sent):0,
+    part:!!f.geometry&&!C.weather.edge.every(p=>shapes(f).some(s=>inside(p,s))),what:(open&&head)||part("WHAT")||part("HAZARD")||part("IMPACTS")||"",todo:a.instruction||"",text:a.description||""}];
+}
+// Shapes are lists of corners, [longitude, latitude]. A storm touches the city if it's inside it, or if their sides cross. (One
+// that covers the whole city also covers its middle, which the app asks about by itself.)
+const shapes=f=>(f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates).map(s=>s[0]);
+const sides=s=>s.map((p,i)=>[s.at(i-1),p]);
+const inside=([x,y],s)=>sides(s).filter(([[x1,y1],[x2,y2]])=>(y1>y)!==(y2>y)&&x<(x2-x1)*(y-y1)/(y2-y1)+x1).length%2===1;
+const turn=([ax,ay],[bx,by],[cx,cy])=>(bx-ax)*(cy-ay)>(by-ay)*(cx-ax);
+const touch=(s,z)=>inside(s[0],z)||sides(s).some(([a,b])=>sides(z).some(([c,d])=>turn(a,b,c)!==turn(a,b,d)&&turn(c,d,a)!==turn(c,d,b)));
+
+const inForce=()=>warnings.filter(w=>w.to>Date.now());
+// "5:45 p.m.", kept on one line, with its day in front unless the reader already knows it: today, or the day a range starts.
+// Noon has its own words, because 12:00 p.m. is easy to mix up with midnight.
+const moment=(ms,known=cityNow().day)=>{const {day,min}=cityNow(new Date(ms));return (day===known?"":fmt(parse(day))+(lang==="ko"?" ":", "))+(t("exact")[min]||clock(min)).replaceAll(" ","\u00a0")};
+// When it's on. An end at midnight is 11:59 p.m. the day before, because "until Thursday, 12:00 a.m." reads like Thursday night.
+// A range breaks between its start and its end, never in the middle of a date.
+const span=w=>{
+  if(w.issued)return esc(T[lang].wxIssued(moment(w.issued)));
+  const start=w.from>Date.now()?w.from:0,known=cityNow(start?new Date(start):undefined).day;
+  const end=w.to===Infinity?t("wxNoEnd"):moment(cityNow(new Date(w.to)).min?w.to:w.to-60000,known);
+  return start?`<span class="whole">${esc(moment(start))} ${t("dash")}</span> <span class="whole">${esc(end)}</span>`:esc(w.to===Infinity?end:T[lang].wxUntil(end));
+};
+// The name, which goes to the next line in one piece
+const nameOf=w=>{const own=NAMES[w.name]?.[["es","ko"].indexOf(lang)],en=`<span lang="en">${esc(w.name)}</span>`;return own?`${esc(own)} <span class="whole">(${en})</span>`:en};
+const official=s=>s.trim().split(/\n\s*\n/).map(p=>`<p>${esc(p.replace(/\n(?!- )/g," "))}</p>`).join(""); // the feed breaks its lines in the middle of a sentence
+const wxFrom=()=>`<p class="from">${esc(t("from"))}: <a href="${esc(C.weather.page)}">${esc(host(C.weather.page))}</a>, ${T[lang].checked('<span class="asof"></span>')}</p>`;
+const wxCard=(w,top)=>card("alert","#a85f00",t("nws"),nameOf(w),`<p class="span">${span(w)}</p>${lang==="en"&&w.what?`<p>${esc(w.what.replace(/\s+/g," "))}</p>`:""}
+  ${t("wxLevels")[w.level]||w.part?`<p>${esc([t("wxLevels")[w.level],w.part&&T[lang].wxPart(L(C.name))].filter(Boolean).join(" "))}</p>`:""}
+  ${w.todo||w.text?`<details class="full"${w.level<0?" open":""}><summary>${esc(t(w.todo?"wxFull":"wxText"))} ${svg("chev")}</summary><div lang="en">${official(w.todo+"\n\n"+w.text)}</div></details>`:""}${wxFrom()}`,...(top?["h2","alarm"]:[]));
+// The card that isn't about one warning: it couldn't ask, there are none, or it's still asking. "None" is never more than ten minutes old.
+const wxNews=()=>missed?card("sky","#4a5a6a",t("weather"),esc(t("wxMissed")),`<p>${esc(t("wxRetry"))}</p>${goLink(C.weather.page,t("forecast"))}`)
+  :inForce().length?"":since(knownAt)<600000?card("sky","#0d7f94",t("weather"),esc(T[lang].wxNone(L(C.name))),wxFrom()):card("sky","#4a5a6a",t("weather"),esc(t("wxAsk")),"");
+// A warning goes right under the 911 bar, and so does any kind the app doesn't know. The rest go first in "This week."
+// Home is redrawn only when something changed, and what was open or in use stays that way.
+function drawWeather(){
+  if(last!=="home/")return;
+  const on=inForce(),top=on.filter(w=>w.level<1).map(w=>wxCard(w,true)).join(""),week=on.filter(w=>w.level>0).map(w=>wxCard(w)).join("")+trashCard()+wxNews();
+  if(top+week!==wxDrawn){
+    // Each card with its name, and a number, because two alerts can have the same name
+    const cards=()=>{const n={};return [...document.querySelectorAll("#wxtop .card, #today .card")].map(c=>{const name=c.querySelector(".say").textContent;n[name]=(n[name]||0)+1;return {c,name,id:name+n[name]}})};
+    const at=document.activeElement,before=cards(),open=before.filter(x=>x.c.querySelector("[open]")).map(x=>x.id),mine=before.find(x=>x.c.contains(at))?.id;
+    $("wxtop").innerHTML=top;$("today").innerHTML=week;wxDrawn=top+week;
+    for(const {c,id} of cards()){if(open.includes(id))c.querySelector("details")?.setAttribute("open","");if(id===mine)c.querySelector(at.tagName)?.focus({preventScroll:true})}
+    const say=cards().filter(x=>x.c.querySelector(".span")).map(x=>`${x.name}. ${x.c.querySelector(".span").textContent}`).join(" ");
+    if($("wxsay").textContent!==say)$("wxsay").textContent=say; // read aloud by a screen reader when a warning comes or changes
+  }
+  document.querySelectorAll(".asof").forEach(e=>e.textContent=moment(knownAt));
 }
 
 // ---- The icon on a home screen
@@ -439,8 +554,8 @@ const plain=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g,"
 const hub=s=>s.replace(/ (Zone|Dock) \d+$/,""); // "Fullerton Park and Ride Dock 5" is part of "Fullerton Park and Ride"
 
 // Days and times use the city's clock, wherever the phone is. A bus after midnight belongs to the day before: 25:10 is 1:10 a.m.
-function cityNow(){
-  const p={};for(const x of new Intl.DateTimeFormat("en-CA",{timeZone:C.timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()))p[x.type]=x.value;
+function cityNow(when=new Date()){
+  const p={};for(const x of new Intl.DateTimeFormat("en-CA",{timeZone:C.timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(when))p[x.type]=x.value;
   return {day:`${p.year}-${p.month}-${p.day}`,min:p.hour*60+ +p.minute};
 }
 const noon=day=>new Date(day+"T12:00:00Z");
@@ -495,7 +610,7 @@ function busResults(){
   const named=streets().filter(s=>q.split(" ").every((w,i)=>(plain(s).split(" ")[i]||"").startsWith(w)));
   return `${named.length?chips(named.map(s=>[s,busHref(s)])):""}${hits.length>8&&named.length?"":stopRows(hits.slice(0,8),now,()=>"")+(hits.length>8?`<p class="after">${esc(T[lang].busMore(hits.length-8))}</p>`:"")}`;
 }
-const noteText=()=>busNote?typeof T[lang][busNote]==="function"?T[lang][busNote](C.name):t(busNote):"";
+const noteText=()=>busNote?typeof T[lang][busNote]==="function"?T[lang][busNote](L(C.name)):t(busNote):"";
 function findNear(){
   // The answer can take a while. If the person has moved to another screen by then, it's dropped.
   const note=k=>{const e=document.getElementById("busnote");if(!e)return false;busNote=k;e.textContent=noteText();return true};
@@ -546,9 +661,9 @@ let top={};
 const section=(title,html)=>`<h2>${esc(title)}</h2>${html}`;
 const views={
   home(){
-    return `<div id="sres" aria-live="polite"></div>
+    return `<div id="sres" aria-live="polite"></div><p class="sr" role="status" id="wxsay"></p><div id="wxtop"></div>
     <div class="tiles">${SCREENS.map(([r,ic,color])=>`<a class="tile" href="#${r}">${icon(ic,color)}<span>${esc(t(r))}</span></a>`).join("")}</div>
-    ${section(t("today"),`<div class="today">${trashCard()}${C.alert&&still(C.alert)?card("alert","#a85f00",t("alert"),L(C.alert.title),`<p>${esc(L(C.alert.text))}</p>${from(C.alert.url)}`):""}</div>`)}
+    ${section(t("today"),`<div class="today" id="today"></div>`)}
     <section class="ride"><img src="${esc(C.photos.bus.file)}" alt="${esc(L(C.photos.bus.alt))}" loading="lazy"><h2>${esc(t("ride"))}</h2><button class="call main" id="ride">${svg("pin")} ${esc(t("busNear"))}</button></section>
     ${keepCard()}`;
   },
@@ -577,7 +692,7 @@ const views={
   },
   transit(){
     const s=C.transit.station,sr=C.transit.senior;
-    return section(BUS.name,`<div class="card"><p>${esc(T[lang].busIntro(BUS.name,C.name))}</p><a class="call wide main" href="#bus">${svg("bus")} ${esc(t("busFind"))}</a><div class="acts">${callBtn(BUS.phone,BUS.name)}${goLink(BUS.tools,t("busTools"))}</div></div>`)
+    return section(BUS.name,`<div class="card"><p>${esc(T[lang].busIntro(BUS.name,L(C.name)))}</p><a class="call wide main" href="#bus">${svg("bus")} ${esc(t("busFind"))}</a><div class="acts">${callBtn(BUS.phone,BUS.name)}${goLink(BUS.tools,t("busTools"))}</div></div>`)
       +section(s.name,`<div class="card"><p>${esc(s.address)}<br>${esc(s.lines)}</p><p>${esc(L(s.parking))}</p>${from(s.url)}<p class="after">${esc(T[lang].stationBuses(s.buses.join(", "),BUS.name))}</p><a class="go" href="${esc(busHref(s.busStop))}">${esc(t("stationTimes"))} ${svg("chev")}</a>${from(BUS.source,BUS.checked)}</div>`)
       +section(t("senior"),`<div class="card"><p>${esc(L(sr.text))}</p>${callBtn(sr.phone,t("senior"))}${from(sr.url)}</div>`);
   },
@@ -625,7 +740,7 @@ const views={
     return `<p class="lead">${esc(l.name)}. ${esc(L(l.note))}</p>
     <div class="card"><p class="say">${esc(L(l.temporary))}</p>${callBtn(l.phone,t("library"))}</div>
     ${section(t("hours"),`<ul class="rows">${l.hours.map(h=>`<li class="row"><span>${esc(L(h.days))}</span><b>${esc(L(h.time))}</b></li>`).join("")}</ul>`)}
-    ${ch.length?section(t("changes"),`<ul class="rows">${ch.map(c=>`<li class="row"><span>${esc(fmt(parse(c.from)))}${c.from!==c.to?" – "+esc(fmt(parse(c.to))):""}</span><b>${esc(L(c.text))}</b></li>`).join("")}</ul>`):""}
+    ${ch.length?section(t("changes"),`<ul class="rows">${ch.map(c=>`<li class="row"><span>${esc(fmt(parse(c.from)))}${c.from!==c.to?` ${t("dash")} `+esc(fmt(parse(c.to))):""}</span><b>${esc(L(c.text))}</b></li>`).join("")}</ul>`):""}
     ${from(l.source)}
     <ul class="rows links after"><li><a class="line" href="${esc(l.catalog)}"><span>${esc(t("catalog"))}</span>${svg("out")}</a></li><li><a class="line" href="${esc(l.calendar)}"><span>${esc(t("calendar"))}</span>${svg("out")}</a></li></ul>`;
   },
@@ -640,14 +755,14 @@ const views={
   about(){
     const mail="thingsdanwrites@gmail.com",day=s=>esc(parse(s).toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"}));
     const photo=(where,p,more)=>`<p>${where}: <a href="${esc(p.url)}">${esc(p.title)}</a>, taken by ${esc(p.by)} on ${day(p.taken)}. License: <a href="${esc(p.licenseUrl)}">${esc(p.license)}</a>. ${more}</p>`;
-    return `<div class="card first"><div lang="en"><h2>Unofficial</h2><p>My Buena Park is a free, unofficial app. It is not affiliated with the City of Buena Park and uses no city seal or logo. Its blue and gold match the colors on the city's website so it feels familiar. It handles no payments, sign-ins, or personal information; every official action opens the official page. If you ask it to find bus stops near you, your location is used on your phone only, and the app doesn't save or send it. The app keeps a copy of itself in your browser, so it can open without internet.</p>
+    return `<div class="card first"><div lang="en"><h2>Unofficial</h2><p>My Buena Park is a free, unofficial app. It is not affiliated with the City of Buena Park and uses no city seal or logo. Its blue and gold match the colors on the city's website so it feels familiar. It handles no payments, sign-ins, or personal information; every official action opens the official page. If you ask it to find bus stops near you, your location is used on your phone only, and the app doesn't save or send it. While Home is open, your phone asks the National Weather Service for weather alerts. It asks about Buena Park, not about you or where you are. The app keeps a copy of itself in your browser, so it can open without internet.</p>
     <p>Made by <a href="https://danielyoonwrites.github.io/">Daniel Yoon</a>. The code is public on <a href="https://github.com/danielyoonwrites/danielyoonwrites.github.io/tree/main/my-buena-park">GitHub</a>.</p></div>
     ${kept?"":section(t("keep"),`<p>${esc(t("keepText"))}</p><a class="go" href="#add">${esc(t("add"))} ${svg("chev")}</a>`)}
     ${section(t("wrong"),`<p>${esc(t("wrongText"))}</p><a class="go mail" href="mailto:${mail}?subject=${encodeURIComponent(C.appName)}">${mail}</a>`)}
-    <div lang="en"><h2>Where the information comes from</h2><p>Every number, group, and link was copied from an official city, library, school, or agency page and was last checked on ${day(C.checked)}. Each one links to the page it came from. Bus times come from ${esc(BUS.agency)}'s public schedule file, opened on ${day(BUS.checked)}. ${esc(BUS.agency)} owns that information and gives no warranty about it.</p>
+    <div lang="en"><h2>Where the information comes from</h2><p>Every number, group, and link was copied from an official city, library, school, or agency page and was last checked on ${day(C.checked)}. Each one links to the page it came from. Bus times come from ${esc(BUS.agency)}'s public schedule file, opened on ${day(BUS.checked)}. ${esc(BUS.agency)} owns that information and gives no warranty about it. Weather alerts come live from the <a href="https://www.weather.gov/">National Weather Service</a> while Home is open. The app can't send them to your phone, so don't count on it to warn you.</p>
     <h2>Photos</h2>${photo("At the top of Home",C.photos.home,"It was cropped, brightened, and darkened behind the words.")}${photo("On Home's bus card",C.photos.bus,"It was cropped, with a blue fade on the left. The cropped copy keeps the same license.")}<p>The photographers aren't connected with this app.</p>
     <h2>Accessibility</h2><p>This app aims to meet WCAG 2.2 Level AA. It works with a keyboard and screen readers, keeps a visible focus outline, uses large buttons, has a button for larger text (A+), and follows your phone's dark mode and reduced-motion settings. It hasn't been tested by an outside reviewer or with a screen reader on a real phone yet.</p>
-    <h2>Languages</h2><p>English, Spanish, and Korean. The Spanish and Korean text are draft translations and need review by a native speaker. Group names, event and news titles, and services are shown in English, as they appear on the official pages.</p></div></div>`;
+    <h2>Languages</h2><p>English, Spanish, and Korean. The Spanish and Korean text are draft translations and need review by a native speaker. Group names, event and news titles, services, and the full text of a weather alert are shown in English, as they appear on the official pages.</p></div></div>`;
   }
 };
 
@@ -703,6 +818,7 @@ function render(){
   document.title=home?C.appName:`${top.title} · ${C.appName}`;
   if(last&&last!==here){scrollTo(0,0);$("title").focus({preventScroll:true})}
   last=here;
+  if(home){wxDrawn="";drawWeather();askWeather()}
   if(r!=="bus")seek=false;
   else if(seek&&$("busnear")){seek=false;findNear()}
 }
@@ -726,8 +842,8 @@ $("view").addEventListener("input",e=>{
   }
   if(e.target.id==="busday"){const s=busData.stops.find(x=>x.id===place()[1]);$("daytimes").innerHTML=dayTimes(s,e.target.value)}
 });
-// The app can stay open for days, so Home is drawn again when the date changes.
-const keepUp=()=>{busTick();if(!document.hidden&&last==="home/"&&drawn!==String(today()))render()};
+// The app can stay open for days, so Home is drawn again when the date changes, and its weather is kept current.
+const keepUp=()=>{busTick();if(document.hidden||last!=="home/")return;if(drawn!==String(today()))render();else{drawWeather();askWeather()}};
 setInterval(keepUp,20000);document.addEventListener("visibilitychange",keepUp);
 addEventListener("hashchange",render);
 try{kept=kept||localStorage.getItem("mbp-kept")==="1"}catch(e){}

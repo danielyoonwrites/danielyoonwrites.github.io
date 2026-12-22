@@ -8,7 +8,7 @@ const CLOSED = { en: "Closed", es: "Cerrada", ko: "휴관" };
 const EARLY = { en: "Closes at 5 p.m.", es: "Cierra a las 5 p.m.", ko: "오후 5시에 닫음" };
 window.CITY_PACKS["buena-park"] = {
   id: "buena-park",
-  name: "Buena Park",
+  name: { en: "Buena Park", es: "Buena Park", ko: "부에나파크" },
   appName: "My Buena Park",
   cityOfficialName: "City of Buena Park",
   checked: "2026-12-20",
@@ -30,15 +30,25 @@ window.CITY_PACKS["buena-park"] = {
     source: "https://www.buenapark.com/"
   },
 
-  alert: {
-    until: "2027-01-31", // The city's page says the strongest effects are expected from November through January.
-    title: { en: "El Niño: prepare for winter weather", es: "El Niño: prepárese para el clima de invierno", ko: "엘니뇨: 겨울 날씨에 대비하세요" },
-    text: {
-      en: "The city asks residents to prepare home, family, and car for storms, and lists where to find sandbags.",
-      es: "La ciudad pide a los residentes preparar su casa, familia y auto para las tormentas, e indica dónde conseguir sacos de arena.",
-      ko: "시는 주민들에게 폭풍에 대비해 집, 가족, 차량을 준비하라고 안내하며 모래주머니를 받을 수 있는 곳도 알려줍니다."
-    },
-    url: "https://www.buenapark.com/alert_detail.php"
+  // Where the app asks the National Weather Service about: a spot in the middle of the city, the county's code, and the
+  // city's edge. The edge is there because a storm's warning is drawn as a shape, which can cover just one end of the city.
+  weather: {
+    page: "https://forecast.weather.gov/MapClick.php?lat=33.8675&lon=-117.9981", // the public page for the same spot
+    spot: "33.8675,-117.9981",
+    county: "CAC059", // Orange County
+    // The corners of the city, from the Census Bureau's 2025 map, rounded off by about a tenth of a mile at most:
+    // https://www2.census.gov/geo/tiger/TIGER2025/PLACE/ (tl_2025_06_place.zip, city number 0608786)
+    edge: [
+      [-118.037,33.854], [-118.033,33.854], [-118.033,33.859], [-118.029,33.859], [-118.029,33.873], [-118.011,33.873],
+      [-118.011,33.881], [-118.003,33.881], [-118.003,33.888], [-117.994,33.888], [-117.99,33.895], [-117.977,33.896],
+      [-117.976,33.874], [-117.985,33.876], [-117.985,33.87], [-117.982,33.868], [-117.982,33.866], [-117.985,33.866],
+      [-117.985,33.86], [-117.981,33.86], [-117.981,33.865], [-117.976,33.865], [-117.977,33.859], [-117.985,33.859],
+      [-117.983,33.858], [-117.985,33.854], [-117.981,33.854], [-117.981,33.847], [-117.978,33.847], [-117.98,33.84],
+      [-117.986,33.839], [-117.986,33.836], [-118.002,33.836], [-118.002,33.834], [-118.013,33.83], [-118.017,33.823],
+      [-118.014,33.824], [-118.011,33.822], [-118.016,33.82], [-118.017,33.81], [-118.028,33.81], [-118.028,33.817],
+      [-118.02,33.817], [-118.02,33.825], [-118.017,33.826], [-118.02,33.826], [-118.022,33.832], [-118.033,33.832],
+      [-118.033,33.838], [-118.037,33.842], [-118.029,33.845], [-118.029,33.851], [-118.037,33.851]
+    ]
   },
 
   news: [
