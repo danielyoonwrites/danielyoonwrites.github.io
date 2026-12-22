@@ -15,7 +15,7 @@
 // used one today. Never what anybody typed, and never what the AI wrote.
 
 import { DurableObject } from 'cloudflare:workers';
-import { AI, MOST, rules, question, centsFor } from '../js/ask.js';
+import { AI, MOST, whatFits, rules, question, centsFor } from '../js/ask.js';
 
 const SITE = 'https://danielyoonwrites.github.io';
 
@@ -27,6 +27,7 @@ const OWNER = 10;           // drafts a day with the passcode
 const MONTH = 6000;         // cents. When a month's drafts have cost $60, nobody gets another one until the next month.
 const ASIDE = 10;           // cents set aside for a draft while it's being written, until its real cost is known
 const TRIES = 10;           // wrong passcodes a day from one connection
+const LETTERS = 12;         // at least, in the passcode. Somebody with many connections gets around the ten tries, but nobody guesses four random words.
 
 // ---------- The counts ----------
 // One small record for the whole app. Everything in here runs one at a time, so two visitors can never take the same last draft.
@@ -96,12 +97,12 @@ const date = v => { try { return v >= '2000-01-01' && v <= '2099-12-31' && new D
 export function clean(p) {
   if (!p || typeof p !== 'object') return null;
   const name = line(p.name, MOST.name), start = date(p.start); if (!name || !start) return null;
-  const have = []; let room = MOST.have; for (const x of Array.isArray(p.have) ? p.have : []) { const one = line(x, MOST.each); if (!one) continue; if ((room -= one.length + 3) < 0) break; have.push(one); }
+  const have = whatFits((Array.isArray(p.have) ? p.have : []).slice(0, 1000).map(x => line(x, MOST.each)).filter(Boolean));
   return { name, goal: text(p.goal, MOST.goal), start, due: date(p.due), workdays: [...new Set(Array.isArray(p.workdays) ? p.workdays : [])].filter(d => Number.isInteger(d) && d >= 0 && d <= 6).sort(),
     room: Number.isInteger(p.room) && p.room > 0 && p.room < 1e5 ? p.room : 0, typed: text(p.typed, MOST.typed), have };
 }
 async function bodyOf(request) {
-  const words = await request.text(); if (words.length > 30000) return null;
+  const words = await request.text(); if (words.length > 40000) return null;            // more than everything above can be, together
   try { const body = JSON.parse(words); return body && typeof body === 'object' ? body : null; } catch { return null; }
 }
 
@@ -127,18 +128,24 @@ export function costIn(answer) {
 }
 
 // ---------- The three things it does ----------
-async function draft(body, who, pass, env, ctx, reply) {
+async function draft(body, who, pass, env, ctx, hungUp, reply) {
   const project = clean(body.project); if (!project) return reply({ error: 'project' }, 400);
   const counts = env.COUNTS.getByName('all'), { why, ticket } = await counts.take(who, pass);
   if (why) return reply({ error: why }, why === 'passcode' ? 403 : 429);
-  let answer, trouble = 'ai';
-  try { answer = await ask(project, env, true); if (answer.status === 400) answer = await ask(project, env, false); if (!answer.ok) trouble = await whyNot(answer); } catch { answer = null; }
-  if (!answer?.ok) { await counts.settle(ticket, { back: true, trouble }); return reply({ error: trouble }, trouble === 'busy' || trouble === 'credit' ? 429 : 502); }
+  // From here on it's on the books, so what became of it has to get there, too. A visitor may hang up before the AI has begun, and
+  // then Cloudflare stops everything that isn't in waitUntil.
+  return new Promise(answer => ctx.waitUntil(write(project, ticket, counts, env, hungUp, (...x) => answer(reply(...x))).catch(e => { console.error(e); answer(reply({ error: 'server' }, 500)); })));
+}
+async function write(project, ticket, counts, env, hungUp, answer) {
+  let ai, trouble = 'ai';
+  try { ai = await ask(project, env, true); if (ai.status === 400) ai = await ask(project, env, false); if (!ai.ok) trouble = await whyNot(ai); } catch { ai = null; }
+  if (!ai?.ok) { await counts.settle(ticket, { back: true, trouble }); return answer({ error: trouble }, trouble === 'busy' || trouble === 'credit' ? 429 : 502); }
   // One copy goes to the phone as it comes. The other one is read for its cost, but only after the phone has everything (or hung up):
   // reading both at once held the phone's copy back until the very end (measured in Cloudflare's runtime, December 22, 2026).
-  const [copy, second] = answer.body.tee(), { readable: toPhone, writable } = new IdentityTransformStream();
-  ctx.waitUntil(copy.pipeTo(writable, { preventCancel: true }).catch(() => {}).then(() => new Response(second).text()).then(costIn).catch(() => undefined).then(cents => counts.settle(ticket, { cents })));
-  return reply(toPhone, 200, { 'content-type': 'text/event-stream; charset=utf-8' });
+  const [copy, second] = ai.body.tee(), { readable: toPhone, writable } = new IdentityTransformStream();
+  answer(toPhone, 200, { 'content-type': 'text/event-stream; charset=utf-8' });
+  await copy.pipeTo(writable, { preventCancel: true, signal: hungUp }).catch(() => {});
+  await counts.settle(ticket, { cents: await new Response(second).text().then(costIn).catch(() => undefined) });
 }
 
 export default {
@@ -146,7 +153,7 @@ export default {
     const path = new URL(request.url).pathname, mine = request.headers.get('Origin') === SITE;
     const headers = { 'cache-control': 'no-store', vary: 'Origin', ...(mine ? { 'access-control-allow-origin': SITE } : {}) };
     const reply = (what, status = 200, more = { 'content-type': 'application/json' }) => new Response(what === null || what instanceof ReadableStream ? what : JSON.stringify(what), { status, headers: { ...headers, ...(what === null ? {} : more) } });
-    const missing = ['ANTHROPIC_API_KEY', 'PASSCODE'].filter(name => !env[name]?.trim());
+    const missing = [!env.ANTHROPIC_API_KEY?.trim() && 'ANTHROPIC_API_KEY', !(env.PASSCODE?.trim().length >= LETTERS) && `a PASSCODE with at least ${LETTERS} letters`].filter(Boolean);
     if (path === '/' && request.method === 'GET') return new Response(`The Project planner’s server is running. ${missing.length ? `Still missing in Cloudflare: ${missing.join(' and ')}.` : 'Both secrets are in place.'}`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
     if (!mine) return reply({ error: 'site' }, 403);
     if (request.method === 'OPTIONS') { Object.assign(headers, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }); return reply(null, 204); }
@@ -157,7 +164,7 @@ export default {
       if (path === '/status') return reply(await env.COUNTS.getByName('all').look(who, ''));
       const body = await bodyOf(request); if (!body) return reply({ error: 'project' }, 400);
       const pass = await passOf(body.passcode, env);
-      return path === '/draft' ? await draft(body, who, pass, env, ctx, reply) : reply(await env.COUNTS.getByName('all').look(who, pass || 'wrong'));
+      return path === '/draft' ? await draft(body, who, pass, env, ctx, request.signal, reply) : reply(await env.COUNTS.getByName('all').look(who, pass || 'wrong'));
     } catch (e) { console.error(e); return reply({ error: 'server' }, 500); }
   },
 };

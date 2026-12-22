@@ -96,6 +96,11 @@ export function remember(place, el = document.activeElement) {
     const all = new Map([...now.querySelectorAll(PRESS)].map(x => [says(x), x])); return all.get(before.find(x => all.has(x))) || null; };
 }
 
+// ---------- For somebody who listens to the screen ----------
+// Says what has changed, without showing or moving anything. Every sheet has its own place for it: what's behind an open sheet is silent.
+const voice = () => h('p', { class: 'visually-hidden', role: 'status' }), pageVoice = document.body.appendChild(voice());
+export function announce(text) { const el = sheets.at(-1)?.voice || pageVoice; el.textContent = ''; setTimeout(() => { el.textContent = text; }, 100); }       // emptied first, so the same words are said again
+
 // ---------- A date, picked or typed ----------
 // While somebody is still typing (no day yet, or a year like 2, 20, 202), nothing happens. A date left half typed goes back to the last whole one.
 let inUse = null;          // the field being typed in: between its month and its day, the browser says for a moment that nothing has the focus
@@ -115,7 +120,7 @@ export function choices(label, options, value, pick, { cls = 'chips', key } = {}
 // ---------- Sheets ----------
 // A sheet slides over the screen. Each one is a step in the phone's history, so the phone's Back button closes it.
 const sheets = [];
-let afterClose = null, closing = false;          // closing: already on the way back, so a second tap does nothing
+let afterClose = null, closing = false, named = 0;          // closing: already on the way back, so a second tap does nothing
 export const sheetIsOpen = () => sheets.length > 0;
 
 // While a finger or a mouse button is down, or Tab is moving on, a sheet holds still. Leaving a field can change what the sheet
@@ -145,11 +150,11 @@ function fillAround(was, now, field, twin) {
 }
 
 export function sheet({ title, body, foot, onClose, cls = '' }) {
-  const changing = typeof title === 'function', words = changing ? title() : title;          // a title that follows what's picked inside
-  const box = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-label': typeof words === 'string' ? words : 'Details' });
+  const changing = typeof title === 'function', words = changing ? title() : title, id = `sheet-${++named}`;          // a title that follows what's picked inside
+  const box = h('dialog', { class: `sheet ${cls}`.trim(), 'aria-labelledby': id });
   const inside = h('div', { class: 'sheet-in' }), feet = foot && h('div', { class: 'sheet-foot' });
   const api = {
-    box, onClose,
+    box, onClose, voice: voice(),
     close() { if (!closing) { closing = true; history.back(); } },
     draw() {
       if (still) return void toDraw.add(api);
@@ -163,8 +168,8 @@ export function sheet({ title, body, foot, onClose, cls = '' }) {
       inside.scrollTop = top;
     },
   };
-  const head = h('div', { class: 'sheet-head' }, h('h2', { tabindex: '-1' }, words), button(icon('close'), api.close, { class: 'icon-button', 'aria-label': 'Close' }));
-  box.append(head, inside, ...(foot ? [feet] : []));
+  const head = h('div', { class: 'sheet-head' }, h('h2', { tabindex: '-1', id }, words), button(icon('close'), api.close, { class: 'icon-button', 'aria-label': 'Close' }));
+  box.append(head, inside, ...(foot ? [feet] : []), api.voice);
   box.addEventListener('cancel', e => { if (e.target !== box) return; e.preventDefault(); api.close(); });      // the Escape key, and Back on newer phones
   box.addEventListener('close', () => { if (sheets.includes(api)) api.close(); });                               // closed by the browser itself
   box.addEventListener('pointerdown', e => { api.outside = e.target === box; });

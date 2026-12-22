@@ -100,7 +100,8 @@ const cleanCounts = v => {
   return out;
 };
 // What an AI wrote for a project, before anybody used it: the words as they came, how the answer ended, and which tasks somebody left out.
-export const ENDS = ['done', 'cut', 'lost', 'stopped'];
+// “writing” isn't an end: it's still coming, in this tab or in another one.
+export const ENDS = ['writing', 'done', 'cut', 'lost', 'stopped'];
 const cleanAnswers = v => {
   const out = {};
   if (v && typeof v === 'object') for (const [k, a] of Object.entries(v)) if (a && typeof a === 'object' && typeof a.text === 'string')

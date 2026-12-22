@@ -6,7 +6,7 @@ import { planFor, today } from './engine.js?v=3';
 import { toast, hideToast, sheetIsOpen } from './ui.js?v=3';
 
 export const now = () => today();
-let db = load(), example = null, example_got = {}, example_answer = null, stale = false, unsaved = false;
+let db = load(), example = null, example_got = {}, stale = false, unsaved = false;
 let redraw = () => {};
 export const onChange = fn => { redraw = fn; };
 
@@ -22,7 +22,7 @@ const stamp = p => Math.max(Date.now(), (p?.changed || 0) + 1);           // whe
 export const projects = () => db.projects;
 export const project = id => id === 'example' ? (example ??= exampleProject(now())) : db.projects.find(p => p.id === id);
 export const typed = new Map();              // project → what's in its “Add a task” box, so that drawing the screen again keeps it
-export const forgetExample = () => { example = null; example_got = {}; example_answer = null; typed.delete('example'); };
+export const forgetExample = () => { example = null; example_got = {}; typed.delete('example'); };
 
 // fn gets the project and gives back the changed one. Returns { before, after } plans, to see what the change did.
 // Any change puts an older message away: its Undo would take this change back, too.
@@ -43,7 +43,13 @@ export function put(p, { quiet } = {}) {
   else { const all = fresh(), here = all.projects.find(x => x.id === p.id), is = { ...p, changed: stamp(here || p) }; keep({ ...all, projects: here ? all.projects.map(x => x.id === p.id ? is : x) : [is, ...all.projects] }); }
   if (!quiet) redraw();
 }
-export function remove(id) { hideToast(); const all = fresh(); keep({ ...all, projects: all.projects.filter(p => p.id !== id), answers: without(all.answers, id) }); }
+// Deleting a project takes what an AI wrote for it along. Gives back an undo that returns both, even if the AI finished in the meantime.
+const bin = new Map();                       // project → what an AI wrote for it, once it's deleted
+export function remove(id) {
+  hideToast(); const all = fresh(), was = all.projects.find(p => p.id === id) || project(id); bin.set(id, all.answers[id] || null);
+  keep({ ...all, projects: all.projects.filter(p => p.id !== id), answers: without(all.answers, id) });
+  return () => { put(was, { quiet: true }); setAnswer(id, bin.get(id)); bin.delete(id); redraw(); };
+}
 
 export const got = id => id === 'example' ? example_got : db.got;
 export function putAway(id, tip) { if (id === 'example') example_got = { ...example_got, [tip]: 1 }; else { const all = fresh(); keep({ ...all, got: { ...all.got, [tip]: 1 } }); } }
@@ -55,14 +61,15 @@ export function setPractice(id, value) { const all = fresh(); keep({ ...all, pra
 
 // The project that's still being typed in. Once it's made or gone, so is what an AI wrote for it.
 export const draft = () => db.draft;
-export function setDraft(value) { const all = fresh(); keep({ ...all, draft: value, answers: value ? all.answers : without(all.answers, 'new') }); }
+export function setDraft(value) { const all = fresh(), was = all.draft?.id; keep({ ...all, draft: value, answers: was && was !== value?.id ? without(all.answers, was) : all.answers }); }
 
-// What an AI wrote for a project and nobody has used yet. 'new' is the one that's still being typed in.
+// What an AI wrote for a project and nobody has used yet. The key is the project's id; the one that's still being typed in has one, too.
 const without = (all, key) => { const { [key]: gone, ...rest } = all; return rest; };
-export const answer = key => key === 'example' ? example_answer : db.answers[key] || null;
+export const answer = key => db.answers[key] || null;
 export function setAnswer(key, value) {
-  if (key === 'example') { example_answer = value; return; }
-  const all = fresh(); keep({ ...all, answers: { ...without(all.answers, key), ...(value ? { [key]: value } : {}) } });
+  const all = fresh();
+  if (all.draft?.id === key || all.projects.some(p => p.id === key)) keep({ ...all, answers: { ...without(all.answers, key), ...(value ? { [key]: value } : {}) } });
+  else if (bin.has(key)) bin.set(key, value);
 }
 
 export const everything = () => db;

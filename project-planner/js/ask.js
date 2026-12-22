@@ -7,8 +7,11 @@
 export const AI = { model: 'claude-opus-5-6', name: 'Claude Opus 5.6', input: 4, output: 20 };
 export const centsFor = usage => Math.round(((usage?.input_tokens || 0) * AI.input + (usage?.output_tokens || 0) * AI.output) / 1e4 * 100) / 100;
 
-// How much of each thing is sent, in letters. The app cuts there, and the server checks it again.
-export const MOST = { name: 80, goal: 600, typed: 3000, have: 3000, each: 140 };
+// How much of each thing the button sends, in letters. The app says so when something doesn't fit, and the server checks it again.
+// (Copy and paste has no limit: that's somebody's own AI.)
+export const MOST = { name: 80, goal: 600, typed: 3000, have: 12000, each: 140 };
+// The names on a list, from the top, as many as fit
+export const whatFits = names => { let room = MOST.have; const over = names.findIndex(name => (room -= name.length + 3) < 0); return over < 0 ? names : names.slice(0, over); };
 
 // ---------- The rules ----------
 

@@ -35,7 +35,7 @@ export function tasksScreen(id) {
   return { title: p.name, back: '#/', project: p, tab: 'tasks', body: [
     tipStrip(id, 'tasks', tipContext(p, plan, now)),
     h('form', { class: 'quick-add', on: { submit: add } }, h('span', { class: 'field-name' }, 'Add a task'), h('div', {}, input, h('button', { type: 'submit', class: 'main' }, 'Add'))),
-    h('p', { class: 'row-buttons' }, button('Paste a list', () => openAdd(id), { class: 'plain' }), button({ ask: 'Let AI draft it', write: 'The AI is writing', look: 'Look at the AI’s draft' }[stage(id)], () => openAdd(id, true), { class: 'plain', 'data-key': 'ai' }), open.length > 1 && button('Check the order', () => openOrder(id), { class: 'plain' })),
+    h('p', { class: 'row-buttons' }, button('Paste a list', () => openAdd(id), { class: 'plain' }), !p.example && button({ ask: 'Let AI draft it', look: 'Look at the AI’s draft' }[stage(id)] || 'The AI is writing', () => openAdd(id, true), { class: 'plain', 'data-key': 'ai' }), open.length > 1 && button('Check the order', () => openOrder(id), { class: 'plain' })),
     !open.length ? h('p', { class: 'empty' }, done.length ? 'Everything on the list is done.' : 'Nothing on the list yet.')
       : many ? groups.map(g => { const list = open.filter(t => t.group === g); return fold(`group-${id}-${g}`, h('strong', {}, g || 'Everything else'), h('ul', { class: 'lines' }, list.map(t => taskRow(p, t, plan))), { open: groups.length < 4 || g === groups[0], extra: count(list.length, 'task'), cls: 'wide' }); })
         : [groups[0] && h('h2', { class: 'small-title' }, groups[0]), h('ul', { class: 'lines' }, open.map(t => taskRow(p, t, plan)))],

@@ -195,6 +195,9 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
   return out;
 }
 
+// The number each task goes by (“after 2”): the one in the list first, then its place in it.
+const byNumber = tasks => { const at = new Map(), put = (n, i) => { if (!at.has(n)) at.set(n, i); }; tasks.forEach((t, i) => { if (Number.isInteger(t.n)) put(t.n, i); }); tasks.forEach((t, i) => { if (!Number.isInteger(t.n)) put(i + 1, i); }); return at; };
+
 // Turns what was read into real tasks. If the list says nothing about order, each task waits for the one above it.
 // “unsure” says who set the order, until somebody has checked it: the app, or a draft that came in columns.
 export function makeTasks(read, { who = 'Me' } = {}) {
@@ -202,26 +205,52 @@ export function makeTasks(read, { who = 'Me' } = {}) {
   // A name that's too long to be one keeps its beginning, and all of it goes into the task's note.
   const short = t => t.name.length <= 140 ? {} : { name: `${t.name.slice(0, 120).replace(/\s+\S*$/, '')}…`, note: [t.name, t.note].filter(Boolean).join('\n') };
   const made = read.tasks.map(t => cleanTask({ ...t, ...short(t), id: uid('t'), who: t.who || who, priority: t.priority || 'must', needs: [] }));
-  // The numbers in the list count first, then the places in it.
-  const byNumber = new Map(), numbered = t => Number.isInteger(t.n), put = (n, i) => { if (!byNumber.has(n)) byNumber.set(n, made[i].id); };
-  read.tasks.forEach((t, i) => { if (numbered(t)) put(t.n, i); }); read.tasks.forEach((t, i) => { if (!numbered(t)) put(i + 1, i); });
-  let lost = 0;
+  const at = byNumber(read.tasks); let lost = 0;
   const linked = made.map((t, i) => {
     if (chained) return { ...t, needs: i ? [made[i - 1].id] : [] };
-    const needs = (read.tasks[i].after || []).map(n => byNumber.get(n)).filter(id => id && id !== t.id || !++lost);
+    const needs = (read.tasks[i].after || []).map(n => made[at.get(n)]?.id).filter(id => id && id !== t.id || !++lost);
     return { ...t, needs };
   });
   const { tasks, broken } = cleanLinks(linked);
   return { tasks, unsure: tasks.length < 2 ? undefined : chained ? 'app' : read.drafted ? 'draft' : undefined, lost, broken };
 }
 
-// Which of the typed tasks an AI's list doesn't have. One is there when a single task has most of its words, so “Ana puts up the shelves”
+// ---------- What somebody typed, and what an AI made of it ----------
+// Where each typed task is in an AI's list, or -1. It's there when a single task has most of its words, so “Ana puts up the shelves”
 // is found in “Put up the shelves,” for Ana. What was reworded more than that, or split in two, counts as not there.
 const SMALL = /^(?:a|an|the|to|for|of|and|in|on|at|with|from|my|our)$/, plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), wordsOf = s => plain(s).split(' ').filter(w => !SMALL.test(w));
 const alike = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; const short = Math.min(a.length, b.length); return a === b || i >= Math.max(i === short ? 2 : 4, short * .7); };      // “puts” is like “put,” and “invites” like “invitations”
-export function notThere(typed, list) {
+export function findTyped(typed, list) {
   const has = list.map(t => [plain(t.name), wordsOf(`${t.name} ${t.who || ''}`)]);
-  return typed.filter(t => { const n = plain(t.name), words = wordsOf(t.name); return n && !has.some(([name, its]) => name.includes(n) || words.filter(w => its.some(i => alike(w, i))).length >= words.length * .7); });
+  return typed.map(t => {
+    const n = plain(t.name), words = wordsOf(t.name); if (!n) return -1;
+    const same = has.findIndex(([name]) => name === n), holds = has.findIndex(([name]) => name.includes(n)), hits = has.map(([, its]) => words.filter(w => its.some(i => alike(w, i))).length), most = Math.max(...hits);
+    return same >= 0 ? same : holds >= 0 ? holds : most > 0 && most >= words.length * .7 ? hits.indexOf(most) : -1;
+  });
+}
+export const notThere = (typed, list) => { const at = findTyped(typed, list); return typed.filter((t, i) => at[i] < 0 && plain(t.name)); };
+// What an AI wrote, with everything back in it that somebody typed about a task: the AI's form has no place for a note, and an AI may
+// change a length or forget who does it. A task that was reworded only gets its note back. (Both are what readList gives.)
+export function keepTyped(typed, drafted) {
+  const at = findTyped(typed.tasks, drafted.tasks), tasks = drafted.tasks.map(t => ({ ...t })), risk = r => plain(r.text);
+  typed.tasks.forEach((t, i) => {
+    const to = tasks[at[i]]; if (!to) return;
+    if (t.note) to.note = [to.note, t.note].filter(Boolean).join('\n');
+    if (plain(to.name) !== plain(t.name)) return;
+    if (t.kind !== 'work') to.kind = t.kind;
+    for (const what of ['days', 'who', 'on', 'notBefore', 'priority', 'status']) if (t[what] || t[what] === 0) to[what] = t[what];
+  });
+  const more = (its, mine, says) => [...its, ...mine.filter(x => !its.some(y => says(y) === says(x)))];
+  return { ...drafted, tasks, risks: more(drafted.risks, typed.risks, risk), assumptions: more(drafted.assumptions, typed.assumptions, plain) };
+}
+// Lines with the typed tasks an AI's list doesn't have, to go at its end. If somebody typed what comes first, that's said in the list's own numbers.
+export function linesFor(typed, list) {
+  const at = findTyped(typed, list), places = byNumber(typed), number = (t, i) => t.n ?? i + 1; let last = Math.max(0, ...list.map(number));
+  const mine = typed.map((t, i) => at[i] >= 0 ? number(list[at[i]], at[i]) : plain(t.name) ? ++last : null);
+  return typed.flatMap((t, i) => {
+    if (at[i] >= 0 || !mine[i]) return []; const after = (t.after || []).map(n => mine[places.get(n)]).filter(n => n && n !== mine[i]);
+    return [[mine[i], `${{ milestone: 'Milestone: ', event: 'Event: ' }[t.kind] || ''}${t.name}`, t.days === null ? '' : `${t.days} days`, after.length ? `after ${after.join(', ')}` : 'none', t.priority || 'must', t.who, t.on && `on ${t.on}`, t.notBefore && `not before ${t.notBefore}`].filter(x => x || x === '').join(' | ')];
+  });
 }
 
 // Where new tasks go in a project that has some already: above the finish line, if the list ends with a milestone or an event.

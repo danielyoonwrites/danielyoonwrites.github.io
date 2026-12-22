@@ -74,7 +74,7 @@ function whichOne(older, then) {
 }
 
 // ---------- A new project, one thing on each screen ----------
-const fresh = () => ({ name: '', goal: '', start: state.now(), due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' });
+const fresh = () => ({ id: uid('n'), name: '', goal: '', start: state.now(), due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' });          // the id says whose draft it is, while an AI writes one
 const dayChips = (value, set) => h('div', { class: 'chips week' }, [1, 2, 3, 4, 5, 6, 0].map(d => button(LONG_DAYS[d].slice(0, 3), () => set(value.includes(d) ? value.filter(x => x !== d) : [...value, d].sort()), { 'aria-pressed': String(value.includes(d)), 'aria-label': LONG_DAYS[d], 'data-key': `weekday-${d}` })));
 // `off` is a day that's been picked but not added yet. Going on without “Add” adds it, so it's never lost.
 const withOff = ({ daysOff, off }) => off ? [...new Set([...daysOff, off])].sort() : daysOff;
@@ -87,7 +87,7 @@ const passBy = () => { history.back(); setTimeout(() => { if (justMade && locati
 
 export function newScreen(step = 1) {
   if (justMade && !state.draft()) { queueMicrotask(passBy); return { title: 'New project', back: '#/', body: [] }; }
-  const d = { ...fresh(), ...(state.draft() || {}) }; if (!state.draft()) d.start = state.now();
+  const d = { ...fresh(), ...(state.draft() || {}) }; if (!state.draft()) d.start = state.now(); else if (!state.draft().id) state.setDraft(d);
   const keep = change => { Object.assign(d, change); state.setDraft(d); }, again = change => { keep(change); dispatchEvent(new Event('redraw')); };
   const to = n => { location.hash = `#/new/${n}`; };
   const head = h('p', { class: 'kicker' }, `Step ${step} of 3`);
@@ -107,7 +107,7 @@ export function newScreen(step = 1) {
     h('div', { class: 'row-buttons' }, button('Next', () => { if (!d.workdays.length) return missing('Pick at least one day.'); if (d.due && d.due < d.start) return missing('It’s due before it starts. Check the two dates.'); keep({ daysOff: withOff(d), off: '' }); to(3); }, { class: 'main' }))] };
   const how = { perWeek: d.workdays.length, from: d.start };
   const make = () => {
-    const drafted = stage('new') === 'look', made = drafted ? fromDraft('new', how) : fromList(d.list, how), n = made.tasks.length;
+    const drafted = stage(d.id) === 'look', made = drafted ? fromDraft(d.id, how, d.list) : fromList(d.list, how), n = made.tasks.length;
     if (!n) { missing(drafted ? 'Keep at least one task.' : 'Type at least one task.'); return document.querySelector('[data-key="list"]')?.focus(); }
     if (full({ tasks: [] }, n)) return;
     const p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: made.notes });
@@ -129,7 +129,7 @@ export function openSettings(pid) {
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), dayChips(p.workdays, v => { if (v.length) set({ workdays: v }); })),
     fold('settings-off', 'Days off', daysOffBox(p, set), { extra: p.daysOff.length ? String(p.daysOff.length) : '' }),
     p.baseline && h('div', { class: 'row-buttons' }, button('Remove the baseline', () => set({ baseline: null }), { class: 'plain' })),
-    !p.example && h('div', { class: 'row-buttons' }, button('Delete this project', () => { gone = true; closeAll(() => { state.remove(pid); location.replace('#/'); toast(`Deleted “${was.name}.”`, ['Undo', () => state.put(was)]); }); }, { class: 'plain danger' }))],
+    !p.example && h('div', { class: 'row-buttons' }, button('Delete this project', () => { gone = true; closeAll(() => { const undo = state.remove(pid); location.replace('#/'); toast(`Deleted “${was.name}.”`, ['Undo', undo]); }); }, { class: 'plain danger' }))],
     foot: () => { const plan = planFor(p, state.now()); return h('p', {}, h('span', {}, (plan.finishDate || plan.paused) && !plan.allDone ? [h('b', {}, standing(plan)), !plan.goal && plan.margin !== null && (plan.margin < 0 ? `, ${daysText(plan.margin)} late` : `, ${count(Math.floor(plan.margin / DAY), 'day')} to spare`)] : ''), button('Close', () => s.close(), { class: 'main' })); },
     onClose: () => { if (gone) return; const next = { ...p, daysOff: withOff(p), name: p.name.trim() || was.name }; if (JSON.stringify(cleanProject(next)) === JSON.stringify(cleanProject(was))) return state.catchUp();
       const r = state.change(pid, x => ({ ...moveDue(x, next.due), name: next.name, goal: next.goal, start: next.start, workdays: next.workdays, daysOff: next.daysOff, baseline: next.baseline })), along = r.is.tasks.find(t => was.tasks.some(o => o.id === t.id && o.on !== t.on));
