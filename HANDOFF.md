@@ -38,7 +38,7 @@ This repository is public. Keep personal details out of this file.
 
 To merge: Photo Filters (item 7). Everything else is a check or a question. Item 1 is under way, and item 2 has a date.
 
-1. Project planner: the one-time setup of its AI, under way since December 22, 2026 (its server is connected in Cloudflare; its key and passcode come next), then the check on his phone (https://danielyoonwrites.github.io/project-planner). Every step is in `project-planner/PROGRESS.md`, "Waiting on Dan."
+1. Project planner: the one-time setup of its AI, under way since December 22, 2026: its server is connected in Cloudflare and its folder is set (his screenshot); its key and passcode come next. Then the check on his phone (https://danielyoonwrites.github.io/project-planner). The steps are in `project-planner/PROGRESS.md`, "Waiting on Dan," and the names on his screens in `CLOUD-NOTES.md`, "Connecting a new server"; where the two differ, `CLOUD-NOTES.md` is right.
 2. Living in the Word's AI key works (seen in the live app December 22, 2026) and runs out January 11, 2027. On January 5 a reminder comes to his phone, with every step (`living-in-the-word/PROGRESS.md`, "Waiting on Dan," item 7).
 3. Living in the Word, after that: three example sets from his phone, and the older checks for pull requests 119, 120, 126, 127, 128, 130, 132, 133, 134 and 136, and 77, 93 and 95. Every step is in `living-in-the-word/PROGRESS.md` ("Waiting on Dan").
 4. Idea board: the Projects page on his phone, the dots on his computer, photos on his phone. Every step is in `idea-board/PROGRESS.md` (its item 1 still starts with merging pull request 124, already done).

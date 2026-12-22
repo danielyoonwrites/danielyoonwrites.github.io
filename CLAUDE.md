@@ -13,16 +13,18 @@ The website's own pages are plain HTML and CSS, with JavaScript where it helps. 
 
 ### Check every step before Dan sees it
 
-Dan's rule, December 22, 2026: "when you tell me to do something, i expect you to double check," and "always check potential fails and get it right." Claude had told him to choose a repository in Cloudflare without saying that the planner is only a folder inside it, so he searched for it and found nothing. Then the folder setting was missed, and Cloudflare put the whole website where the planner's server belonged. Claude knew that could happen and hadn't warned him (root `DECISIONS.md`, the same day).
+Dan's rule, December 22, 2026: "when you tell me to do something, i expect you to double check," and "always check potential fails and get it right." He had to say it twice that day. First, Claude told him to choose a repository in Cloudflare without saying that the planner is only a folder inside one, so he searched for it and found nothing, and a missed folder setting put the whole website where the planner's server belonged. Within the hour, Claude sent him to a checkbox by its name on one Cloudflare page, while another page it had already opened had the name that fits his screen (root `DECISIONS.md`, the same day).
 
 Before giving him anything to do (a click, a setting, something to paste, a check on his phone), every time:
 
-1. Open the official page for that screen, in this session. Then find the last time he did the same thing: search the notes and the old pull requests, which hold steps that worked. If two sources use different names, give him both.
-2. Walk through it as he would: what's on the screen, what he'd look for or type, and what isn't there under the name he expects. Say so in the step. If Claude can open the page itself, look at it right before sending him there: a pull request may have a red X or a comment he won't expect.
-3. List what could go wrong, and put the warning in the step itself: a box that's easy to miss, two things with nearly the same name, a setting that's wrong unless he changes it, something shown only once, a phone changing what he types. Before a button that makes or changes something, say what the screen has to show first.
-4. Test from here whatever can be tested: the link, the address, the value he'll paste, the words he should see at the end.
-5. When he says it's done, check the result before giving him the next part. "Deployed" doesn't mean it works.
-6. Say what couldn't be checked, in one line, before he starts.
+1. Look up every button, box, setting and screen by name, everywhere it's written. Search all of that company's official help pages in this session, not only the page about it. Then search the notes, the old pull requests and his screenshots. Compare what each one calls it and where each one puts it.
+2. His own screen wins. Where only help pages name something, say in that step that Claude hasn't seen the screen, give every name the pages use, and say what to do if none of them is there.
+3. Walk through it as he would: what's on the screen, what he'd look for or type, and what isn't there under the name he expects. If Claude can open the page itself, look at it right before sending him there: a pull request may have a red X or a comment he won't expect.
+4. List what could go wrong, and put the warning in the step itself: a box that's easy to miss, two things with nearly the same name, a setting that's wrong unless he changes it, something shown only once, a phone changing what he types. Before a button that makes or changes something, say what the screen has to show first.
+5. Test from here whatever can be tested: the link, the address, the value he'll paste, the words he should see at the end.
+6. When he says it's done, check the result before giving him the next part. "Deployed" doesn't mean it works.
+
+An answer with steps starts with a line he can hold Claude to: "Checked:" with the pages opened for these steps, linked, and "Not seen:" with the screens Claude hasn't seen. Without it, the answer isn't ready to send. When he shows a screen, write its real names in `CLOUD-NOTES.md` the same day.
 
 ### Who you're working with
 
