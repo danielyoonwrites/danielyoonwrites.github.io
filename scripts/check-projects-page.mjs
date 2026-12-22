@@ -27,7 +27,7 @@ const { chromium } = playwright;
 
 // The order Dan chose (November 4, 2026; root DECISIONS.md), with the Shared Bible commentary
 // put first on December 7, 2026. Change it here when he changes it.
-const ORDER = ['Bearings', 'Shared Bible commentary', 'Video editor', 'Living in the Word', 'Idea board', 'Fewer spam calls', 'This website'];
+const ORDER = ['Bearings', 'Shared Bible commentary', 'Video editor', 'My Buena Park', 'Living in the Word', 'Idea board', 'Fewer spam calls', 'This website'];
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const PORT = 8795;
