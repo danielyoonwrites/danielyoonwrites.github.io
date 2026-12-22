@@ -1,10 +1,10 @@
 // What the buttons do. Each one changes the project, then says what happened, with a way back.
 
-import { planFor, isSet, lastDayOf, settle, onHold, takeBaseline, withoutTask } from './engine.js?v=1';
+import { planFor, isSet, lastDayOf, settle, onHold, quoted, takeBaseline, withoutTask } from './engine.js?v=1';
 import { toast, day, count, moved, download, copyText, fileName } from './ui.js?v=1';
 import { planAsText, calendarFile } from './read.js?v=1';
 import { openNote } from './notes.js?v=1';
-import { uid } from './store.js?v=1';
+import { uid, MOST_TASKS } from './store.js?v=1';
 import * as state from './state.js?v=1';
 
 const name = t => `“${t.name}”`;
@@ -23,6 +23,12 @@ export function tell(r, text) {
   toast([text, shifted && (b < a ? `The finish moves up to ${day(b)}.` : `The finish moves to ${day(b)}.`)].filter(Boolean).join(' '), why, ['Undo', r.undo]);
 }
 
+// Is there room for more tasks? If not, it says so, and nothing that was typed is lost.
+export function full(p, more = 1) {
+  const n = p.tasks.length + more; if (n <= MOST_TASKS) return false;
+  toast(`That would make ${n} tasks, and the app can plan ${MOST_TASKS} in one project. Put the rest in another one.`); return true;
+}
+
 const patch = (p, id, change) => ({ ...p, tasks: p.tasks.map(t => t.id === id ? { ...t, ...change } : t) });
 
 export function finishTask(pid, id) {
@@ -30,7 +36,7 @@ export function finishTask(pid, id) {
   const doneOn = isSet(t) && lastDayOf(t) < now ? lastDayOf(t) : now;            // an event was over on its own day, even if it's ticked off later
   const r = state.change(pid, p => { more = settle(patch(p, id, { status: 'done', doneOn, startedOn: t.startedOn || null }), now, id); return more.p; });
   if (r.after.allDone) return toast(`${name(t)} is done, and so is the project.`, ['Undo', r.undo]);
-  const extra = more.reached.length ? ` Milestone reached: ${more.reached.map(m => m.name).join(', ')}.` : more.waiting.length ? ` The wait has started: ${more.waiting.map(m => m.name).join(', ')}.` : '';
+  const extra = more.reached.length ? ` Milestone reached: ${quoted(more.reached.map(m => m.name), { end: '.' })}` : more.waiting.length ? ` The wait has started: ${quoted(more.waiting.map(m => m.name.replace(/^wait:\s*/i, '')), { end: '.' })}` : '';
   tell(r, `Done: ${t.name}.${extra}${r.after.paused ? ' Everything left is on hold.' : ''}`);
 }
 export function startTask(pid, id) {
@@ -54,6 +60,7 @@ export function saveBaseline(pid) {
 }
 // Ties loose ends to a milestone at the end. Makes one if there isn't any.
 export function tieEnds(pid, looseIds, lastId) {
+  if (!lastId && full(state.project(pid))) return;
   const r = state.change(pid, p => {
     if (lastId) return { ...p, tasks: p.tasks.map(t => t.id === lastId ? { ...t, needs: [...new Set([...t.needs, ...looseIds])] } : t) };
     const left = p.tasks.filter(t => t.status !== 'done'), waited = new Set(left.flatMap(t => t.needs)), hold = onHold(p.tasks);

@@ -83,18 +83,18 @@ export function onHold(tasks) {
   return out;
 }
 // What a task is still waiting for. A finished task holds nothing up. One that isn't moving passes its own needs along.
-export function stillWaitingFor(tasks, task, hold = onHold(tasks)) {
-  const by = new Map(tasks.map(t => [t.id, t])), out = new Set(), seen = new Set();
-  const walk = list => { for (const id of list || []) {
-    if (seen.has(id)) continue;
-    seen.add(id);
-    const t = by.get(id);
-    if (!t || t.status === 'done') continue;
-    if (hold.has(id)) walk(t.needs); else out.add(id);
-  } };
-  walk(task.needs);
-  return [...out];
+// `stillWaiting` gives the question for many tasks at once, `stillWaitingFor` the answer for one.
+export function stillWaiting(tasks, hold = onHold(tasks)) {
+  const by = new Map(tasks.map(t => [t.id, t]));
+  return task => {
+    const out = new Set(), seen = new Set();
+    const walk = needs => { for (const id of needs || []) { const t = by.get(id);
+      if (!t || t.status === 'done' || seen.has(id)) continue; seen.add(id);
+      if (hold.has(id)) walk(t.needs); else out.add(id); } };
+    walk(task.needs); return [...out];
+  };
 }
+export const stillWaitingFor = (tasks, task, hold) => stillWaiting(tasks, hold)(task);
 
 // Take a task out. Whatever waited for it now waits for whatever it waited for.
 export function withoutTask(tasks, id) {
@@ -115,6 +115,13 @@ export function settle(p, now, id) {
     tasks = tasks.map(x => x.id !== t.id ? x : milestone ? { ...x, status: 'done', startedOn: now, doneOn: now } : { ...x, status: 'doing', startedOn: now });
   }
   return { p: { ...p, tasks }, reached, waiting };
+}
+
+// The other way around: `id` isn't done after all. So no milestone behind it is reached, and a wait behind it hasn't begun.
+export function reopen(tasks, id) {
+  const back = new Set([id]), undone = t => !back.has(t.id) && (t.kind === 'milestone' && t.status === 'done' || t.kind === 'wait' && t.status === 'doing') && t.needs.some(n => back.has(n));
+  for (let t; (t = tasks.find(undone));) back.add(t.id);
+  return tasks.map(t => t.id !== id && back.has(t.id) ? { ...t, status: 'todo', startedOn: null, doneOn: null } : t);
 }
 
 // ---------- The plan ----------
@@ -171,7 +178,7 @@ export function makePlan(project, options = {}) {
   if (loop) return { loop, tasks: new Map(), order: [], from };
 
   const cal = makeCalendar(project, from);
-  const hold = onHold(all), active = all.filter(t => t.status !== 'done' && !hold.has(t.id));
+  const hold = onHold(all), active = all.filter(t => t.status !== 'done' && !hold.has(t.id)), waitsFor = stillWaiting(all, hold);
 
   const node = new Map();
   for (const t of active) {
@@ -183,7 +190,7 @@ export function makePlan(project, options = {}) {
       const spent = t.startedOn ? workDaysBetween(project, t.startedOn, from) * DAY : 0;
       steps = Math.max(1, steps - spent);
     } else if (t.notBefore) earliest = cal.indexOf(t.notBefore) * DAY;
-    node.set(t.id, { id: t.id, task: t, steps, earliest, fixed, needs: t.status === 'doing' ? [] : stillWaitingFor(all, t, hold), next: [] });
+    node.set(t.id, { id: t.id, task: t, steps, earliest, fixed, needs: t.status === 'doing' ? [] : waitsFor(t), next: [] });
   }
   for (const n of node.values()) for (const p of n.needs) node.get(p).next.push(n.id);
 
@@ -208,7 +215,7 @@ export function makePlan(project, options = {}) {
     n.es = Math.max(n.earliest, 0, ...n.needs.map(p => node.get(p).ef)); n.ef = n.es + n.steps; shortest = Math.max(shortest, n.ef); }
   for (const id of [...sorted].reverse()) { const n = node.get(id);
     n.lf = n.fixed ? n.ef : Math.min(shortest, ...n.next.map(s => node.get(s).ls)); n.ls = n.lf - n.steps; }
-  const tail = new Map();
+  const nth = new Map(sorted.map((id, i) => [id, i])), tail = new Map();
   for (const id of [...sorted].reverse()) { const n = node.get(id); tail.set(id, n.steps + Math.max(0, ...n.next.map(s => tail.get(s)))); }
 
   // Sprints: the step where each one ends.
@@ -223,6 +230,9 @@ export function makePlan(project, options = {}) {
     longestTail: n => -tail.get(n.id),
     biggest: n => -n.steps,                        // for sprints: like packing a box, the big things first
   };
+  // Each person's busy stretches, in order. Work that touches becomes one stretch, so there's little to look through.
+  const book = (mine, k, start, end) => { const before = k && mine[k - 1][1] === start, after = k < mine.length && mine[k][0] === end;
+    if (before && after) { mine[k - 1][1] = mine[k][1]; mine.splice(k, 1); } else if (before) mine[k - 1][1] = end; else if (after) mine[k][0] = start; else mine.splice(k, 0, [start, end]); };
   const layOut = rule => {
     const place = new Map(), busy = new Map();
     const open = new Map([...node.values()].map(n => [n.id, n.needs.length]));
@@ -232,18 +242,18 @@ export function makePlan(project, options = {}) {
       || rule(a) - rule(b) || listPlace.get(a.id) - listPlace.get(b.id);
     let finish = 0;
     while (ready.length) {
-      ready.sort(pick);
-      const n = ready.shift();
+      let first = 0; for (let i = 1; i < ready.length; i++) if (pick(ready[i], ready[first]) < 0) first = i;
+      const [n] = ready.splice(first, 1);
       let start = Math.max(n.earliest, 0, ...n.needs.map(p => place.get(p).end));
-      const who = usesPerson(n.task) ? personOf(n.task) : '';
-      const mine = who ? (busy.get(who) || busy.set(who, []).get(who)) : [];
-      for (let moved = true; moved;) {
-        moved = false;
-        for (const [a, b] of mine) if (start < b && start + n.steps > a) { start = b; moved = true; }
-        if (sprints && n.steps && !n.fixed) { const fit = sprints.fit(start, n.steps); if (fit !== start) { start = fit; moved = true; } }
+      const who = usesPerson(n.task) ? personOf(n.task) : '', mine = who ? busy.get(who) || busy.set(who, []).get(who) : [];
+      let k = mine.length; while (k && mine[k - 1][1] > start) k--;                    // the first busy stretch that isn't over by then
+      for (;;) {
+        while (k < mine.length && mine[k][0] < start + n.steps) start = mine[k++][1];
+        const fit = sprints && n.steps && !n.fixed ? sprints.fit(start, n.steps) : start; if (fit === start) break;
+        start = fit; while (k < mine.length && mine[k][1] <= start) k++;
       }
       const end = start + n.steps;
-      if (who && n.steps) { mine.push([start, end]); mine.sort((x, y) => x[0] - y[0]); }
+      if (who && n.steps) book(mine, k, start, end);
       place.set(n.id, { start, end }); finish = Math.max(finish, end);
       for (const s of n.next) { open.set(s, open.get(s) - 1); if (!open.get(s)) ready.push(node.get(s)); }
     }
@@ -255,16 +265,17 @@ export function makePlan(project, options = {}) {
   const pushLate = ({ place, finish }, only) => {
     const late = new Map(), busy = new Map();
     const lastFirst = [...node.values()].sort((a, b) => place.get(b.id).end - place.get(a.id).end
-      || place.get(b.id).start - place.get(a.id).start || sorted.indexOf(b.id) - sorted.indexOf(a.id));
+      || place.get(b.id).start - place.get(a.id).start || nth.get(b.id) - nth.get(a.id));
     for (const n of lastFirst) {
       let end = n.fixed && (!only || n.id === only) ? place.get(n.id).end : Math.min(finish, ...n.next.map(s => late.get(s).start));
       const who = usesPerson(n.task) && n.steps ? personOf(n.task) : '', mine = who ? busy.get(who) || busy.set(who, []).get(who) : [];
-      for (let moved = true; moved;) {
-        moved = false;
-        for (const [a, b] of mine) if (end - n.steps < b && end > a) { end = a; moved = true; }
-        if (sprints && n.steps && !n.fixed) { const fit = sprints.fitBack(end, n.steps); if (fit < end) { end = fit; moved = true; } }
+      let k = mine.length; while (k && mine[k - 1][0] >= end) k--;                      // how many busy stretches begin before that
+      for (;;) {
+        while (k && mine[k - 1][1] > end - n.steps) end = mine[--k][0];
+        const fit = sprints && n.steps && !n.fixed ? Math.min(end, sprints.fitBack(end, n.steps)) : end; if (fit === end) break;
+        end = fit; while (k && mine[k - 1][0] >= end) k--;
       }
-      if (who) mine.push([end - n.steps, end]);
+      if (who) book(mine, k, end - n.steps, end);
       late.set(n.id, { start: end - n.steps, end });
     }
     return late;
@@ -294,7 +305,7 @@ export function makePlan(project, options = {}) {
     for (let i = 0; i + 1 < list.length; i++) if (!after.get(list[i]).some(x => x.id === list[i + 1])) after.get(list[i]).push({ id: list[i + 1], why: 'person' });
   }
   const byStart = [...node.keys()].sort((a, b) => best.place.get(a).start - best.place.get(b).start
-    || best.place.get(a).end - best.place.get(b).end || sorted.indexOf(a) - sorted.indexOf(b));
+    || best.place.get(a).end - best.place.get(b).end || nth.get(a) - nth.get(b));
   const late = pushLate(best);
 
   // The day each one ends. A milestone can't come before the last day of what it waited for, even if that was a weekend.
@@ -335,9 +346,11 @@ export function makePlan(project, options = {}) {
     Object.assign(goal, { on: t.on, lastDay: lastDayOf(t), passed: lastDayOf(t) < now, left: before.length, others: g.needs.length - before.length, held: [...hold.keys()].filter(id => !later.has(id)).length, short, room: short ? 0 : room, start: g.earliest,
       readyDate: wait.length ? latest(...wait.map(id => lastDate.get(id))) : null, couldBe: short ? sameKindOfDay(cal, t.on, cal.dateOf(Math.ceil(best.place.get(g.id).start / DAY))) : t.on }); }
   const met = project.due ? all.find(t => t.status === 'done' && isOn(t, project.due))?.id || null : null;
-  const margin = met || paused ? null : goal ? (goal.passed ? null : goal.short ? -goal.short : goal.room) : project.due == null ? null
+  const spare = met || paused ? null : goal ? (goal.passed ? null : goal.short ? -goal.short : goal.room) : project.due == null ? null
     : active.length ? (project.due < from ? -(workDaysBetween(project, addDays(project.due, 1), from) * DAY + best.finish) : dueSteps - best.finish)
       : lastDone && lastDone > project.due ? -workDaysBetween(project, project.due, lastDone) * DAY : 0;
+  // What takes no work can still come after the due date: something on a Saturday, or a milestone nobody has reached. That's late, too.
+  const margin = !goal && spare !== null && spare >= 0 && finishDate > project.due ? -Math.max(1, workDaysBetween(project, addDays(project.due, 1), addDays(finishDate, 1))) * DAY : spare;
   return {
     from, cal, tasks: out, order, loop: null,
     finish: best.finish, finishDate, workSteps: [...node.values()].reduce((s, n) => s + n.steps, 0),
@@ -348,6 +361,7 @@ export function makePlan(project, options = {}) {
     allDone: all.length > 0 && !active.length && !paused,
     paused,
     held: hold.size,                               // how many tasks these dates leave out
+    net: node,                                     // the tasks and their links, the way the plan saw them
     sprints: sprints ? sprints.list(best.finish) : null,
   };
 }
@@ -434,40 +448,56 @@ export function flow(project, now = today()) {
 
 // ---------- What if? Ways to finish sooner, each one tried out for real ----------
 
+// The soonest a change could make it, worked out without planning it: nothing beats the longest chain of tasks, or all the work
+// of the busiest person. Most changes can't help, so only the promising ones are tried for real. Lower is better, as in `score`.
+function atBest(plan, { without, helped, cut = [] }) {
+  const { net, goal, cal } = plan, ends = new Map(), chain = new Map(), load = new Map(); let ready = 0, work = 0, lastDay = '';
+  for (const id of plan.order) { const n = net.get(id), gone = id === without, steps = gone ? 0 : n.steps, needs = id === cut[0] ? n.needs.filter(x => x !== cut[1]) : n.needs;
+    ends.set(id, Math.max(0, gone ? 0 : n.earliest, ...needs.map(x => ends.get(x))) + steps); chain.set(id, Math.max(0, ...needs.map(x => chain.get(x))) + (n.fixed ? 0 : steps));
+    if (goal && (id === goal.id || goal.after.has(id))) continue;
+    ready = Math.max(ready, ends.get(id)); work = Math.max(work, chain.get(id)); if (n.fixed && !gone) lastDay = latest(lastDay, lastDayOf(n.task));
+    const who = steps && usesPerson(n.task) && id !== helped && personOf(n.task); if (who) { const l = load.get(who) || load.set(who, { from: Infinity, steps: 0 }).get(who); l.from = Math.min(l.from, n.earliest); l.steps += steps; } }
+  for (const l of load.values()) { ready = Math.max(ready, l.from + l.steps); work = Math.max(work, l.steps); }
+  return goal ? (ready > goal.start ? ready : work) - goal.start : toNum(latest(endDate(cal, ready), lastDay));
+}
+
+// `id` starts before `other` is finished. Whatever comes after `id` still needs both.
+export const startEarly = (tasks, id, other) => tasks.map(t => t.id === id ? { ...t, needs: t.needs.filter(n => n !== other) } : t.needs.includes(id) && !t.needs.includes(other) ? { ...t, needs: [...t.needs, other] } : t);
+
 export function waysToFinishSooner(project, now = today(), limit = 5) {
-  const base = planFor(project, now);
-  if (base.loop || !base.order.length) return [];
-  const out = [];
-  const attempt = (option, change) => {
-    const p = planFor({ ...project, ...change }, now);
-    if (p.loop) return;
-    const finishDate = p.finishDate || base.from, helps = base.goal ? p.goal && p.margin > base.margin : finishDate < base.finishDate;
-    if (helps) out.push({ ...option, finishDate, margin: p.margin, change });
-  };
-  const tasks = project.tasks;
-  const swap = (id, patch) => tasks.map(t => t.id === id ? { ...t, ...patch } : t);
-  const coulds = tasks.filter(t => t.priority === 'could' && base.tasks.get(t.id) && !base.tasks.get(t.id).done && !base.tasks.get(t.id).hold);
-  if (coulds.length > 1) attempt({ kind: 'coulds', ids: coulds.map(t => t.id), rank: 0 }, { tasks: coulds.reduce((list, t) => withoutTask(list, t.id), tasks) });
+  const base = planFor(project, now), tasks = project.tasks, goal = base.goal;
+  if (base.loop || !base.order.length || goal && base.margin === null) return [];
+  // The day it finishes, or the room before the big day, as one number: lower is better.
+  const score = p => goal ? (p.goal ? -p.margin : Infinity) : toNum(p.finishDate || base.from), was = score(base);
+  const attempt = ({ change, best, ...option }) => { const what = change(), p = planFor({ ...project, ...what }, now), got = p.loop ? Infinity : score(p);
+    return got < was ? { ...option, score: got, finishDate: p.finishDate || base.from, margin: p.margin, change: what } : null; };
+  const ideas = [], idea = (option, hint, change) => { const best = atBest(base, hint); if (best < was) ideas.push({ ...option, best, change }); };
+  const swap = (id, patch) => ({ tasks: tasks.map(t => t.id === id ? { ...t, ...patch } : t) }), by = new Map(tasks.map(t => [t.id, t])), waitsFor = stillWaiting(tasks);
+  // Only what decides the date: the critical path, or whatever has the least room before the big day.
+  const decides = id => base.tasks.get(id)?.float <= (goal?.room || 0) && !goal?.after.has(id);
   for (const id of base.order) {
-    const t = tasks.find(x => x.id === id);
-    // Only what decides the date: the critical path, or whatever has the least room before the big day.
-    if (t.kind === 'milestone' || t.kind === 'event' || base.goal?.after.has(id) || base.tasks.get(id).float > (base.goal?.room || 0)) continue;
-    if (t.priority === 'could' || t.priority === 'should') attempt({ kind: 'drop', id, rank: t.priority === 'could' ? 0 : 1 }, { tasks: withoutTask(tasks, id) });   // a must stays
+    const t = by.get(id); if (t.kind === 'milestone' || t.kind === 'event' || !decides(id)) continue;
+    if (t.priority !== 'must') idea({ kind: 'drop', id, rank: t.priority === 'could' ? 0 : 1 }, { without: id }, () => ({ tasks: withoutTask(tasks, id) }));      // a must stays
     if (t.status === 'doing') continue;
-    if (usesPerson(t) && personOf(t)) attempt({ kind: 'help', id, rank: 2 }, { tasks: swap(id, { who: HELPER }) });
+    if (usesPerson(t) && personOf(t)) idea({ kind: 'help', id, rank: 2 }, { helped: id }, () => swap(id, { who: HELPER }));
     // Overlapping makes sense for two pieces of work, not for a wait and the thing it waits for.
-    for (const other of stillWaitingFor(tasks, t)) if (usesPerson(t) && usesPerson(tasks.find(x => x.id === other)) && (t.needs || []).includes(other) && base.tasks.get(other)?.float <= (base.goal?.room || 0))
-      attempt({ kind: 'overlap', id, other, rank: 2 }, { tasks: swap(id, { needs: t.needs.filter(n => n !== other) }) });
+    if (usesPerson(t)) for (const other of waitsFor(t)) if (usesPerson(by.get(other)) && t.needs.includes(other) && decides(other))
+      idea({ kind: 'overlap', id, other, rank: 2 }, { cut: [id, other] }, () => ({ tasks: startEarly(tasks, id, other) }));
   }
-  const days = project.workdays?.length ? project.workdays : [1, 2, 3, 4, 5];
-  const extra = [6, 0].find(d => !days.includes(d));
-  if (extra !== undefined) attempt({ kind: 'weekend', day: extra, rank: 2 }, { workdays: [...days, extra].sort() });
-  const sooner = (a, b) => base.goal ? b.margin - a.margin : a.finishDate.localeCompare(b.finishDate);
-  const best = (kind, n) => out.filter(o => o.kind === kind).sort((a, b) => a.rank - b.rank || sooner(a, b)).slice(0, n);
+  const coulds = tasks.filter(t => t.priority === 'could' && base.tasks.get(t.id).steps), days = project.workdays?.length ? project.workdays : [1, 2, 3, 4, 5], extra = [6, 0].find(d => !days.includes(d));
+  const found = [coulds.length > 1 && attempt({ kind: 'coulds', ids: coulds.map(t => t.id), rank: 0, change: () => ({ tasks: coulds.reduce((list, t) => withoutTask(list, t.id), tasks) }) }),
+    extra !== undefined && attempt({ kind: 'weekend', day: extra, rank: 2, change: () => ({ workdays: [...days, extra].sort() }) })];
+  // The best few of each kind. The most promising go first, and once nothing left could beat them, that's it. In a very long plan it stops sooner.
+  const better = (a, b) => a.rank - b.rank || a.score - b.score, most = Math.min(40, Math.max(8, Math.round(2400 / base.order.length)));
+  for (const [kind, n] of [['drop', 2], ['help', 1], ['overlap', 1]]) { let good = [];
+    for (const x of ideas.filter(o => o.kind === kind).sort((a, b) => a.rank - b.rank || a.best - b.best).slice(0, most)) {
+      const last = good[n - 1]; if (last && (last.rank < x.rank || last.score <= x.best)) break;
+      const got = attempt(x); if (got) good = [...good, got].sort(better).slice(0, n);
+    }
+    found.push(...good); }
   // The ones that make the date come first, and among those, the ones that cost the least.
   const late = o => o.margin !== null && o.margin < 0 ? 1 : 0;
-  return [...best('coulds', 1), ...best('drop', 2), ...best('help', 1), ...best('overlap', 1), ...best('weekend', 1)]
-    .sort((a, b) => late(a) - late(b) || a.rank - b.rank || sooner(a, b)).slice(0, limit);
+  return found.filter(Boolean).sort((a, b) => late(a) - late(b) || better(a, b)).slice(0, limit);
 }
 export const HELPER = 'Someone else';
 

@@ -2,7 +2,7 @@
 //   node project-planner/tests/parts-test.mjs
 
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
-import { readList, makeTasks, aiRequest, planAsText, calendarFile } from '../js/read.js?v=1';
+import { readList, makeTasks, addTasks, aiRequest, planAsText, calendarFile } from '../js/read.js?v=1';
 import { makePlan, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
 import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
 import { LESSONS } from '../js/lessons.js?v=1';
@@ -58,6 +58,23 @@ same('a name that is only a length word survives', names(readList('Weekend\nDay 
   same('a table with a heading row', names(r), ['Write the plan', 'Show it to Sam']);
   same('a table’s lengths', days(r), [2, 1]); same('a table’s order', after(r), [[], [1]]);
 }
+// What a list says about each task, without the parts it says nothing about.
+const said = (text, from = NOW) => readList(text, { from }).tasks.map(t => Object.fromEntries(Object.entries(t).filter(([k, v]) => v !== null && v !== '' && !(k === 'kind' && v === 'work'))));
+same('a “#” column is a number and never a heading', said('# | Task | Days | After\n#1 | Paint walls | 2 days | none\n#2 | Hang shelves | 1 day | after #1'), [{ n: 1, name: 'Paint walls', days: 2, after: [] }, { n: 2, name: 'Hang shelves', days: 1, after: [1] }]);
+same('the same in a plain list', said('#1 Paint walls, 2 days\n#2 Hang shelves, 1 day, after 1\n#Fun\nPlay, 1 day'), [{ n: 1, name: 'Paint walls', days: 2 }, { n: 2, name: 'Hang shelves', days: 1, after: [1] }, { name: 'Play', days: 1, group: 'Fun' }]);
+same('a | on the outside, on one side, or in front of an empty number', [said('| 1 | Paint | 2 days\n| 2 | Hang | 1 day'), said('| ID | Task | Days |\n|---|---|---|\n| | Paint | 2 |\n| 2 | Hang | 1 |'), said('ID | Task | Days\n | Paint | 2\n2 | Hang | 1')].map(l => l.map(t => [t.n ?? 0, t.name, t.days])), [[[1, 'Paint', 2], [2, 'Hang', 1]], [[0, 'Paint', 2], [2, 'Hang', 1]], [[0, 'Paint', 2], [2, 'Hang', 1]]]);
+same('a table copied out of a planning program', said('ID\tWBS\tTask Name\tDuration\tStart\tFinish\tPredecessors\tResource Names\n1\t1\tWrite the brief\t2 days\t12/21/26\t12/22/26\t\tana\n2\t1.1\tGet approval\t3 days?\t12/23/26\t12/28/26\t1FS+2 days\tMe\n3\t2\tSend it\t1 day\t\t\t2SS\t'),
+  [{ n: 1, name: 'Write the brief', days: 2, who: 'ana', note: 'Start: 12/21/26\nFinish: 12/22/26' }, { n: 2, name: 'Get approval', days: 3, after: [1], who: 'Me', note: 'Start: 12/23/26\nFinish: 12/28/26' }, { n: 3, name: 'Send it', days: 1, note: 'Predecessors: 2SS' }]);
+same('a list from a spreadsheet: whose it is, how far along, and what the app has no place for', said('Phase\tAction item\tOwner\tStatus\tPriority\tQty\tDays\tComments\nPlan\tWrite the brief\tSam\tDone\tHigh\t3\t2\tsee the folder\n\tCall Bob\t\tIn progress\tmust\t-\t1\t\nBuild\tMake it\tana lee\tNot started\tcould\t\t3\t'),
+  [{ name: 'Write the brief', days: 2, group: 'Plan', status: 'done', who: 'Sam', note: 'Priority: High\nQty: 3\nsee the folder' }, { name: 'Call Bob', days: 1, group: 'Plan', status: 'doing', priority: 'must' }, { name: 'Make it', days: 3, group: 'Build', status: 'todo', who: 'ana lee', priority: 'could' }]);
+same('and the tasks keep that', makeTasks(readList('Task | Status | Days\nA | Done | 1\nB | On hold | 1\nC | 50% | 1\nD | | 1')).tasks.map(t => t.status), ['done', 'hold', 'doing', 'todo']);
+same('a length in hours or weeks, if the title says so', [said('Task | Estimate (hours)\nPaint | 16\nCall | 2'), said('Task | Weeks\nPaint | 2')].map(l => l.map(t => t.days)), [[2, .25], [10]]);
+same('another column that talks about time isn’t the length', said('Task | Lead time | Days\nPaint | 3 days | 2'), [{ name: 'Paint', days: 2, note: 'Lead time: 3 days' }]);
+same('a row that only looks like titles is a task', names(readList('Notes | 2 days\nTask list for Sam | 1 day\nDescription | 1 day | Needs work')), ['Notes', 'Task list for Sam', 'Description']);
+same('what a cell says stays a note, unless it’s clearly something else', said('Call Bob | 1 day | must | Ask him about the sale on March 3\nRent a truck | 1 day | must | Needs 2 people\nBuy paint | 1 day | none | must | 2 gallons\nCall the hall | 1 day | after 5 pm\nMeet Ann | 1 day | must | Must ask about parking\nPay | 1 day | must | by March 3\nSand it | 1 day | 2026-12-21').map(t => [t.kind ?? 'work', t.who ?? '', t.after ?? null, t.note ?? '']),
+  [['work', '', null, 'Ask him about the sale on March 3'], ['work', '', null, 'Needs 2 people'], ['work', '', [], '2 gallons'], ['work', '', null, 'after 5 pm'], ['work', '', null, 'Must ask about parking'], ['work', '', null, 'by March 3'], ['work', '', null, '2026-12-21']]);
+same('and what is clearly something else is read', said('Rent a truck | 1 day | after 3 (once it’s dry) | must (required by law) | Sam and Ana Lee\nPaint | 1 day | after 9, not before March 3 | should-have | You'),
+  [{ name: 'Rent a truck', days: 1, after: [3], who: 'Sam and Ana Lee', priority: 'must', note: 'required by law' }, { name: 'Paint', days: 1, notBefore: '2027-03-03', after: [9], who: 'Me', priority: 'should' }]);
 same('talk around a list in columns is left out', names(readList('Here is the plan:\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1 | must\nHope that helps')), ['Write the plan', 'Show it']);
 same('a code block that was cut off still counts', names(readList('Okay\n```text\n1 | Write the plan | 2 days | none | must\n2 | Show it | 1 day | after 1')), ['Write the plan', 'Show it']);
 same('an empty paste', readList('').tasks, []); same('only lines and dashes', readList('---\n***\n\n   ').tasks, []);
@@ -76,6 +93,23 @@ same('an empty paste', readList('').tasks, []); same('only lines and dashes', re
 {
   const { tasks, broken } = makeTasks(readList('1 | A | 1 day | after 3\n2 | B | 1 day | after 1\n3 | C | 1 day | after 2'));
   ok('a circle is broken and reported', broken === 1 && !findLoop(tasks));
+}
+same('a task that would wait for itself is a link that can’t be made', [makeTasks(readList('Hang shelves, 1 day, after 1'))].map(m => [m.lost, m.broken, m.tasks[0].needs.length])[0], [1, 0, 0]);
+{ const { tasks } = makeTasks(readList('Buy, 1 day\n2. Paint, 1 day\n1. Sand, 1 day\nHang, 1 day, after 1')); same('a number in the list counts before a place in it', tasks[3].needs, [tasks[2].id]); }
+{ const long = `Ask ${'every neighbor on the street '.repeat(7)}whether they can come`, [t] = makeTasks(readList(`${long}, 1 day`)).tasks; ok('a name that’s too long to be one is whole in the note', t.name.length < 125 && t.name.endsWith('…') && long.startsWith(t.name.slice(0, -1)) && t.note === long && t.days === 1, JSON.stringify(t)); }
+
+// New tasks in a project that has some: above the finish line, and in the order the app assumed as long as nobody has checked it.
+{
+  const start = makeTasks(readList('Sand, 1 day\nPaint, 1 day\nMilestone: The room is ready')), p = cleanProject({ name: 'Room', start: NOW, tasks: start.tasks, unsure: start.unsure }), id = n => p.tasks.find(t => t.name === n).id;
+  const add = (project, text) => { const list = addTasks(project, makeTasks(readList(text))); return list.map(t => [t.name, t.needs.map(x => list.find(y => y.id === x).name)]); };
+  same('one more: before the finish line, which now waits for it, too', add(p, 'Hang shelves, 1 day'), [['Sand', []], ['Paint', ['Sand']], ['Hang shelves', ['Paint']], ['The room is ready', ['Paint', 'Hang shelves']]]);
+  same('a whole list goes on one after the other', add(p, 'Hang shelves\nClean').slice(2), [['Hang shelves', ['Paint']], ['Clean', ['Hang shelves']], ['The room is ready', ['Paint', 'Clean']]]);
+  same('once the order is checked, nothing is linked by guessing', add({ ...p, unsure: undefined }, 'Hang shelves').slice(2), [['Hang shelves', []], ['The room is ready', ['Paint']]]);
+  same('a list with its own order keeps it', add(p, 'Buy shelves, 1 day\nHang them, 1 day, after 1').slice(2), [['Buy shelves', []], ['Hang them', ['Buy shelves']], ['The room is ready', ['Paint']]]);
+  same('no finish line: at the end', add({ ...p, tasks: p.tasks.slice(0, 2) }, 'Clean').slice(1), [['Paint', ['Sand']], ['Clean', ['Paint']]]);
+  same('a finish line that’s been reached isn’t the end of the list any more', add({ ...p, tasks: p.tasks.map(t => ({ ...t, status: 'done' })) }, 'Clean').slice(2), [['The room is ready', ['Paint']], ['Clean', []]]);
+  same('into an empty project', add({ ...p, tasks: [], unsure: undefined }, 'Clean'), [['Clean', []]]);
+  same('and nothing ever goes round in a circle', add({ ...p, tasks: [{ ...p.tasks[0], needs: [id('The room is ready')] }, { ...p.tasks[2], needs: [] }] }, 'Clean'), [['Sand', ['The room is ready']], ['Clean', ['Sand']], ['The room is ready', []]]);
 }
 same('one task has no order to check', makeTasks(readList('A')).unsure, undefined);
 same('an order somebody typed needs no check', makeTasks(readList('Buy paint, 1 day\nPaint, 2 days, after 1')).unsure, undefined);
@@ -132,6 +166,7 @@ same('a risk keeps its numbers between 1 and 3', [cleanNote({ type: 'risk', text
   ok('no loops, no missing links, no repeated ids', !findLoop(p.tasks) && new Set(p.tasks.map(t => t.id)).size === 3 && p.tasks.every(t => t.needs.every(n => p.tasks.some(x => x.id === n))));
   same('notes', p.notes.map(n => [n.type, n.text]), [['note', 'kept']]);
 }
+same('500 tasks fit in a project', cleanProject({ name: 'Big', tasks: Array.from({ length: 500 }, (_, i) => ({ name: `Task ${i}` })) }).tasks.length, 500);
 ok('nothing at all is fine', cleanAll().projects.length === 0 && cleanAll({ projects: 'x', practice: [], read: null }).projects.length === 0);
 {
   const db = cleanAll({ projects: [{ id: 'p1', name: 'A', start: NOW, tasks: [{ id: 't', name: 'T', days: 2 }] }], practice: { 'q-x': { step: 2, due: NOW } }, read: { path: 1 } });

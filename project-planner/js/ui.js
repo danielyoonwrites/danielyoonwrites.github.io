@@ -192,11 +192,11 @@ export function closeAll(then) {
 
 // ---------- A short message at the bottom, with one thing you can do about it. A tap on its words puts it away. ----------
 let gone, coming, shownAt = 0;
-export const hideToast = () => { cancelAnimationFrame(coming); clearTimeout(gone); document.querySelector('.toast')?.classList.remove('on'); };
+export const hideToast = () => { cancelAnimationFrame(coming); clearTimeout(gone); document.querySelectorAll('.toast').forEach(t => t.classList.remove('on')); };
 export function toast(text, ...actions) {
   hideToast();
-  let el = document.querySelector('.toast');
-  if (!el) { el = h('div', { class: 'toast', role: 'status' }); document.body.append(el); }
+  const place = sheets.at(-1)?.box || document.body; let el = place.querySelector(':scope > .toast');             // on top of an open sheet, never behind it
+  if (!el) { el = h('div', { class: 'toast', role: 'status' }); place.append(el); }
   fill(el, h('span', { on: { click: hideToast } }, text), ...actions.filter(Boolean).map(([label, act]) => button(label, () => { hideToast(); act(); })));
   shownAt = performance.now();
   coming = requestAnimationFrame(() => el.classList.add('on'));

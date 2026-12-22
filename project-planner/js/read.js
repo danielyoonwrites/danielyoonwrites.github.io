@@ -1,7 +1,7 @@
 // Turns a typed or pasted list into tasks, writes the request for an AI chat, and writes the plan out again
 // (as text to send, and as a calendar file). No page code here, so it can be tested on its own.
 
-import { addDays, isDate, today, day as dayText, daysText, DAY } from './engine.js?v=1';
+import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=1';
 import { uid, cleanTask, cleanLinks, cleanDays } from './store.js?v=1';
 
 // ---------- Reading a list ----------
@@ -14,7 +14,7 @@ const LENGTH = String.raw`(?:${FIGURE}[-–—]|(?:${FIGURE}|${WORD})\s+(?:to|or
 const GAP = String.raw`([\s,;:(\[–—-]+)`;
 // “5 days waiting,” “5 days of waiting,” “wait 5 days”
 const waitAtEnd = new RegExp(`^(.*?\\S)${GAP}(?:${LENGTH}\\s+(?:of\\s+)?wait(?:ing)?(?:\\s+time)?|wait(?:ing)?\\s+${LENGTH})\\.?[)\\]]?$`, 'i');
-const lengthOnly = new RegExp(`^(?:about|around|~|≈)?\\s*${LENGTH}\\.?$`, 'i');
+const lengthOnly = new RegExp(`^(?:about|around|~|≈)?\\s*${LENGTH}[.?]?$`, 'i');
 const lengthAtEnd = new RegExp(`^(.*?\\S)${GAP}(?:about |around |~|≈)?${LENGTH}\\.?[)\\]]?$`, 'i');
 const afterAtEnd = new RegExp(`^(.*?\\S)${GAP}(?:after|needs|waits for)\\s*#?((?:\\d+(?:\\s*(?:,|and|&|\\+|-|–)\\s*#?)?)+)[)\\]]?$`, 'i');
 
@@ -55,6 +55,40 @@ function toDate(text, from) {
 const numbersIn = s => (s.replace(anyDate, ' ').match(/\d+/g) || []).map(Number);
 // “after 2, 5” and “after 1-3,” which is 1, 2 and 3
 const needsIn = s => [...new Set(numbersIn(s.replace(anyDate, ' ').replace(/(\d+)\s*[-–]\s*(\d+)/g, (_, a, b) => +a < +b && b - a < 100 ? Array.from({ length: b - a + 1 }, (_, i) => +a + i).join(' ') : `${a} ${b}`)))];
+
+// What a cell of a table can say. Anything else is a note, and stays whole: “Needs 2 people,” “Ask Bob about the sale on March 3.”
+const NUMBERS = String.raw`(?:\s*(?:tasks?|steps?|lines?|and|or|#|&|\+|,|;|–|—|-|\d{1,3}(?!\d)))+`;
+const afterCell = new RegExp(`^(after|needs|waits for|depends on|predecessors?)\\s*:?(${NUMBERS})\\s*(.*)$`, 'i'), noneCell = /^(?:(?:after|needs|depends on)\s+)?(?:none|nothing|n\/a|-|–|—)$/i;
+const linksIn = c => { const m = c.match(afterCell); if (!m || !/\d/.test(m[2])) return null;                        // “after 3 (once it’s dry)” is a link, “after 5 pm” and “after 2 days” aren't
+  return !m[3] || /^[(.]/.test(m[3]) || /^after$/i.test(m[1]) && !/^(?:[ap]\.?m\b|o['’]clock|:\d|\.\d|(?:d|h|w|m)(?:ays?|ours?|rs?|eeks?|ks?|in|onths?)\w*\b)/i.test(m[3]) ? needsIn(m[2]) : null; };
+const mostCell = /^(must|should|could)(?:[\s-]+(?:have|do))?(?:\s*[(,;:–—-]\s*(.*?)\)?)?$/i;
+const NAME = /^[\p{Lu}\p{Lo}][\p{L}\p{M}'’.-]*(?:\s+(?:(?:and|&)\s+)?[\p{Lu}\p{Lo}][\p{L}\p{M}'’.-]*){0,3}$/u;            // Sam, Ana Lee, Sam and Ana
+const isPlain = c => !c || lengthOnly.test(c) || noneCell.test(c) || mostCell.test(c) || linksIn(c) !== null;
+// Only numbers: “3,” “3, 5,” “2-4,” or “3FS+2 days,” the way planning programs write “after 3.” A date or “1.2” isn't one.
+const onlyLinks = c => { const bare = c.replace(/\b(\d{1,3})\s*fs\b(?:\s*[+-]\s*\d+(?:\.\d+)?\s*(?:%|[a-z]+)?)?/gi, '$1'); return /^#?\d{1,3}(?:\s*(?:[,;&+]|and|[–-](?!\s*\d+\s*-))\s*#?\d{1,3})*$/i.test(bare) ? needsIn(bare) : null; };
+
+// A table's row of titles says what each column holds: “# | Task | Days | After” or “Task Name | Duration | Start | Finish | Predecessors.”
+const TITLES = {
+  n: /^(?:#|n|id|no\.?|nr\.?|numbers?|steps?|rows?|lines?|task (?:id|#|no\.?|numbers?))$/i,
+  name: /^(?:tasks?|names?|task names?|activit(?:y|ies)|action items?|items?|deliverables?|milestones?|to[ -]?dos?|what|descriptions?|task descriptions?)$/i,
+  days: /^(?:(?:work|estimated )?(?:days?|hours?|hrs?|weeks?|time|duration|effort)|work days|lengths?|durations?|estimates?|how long|time needed)$/i,
+  after: /^(?:after|needs|waits for|depends on|dependenc(?:y|ies)|predecessors?)$/i,
+  who: /^(?:who|owners?|task owners?|assigned to|assignees?|resources?|resource names?|responsible|persons?)$/i,
+  most: /^priorit(?:y|ies)$/i,
+  group: /^(?:groups?|phases?|stages?|sections?|categor(?:y|ies))$/i,
+  status: /^(?:status|state|progress|% ?(?:complete|done))$/i,
+  note: /^(?:notes?|comments?|remarks?)$/i,
+  skip: /^(?:wbs|outline (?:number|level)|(?:task )?mode)$/i,
+  other: /^(?:starts?|finish|ends?|due|dates?|(?:start|finish|end|due|target) dates?)$/i,
+};
+function titlesIn(cells) {
+  const kinds = cells.map(c => Object.keys(TITLES).find(k => TITLES[k].test(c.replace(/\s*\(.*\)$/, '')))), known = kinds.filter(Boolean).length, first = kinds.includes('name') ? kinds.indexOf('name') : kinds[0] === 'n' ? kinds.indexOf(undefined) : -1;
+  if (known < 2 || first < 0 || cells.some(c => /^#?\d/.test(c)) || known < 3 && known < cells.filter(Boolean).length && !['n', 'name'].includes(kinds[0])) return null;
+  const unit = title => /\b(?:hours?|hrs?|h)\b/i.test(title) ? 'h' : /\b(?:weeks?|wks?)\b/i.test(title) ? 'w' : 'd';
+  return cells.map((title, i) => ({ title, unit: unit(title), kind: i === first ? 'name' : kinds[i] === 'name' ? 'note' : kinds[i] || 'any' }));
+}
+const STATUS = { done: /^(?:done|completed?|finished|closed|100 ?%)$/i, doing: /^(?:in progress|started|doing|ongoing|under ?way|[1-9]\d? ?%)$/i, hold: /^(?:on hold|paused)$/i, todo: /^(?:not (?:yet )?started|to[ -]?do|open|new|planned|0 ?%)$/i };
+
 const HOW_MUCH = { low: 1, medium: 2, moderate: 2, high: 3 };
 const level = s => /\d/.test(s) ? numbersIn(s)[0] : HOW_MUCH[s.toLowerCase().match(/low|medium|moderate|high/)?.[0]];
 
@@ -62,23 +96,26 @@ const level = s => /\d/.test(s) ? numbersIn(s)[0] : HOW_MUCH[s.toLowerCase().mat
 // `from` is the day a date without a year is counted from.
 export function readList(text, { perWeek = 5, from = today() } = {}) {
   const out = { tasks: [], risks: [], assumptions: [], drafted: false };
-  let group = '';
+  let group = '', columns = null;                     // columns: what the table's titles say
   // An AI’s answer often has a sentence before and after the list. If there’s a code block, only that counts;
   // if the lines are “1 | name | …”, the ones without a | are only talk (headings stay).
   const all = String(text || ''), blocks = [...all.matchAll(/```[^\n]*\n([\s\S]*?)(?:```|$)/g)].map(m => m[1]).filter(b => b.trim());
   const lines = (blocks.length ? blocks.join('\n') : all).split(/\r?\n/);
-  const inColumns = out.drafted = lines.filter(l => /^\s*\|?\s*\d+\s*\|/.test(l)).length > 1;
+  const inColumns = out.drafted = lines.filter(l => /^\s*\|?\s*#?\d+\s*\|/.test(l)).length > 1;
   for (const raw of lines) {
     let s = raw.replace(/[\u200b\ufeff]/g, '').replace(/\*\*|__/g, '').trim();
     if (!s || /^```/.test(s) || /^[-=_*|:\s]+$/.test(s)) continue;
     if (inColumns && !s.includes('|') && !s.startsWith('#')) continue;
-    if (/^\|.*\|$/.test(s)) s = s.slice(1, -1).trim();
+    const piped = /^\|/.test(s); if (piped && columns?.piped !== false) s = s.slice(1);           // a | on the outside isn't a column
+    s = s.replace(/\|$/, '').trim();
 
-    const heading = s.match(/^#+\s*(.+)$/) || (!s.includes('|') && s.match(/^([^:]{1,60}):$/));
+    // “# The food” is a heading. “#1 Buy plates” and “# | Task | Days” aren't.
+    const heading = !/^#+\s*\|/.test(s) && s.match(/^#+(?!#|\d)\s*(.+)$/) || (!s.includes('|') && s.match(/^([^:]{1,60}):$/));
     if (heading) { group = heading[1].replace(/^\d+[.)]\s*/, '').replace(/:$/, '').trim(); continue; }
 
-    let cells = s.includes('|') ? s.split('|').map(c => c.trim()) : s.includes('\t') ? s.split('\t').map(c => c.trim()) : [s];
-    if (cells.length > 1 && /^(#|no\.?|number|n|task|id)$/i.test(cells[0]) && cells.some(c => /^(task|days|length|after)/i.test(c))) continue;   // a table's heading row
+    let cells = (s.includes('|') ? s.split('|') : raw.includes('\t') ? raw.replace(/\s+$/, '').split('\t') : [s]).map(c => c.replace(/\*\*|__/g, '').trim());
+    if (!s.includes('|') && !columns) while (cells.length > 1 && !cells[0]) cells.shift();         // a line that's only pushed in
+    const titles = cells.length > 1 && titlesIn(cells); if (titles) { columns = titles; columns.piped = piped; continue; }
 
     // Risks and assumptions
     const tag = cells[0].replace(/^[\s>*•·–—-]+/, '').match(/^(risk|assume|assumption)s?\s*(?::\s*(.*))?$/i);
@@ -93,27 +130,38 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
       continue;
     }
 
-    const t = { n: null, name: '', days: null, kind: 'work', on: null, notBefore: null, group, after: null, who: '', priority: null, note: '' };
+    const t = { n: null, name: '', days: null, kind: 'work', on: null, notBefore: null, group, status: null, after: null, who: '', priority: null, note: '' };
     const setDay = (word, text) => { t[/^(on)?$/i.test(word) ? 'on' : 'notBefore'] = toDate(text, from); };
-    if (cells.length > 1 && /^#?\d{1,3}[.)]?$/.test(cells[0])) { t.n = numbersIn(cells[0])[0]; cells = cells.slice(1); }
-    let name = cells.shift();
-    const lead = name.replace(/^[\s>*•·–—+-]+/, '').replace(/^\[[ xX]?\]\s*/, '').match(/^\(?(\d{1,3})[.):\]]\s+(.*)$/);
-    if (lead) { t.n ??= +lead[1]; name = lead[2]; }
+    const note = text => { t.note = t.note ? `${t.note}\n${text}` : text; }, me = who => who.replace(/^(?:me|myself|i|you)$/i, 'Me');        // to an AI, “you” is the person who asked
+    // A cell says what it is by itself, and in a table the title above it settles the rest. `may` asks: could this cell be that?
+    const readCell = (c, { kind, title, unit = 'd' } = {}) => {
+      const may = what => !kind || kind === what || kind === 'any' && !columns.some(x => x.kind === what);
+      if (kind === 'skip') return;
+      if (noneCell.test(c)) { if (!kind || kind === 'after') t.after ??= []; return; }
+      if (kind === 'n') { const n = c.match(/^#?(\d{1,3})[.)]?$/); if (n) t.n = +n[1]; return; }
+      if (kind === 'who') { t.who = me(c); return; }
+      if (kind === 'group') { t.group = group = c; return; }
+      if (kind === 'status' && (t.status = Object.keys(STATUS).find(k => STATUS[k].test(c)) || null)) return;
+      if (kind === 'note') return note(c);
+      if (kind === 'other' || kind === 'status') return note(`${title}: ${c}`);
+      const d = c.match(dayInCell), rest = d && c.replace(d[0], ' ').replace(/^[\s,;(]+|[\s,;)]+$/g, ''); if (d && isPlain(rest)) { setDay(d[1], d[2]); return rest && readCell(rest, { kind, title, unit }); }
+      const long = may('days') && t.days === null && c.match(lengthOnly), number = (!kind || kind === 'days') && t.days === null && c.match(/^(?:\d+(?:\.\d+)?\s*[-–]\s*)?(\d+(?:\.\d+)?)$/);
+      const links = may('after') && (linksIn(c) || (kind === 'after' || !kind && !number) && onlyLinks(c)), most = may('most') && !t.priority && c.match(mostCell), who = c.match(/^(?:who|owner|assigned to|by)\s*:?\s+(.+)$/i);
+      if (long) t.days = toDays(long[1], long[2], perWeek);
+      else if (number) t.days = toDays(number[1], unit, perWeek);
+      else if (links) t.after = links;
+      else if (most) { t.priority = most[1].toLowerCase(); if (most[2]) note(most[2]); }
+      else if (!kind && !t.who && (who && !/^by\b.*\d/i.test(c) || t.priority && NAME.test(c))) t.who = me(who ? who[1] : c);
+      else note(title ? `${title}: ${c}` : c);
+    };
+    let name = '';
+    if (columns && cells.length > 1) { const at = columns.findIndex(x => x.kind === 'name'); name = cells[at] || ''; cells.forEach((c, i) => { if (c && i !== at) readCell(c, columns[i]); }); cells = []; }
+    else { if (cells.length > 1 && /^#?\d{1,3}[.)]?$/.test(cells[0])) t.n = numbersIn(cells.shift())[0]; name = cells.shift(); }
+    const lead = name.replace(/^[\s>*•·–—+-]+/, '').replace(/^\[[ xX]?\]\s*/, '').match(/^(?:\(?(\d{1,3})[.):\]]|#(\d{1,3})[.):\]]?)\s+(.*)$/);
+    if (lead) { t.n ??= +(lead[1] || lead[2]); name = lead[3]; }
     name = name.replace(/^[\s>*•·–—+-]+(?=\S)/, '').replace(/^\[[ xX]?\]\s*/, '');
 
-    for (let c of cells.filter(Boolean)) {
-      const d = c.match(dayInCell); if (d) { setDay(d[1], d[2]); c = c.replace(d[0], ' ').trim(); if (!c) continue; }
-      const l = c.match(lengthOnly);
-      if (l && t.days === null) t.days = toDays(l[1], l[2], perWeek);
-      else if (/^(after|needs|waits for|depends on)\b/i.test(c)) t.after = needsIn(c);
-      else if (/^(none|-|–|—|n\/a|nothing)$/i.test(c)) t.after ??= [];
-      else if (/^(must|should|could)\b/i.test(c)) t.priority = c.match(/^\w+/)[0].toLowerCase();
-      else if (/^(\d+(\.\d+)?\s*[-–]\s*)?\d+(\.\d+)?$/.test(c) && t.days === null) t.days = cleanDays(+c.match(/[\d.]+$/)[0]);
-      else if (/^[\d\s,&–-]+$/.test(c)) t.after = needsIn(c);
-      else if (/^(who|by|owner)\s*:?\s+/i.test(c)) t.who = c.replace(/^(who|by|owner)\s*:?\s+/i, '');
-      else if (!t.who && c.split(/\s+/).length <= 3 && t.priority) t.who = c;
-      else t.note = t.note ? `${t.note} ${c}` : c;
-    }
+    for (const c of cells) if (c) readCell(c);
     // A plain line can end with its length, "after 2", a day, or all of them.
     for (let i = 0; i < 4; i++) {
       const e = !t.on && !t.notBefore && (name.match(dayAtEnd) || name.match(eventDay)); if (e) { name = e[1]; setDay(e[2], e[3]); }
@@ -140,17 +188,29 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
 // “unsure” says who set the order, until somebody has checked it: the app, or a draft that came in columns.
 export function makeTasks(read, { who = 'Me' } = {}) {
   const chained = !read.tasks.some(t => t.after !== null);
-  const made = read.tasks.map(t => cleanTask({ ...t, id: uid('t'), who: t.who || who, priority: t.priority || 'must', needs: [] }));
-  const byNumber = new Map();
-  read.tasks.forEach((t, i) => { const n = t.n ?? i + 1; if (!byNumber.has(n)) byNumber.set(n, made[i].id); });
+  // A name that's too long to be one keeps its beginning, and all of it goes into the task's note.
+  const short = t => t.name.length <= 140 ? {} : { name: `${t.name.slice(0, 120).replace(/\s+\S*$/, '')}…`, note: [t.name, t.note].filter(Boolean).join('\n') };
+  const made = read.tasks.map(t => cleanTask({ ...t, ...short(t), id: uid('t'), who: t.who || who, priority: t.priority || 'must', needs: [] }));
+  // The numbers in the list count first, then the places in it.
+  const byNumber = new Map(), numbered = t => Number.isInteger(t.n), put = (n, i) => { if (!byNumber.has(n)) byNumber.set(n, made[i].id); };
+  read.tasks.forEach((t, i) => { if (numbered(t)) put(t.n, i); }); read.tasks.forEach((t, i) => { if (!numbered(t)) put(i + 1, i); });
   let lost = 0;
   const linked = made.map((t, i) => {
     if (chained) return { ...t, needs: i ? [made[i - 1].id] : [] };
-    const needs = (read.tasks[i].after || []).map(n => byNumber.get(n)).filter(id => id || !++lost);
+    const needs = (read.tasks[i].after || []).map(n => byNumber.get(n)).filter(id => id && id !== t.id || !++lost);
     return { ...t, needs };
   });
   const { tasks, broken } = cleanLinks(linked);
   return { tasks, unsure: tasks.length < 2 ? undefined : chained ? 'app' : read.drafted ? 'draft' : undefined, lost, broken };
+}
+
+// Where new tasks go in a project that has some already: above the finish line, if the list ends with a milestone or an event.
+// While the order is still the app's guess (each task waits for the one above it), the guess goes on for them, too.
+export function addTasks(p, made) {
+  const open = p.tasks.filter(t => t.status === 'todo' || t.status === 'doing'), last = open.at(-1), end = last && (last.kind === 'milestone' || last.kind === 'event') ? last : null, above = end ? open.at(-2) : last;
+  const guess = p.unsure === 'app' && (made.unsure === 'app' || made.tasks.length < 2), i = end ? p.tasks.indexOf(end) : p.tasks.length;
+  const tasks = [...p.tasks.slice(0, i), ...made.tasks.map((t, k) => guess && above && !k && !t.needs.length ? { ...t, needs: [above.id] } : t), ...p.tasks.slice(i)], newest = made.tasks.at(-1)?.id;
+  return guess && end && newest && !wouldLoop(tasks, end.id, newest) ? tasks.map(t => t.id === end.id ? { ...t, needs: [...t.needs, newest] } : t) : tasks;
 }
 
 // ---------- Asking an AI chat ----------

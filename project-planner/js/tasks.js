@@ -1,13 +1,13 @@
 // The Tasks screen, the sheet for one task, and adding many at once.
 
-import { DAY, planFor, daysText, wouldLoop, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=1';
+import { DAY, planFor, daysText, quoted, wouldLoop, reopen, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=1';
 import { h, fill, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll, copyText } from './ui.js?v=1';
 import { cleanTask, uid } from './store.js?v=1';
-import { readList, makeTasks, aiRequest } from './read.js?v=1';
+import { readList, makeTasks, addTasks, aiRequest } from './read.js?v=1';
 import { tipContext, checkPlan } from './coach.js?v=1';
 import { tipStrip, tryToStart, go } from './plan.js?v=1';
 import { openLesson } from './learn.js?v=1';
-import { finishTask, deleteTask, tell } from './actions.js?v=1';
+import { finishTask, deleteTask, tell, full } from './actions.js?v=1';
 import * as state from './state.js?v=1';
 
 const LENGTHS = [[0.25, '¼', 'a quarter of a day'], [0.5, '½', 'half a day'], [1, '1', '1 day'], [2, '2', '2 days'], [3, '3', '3 days'], [5, '5', '5 days']];
@@ -23,15 +23,17 @@ function taskRow(p, t, plan) {
     t.days === null && t.kind !== 'milestone' && t.kind !== 'event' && h('div', { class: 'ask-length' }, h('span', {}, 'How many days?'), choices(`Length of ${t.name}`, LENGTHS, null, n => tell(state.change(p.id, x => ({ ...x, tasks: x.tasks.map(y => y.id === t.id ? { ...y, days: n } : y) })), `${t.name}: ${days(n)}.`), { cls: 'chips tight' })));
 }
 
+// What to say when some links in a list couldn't be made.
+export const aboutLinks = made => [made.broken > 0 && `The list went round in a circle, so ${count(made.broken, 'link')} had to go.`, made.lost > 0 && `${count(made.lost, 'link')} pointed at a task that isn’t there.`, made.broken + made.lost > 0 && 'Check the order.'].filter(Boolean).join(' ');
+
 export function tasksScreen(id) {
   const p = state.project(id), now = state.now(), plan = planFor(p, now);
   const open = p.tasks.filter(isOpen), held = p.tasks.filter(t => t.status === 'hold'), done = p.tasks.filter(t => t.status === 'done');
   const groups = [...new Set(open.map(t => t.group))], many = groups.length > 1;
-  let typed = '';
-  const input = h('input', { type: 'text', placeholder: 'Call the hall, half a day', enterkeyhint: 'done', autocomplete: 'off', 'aria-label': 'A new task', 'data-key': 'quick-add', on: { input: e => { typed = e.target.value; } } });
-  const add = e => { e.preventDefault(); if (!typed.trim()) return input.focus(); const read = readList(typed, { perWeek: p.workdays.length, from: now }); if (!read.tasks.length) return; const last = p.unsure === 'app' && open.length ? open[open.length - 1].id : null;
-    const made = makeTasks(read).tasks.map((t, i) => i || !last ? t : { ...t, needs: [last] });
-    const r = state.change(id, x => ({ ...x, tasks: [...x.tasks, ...made] })); toast(`Added “${made[0].name}.”`, ['Set the order', () => openTask(id, made[0].id)], ['Undo', r.undo]); document.querySelector('[data-key="quick-add"]')?.focus(); };
+  const input = h('input', { type: 'text', value: state.typed.get(id) || '', placeholder: 'Call the hall, half a day', enterkeyhint: 'done', autocomplete: 'off', 'aria-label': 'A new task', 'data-key': 'quick-add', on: { input: e => { state.typed.set(id, e.target.value); } } });
+  const add = e => { e.preventDefault(); const text = (state.typed.get(id) || '').trim(); if (!text) return input.focus(); if (full(p)) return;
+    const read = readList(text, { perWeek: p.workdays.length, from: now }), made = makeTasks(read.tasks.length ? read : { tasks: [{ name: text, days: null, after: null }] }), first = made.tasks[0]; state.typed.delete(id);
+    const r = state.change(id, x => ({ ...x, tasks: addTasks(x, made) })); toast([`Added “${first.name}.”`, aboutLinks(made)].filter(Boolean).join(' '), ['Set the order', () => openTask(id, first.id)], ['Undo', r.undo]); document.querySelector('[data-key="quick-add"]')?.focus(); };
   return { title: p.name, back: '#/', project: p, tab: 'tasks', body: [
     tipStrip(id, 'tasks', tipContext(p, plan, now)),
     h('form', { class: 'quick-add', on: { submit: add } }, h('span', { class: 'field-name' }, 'Add a task'), h('div', {}, input, h('button', { type: 'submit', class: 'main' }, 'Add'))),
@@ -47,9 +49,9 @@ export function tasksScreen(id) {
 // Everything saves when the sheet closes. No Save button to forget.
 export function openTask(pid, id, preset = {}) {
   const p = state.project(pid), now = state.now(), was = p.tasks.find(t => t.id === id);
-  if (id && !was) return;
+  if (id ? !was : full(p)) return;
   let t = was ? { ...was } : { ...cleanTask({ id: uid('t'), name: 'x', who: 'Me', ...preset }), name: '' }, gone = false;
-  const others = p.tasks.filter(x => x.id !== t.id), with_ = x => was ? p.tasks.map(y => y.id === t.id ? x : y) : [...p.tasks, x];
+  const others = p.tasks.filter(x => x.id !== t.id), put = (list, x) => { const next = was ? list.map(y => y.id === t.id ? x : y) : [...list, x]; return was?.status === 'done' && x.status !== 'done' ? reopen(next, t.id) : next; }, with_ = x => put(p.tasks, x);
   const dueOf = x => was && isSet(was) && isSet(x) ? moveEvent(p, was.id, x.on).due : p.due;          // the due date goes along with the event that's on it
   const planOf = x => planFor({ ...p, due: dueOf(x), tasks: with_({ ...x, name: x.name || 'New' }) }, now), before = planFor(p, now);
   const set = (change, quiet) => { t = { ...t, ...change }; if (!quiet) s.draw(); };
@@ -102,8 +104,9 @@ export function openTask(pid, id, preset = {}) {
       if (gone) return;
       const kept = { ...t, name: t.name.trim() || was?.name || '' }; if (!kept.name) return state.catchUp();
       if (was && JSON.stringify(cleanTask(kept)) === JSON.stringify(cleanTask(was))) return state.catchUp();
-      const r = state.change(pid, x => ({ ...x, due: dueOf(kept), tasks: was ? x.tasks.map(y => y.id === t.id ? kept : y) : [...x.tasks, kept] })), along = was && was.status !== 'hold' && kept.status === 'hold' ? r.after.held - r.before.held - 1 : 0;
-      tell(r, !was ? `Added “${kept.name}.”` : along > 0 ? `Saved. ${count(along, 'task')} that ${along > 1 ? 'wait' : 'waits'} for it can’t go on either.` : 'Saved.');
+      const r = state.change(pid, x => ({ ...x, due: dueOf(kept), tasks: put(x.tasks, kept) })), along = was && was.status !== 'hold' && kept.status === 'hold' ? r.after.held - r.before.held - 1 : 0;
+      const back = was?.status === 'done' ? r.is.tasks.filter(x => x.id !== t.id && x.status === 'todo' && r.was.tasks.some(y => y.id === x.id && y.status !== 'todo')).map(x => x.name) : [];
+      tell(r, !was ? `Added “${kept.name}.”` : back.length ? `Saved. ${quoted(back)} ${back.length > 1 ? 'aren’t' : 'isn’t'} done either.` : along > 0 ? `Saved. ${count(along, 'task')} that ${along > 1 ? 'wait' : 'waits'} for it can’t go on either.` : 'Saved.');
     } });
   if (!was) name.focus();
   return s;
@@ -188,7 +191,7 @@ export function notesFrom(read) {
 function openAdd(pid, ai) {
   let text = ''; const p = state.project(pid), how = { perWeek: p.workdays.length, from: state.now() };
   const s = sheet({ title: ai ? 'Let AI draft it' : 'Paste a list', body: () => [listBox({ about: () => state.project(pid), onInput: v => { text = v; }, ai: !!ai, ...how })],
-    foot: () => h('p', {}, h('span', {}, ''), button('Add these', () => { const read = readList(text, how); if (!read.tasks.length) return s.box.querySelector('textarea').focus();
-      closeAll(() => { const made = makeTasks(read), r = state.change(pid, x => ({ ...x, tasks: [...x.tasks, ...made.tasks], notes: [...x.notes, ...notesFrom(read)], unsure: x.unsure || made.unsure })); tell(r, `Added ${count(made.tasks.length, 'task')}.`); }); }, { class: 'main' })) });
+    foot: () => h('p', {}, h('span', {}, ''), button('Add these', () => { const read = readList(text, how); if (!read.tasks.length) return s.box.querySelector('textarea').focus(); if (full(state.project(pid), read.tasks.length)) return;
+      closeAll(() => { const made = makeTasks(read), r = state.change(pid, x => ({ ...x, tasks: addTasks(x, made), notes: [...x.notes, ...notesFrom(read)], unsure: x.unsure || made.unsure })); tell(r, [`Added ${count(made.tasks.length, 'task')}.`, aboutLinks(made)].filter(Boolean).join(' ')); }); }, { class: 'main' })) });
   return s;
 }

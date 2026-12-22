@@ -286,9 +286,9 @@ export function openFit(pid) {
 // One question: when is it due? The answer shows right away.
 export function openDue(pid) {
   const was = state.project(pid), now = state.now(), finish = planFor(was, now).finishDate; let due = was.due;
-  const s = sheet({ title: 'When is it due?', body: () => { const plan = planFor({ ...was, due }, now);
-    return [h('p', { class: 'reading' }, `The plan finishes ${dayWithName(finish)}.`), h('span', { class: 'date-row' }, dateBox('Due date', due, v => { due = v; s.draw(); }, { 'data-key': 'due' }), due && button('Clear', () => { due = null; s.draw(); }, { class: 'plain' })),
-      due && h('p', { class: 'reading' }, plan.margin < 0 ? [h('b', { class: 'late' }, `${daysText(plan.margin)} late.`), ' You’ll see what could give, and what each one costs.'] : plan.margin < DAY ? 'It fits, with nothing to spare. One bad day, and it’s late.' : [h('b', {}, `${count(Math.floor(plan.margin / DAY), 'work day')} to spare.`), ' Spare time at the end has a name: ', ...rich('[margin|margin].')]),
+  const s = sheet({ title: 'When is it due?', body: () => { const plan = planFor({ ...was, due }, now), over = plan.met || plan.goal?.passed && plan.goal.id;           // no room to count: that day belongs to something that's over
+    return [finish && h('p', { class: 'reading' }, `The plan finishes ${dayWithName(finish)}.`), h('span', { class: 'date-row' }, dateBox('Due date', due, v => { due = v; s.draw(); }, { 'data-key': 'due' }), due && button('Clear', () => { due = null; s.draw(); }, { class: 'plain' })),
+      due && (plan.margin !== null || over) && h('p', { class: 'reading' }, plan.margin === null ? `“${was.tasks.find(t => t.id === over).name}” was that day, so nothing that’s left can be late for it.` : plan.margin < 0 ? [h('b', { class: 'late' }, `${daysText(plan.margin)} late.`), ' You’ll see what could give, and what each one costs.'] : plan.margin < DAY ? 'It fits, with nothing to spare. One bad day, and it’s late.' : [h('b', {}, `${count(Math.floor(plan.margin / DAY), 'work day')} to spare.`), ' Spare time at the end has a name: ', ...rich('[margin|margin].')]),
       h('div', { class: 'row-buttons' }, button('Use this date', () => s.close(), { class: 'main' }))]; },
     onClose: () => { if (due !== was.due) { const r = state.change(pid, x => ({ ...x, due })); toast(due ? `Due ${day(due)}.` : 'No due date now.', ['Undo', r.undo]); } } });
 }

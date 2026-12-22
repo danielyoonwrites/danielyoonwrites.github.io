@@ -152,7 +152,7 @@ function round(list, again) {
   const step = () => {
     if (i >= list.length) {
       const right = list.length - missed.length;
-      fill(box, h('h2', { tabindex: '-1' }, right === list.length ? (list.length === 1 ? 'You’ve got it.' : `All ${list.length}. Nice work.`) : `${right} of ${list.length}`),
+      fill(box, h('h2', { tabindex: '-1', class: 'round-over' }, right === list.length ? (list.length === 1 ? 'You’ve got it.' : `All ${list.length}. Nice work.`) : `${right} of ${list.length}`),
         missed.length > 0 && h('p', { class: 'reading' }, missed.length === 1 ? 'The one you missed comes back tomorrow. That’s how it sticks.' : `The ${missed.length} you missed come back tomorrow. That’s how they stick.`),
         missed.length > 0 && h('ul', { class: 'lines' }, missed.map(q => h('li', {}, button([lessonById(q.lesson).title, icon('next', 20)], () => openLesson(q.lesson), { class: 'line' })))),
         again && h('div', { class: 'row-buttons' }, button('Five more', again, { class: 'main' }), h('a', { class: 'plain', href: '#/tips' }, 'Read some tips')));
@@ -163,8 +163,11 @@ function round(list, again) {
   return box;
 }
 const openPractice = list => sheet({ title: 'Test yourself', body: () => round(list) });
+// Drawing the screen again (a turned phone, another tab) or coming back to it goes on with the same round. After the last question, coming back starts a new one.
+let going = null;
 export function practiceScreen() {
-  const box = h('div'), start = () => { fill(box, round(pickFive(), start)); scrollTo(0, 0); };
+  if (going && (going.isConnected || !going.querySelector('.round-over'))) return { title: 'Practice', back: '#/learn', body: [going] };
+  const box = going = h('div'), start = () => { fill(box, round(pickFive(), start)); scrollTo(0, 0); };
   start();
   return { title: 'Practice', back: '#/learn', body: [box] };
 }

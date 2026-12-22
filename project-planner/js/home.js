@@ -8,7 +8,8 @@ import { LESSONS } from './lessons.js?v=1';
 import { TERMS } from './terms.js?v=1';
 import { timeline } from './plan.js?v=1';
 import { learnRows } from './learn.js?v=1';
-import { listBox, notesFrom } from './tasks.js?v=1';
+import { listBox, notesFrom, aboutLinks } from './tasks.js?v=1';
+import { full } from './actions.js?v=1';
 import { exampleProject } from './example.js?v=1';
 import * as state from './state.js?v=1';
 
@@ -74,8 +75,10 @@ function whichOne(older, then) {
 // ---------- A new project, one thing on each screen ----------
 const fresh = () => ({ name: '', goal: '', start: state.now(), due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' });
 const dayChips = (value, set) => h('div', { class: 'chips week' }, [1, 2, 3, 4, 5, 6, 0].map(d => button(LONG_DAYS[d].slice(0, 3), () => set(value.includes(d) ? value.filter(x => x !== d) : [...value, d].sort()), { 'aria-pressed': String(value.includes(d)), 'aria-label': LONG_DAYS[d], 'data-key': `weekday-${d}` })));
-const daysOffBox = (value, set) => h('div', { class: 'field' }, h('span', { class: 'hint' }, 'Holidays, trips, any day you won’t work on this.'), value.length > 0 && h('div', { class: 'chips' }, value.map(d => button([day(d), icon('close', 16)], () => set(value.filter(x => x !== d)), { class: 'chip on', 'aria-label': `Remove ${day(d)}` }))),
-    h('span', { class: 'date-row' }, dateBox('A day off', '', () => {}, { 'data-key': 'day-off' }), button('Add', e => { const picked = e.currentTarget.parentNode.querySelector('input').value; if (picked) set([...new Set([...value, picked])].sort()); }, { class: 'second', 'data-key': 'add-day-off' })));
+// `off` is a day that's been picked but not added yet. Going on without “Add” adds it, so it's never lost.
+const withOff = ({ daysOff, off }) => off ? [...new Set([...daysOff, off])].sort() : daysOff;
+const daysOffBox = ({ daysOff: value, off }, set) => h('div', { class: 'field' }, h('span', { class: 'hint' }, 'Holidays, trips, any day you won’t work on this.'), value.length > 0 && h('div', { class: 'chips' }, value.map(d => button([day(d), icon('close', 16)], () => set({ daysOff: value.filter(x => x !== d) }), { class: 'chip on', 'aria-label': `Remove ${day(d)}` }))),
+    h('span', { class: 'date-row' }, dateBox('A day off', off, v => { off = v || ''; set({ off }, true); }, { 'data-key': 'day-off' }), button('Add', () => off && set({ daysOff: withOff({ daysOff: value, off }), off: '' }), { class: 'second', 'data-key': 'add-day-off' })));
 
 // After a plan is made, the three steps behind it are over: going back passes them by and ends on the first screen.
 let justMade = false;
@@ -98,30 +101,30 @@ export function newScreen(step = 1) {
       h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), dateBox('Due', d.due, v => keep({ due: v || '' })))),
     h('p', { class: 'hint' }, 'No due date? Leave it empty.'),
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), h('span', { class: 'hint' }, 'Only the days you’ll really have for this project.'), dayChips(d.workdays, v => again({ workdays: v }))),
-    fold('new-off', 'Days off', daysOffBox(d.daysOff, v => again({ daysOff: v })), { extra: d.daysOff.length ? String(d.daysOff.length) : '' }),
-    h('div', { class: 'row-buttons' }, button('Next', () => { if (!d.workdays.length) return missing('Pick at least one day.'); if (d.due && d.due < d.start) return missing('It’s due before it starts. Check the two dates.'); to(3); }, { class: 'main' }))] };
+    fold('new-off', 'Days off', daysOffBox(d, (v, quiet) => (quiet ? keep : again)(v)), { extra: d.daysOff.length ? String(d.daysOff.length) : '' }),
+    h('div', { class: 'row-buttons' }, button('Next', () => { if (!d.workdays.length) return missing('Pick at least one day.'); if (d.due && d.due < d.start) return missing('It’s due before it starts. Check the two dates.'); keep({ daysOff: withOff(d), off: '' }); to(3); }, { class: 'main' }))] };
   return { title: 'What needs doing?', back: '#/new/2', body: [head, listBox({ about: () => ({ ...d, due: d.due || null }), text: d.list, perWeek: d.workdays.length, from: d.start, onInput: v => keep({ list: v }) }),
-    h('div', { class: 'row-buttons' }, button('Make the plan', () => { const read = readList(d.list, { perWeek: d.workdays.length, from: d.start }); if (!read.tasks.length) { missing('Type at least one task.'); return document.querySelector('[data-key="list"]').focus(); }
+    h('div', { class: 'row-buttons' }, button('Make the plan', () => { const read = readList(d.list, { perWeek: d.workdays.length, from: d.start }); if (!read.tasks.length) { missing('Type at least one task.'); return document.querySelector('[data-key="list"]').focus(); } if (full({ tasks: [] }, read.tasks.length)) return;
       const made = makeTasks(read), p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: notesFrom(read) });
       state.put(p, { quiet: true }); state.setDraft(null); justMade = true; location.replace(`#/p/${p.id}`);
-      if (made.broken || made.lost) toast(made.broken ? `The list went round in a circle, so ${count(made.broken, 'link')} had to go. Check the order.` : `${count(made.lost, 'link')} pointed at a task that isn’t there. Check the order.`); }, { class: 'main' }))] };
+      if (made.broken || made.lost) toast(aboutLinks(made)); }, { class: 'main' }))] };
 }
 
 // ---------- Settings of one project ----------
 export function openSettings(pid) {
   const was = state.project(pid); let p = { ...was }, gone = false;
-  const set = change => { p = { ...p, ...change }; s.draw(); };
+  const set = (change, quiet) => { p = { ...p, ...change }; if (!quiet) s.draw(); };
   const s = sheet({ title: 'About this project', body: () => [
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Name'), h('input', { type: 'text', maxlength: 80, value: p.name, 'data-key': 'name', on: { input: e => { p.name = e.target.value; } } })),
     h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'It’s done when…'), h('span', { class: 'hint' }, 'Something a friend could check just by looking.'), h('textarea', { rows: 3, maxlength: 600, value: p.goal, 'data-key': 'goal', on: { input: e => { p.goal = e.target.value; } } })),
     h('div', { class: 'two' }, h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Starts'), dateBox('Starts', p.start, v => set({ start: v }), { required: true, 'data-key': 'start' })),
       h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Due'), dateBox('Due', p.due, due => set({ due, tasks: moveDue(was, due).tasks }), { 'data-key': 'due' }))),
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), dayChips(p.workdays, v => { if (v.length) set({ workdays: v }); })),
-    fold('settings-off', 'Days off', daysOffBox(p.daysOff, v => set({ daysOff: v })), { extra: p.daysOff.length ? String(p.daysOff.length) : '' }),
+    fold('settings-off', 'Days off', daysOffBox(p, set), { extra: p.daysOff.length ? String(p.daysOff.length) : '' }),
     p.baseline && h('div', { class: 'row-buttons' }, button('Remove the baseline', () => set({ baseline: null }), { class: 'plain' })),
     !p.example && h('div', { class: 'row-buttons' }, button('Delete this project', () => { gone = true; closeAll(() => { state.remove(pid); location.replace('#/'); toast(`Deleted “${was.name}.”`, ['Undo', () => state.put(was)]); }); }, { class: 'plain danger' }))],
     foot: () => { const plan = planFor(p, state.now()); return h('p', {}, h('span', {}, (plan.finishDate || plan.paused) && !plan.allDone ? [h('b', {}, standing(plan)), !plan.goal && plan.margin !== null && (plan.margin < 0 ? `, ${daysText(plan.margin)} late` : `, ${count(Math.floor(plan.margin / DAY), 'day')} to spare`)] : ''), button('Close', () => s.close(), { class: 'main' })); },
-    onClose: () => { if (gone) return; const next = { ...p, name: p.name.trim() || was.name }; if (JSON.stringify(cleanProject(next)) === JSON.stringify(cleanProject(was))) return state.catchUp();
+    onClose: () => { if (gone) return; const next = { ...p, daysOff: withOff(p), name: p.name.trim() || was.name }; if (JSON.stringify(cleanProject(next)) === JSON.stringify(cleanProject(was))) return state.catchUp();
       const r = state.change(pid, x => ({ ...moveDue(x, next.due), name: next.name, goal: next.goal, start: next.start, workdays: next.workdays, daysOff: next.daysOff, baseline: next.baseline })), along = r.is.tasks.find(t => was.tasks.some(o => o.id === t.id && o.on !== t.on));
       toast(along ? `Saved. “${along.name}” moved to ${day(along.on)}, too.` : 'Saved.', ['Undo', r.undo]); } });
   return s;

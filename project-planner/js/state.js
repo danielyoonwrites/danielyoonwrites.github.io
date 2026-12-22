@@ -21,7 +21,8 @@ const stamp = p => Math.max(Date.now(), (p?.changed || 0) + 1);           // whe
 
 export const projects = () => db.projects;
 export const project = id => id === 'example' ? (example ??= exampleProject(now())) : db.projects.find(p => p.id === id);
-export const forgetExample = () => { example = null; example_got = {}; };
+export const typed = new Map();              // project → what's in its “Add a task” box, so that drawing the screen again keeps it
+export const forgetExample = () => { example = null; example_got = {}; typed.delete('example'); };
 
 // fn gets the project and gives back the changed one. Returns { before, after } plans, to see what the change did.
 // Any change puts an older message away: its Undo would take this change back, too.

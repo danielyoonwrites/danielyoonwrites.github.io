@@ -51,10 +51,10 @@ export function openNote(pid, { id, type = 'note', text = '' } = {}) {
       n.type === 'risk' && !n.closed && button('It happened: make it an issue', () => { n = { ...cleanNote({ ...n, type: 'issue', on: now, text: n.text || 'x' }), text: n.text }; s.box.querySelector('h2').textContent = 'Issue'; s.draw(); }, { class: 'second' }),
       ['issue', 'risk'].includes(n.type) && button(n.closed ? 'Open it again' : n.type === 'issue' ? 'Mark it solved' : 'It can’t happen any more', () => set({ closed: !n.closed }), { class: 'second' }),
       button('Delete', () => { gone = true; closeAll(() => { const r = state.change(pid, x => ({ ...x, notes: x.notes.filter(y => y.id !== n.id) })); toast('Deleted.', ['Undo', r.undo]); }); }, { class: 'plain danger' }))],
-    foot: () => h('p', {}, h('span', {}, ''), button(was ? 'Close' : 'Save', () => { if (!was && !n.text.trim()) return area.focus(); s.close(); }, { class: 'main' })),
+    foot: () => h('p', {}, h('span', {}, ''), button(was ? 'Close' : 'Save', () => { if (!was && (!n.text.trim() || n.text === text)) return area.focus(); s.close(); }, { class: 'main' })),
     onClose: () => {
-      const kept = cleanNote({ ...n, text: n.text.trim() || was?.text }); if (gone || !kept.text || JSON.stringify(kept) === JSON.stringify(was)) return state.catchUp();
-      if (!was && kept.text === text.trim()) { /* opened with words already in it, and left as they were */ if (/because$/.test(kept.text)) return; }
+      const kept = cleanNote({ ...n, text: n.text.trim() || was?.text }), untouched = was ? JSON.stringify(kept) === JSON.stringify(was) : n.text === text;       // it can open with the first words already there: those alone aren't a note
+      if (gone || !kept.text || untouched) return state.catchUp();
       const r = state.change(pid, x => ({ ...x, notes: was ? x.notes.map(y => y.id === n.id ? kept : y) : [kept, ...x.notes] })); toast(was ? 'Saved.' : 'Saved in Notes.', ['Undo', r.undo]);
     } });
   if (!was) { area.focus(); area.setSelectionRange(n.text.length, n.text.length); }

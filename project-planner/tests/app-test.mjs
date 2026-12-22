@@ -163,15 +163,19 @@ const PARTS = {
       await day('2026-12-23'); check('two days later the date has moved by itself', await finish(), 'Thu, Dec 31'); check('and says from where', await has('The baseline said Dec 29.'));
       await tap('Done: Pick a date'); check('done', await toast(), 'Done: Pick a date. The finish moves up to Dec 30.');
       await act('Write why'); check('a change note opens with the words in it', [await title(), await page.locator('dialog textarea').first().inputValue()], ['Change', 'The finish moved from Dec 31 to Dec 30 because ']);
-      await tap('Save'); check('left as it was, it isn’t kept', (await one()).notes.length, 1);
+      await tap('Save'); check('left as it was, there’s nothing to save yet: it waits for the reason', [await title(), await page.evaluate(() => document.activeElement.tagName), (await one()).notes.length], ['Change', 'TEXTAREA', 1]);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(80); check('and closing it keeps nothing', (await one()).notes.length, 1);
       await tap('Start: Reserve the park shelter'); await tap('Done: Reserve the park shelter');
-      check('a wait starts by itself', [(await task('Wait for the permit')).status, await toast()], ['doing', 'Done: Reserve the park shelter. The wait has started: Wait for the permit. The finish moves up to Dec 29.']);
+      check('a wait starts by itself', [(await task('Wait for the permit')).status, await toast()], ['doing', 'Done: Reserve the park shelter. The wait has started: “Wait for the permit.” The finish moves up to Dec 29.']);
       await act('Undo'); check('undo puts both back', [(await task('Reserve the park shelter')).status, (await task('Wait for the permit')).status], ['doing', 'todo']);
       await tap('Done: Reserve the park shelter');
       for (const name of ['Wait for the permit', 'Make the flyer', 'Hand out flyers', 'Count who is coming', 'Buy plates and drinks', 'Rent a popcorn machine']) { if (await page.getByRole('button', { name: `Start: ${name}` }).count()) await tap(`Start: ${name}`); await tap(`Done: ${name}`); }
       check('the milestone is reached by itself', (await task('The potluck is over and the park is clean')).status, 'done');
+      await open('#/p/demo/tasks'); await page.locator('.fold-name', { hasText: 'Finished' }).click(); await page.getByRole('button', { name: /^Buy plates and drinks/ }).click(); await page.locator('dialog [data-key=fold-task-more] summary').click(); await tap('It isn’t done after all'); await tap('Close');
+      check('a task that isn’t done after all takes the milestone behind it along', [(await task('Buy plates and drinks')).status, (await task('The potluck is over and the park is clean')).status, (await task('The potluck is over and the park is clean')).doneOn, await toast()], ['todo', 'todo', null, 'Saved. “The potluck is over and the park is clean” isn’t done either.']);
+      await act('Undo'); check('undo puts both back where they were', [(await task('Buy plates and drinks')).status, (await task('The potluck is over and the park is clean')).status], ['done', 'done']); await open('#/p/demo');
       check('the project is finished, next to what was planned', [await page.locator('.finish-label').innerText(), await has('Every task is done.'), await has('The baseline said Dec 29.')], ['Finished', true, true]);
-      await tap('Write down what you learned'); await page.keyboard.type('start the permit sooner'); await tap('Save'); check('the last note', (await one()).notes[0].text.endsWith('start the permit sooner'));
+      await tap('Write down what you learned'); await tap('Save'); check('the three questions alone aren’t a note', [await title(), (await one()).notes.length], ['Note', 1]); await page.keyboard.type('start the permit sooner'); await tap('Save'); check('the last note', (await one()).notes[0].text.endsWith('start the permit sooner'));
     });
   },
 
@@ -186,6 +190,11 @@ const PARTS = {
       await tap(`Use this: ${ways[0]}`); check('and does what it said', [`Finishes ${await finish()}, on time`, await has('late.')], [first, false]);
       await act('Undo'); check('undo', await finish(), 'Mon, Dec 28');
       await tap('Make it fit'); await tap('Use this: move the due date'); check('moving the date', [(await one()).due, await has('Nothing to spare.')], ['2026-12-28', true]);
+    });
+    await part('fit-over', { store: saved(project('1 | Bake the cake | 1 day | none\n2 | Event: The party | 1 day | after 1 | must | on 2026-12-21\n3 | Clean up | 1 day | after 2', { notes: [] })) }, async ({ page, open, tap, check, has, one }) => {
+      await open('#/p/demo'); for (const n of ['Bake the cake']) { await tap(`Start: ${n}`); await tap(`Done: ${n}`); } await tap('Yes, it’s done').catch(() => {}); await open('#/p/demo/tasks'); if ((await one()).tasks[1].status !== 'done') { await page.getByRole('button', { name: /^The party/ }).click(); await tap('Done'); }
+      await open('#/p/demo'); await tap('Set one'); await page.getByLabel('Due date').fill('2026-12-21'); check('a due date on a day that’s over with isn’t called “nothing to spare”', [await has('“The party” was that day, so nothing that’s left can be late for it.'), await has('It fits, with nothing to spare.')], [true, false]);
+      await page.getByLabel('Due date').fill('2026-12-23'); check('another day counts as always', await has('2 work days to spare.'));
     });
     await part('fit-musts', { store: saved(project('Paint the walls, 3 days\nPaint the trim, 2 days\nMove the bed back, 1 day', { due: '2026-12-22' })) }, async ({ open, tap, has, check, title, page, one }) => {
       await open('#/p/demo'); await tap('Make it fit'); check('when everything is a must, it says so', await has('Every task is marked as a must.'));
@@ -250,6 +259,51 @@ const PARTS = {
       check('a firm date that won’t hold shows in red', await page.locator('.stones .late').count(), 1);
       await tap('Which one fits?'); await tap('It’s one project with an end'); await tap('No, I’ll learn as I go'); await tap('No'); check('three questions pick a way', await page.locator('.big-answer').innerText(), 'Scrum');
       await tap('Use Scrum'); await page.reload(); await page.waitForSelector('main'); check('and it’s still there after a reload', await page.locator('.segments [aria-pressed=true]').innerText(), 'Scrum');
+    });
+  },
+
+  // Whatever is half typed or picked stays, even if the phone is turned or another tab saves something in the meantime.
+  async keep() {
+    const turn = async page => { await page.setViewportSize({ width: 1000, height: 500 }); await page.waitForTimeout(80); await page.setViewportSize({ width: 360, height: 740 }); await page.waitForTimeout(80); };
+    await part('keep', { store: saved(project()) }, async ({ page, open, tap, check, one, toast }) => {
+      const box = page.locator('[data-key=quick-add]'); await open('#/p/demo/tasks'); await box.click(); await page.keyboard.type('Find a gri');
+      await turn(page); check('a half-typed task is still there after turning the phone, and so is the cursor', [await box.inputValue(), await page.evaluate(() => document.activeElement.dataset.key)], ['Find a gri', 'quick-add']);
+      const other = await page.context().newPage(); await other.clock.setFixedTime(new Date(`${TODAY}T10:00:00`)); await other.goto(`${APP}#/p/demo`); await other.getByRole('button', { name: 'Start: Pick a date' }).click(); await page.waitForTimeout(200);
+      check('and after another tab saved something', [await box.inputValue(), await page.getByRole('button', { name: /^Pick a date.*going/ }).count()], ['Find a gri', 1]);
+      await page.locator('[data-key=tab-plan]').click(); await page.waitForTimeout(60); await page.locator('[data-key=tab-tasks]').click(); await page.waitForTimeout(60); check('and after a look at the plan', await box.inputValue(), 'Find a gri');
+      await box.press('End'); await page.keyboard.type('ll, 1 day'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('once it’s added, the box is empty', [await box.inputValue(), (await one()).tasks.some(t => t.name === 'Find a grill' && t.days === 1)], ['', true]);
+      await box.fill('Hang the lights, 1 day, after 30'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('a link that can’t be made is mentioned', await toast(), 'Added “Hang the lights.” 1 link pointed at a task that isn’t there. Check the order.');
+      await tap('Paste a list'); await page.locator('dialog [data-key=list]').fill('1 | Borrow tables | 1 day | after 2\n2 | Return tables | 1 day | after 1, 9'); await tap('Add these'); check('in a pasted list, too', (await toast()).replace(/ The finish.*/, ''), 'Added 2 tasks. The list went round in a circle, so 1 link had to go. 1 link pointed at a task that isn’t there. Check the order.');
+    });
+    await part('keep-round', {}, async ({ page, open, tap, check }) => {
+      const at = async () => [await page.locator('.practice .kicker').innerText(), await page.locator('.question h2').innerText()];
+      const right = async () => { const ask = await page.locator('.question h2').innerText(); await page.getByRole('button', { name: QUESTIONS.find(x => x.ask === ask).answers[0], exact: true }).click(); };
+      await open('#/practice'); await right(); await tap('Next'); const where = await at(); check('the second question', where[0], '2 of 5'); await turn(page); check('turning the phone doesn’t start the round over', await at(), where);
+      await page.getByRole('link', { name: 'Back' }).click(); await page.waitForTimeout(80); await page.goto(`${APP}#/practice`); await page.waitForTimeout(80); check('coming back goes on with it', await at(), where);
+      for (let i = 0; i < 4; i++) { await right(); await tap('Next'); } const end = page.locator('.practice h2'); check('the end', await end.innerText(), 'All 5. Nice work.'); await turn(page); check('still there after turning the phone', await end.innerText(), 'All 5. Nice work.');
+      await page.goto(`${APP}#/learn`); await page.waitForTimeout(80); await page.goto(`${APP}#/practice`); await page.waitForTimeout(80); check('after that, coming back starts a new round', (await at())[0], '1 of 5');
+    });
+    await part('keep-day', {}, async ({ page, open, tap, check, one, toast }) => {
+      const day = page.getByLabel('A day off', { exact: true }); await open('#/new'); await page.getByLabel('Name').fill('Room'); await tap('Next');
+      await page.locator('.fold summary').click(); await day.fill('2026-12-24'); await tap('Add'); await day.fill('2026-12-25'); await tap('Saturday'); check('a picked day stays picked while something else changes', await day.inputValue(), '2026-12-25');
+      await tap('Next'); await page.locator('[data-key=list]').fill('Paint, 4 days'); await tap('Make the plan'); await page.waitForSelector('.finish-date'); check('and going on without “Add” still counts it', (await one()).daysOff, ['2026-12-24', '2026-12-25']);
+      await tap('More for this project'); await page.getByRole('button', { name: 'Name, dates and days off' }).click(); await page.waitForTimeout(80); await page.locator('dialog .fold summary', { hasText: 'Days off' }).click(); await day.fill('2026-12-28'); await tap('Close'); check('closing the settings, too', [(await one()).daysOff, await toast()], [['2026-12-24', '2026-12-25', '2026-12-28'], 'Saved.']);
+    });
+  },
+
+  // The app says so when there's no room for more tasks, and nothing that was typed is lost.
+  async many() {
+    const lots = n => Array.from({ length: n }, (_, i) => `Task ${i + 1}, 1 day`).join('\n'), said = n => `That would make ${n} tasks, and the app can plan 500 in one project. Put the rest in another one.`;
+    await part('many', { store: saved(project(lots(499), { unsure: undefined, notes: [] })) }, async ({ page, open, tap, check, one, toast, sheets }) => {
+      const box = page.locator('[data-key=quick-add]'), list = page.locator('dialog [data-key=list]'), much = async () => (await one()).tasks.length;
+      await open('#/p/demo/tasks'); await tap('Paste a list'); await list.fill('One\nTwo'); await tap('Add these'); check('one too many in a list: said on top of the sheet, and the list is still there', [await toast(), await page.locator('dialog .toast.on').count(), await list.inputValue(), await sheets(), await much()], [said(501), 1, 'One\nTwo', 1, 499]);
+      check('the message can be read', await page.locator('.toast.on').evaluate(e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + 30, r.top + r.height / 2); return e.contains(at); }));
+      await list.fill('One'); await tap('Add these'); check('the 500th fits', [await much(), (await toast()).startsWith('Added 1 task.')], [500, true]);
+      await box.fill('One more'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('the 501st doesn’t, and stays in the box', [await toast(), await box.inputValue(), await much()], [said(501), 'One more', 500]);
+      await open('#/p/demo'); await tap('Hybrid'); await tap('Add a milestone'); check('and no sheet opens for one that couldn’t be saved', [await toast(), await sheets()], [said(501), 0]);
+    });
+    await part('many-new', {}, async ({ page, open, tap, check, toast, hash, store }) => {
+      await open('#/new'); await page.getByLabel('Name').fill('Big'); await tap('Next'); await tap('Next'); await page.locator('[data-key=list]').evaluate((el, text) => { el.value = text; el.dispatchEvent(new Event('input', { bubbles: true })); }, lots(501)); await tap('Make the plan'); check('a new project says it before it’s made', [await toast(), await hash(), (await store()).projects.length], [said(501), '#/new/3', 0]);
     });
   },
 
@@ -485,7 +539,7 @@ const PARTS = {
       await tap('Done: Pick a date'); await tap('Start: Reserve the park shelter'); check('both changes are still here', [await page.getByRole('button', { name: 'Done: Reserve the park shelter' }).count(), await page.getByRole('button', { name: 'Start: Pick a date' }).count(), (await one()).tasks[0].status], [1, 0, 'todo']);
       await page.locator('[data-key=tab-tasks]').click(); await page.waitForTimeout(60); check('and it says so on every screen', [await strip(), await hash()], [1, '#/p/demo/tasks']);
       const [d] = await Promise.all([page.waitForEvent('download'), tap('Save a backup file')]), kept = JSON.parse(await readFile(await d.path(), 'utf8')).projects[0].tasks; check('the file has all of it', [kept[0].status, kept[1].status], ['done', 'doing']);
-      await full(false); await page.locator('[data-key=quick-add]').fill('Find a grill'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('once it can save again, everything is saved and the note goes', [await strip(), (await one()).tasks[0].status, (await one()).tasks.at(-1).name], [0, 'done', 'Find a grill']);
+      await full(false); await page.locator('[data-key=quick-add]').fill('Find a grill'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('once it can save again, everything is saved and the note goes', [await strip(), (await one()).tasks[0].status, (await one()).tasks.some(t => t.name === 'Find a grill')], [0, 'done', true]);
     });
     // Something in the app itself breaks
     const breaks = async (page, file, from, to) => page.route(`**/js/${file}*`, async r => { const text = await readFile(path.join(root, 'project-planner/js', file), 'utf8'); if (!text.includes(from)) throw new Error(`${file} has no “${from}”`); await r.fulfill({ contentType: 'text/javascript', body: text.replace(from, to) }); });

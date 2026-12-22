@@ -156,6 +156,16 @@ same('in sprints: the party is in the sprint its day is in, and the cards aren\'
   ok('the ones that make it in time come first', ways[0].margin >= 0); }
 same('events aren\'t cards on a Kanban board', E.flow(party([T('list', 1)]), MON).left, 1);
 
+// ---------- Late, even when nothing is left to do ----------
+same('a Saturday event after a Friday due date makes it late, though no work day goes by', [E.makePlan({ start: '2026-12-22', due: '2026-12-25', tasks: [T('bake', 1), T('fair', 1, [], { kind: 'event', on: '2026-12-26', who: '' })] }, { now: '2026-12-22' })].map(p => [p.goal, p.finishDate, p.margin / D])[0], [null, '2026-12-26', -1]);
+same('a milestone nobody has reached yet is late the day after', [E.makePlan({ start: MON, due: '2026-12-08', tasks: [T('there', 0, [], { kind: 'milestone', who: '' })] }, { now: '2026-12-09' })].map(p => [p.finishDate, p.margin / D])[0], ['2026-12-09', -1]);
+same('and on the day itself it isn\'t', E.makePlan({ start: MON, due: '2026-12-08', tasks: [T('there', 0, [], { kind: 'milestone', who: '' })] }, { now: '2026-12-08' }).margin >= 0, true);
+
+{
+  const list = [T('paint', 2), T('shelves', 2, ['paint'], { who: 'You' }), T('ready', 0, ['shelves'], { kind: 'milestone', who: '' })], way = E.waysToFinishSooner({ start: MON, tasks: list.map(t => ({ ...t, priority: 'must' })) }, MON).find(w => w.kind === 'overlap');
+  same('starting one task early: what comes after still needs both', [way.id, way.other, way.finishDate, way.change.tasks.map(t => t.needs)], ['shelves', 'paint', '2026-12-08', [[], [], ['shelves', 'paint']]]);
+}
+
 // ---------- Circles ----------
 const ring = [T('a', 1, ['c']), T('b', 1, ['a']), T('c', 1, ['b'])];
 same('a circle is found and named', [...E.findLoop(ring)].sort(), ['a', 'b', 'c']);
@@ -174,6 +184,15 @@ same('taking a task out hands its needs on', E.withoutTask([T('a', 1), T('b', 1,
   same('only what’s behind this task: a milestone somebody took back stays that way', after([T('a', 1, [], done), T('b', 1, [], done), M('m', ['b'])], 'a'), [[], [], ['b']]);
   same('a wait that can’t start until a certain day doesn’t', after([T('a', 1, [], done), W('w', ['a'], { notBefore: E.addDays(MON, 3) })], 'a'), [[], [], []]);
 }
+{
+  const done = { status: 'done', startedOn: MON, doneOn: MON }, M = (id, needs, more) => T(id, 0, needs, { kind: 'milestone', who: '', ...more }), W = (id, needs, more) => T(id, 2, needs, { kind: 'wait', who: '', ...more });
+  const list = [T('a', 1, [], done), T('x', 1, [], done), M('m', ['a', 'x'], done), W('w', ['m'], { status: 'doing', startedOn: MON }), M('n', ['w'], done), T('b', 1, ['m'], { status: 'doing', startedOn: MON }), T('c', 1, ['m'], done), M('o', ['x'], done), M('q', ['c'], done)];
+  const now_ = E.reopen(list.map(t => t.id === 'a' ? { ...t, status: 'todo', startedOn: null, doneOn: null } : t), 'a');
+  same('not done after all: the milestones and waits behind it go back, down the line, and work that was really done or begun stays', now_.map(t => `${t.id} ${t.status}`), ['a todo', 'x done', 'm todo', 'w todo', 'n todo', 'b doing', 'c done', 'o done', 'q done']);
+  same('and they have no dates left', now_.filter(t => t.status === 'todo').map(t => [t.startedOn, t.doneOn]), Array(4).fill([null, null]));
+  same('finishing it again puts them right back', E.settle({ tasks: now_.map(t => t.id === 'a' ? { ...t, ...done } : t) }, MON, 'a').p.tasks.map(t => `${t.id} ${t.status}`).slice(0, 5), ['a done', 'x done', 'm done', 'w doing', 'n todo']);
+}
+
 // ---------- Everything left is on hold ----------
 { const held = T('b', 1, ['a'], { status: 'hold' }), stopped = E.makePlan({ start: MON, due: '2026-12-31', tasks: [T('a', 1, [], { status: 'done', doneOn: MON }), held] }, { now: MON });
   same('with the rest on hold, a plan isn’t finished, and it has no date', [stopped.paused, stopped.allDone, stopped.finishDate, stopped.margin], [true, false, null, null]);
@@ -285,14 +304,31 @@ for (let k = 0; k < RUNS; k++) {
   if (sp.sprints.some((s, i) => i && E.addDays(sp.sprints[i - 1].endDate, 1) !== s.startDate)) note('sprints follow one another without a gap', project);
   if (latePlanProblem(project, sp.plan, sp.sprints)) note('in sprints too, every task can wait as long as its float, all at once', project);
 
+  if (k % 2) { const due = E.addDays(MON, k % 60), dated = E.makePlan({ ...project, due }, { now: MON }); if (dated.margin < 0 !== dated.finishDate > due) note('late exactly when it ends after the due date', project); }
+
   // What if
   if (k % 4 === 0) for (const way of E.waysToFinishSooner(project, MON, 9)) {
     const again = E.makePlan({ ...project, ...way.change }, { now: MON });
     if (again.finishDate !== null && again.finishDate !== way.finishDate || way.finishDate >= plan.finishDate) note('each way to finish sooner gives the date it promises', project);
   }
 }
+// “Make it fit” only tries what looks promising. Trying every single change must not find anything better, or anything it left out.
+const everyChange = (project, plan) => {
+  const g = plan.goal, all = project.tasks, by = new Map(all.map(t => [t.id, t])), out = { drop: [], help: [], overlap: [] }, swap = (id, patch) => all.map(t => t.id === id ? { ...t, ...patch } : t);
+  const decides = id => plan.tasks.get(id).float <= (g?.room || 0) && !g?.after.has(id), byWorth = (a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0);
+  const tryIt = (kind, rank, tasks) => { const p = E.planFor({ ...project, tasks }, MON); if (g ? p.goal && p.margin > plan.margin : (p.finishDate || plan.from) < plan.finishDate) out[kind].push([rank, g ? -p.margin : p.finishDate || plan.from]); };
+  for (const id of plan.order) { const t = by.get(id); if (t.kind === 'milestone' || t.kind === 'event' || !decides(id)) continue;
+    if (t.priority !== 'must') tryIt('drop', t.priority === 'could' ? 0 : 1, E.withoutTask(all, id));
+    if (t.kind !== 'work') continue;
+    if (t.who) tryIt('help', 2, swap(id, { who: E.HELPER }));
+    for (const n of t.needs) if (by.get(n).kind === 'work' && decides(n)) tryIt('overlap', 2, all.map(x => x.id === id ? { ...x, needs: x.needs.filter(y => y !== n) } : x.needs.includes(id) ? { ...x, needs: [...new Set([...x.needs, n])] } : x)); }
+  return Object.entries(out).map(([kind, list]) => [kind, list.sort(byWorth).slice(0, kind === 'drop' ? 2 : 1).map(x => String(x[1])).sort()]);
+};
+const quickIsBest = (project, plan) => { const g = plan.goal, ways = E.waysToFinishSooner(project, MON, 9);
+  return JSON.stringify(everyChange(project, plan)) === JSON.stringify(['drop', 'help', 'overlap'].map(kind => [kind, ways.filter(w => w.kind === kind).map(w => String(g ? -w.margin : w.finishDate)).sort()])); };
+
 // The same rules, and a few more, with events in the plan.
-let goals = 0, shorts = 0, idles = 0, missed = 0, sprintIdles = 0, sprintMissed = 0;
+let tries_ = 0, goals = 0, shorts = 0, idles = 0, missed = 0, sprintIdles = 0, sprintMissed = 0;
 for (let k = 0; k < 2000; k++) {
   const project = withEvents(makeUp(2 + Math.floor(rnd() * 10), pickOne([['Me'], ['Me', 'You'], ['A', 'B', 'C', 'D']]))), plan = E.makePlan(project, { now: MON }), at = id => plan.tasks.get(id), g = plan.goal;
   for (const t of project.tasks) { const x = at(t.id);
@@ -304,6 +340,8 @@ for (let k = 0; k < 2000; k++) {
     if (t.kind === 'milestone' && t.needs.some(n => at(n).endDate > x.endDate)) note('events: no milestone is dated before what it waited for', project); }
   if (latePlanProblem(project, plan)) note('events: every task can wait as long as its float, all at once', project);
   if (project.tasks.some(t => at(t.id).endDate > plan.finishDate && !at(t.id).short) && !project.tasks.some(t => at(t.id).short)) note('events: the plan ends with its last day', project);
+  if (project.due && !g && plan.margin < 0 !== plan.finishDate > project.due) note('events: late exactly when it ends after the due date', project);
+  if (k % 4 === 1) { const some = { ...project, tasks: project.tasks.map((t, i) => ({ ...t, priority: t.kind === 'milestone' || t.kind === 'event' ? 'must' : ['must', 'should', 'could', 'must'][(i + k) % 4] })) }; if (plan.margin !== null || !project.due) tries_++, quickIsBest(some, E.makePlan(some, { now: MON })) || note('events: the quick search is as good as trying everything', some); }
   if (g) { goals++; const e = project.tasks.find(t => t.id === g.id), rest = project.tasks.filter(t => t.id !== g.id && !g.after.has(t.id));
     if (project.due && !(e.on <= project.due && E.lastDayOf(e) >= project.due)) note('events: the big day is the due date', project);
     if (g.short) shorts++;
@@ -341,6 +379,8 @@ for (let k = 0; k < 1500; k++) {
 ok('there was enough on hold to mean something', onHolds > 500 && stuck > 500, `${onHolds} projects, ${stuck} tasks behind it`);
 for (const what of ['every task is done, planned, or on hold', 'whatever is on hold has a reason', 'nothing in the plan waits for something on hold', 'the same plan as without what’s on hold', 'the board never offers something that has to wait', 'sprints leave it out, too']) ok(`1500 projects with work on hold: ${what}`, !bad[`hold: ${what}`], `${bad[`hold: ${what}`]} times`);
 
+for (const what of ['late exactly when it ends after the due date', 'events: late exactly when it ends after the due date', 'events: the quick search is as good as trying everything']) ok(`made-up projects: ${what}`, !bad[what], `${bad[what]} times`);
+ok('the quick search was compared often enough', tries_ > 300, String(tries_));
 ok('there were enough big days, ready and not, to mean something', goals > 500 && shorts > 100, `${goals} and ${shorts}`);
 ok('doing nothing for as long as it says still leaves time for the big day, at least 99 times in 100', idles > 300 && missed / idles <= .01, `${missed} of ${idles} weren't ready`);
 ok('in sprints too, at least 98 times in 100', sprintIdles > 300 && sprintMissed / sprintIdles <= .02, `${sprintMissed} of ${sprintIdles} weren't ready`);
@@ -400,6 +440,8 @@ const big = makeUp(250, ['A', 'B', 'C']); let t0 = performance.now(); E.makePlan
 t0 = performance.now(); E.waysToFinishSooner(makeUp(60, ['A', 'B']), MON); const many = performance.now() - t0;
 ok('250 tasks plan in under a quarter of a second', one < 250, `${Math.round(one)} ms`);
 ok('ways to finish sooner for 60 tasks in under a second', many < 1000, `${Math.round(many)} ms`);
+t0 = performance.now(); const wayOut = E.waysToFinishSooner({ start: MON, due: '2027-01-01', tasks: Array.from({ length: 200 }, (_, i) => T(`t${i}`, 1 + i % 3, i ? [`t${i - 1}`] : [])) }, MON); const long = performance.now() - t0;
+ok('and for 200 tasks in a row, too', long < 1000 && wayOut.length > 1, `${Math.round(long)} ms, ${wayOut.length} ways`);
 
 console.log(`${passed} passed, ${failed} failed  (best possible: ${best} of ${tries} small projects, the others at most ${Math.round((worst - 1) * 100)}% longer; ${falseReds} of ${reds} red tasks had room after all; ${replans} of ${floats} waits moved the finish; 250 tasks in ${Math.round(one)} ms)`);
 process.exitCode = failed ? 1 : 0;

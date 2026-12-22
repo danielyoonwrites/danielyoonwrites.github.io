@@ -8,6 +8,7 @@ export const KINDS = ['work', 'wait', 'milestone', 'event'];
 export const STATUSES = ['todo', 'doing', 'done', 'hold'];
 export const PRIORITIES = ['must', 'should', 'could'];
 export const METHODS = ['waterfall', 'scrum', 'kanban', 'hybrid'];
+export const MOST_TASKS = 500;             // in one project. Adding more is refused, never cut off without a word (full() in actions.js).
 export const NOTE_TYPES = ['note', 'decision', 'risk', 'issue', 'change'];
 
 export const uid = (letter = 'x') => letter + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(36).padStart(2, '0')).join('');
@@ -71,7 +72,7 @@ export function cleanNote(n = {}) {
 
 export function cleanProject(p = {}) {
   const seen = new Set();
-  const tasks = items(p.tasks, 500).map(cleanTask).map(t => { if (seen.has(t.id)) t = { ...t, id: uid('t') }; seen.add(t.id); return t; });
+  const tasks = items(p.tasks, MOST_TASKS).map(cleanTask).map(t => { if (seen.has(t.id)) t = { ...t, id: uid('t') }; seen.add(t.id); return t; });
   const days = [...new Set((Array.isArray(p.workdays) ? p.workdays : []).map(Number).filter(d => d >= 0 && d <= 6 && Number.isInteger(d)))].sort();
   const b = p.baseline, goals = {};
   if (p.sprintGoals && typeof p.sprintGoals === 'object') for (const [k, v] of Object.entries(p.sprintGoals)) if (date(k) && line(v, 200)) goals[k] = line(v, 200);
@@ -79,11 +80,11 @@ export function cleanProject(p = {}) {
   return {
     id: line(p.id, 40) || uid('p'), name: line(p.name, 80) || 'Untitled project', goal: block(p.goal, 600),
     start, due: date(p.due), workdays: days.length ? days : [1, 2, 3, 4, 5],
-    daysOff: [...new Set((Array.isArray(p.daysOff) ? p.daysOff : []).filter(date))].sort().slice(0, 200),
+    daysOff: [...new Set((Array.isArray(p.daysOff) ? p.daysOff : []).filter(date))].sort().slice(0, 2000),
     method: oneOf(p.method, METHODS, 'waterfall'), sprintStart: date(p.sprintStart), sprintWeeks: whole(p.sprintWeeks, 1, 4, 2),
     sprintGoals: goals, doneRule: block(p.doneRule, 600), wipLimit: whole(p.wipLimit, 1, 20, 2),
     tasks: cleanLinks(tasks).tasks,
-    notes: items(p.notes, 1000).map(cleanNote).filter(n => n.text),
+    notes: items(p.notes).map(cleanNote).filter(n => n.text),
     baseline: b && typeof b === 'object' && date(b.on) && b.tasks && typeof b.tasks === 'object'
       ? { on: b.on, finish: date(b.finish), tasks: Object.fromEntries(Object.entries(b.tasks).filter(([, v]) => v && date(v.start) && date(v.end)).map(([k, v]) => [k, { start: v.start, end: v.end }])) } : null,
     unsure: oneOf(p.unsure, ['app', 'draft'], undefined),   // nobody has checked the order yet: the app made each task wait for the one above, or it came with a draft
