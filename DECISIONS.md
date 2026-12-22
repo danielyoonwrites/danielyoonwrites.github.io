@@ -399,4 +399,5 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - What it can't do: tell whether the checking was done well, or run outside this repository's own sessions.
 - Turned down: a reminder with every message Dan sends (it comes long before the steps, and it's easy to pass over); looking only after the answer (he'd have read it by then); a list of words to avoid (the mistakes were wrong names, and no list has those).
 - Replaces: the last two lines of the entry above ("Not done" and "Revisit if").
+- Result: on since December 22, 2026, with Dan's paste and merge. It stopped Claude's next question to him, minutes later.
 - Revisit if: it stops Claude for nothing so often that Dan waits longer, or a wrong step still gets through.
