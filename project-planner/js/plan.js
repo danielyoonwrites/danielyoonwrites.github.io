@@ -307,7 +307,7 @@ function openWhich(pid) {
 }
 
 const writer = (title, hint, value, save, label = 'Save', rows = 3) => { let text = value || '';
-  const s = sheet({ title, body: () => [h('label', { class: 'field' }, h('span', { class: 'hint' }, hint), h('textarea', { rows, value: text, on: { input: e => { text = e.target.value; } } })), h('div', { class: 'row-buttons' }, button(label, () => closeAll(() => save(text.trim())), { class: 'main' }))] });
+  const s = sheet({ title, body: () => [h('label', { class: 'field' }, h('span', { class: 'hint' }, hint), h('textarea', { rows, value: text, maxlength: 600, on: { input: e => { text = e.target.value; } } })), h('div', { class: 'row-buttons' }, button(label, () => closeAll(() => save(text.trim())), { class: 'main' }))] });
   s.box.querySelector('textarea').focus(); return s; };
 const openGoal = (pid, sprint) => writer('Sprint goal', 'Finish the sentence: after this sprint, we’ll be able to…', state.project(pid).sprintGoals[sprint.startDate], text => state.change(pid, p => { const g = { ...p.sprintGoals }; if (text) g[sprint.startDate] = text; else delete g[sprint.startDate]; return { ...p, sprintGoals: g }; }), 'Save', 2);
 const openDoneRule = pid => writer('Definition of Done', 'What has to be true of every task before you call it done? One thing per line.', state.project(pid).doneRule, text => state.change(pid, p => ({ ...p, doneRule: text })), 'Save', 4);

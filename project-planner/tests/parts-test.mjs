@@ -106,6 +106,65 @@ same('a row without any words of its own, like “Risks,” is only a title', ['
 same('what a risk says is found wherever it stands', readList('Risk | high | It rains | 2 | Rent a tent\nRisk | chance 1 | impact 3 | Nobody comes\nAssume | Impact on traffic is small').risks.map(x => [x.text, x.chance, x.impact, x.plan]), [['It rains', 3, 2, 'Rent a tent'], ['Nobody comes', 1, 3, '']]);
 same('an empty paste', readList('').tasks, []); same('only lines and dashes', readList('---\n***\n\n   ').tasks, []);
 
+// ---------- Nothing goes missing without a word ----------
+// What one text gives, a line for each: the tasks, and then what isn't one.
+const told = (text, form) => { const r = readList(text, { from: NOW, form }); return [...r.tasks.map(t => [t.name, ...Object.entries(t).filter(([k, v]) => !['name', 'noLength'].includes(k) && v !== null && v !== '' && v !== 'work').map(([k, v]) => `${k}: ${v}`)].join(' | ')), ...['risks', 'assumptions', 'rest', 'unread', 'bare'].flatMap(k => r[k].map(x => `(${k}) ${x.text ?? x}`))]; };
+same('in a table, “Food” counts for the empty rows below it', told('Task\tSubtask\tWho\tDays\nFood\tPick a caterer\tAna\t2\n\tOrder the cake\tSam\t1\nInvitations\tPrint them\tSam\t1'), ['Pick a caterer | days: 2 | group: Food | who: Ana', 'Order the cake | days: 1 | group: Food | who: Sam', 'Print them | days: 1 | group: Invitations | who: Sam']);
+same('a row above its subtasks is their heading, and its own length is told', told('Task\tSubtask\tDays\nFood\t\t4\n\tPick a caterer\t2\nBuy plates\t\t1'), ['Pick a caterer | days: 2 | group: Food', 'Buy plates | days: 1', '(unread) Food\t\t4']);
+same('a row without a name, and a total, are told', told('Task | Who | Days\nBook the hall | Ana | 1\n | Sam | 2\nTotal | | 3'), ['Book the hall | days: 1 | who: Ana', '(unread) | Sam | 2', '(unread) Total | | 3']);
+same('a bullet with a tab behind it is a bullet', told('•\tBook the hall, 1 day\no\tSend the invitations, 2 days\n-\tCall Sam'), ['Book the hall | days: 1', 'Send the invitations | days: 2', 'Call Sam']);
+same('a column the app has no place for goes into the note, with its title', told('Task\tCost\tRoom\nBook the band\t300\tHall\nBook the van\t1,200\t'), ['Book the band | note: Cost: 300\nRoom: Hall', 'Book the van | note: Cost: 1,200']);
+same('and without titles, a column with money in it has no lengths', [told('Book the band\t300\nBuy cups\t2'), told('Buy tape\t3\nBuy cups\t2')], [['Book the band | note: 300', 'Buy cups | note: 2'], ['Buy tape | days: 3', 'Buy cups | days: 2']]);
+same('“Name” next to “Task” is who does it', told('Name\tTask\tDate\nSam\tBring ice\tJan 9'), ['Bring ice | who: Sam | note: Date: Jan 9']);
+same('“Name” by itself is the task', told('Name\tDays\nBring ice\t1'), ['Bring ice | days: 1']);
+same('numbers under a title that’s empty', told('\tTask\tDays\n1\tBook the band\t2\n2\tBook the hall\t1'), ['Book the band | n: 1 | days: 2', 'Book the hall | n: 2 | days: 1']);
+same('“Step” is a number, or what to do', [told('Step\tDescription\tOwner\n1\tPick a date\tAna'), told('Step\tWho\tDays\nPick a date\tAna\t1')], [['Pick a date | n: 1 | who: Ana'], ['Pick a date | days: 1 | who: Ana']]);
+same('“Time” is a length, or a time', [told('Activity\tTime\nPaint the wall\t4 hours'), told('Activity\tTime\nSet up chairs\t9:00')], [['Paint the wall | days: 0.5'], ['Set up chairs | note: Time: 9:00']]);
+same('what kind it is, in a column of its own', told('Type\tName\tDays\nTask\tWrite the page\t2\nMilestone\tThe page is up\t'), ['Write the page | days: 2', 'The page is up | days: 0 | kind: milestone']);
+same('two groups: the first one counts', told('Phase\tCategory\tTask\nPlan\tFood\tPick a menu'), ['Pick a menu | group: Plan | note: Category: Food']);
+same('a cell with a line break in it is still one cell', told('Task\tDays\tNotes\nBuy ice\t1\t"Two bags\nfrom ""Main"""\nCall Sam\t2\t'), ['Buy ice | days: 1 | note: Two bags from "Main"', 'Call Sam | days: 2']);
+same('ticked is done: in a list, and in a spreadsheet’s boxes', [told('[x] Book the hall\n[ ] Order the cake\n- [x] Call Sam, 1 day\n☑ Buy ice\n☐ Buy plates'), told('Done\tTask\nTRUE\tBook the hall\nFALSE\tOrder the cake\nFALSE\t'), told('TRUE\tBook the hall\nFALSE\tOrder the cake')],
+  [['Book the hall | status: done', 'Order the cake', 'Call Sam | days: 1 | status: done', 'Buy ice | status: done', 'Buy plates'], ['Book the hall | status: done', 'Order the cake | status: todo'], ['Book the hall | status: done', 'Order the cake']]);
+same('titles for the lines below them: weeks, days, and how long before', told('Week 1\nBuy ice\nMonday\nEat\nDay of the wedding\nRest\n2 weeks before the trip\nPack\nWeek 1 review\nDay care'), ['Buy ice | group: Week 1', 'Eat | group: Monday', 'Rest | group: Day of the wedding', ...['Pack', 'Week 1 review', 'Day care'].map(x => `${x} | group: 2 weeks before the trip`)]);
+same('in a table, a row in capitals is one, too. In a list, it’s only loud', [told('Task\tDays\nFOOD\t\nPick a menu\t1'), told('BUY ICE\nCALL SAM')], [['Pick a menu | days: 1 | group: FOOD'], ['BUY ICE', 'CALL SAM']]);
+same('the name of a whole table, above its titles, is told, and rows that have only their first cell are titles', told('WEDDING CHECKLIST\t\t\nTask\tDeadline\tDone?\n12 months before\t\t\nPick a date\t1/5\tx\n6 months before\t\t\nOrder the dress\t6/1\t'), ['Pick a date | group: 12 months before | status: done | note: Deadline: 1/5', 'Order the dress | group: 6 months before | note: Deadline: 6/1', '(unread) WEDDING CHECKLIST']);
+same('titles without any rows are told, too', [told('Task | Days'), told('Task | Days\nTask | Who\nBuy ice | Sam')], [['(unread) Task | Days'], ['Buy ice | who: Sam', '(unread) Task | Days']]);
+same('the kind in front, and nobody mistakes that for titles', told('Task | Write the page | Team\nMilestone | The page is up | Team'), ['Write the page | note: Team', 'The page is up | days: 0 | kind: milestone | note: Team']);
+same('a row in the middle that has only some words of a title is a task', told('Book the hall | Ana | 2 days\nDescription | Ben | Team\nEat | Sam | 1 day'), ['Book the hall | days: 2 | note: Ana', 'Description | note: Ben\nTeam', 'Eat | days: 1 | note: Sam']);
+same('and a new table can start there, or right below a list', [told('Task | Days\nPaint | 2\nTask | Who\nEat | Ana'), told('•\tBuy ice\nChapter\tTask\tDays\nOne\tRead\t2')], [['Paint | days: 2', 'Eat | who: Ana'], ['Buy ice', 'Read | days: 2 | note: Chapter: One']]);
+same('a title with nothing under it is told, but not one with another title right below it', [told('Food:\n- Buy ice\nParty supplies:'), told('# Party\n## Food\nBuy ice\n# Music\n# After\nClean up')], [['Buy ice | group: Food', '(bare) Party supplies'], ['Buy ice | group: Food', 'Clean up | group: After', '(bare) Music']]);
+same('a length on its own line belongs to the task above. Anything else there is told', told('Paint the wall\n2 days\nBuy ice\nmust\nafter 2'), ['Paint the wall | days: 2', 'Buy ice', '(unread) must', '(unread) after 2']);
+same('the end of a name is cut off in the right place, or not at all', told('Paint the wall (Sam, 2 days)\nBuild a house, 500 days\nMeet Ana (at the hall, after 1)\nParty on April 31\nPaint, 1/2 day, after 1, 2, and 3'), ['Paint the wall (Sam) | days: 2', 'Build a house, 500 days', 'Meet Ana (at the hall) | after: 1', 'Party on April 31', 'Paint | days: 0.5 | after: 1,2,3']);
+same('“after 5” is another task only if that comes first in the list', told('1. Buy groceries\n2. Call Mom after 5\n3. Cook after 1\n4. Eat after tasks 2 and 3'), ['Buy groceries | n: 1', 'Call Mom after 5 | n: 2', 'Cook | n: 3 | after: 1', 'Eat | n: 4 | after: 2,3']);
+same('7,521 isn’t task 7 and task 521', told('Book the hall | 7,521'), ['Book the hall | note: 7,521']);
+{
+  const long = 'word '.repeat(700).trim(), endless = 'x'.repeat(20001), [t] = makeTasks(readList(`Task\tNotes\nCall Sam\t${long}`)).tasks;
+  same('a long note isn’t cut', [t.name, t.note === long], ['Call Sam', true]); same('a line that’s longer than the app can keep is told', told(`Buy ice\n${endless}`), ['Buy ice', `(unread) ${endless}`]);
+}
+same('an AI’s bullets are the list, whatever they look like, and not the sentences around them', [told('Here’s what’s still missing:\n- Buy cups\nAssume | Nothing else is missing', 'answer'), told('Sure!\n☐ Buy plates\n[ ] Buy cups\n1. Call Sam\nGood luck!', 'answer')],
+  [['Buy cups', '(assumptions) Nothing else is missing', '(rest) Here’s what’s still missing:'], ['Buy plates', 'Buy cups', 'Call Sam | n: 1', '(rest) Sure!', '(rest) Good luck!']]);
+same('a code block with something else in it hides nothing', [told(`- Buy ice\n${T}\nSome words\n${T}\nAssume | We have cups`, 'answer'), told(`${T}\nSome words\n${T}\nAssume | We have cups`, 'answer'), told(`Risk | Rain | 2 | 3\n- Buy ice\n${T}\nSome words\n${T}`)],
+  [['Buy ice', '(assumptions) We have cups', '(rest) Some words'], ['(assumptions) We have cups', '(rest) Some words'], ['Buy ice', '(risks) Rain', '(rest) Some words']]);
+
+// Made-up lists and tables in which every word is one of a kind: each has to be somewhere in the tasks, or in what's told. And a list next to a
+// draft always comes to an end, with every line in the plan or told. (Random numbers that are the same every time.)
+{
+  let seed = 5; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, pick = a => a[Math.floor(rnd() * a.length)], some = (n, f) => Array.from({ length: n }, f);
+  const used = new Set(), word = () => { let w; do w = some(4, () => pick('bcdfglmnprtvz') + pick('aeiou')).join(''); while (used.has(w)); used.add(w); return w; }, Word = () => { const w = word(); return w[0].toUpperCase() + w.slice(1); };
+  const TITLES = ['#', 'Task', 'Subtask', 'Name', 'Item', 'Days', 'Time', 'After', 'Who', 'Priority', 'Phase', 'Category', 'Status', 'Done', 'Type', 'Notes', 'Start', 'Cost', 'Step', 'Room', ''], cell = () => pick([Word, Word, () => `Buy ${word()} ${word()}`, () => `${word()} ${word()}`, () => pick(['', '', '-', 'none', '2 days', '3', '40', 'after 1', 'must', 'x', 'TRUE', 'Done', 'Total', 'on March 9', 'Milestone'])])();
+  let title = '';          // each text has one kind of title: with two, “# Party” right above “## Food” isn't told
+  const end = () => pick(['', '', ', 2 days', ' (3 days)', ', after 1', ' on March 9', ', must', () => ` (${word()}, 1 day)`, () => ` - ${word()}`, () => `, ${word()} after 5`]), front = () => pick(['', '', '- ', '•\t', '[x] ', '1. ', '\t']), say = x => typeof x === 'function' ? x() : x;
+  const plainOnes = () => some(1 + Math.floor(rnd() * 6), () => rnd() < .15 ? title ? `# ${Word()}` : `${Word()}:` : `${front()}Ask ${word()}${say(end())}`), table = () => { const by = pick(['\t', '\t', ' | ']), wide = 1 + Math.floor(rnd() * 5); return [...(rnd() < .8 ? [some(wide, () => pick(TITLES)).join(by)] : []), ...some(1 + Math.floor(rnd() * 5), () => some(wide, cell).join(by))]; };
+  const words = text => (text.match(/\b(?:[bcdfglmnprtvz][aeiou]){4}\b/gi) || []).map(w => w.toLowerCase()), lost = [], gone = [], wrong = [];
+  for (let round = 0; round < 3000; round++) {
+    title = pick(['', '#']); const lines = pick([plainOnes, table, () => [...plainOnes(), ...table()], () => [...plainOnes(), T, ...table(), T, ...plainOnes()], () => [...plainOnes().filter(l => !/^#|:$/.test(l)), `1 | ${word()} | 1 day | none | must`]])(), text = lines.join('\n'), all = r => JSON.stringify([makeTasks(r).tasks, r.risks, r.assumptions, r.rest, r.unread, r.bare]).toLowerCase();
+    const r = readList(text, { from: NOW }), alone = all(r); if (words(text).some(w => !alone.includes(w))) lost.push(text);
+    if (text.trim() && r.rest.length && !r.tasks.length && !r.risks.length && !r.assumptions.length && !r.unread.length && !r.bare.length) gone.push(text);
+    const both = all(keepAll(text, readList('1 | Paint | 1 day | none | must\n2 | Clean | 1 day | after 1 | must', { from: NOW, form: 'answer' }), { from: NOW, add: true, under: 'What you typed' })); if (words(text).some(w => !both.includes(w))) wrong.push(text);
+  }
+  same('in 3,000 made-up lists and tables, no word goes missing', [lost.length, lost.sort((a, b) => a.length - b.length)[0]], [0, undefined]); same('some line always counts', gone, []); same('and next to a draft, none does either', [wrong.length, wrong.sort((a, b) => a.length - b.length)[0]], [0, undefined]);
+}
+
 // ---------- Making tasks ----------
 {
   const { tasks, unsure } = makeTasks(readList('A\nB\nC'));

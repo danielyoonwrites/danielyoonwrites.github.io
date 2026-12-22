@@ -119,7 +119,8 @@ const TITLES = Object.entries({
 const titleOf = c => { const bare = c.replace(/\s*\(.*\)$/, '').replace(/[\s:?*]+$/, ''); return bare && TITLES.find(([, words]) => words.test(bare))?.[0]; };
 const NAMES = ['part', 'name', 'thing', 'called', 'about'];          // which one of them has the tasks: “Subtask” rather than “Task,” and “Task” rather than “Name”
 
-// Gives the columns, [{ title, kind, unit }], or null if this row is a task. `first`: nothing with columns stands right above it. `rows`: gives the rows below.
+// Gives the columns, [{ title, kind, unit }], or null if this row is a task. `first`: nothing with columns stands right above it. In the middle of a table,
+// only a row in which every title is known starts a new one. `rows`: gives the rows below.
 function titlesIn(cells, first, rows) {
   const kinds = cells.map(titleOf); if (!kinds.some(Boolean) || cells.some(c => /^#?\d/.test(c))) return null;                 // “1 | Paint” is a task
   const under = rows().map(r => cells.map((c, i) => r[i] || '')), has = (i, test) => under.some(r => r[i] && test(r[i])), only = (i, test) => under.every(r => !r[i] || test(r[i])), tick = c => box.test(c) || /^(?:yes|no|[✓✔✅]\ufe0f?)$/i.test(c);
@@ -131,9 +132,9 @@ function titlesIn(cells, first, rows) {
   // Which column has the names? If no title says it: the first one without a known title (“# | Chapter | Days,” “Room | Who | Days”).
   let at = NAMES.map(k => kinds.indexOf(k)).find(i => i >= 0) ?? -1; if (at < 0 && (kinds[0] === 'n' || others)) at = filled.find(i => !kinds[i]) ?? -1; if (at < 0) return null;
   // Two titles that are known are enough, if there's nothing else or the first one is about the task. So is “Task” by itself, above other rows, if the rest could be titles, too.
-  const sure = known.length > 2 || known.length > 1 && (known.length === filled.length || others || ['n', ...NAMES].includes(kinds[filled[0]]));
-  const alone = first && under.length > 0 && /^(?:part|name)$/.test(kinds[at]) && filled.length > 1 && filled.every(i => kinds[i] || cells[i].split(/\s+/).length < 4 && !/[\d.!]/.test(cells[i]) && !isPlain(cells[i])) && !has(at, c => NAMES.includes(titleOf(c)) || /^wait(?:ing)?$/i.test(c));          // “Task | Paint” above “Wait | It dries” is no title
-  if (!sure && !alone) return null;
+  const every = known.length > 1 && known.length === filled.length, sure = every || known.length > 2 || known.length > 1 && (others || ['n', ...NAMES].includes(kinds[filled[0]]));
+  const alone = under.length > 0 && /^(?:part|name)$/.test(kinds[at]) && filled.length > 1 && filled.every(i => kinds[i] || cells[i].split(/\s+/).length < 4 && !/[\d.!]/.test(cells[i]) && !isPlain(cells[i]));
+  if (!every && (!first || !sure && !alone || has(at, c => /^(?:tasks?|milestone|event|wait(?:ing)?)$/i.test(c)))) return null;          // “Task | Paint” above “Wait | It dries” is no title
   // The other ones that could have been the name: what stands before it is what the task is part of, and “Name” is somebody.
   const isIn = new Set(kinds), taken = new Set();
   return cells.map((title, i) => {
@@ -164,8 +165,8 @@ function linesOf(text) {
   });
   return all;
 }
-// An AI's answer often has a sentence before and after the list. If the list is in a code block, only the block counts. `form` says where the text
-// comes from:
+// An AI's answer often has a sentence before and after the list. If the list is in a code block, only the block counts; a block with something else
+// in it doesn't. `form` says where the text comes from:
 //   ''        a list that may be anybody's. It's in the AI's form (`drafted`) from two such lines on, or with one whole one.
 //   'answer'  copied from an AI chat. Any line in that form is enough, and if there's none, it's read like any other list.
 //   'only'    from the button. Nothing but that form counts, so “Sorry, I need to know more” never becomes a task.
@@ -173,7 +174,7 @@ function linesOf(text) {
 function sortOut(text, form) {
   const all = linesOf(text), rows = all.filter(x => ROW.test(x.line)), sides = all.some(x => SIDE.test(x.line)), drafted = form === 'only' || rows.length > 1 || rows.some(x => WHOLE_ROW.test(x.line)) || form === 'answer' && (rows.length > 0 || sides);
   const items = !rows.length && (sides || form === 'answer') && all.some(x => ITEM.test(x.line)), short = /^\s*(?:[^\s:]+\s+){0,2}[^\s:]+:\s*$/;          // “Food and drinks:” is a heading there, and “Here’s what’s still missing:” isn't
-  const block = (rows.length ? rows : all).some(x => x.inside), counts = x => (!block || x.inside) && (!drafted && !items || x.line.includes('|') || HEADING.test(x.line) || items && (ITEM.test(x.line) || short.test(x.line)));
+  const theList = rows.length ? ROW : items ? ITEM : drafted ? SIDE : /./, block = all.some(x => x.inside && theList.test(x.line)), counts = x => (!block || x.inside) && (!drafted && !items || x.line.includes('|') || HEADING.test(x.line) || items && (ITEM.test(x.line) || short.test(x.line)));
   return { all: all.map(x => ({ line: x.line, counts: counts(x) })), drafted };
 }
 // A line's cells. In “| 1 | Paint |” the | on the outside isn't a column, unless the row of titles had none there (“ID | Task” above “ | Paint”).
@@ -274,24 +275,24 @@ export function readList(text, { perWeek = 5, from = today(), form = '' } = {}) 
 
   // columns: what the table's titles say. section: the last title that stood by itself. group: what the next task is part of, which is the section,
   // or what a table's own column says. open: a title that has nothing under it yet
-  let columns = null, section = '', group = '', open = null;
+  let columns = null, section = '', group = '', open = null, unused = null;          // unused: a row of titles that nothing was read under yet
   const under = (name, level = 9) => { closes(level); section = group = name; open = { name, level }; };
   const inColumn = (name, alone) => { if (open?.column && open.name !== name) closes(); group = section ? `${section}: ${name}` : name; if (alone) open ??= { name, level: 9, column: true }; return group; };
   const closes = (level = 0) => { if (open && level <= open.level && (!drafted || columns)) out.bare.push(open.name); open = null; };          // “# Party” with “## Food” right below it is fine, and so is an AI's own “## Notes”
   const rowsBelow = (i, piped) => lines.slice(i + 1, i + 60).map(x => cellsOf(x, { piped }).cells).filter(c => c.length > 1);
 
   lines.forEach((raw, i) => {
-    const s = raw.trim(), leaveOut = () => { out.unread.push(s); }; if (raw.length > LONGEST) return leaveOut();
+    const s = raw.trim(), leaveOut = () => { out.unread.push(s); }, newTable = row => { if (unused) out.unread.push(unused); unused = row; }; if (raw.length > LONGEST) return leaveOut();
     // 1. Titles. “# The food” is one, and “#1 Buy plates” and “# | Task | Days” aren't. (From a spreadsheet, there's a tab between them.)
     if (!i && lines.length > 1 && /^(?:my )?(?:tasks?|to[ -]?dos?|(?:task|to[ -]?do|check) ?-?lists?):?$/i.test(s)) return;          // over a list that has only one column
     const heading = !/^#+ *[|\t]/.test(s) && s.match(/^(#+)(?!#|\d)\s*(.{1,140})$/) || !s.includes('|') && s.match(/^()([^:\t]{1,60}):$/);
     if (heading) return under(heading[2].replace(/^\d+[.)]\s*/, '').replace(/:$/, '').trim(), heading[1].length || 9);
-    const { cells: row, piped } = cellsOf(raw, columns), titles = row.length > 1 && titlesIn(row, !i || cellsOf(lines[i - 1]).cells.length < 2, () => rowsBelow(i, piped));
-    if (titles) { columns = titles; columns.piped = piped; return; }
+    const { cells: row, piped } = cellsOf(raw, columns), above = i ? cellsOf(lines[i - 1]).cells.filter(c => c && !onlyBullet.test(c) && !box.test(c)) : [];
+    const titles = row.length > 1 && titlesIn(row, above.length < 2, () => rowsBelow(i, piped)); if (titles) { newTable(s); columns = titles; columns.piped = piped; return; }
     if (columns && columns[0].kind !== 'n' && WHOLE_ROW.test(s)) columns = null;          // an AI's own line under somebody's table
     const filled = row.filter(Boolean), next = () => cellsOf(lines[i + 1] || '', columns).cells;
     if (filled.length === 1 && (SECTION.test(filled[0]) || columns && row.length > 1 && shouts(filled[0]) && rowsBelow(i, piped).some(r => /\p{Ll}/u.test(r[row.indexOf(filled[0])] || '')))) return under(filled[0]);
-    if (filled.length === 1 && row.length > 1 && !i && titlesIn(next(), true, () => rowsBelow(1, piped))) return;          // the name of the whole table, above its titles
+    if (filled.length === 1 && row.length > 1 && !i && titlesIn(next(), true, () => rowsBelow(1, piped))) return leaveOut();          // the name of the whole table, above its titles
 
     // 2. Lines without a task. “3.” or a row that has only its number or an empty box in it says nothing that anybody would miss.
     if (row.every((c, k) => !c || noneCell.test(c) || box.test(c) || /^\W*\d{1,3}\W*$/.test(c) && (columns && row.length > 1 ? columns[k]?.kind === 'n' : !k)) && !(row.length < 2 && /[a-z]/i.test(s))) return;
@@ -329,9 +330,9 @@ export function readList(text, { perWeek = 5, from = today(), form = '' } = {}) 
     for (const { c, place } of cells) if (c) readCell(t, c, undefined, place, note, list);
     readEnd(t, list, n => n <= out.tasks.length || out.tasks.some(x => x.n === n));
     if (!settleKind(t, notes, from)) return leaveOut();
-    t.note = notes.map(x => x.text).join('\n'); out.tasks.push(t); open = null;
+    t.note = notes.map(x => x.text).join('\n'); out.tasks.push(t); open = unused = null;
   });
-  closes();
+  closes(); if (unused) out.unread.push(unused);
   return out;
 }
 
@@ -421,8 +422,10 @@ export function keepTyped(typed, drafted, { add = false, under = '' } = {}) {
     risks: [...risks, ...typed.risks.filter(x => !risks.some(r => saysSame(r.text, x.text)))], assumptions: [...drafted.assumptions, ...typed.assumptions.filter(x => !drafted.assumptions.some(y => saysSame(x, y)))] };
 }
 // The same with somebody's own list as text. If only some of its lines count as the list (sortOut), the others are read after that, by themselves.
+// `unread` and `bare` say what of it isn't a task. A title with nothing under it is fine if the other list has something for it.
 export function keepAll(text, its, { add, under, ...how } = {}) {
-  const mine = readList(text, how), { missing = [], found = [], unread = [] } = its, r = keepTyped(mine, its, { add, under }), all = { ...r, missing: [...missing, ...r.missing], found: [...found, ...r.found], unread: [...unread, ...mine.unread] };
+  const mine = readList(text, how), { missing = [], found = [], unread = [], bare = [] } = its, r = keepTyped(mine, its, { add, under }), used = new Set(r.tasks.map(t => plain(t.group)));
+  const all = { ...r, missing: [...missing, ...r.missing], found: [...found, ...r.found], unread: [...unread, ...mine.unread], bare: [...bare, ...mine.bare.filter(x => !used.has(plain(x)))] };
   return mine.rest.length ? keepAll(mine.rest.join('\n'), all, { add, under, ...how }) : all;
 }
 // If somebody typed what comes first, that still holds, in the list's own numbers. And if the list says nothing about order, each of its tasks

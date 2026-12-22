@@ -33,7 +33,7 @@ const readBox = (from, text, how) => readList(withoutRequest(text), { ...how, fo
 let last = {};
 function readDraft(key, how) {
   const { from, text, add } = onLook(key), list = isNew(key) && from !== 'list' ? state.box(key, 'list') : '', is = JSON.stringify([from, text, add, list, how]); if (last.is === is) return last.read;
-  const its = from ? readBox(from, text, how) : { ...readAnswer(text, how), unread: [] }, typed = from === 'list' ? its.rest.join('\n') : list;
+  const its = from ? readBox(from, text, how) : { ...readAnswer(text, how), unread: [], bare: [] }, typed = from === 'list' ? its.rest.join('\n') : list;
   last = { is, read: { ...keepAll(typed, its, { ...how, add: !!typed && add === typed, under: from === 'list' ? '' : 'What you typed' }), typed } }; return last.read;
 }
 // As tasks, without the ones that were left out
@@ -210,7 +210,7 @@ function textBox(key, from, { label, hint, example, how, write, then }) {
   const say = () => {
     const r = read(), n = r.tasks.length, none = r.tasks.filter(t => t.days === null).length, out = r.rest.length + r.unread.length;
     now(next).textContent = lookFirst(r) ? 'Look it over' : then.label;
-    fill(now(said), n ? [count(n, 'task'), n > none ? ` read, ${count(n - none, 'length')}` : ' read', r.risks.length > 0 && `, ${count(r.risks.length, 'risk')}`, '.', none > 0 && n > none && ` ${none} without a length.`, out > 0 && ` ${count(out, 'other line')} left out.`, r.bare.length > 0 && ` ${quoted(r.bare.map(brief))} ${r.bare.length > 1 ? 'have no tasks under them' : 'has no tasks under it'}.`]
+    fill(now(said), n ? [count(n, 'task'), n > none ? ` read, ${count(n - none, 'length')}` : ' read', r.risks.length > 0 && `, ${count(r.risks.length, 'risk')}`, '.', none > 0 && n > none && ` ${none} without a length.`, out > 0 && ` ${count(out, 'other line')} left out.`, r.bare.length > 0 && ` ${nothingUnder(r.bare)}`]
       : !box.value.trim() ? ' ' : !withoutRequest(box.value).trim() ? 'That’s the request. Paste it into an AI chat, and copy what the AI answers.' : from === 'answer' && nothingNew(key, r) ? 'No new tasks in it.' : 'No tasks in it yet.');
   };
   say(); return { field: [h('label', { class: 'field' }, h('span', { class: 'field-name' }, label), hint && h('span', { class: 'hint' }, hint), box), said], next, say };
@@ -251,6 +251,7 @@ const elsewhereView = key => h('section', { class: 'draft' }, heading(key, h('p'
 const HOW_IT_ENDED = { cut: 'The AI ran out of room, so the end may be missing.', lost: 'It broke off, so the end may be missing.', stopped: 'You stopped it, so the end is missing.' };
 const long = t => daysText(t.days * DAY);
 const facts = t => [t.kind === 'milestone' ? 'Milestone' : t.kind === 'event' ? ['Event', t.on && day(t.on), t.days > 1 && long(t)].filter(Boolean).join(', ') : t.days === null ? 'No length' : t.kind === 'wait' ? `${long(t)} of waiting` : long(t), t.who && t.who !== 'Me' && t.who, t.priority && t.priority !== 'must' && t.priority, t.note && 'with a note'].filter(Boolean).join(', ');
+const nothingUnder = titles => `${quoted(titles.map(brief))} ${titles.length > 1 ? 'have no tasks under them' : 'has no tasks under it'}.`;
 // A line as it's shown in a sentence. Its cells had tabs or a | between them.
 const brief = s => { const x = s.replace(/[\s|]+/g, ' ').trim(); return x.length > 80 ? `${x.slice(0, 70).replace(/\s+\S*$/, '')}…` : x.replace(/\.$/, ''); };
 // The typed tasks it doesn't have. One that somebody typed twice can be in there once. In a pasted list, it's what's around the draft, and that
@@ -263,7 +264,7 @@ function whatIsMissing({ found, missing }, from) {
 
 // `ends` says in a few words what kind of plan it makes.
 function lookView(key, how, { ends } = {}) {
-  const a = onLook(key), read = readDraft(key, how), { tasks, risks, assumptions, missing, unread } = read, out = new Set(a.out), left = tasks.filter((t, i) => !out.has(i)).length, id = `${key}-${a.on}`;
+  const a = onLook(key), read = readDraft(key, how), { tasks, risks, assumptions, missing, unread, bare } = read, out = new Set(a.out), left = tasks.filter((t, i) => !out.has(i)).length, id = `${key}-${a.on}`;
   const set = (change, how) => { setLook(key, change); redraw(key, how); }, addBack = () => { if (!noRoom(key, left + missing.length)) set({ add: read.typed, out: a.out.filter(i => i < tasks.length) }, { up: true }); };
   const row = ({ t, i }) => h('li', {}, h('label', { class: `pick ${out.has(i) ? 'off' : ''}` }, h('input', { type: 'checkbox', checked: !out.has(i), 'data-key': `keep-${i}`, on: { change: () => set({ out: out.has(i) ? a.out.filter(x => x !== i) : [...a.out, i] }) } }), h('span', {}, t.name, h('small', {}, facts(t)))));
   const list = items => h('ul', { class: 'dots' }, items.map(x => h('li', {}, x)));
@@ -271,7 +272,7 @@ function lookView(key, how, { ends } = {}) {
     HOW_IT_ENDED[a.end] && h('p', { class: 'trouble' }, HOW_IT_ENDED[a.end]),
     passcode() && a.cents !== null && h('p', { class: 'hint' }, `Only you see this: it took ${count(a.seconds, 'second')} and cost ${count(a.cents, 'cent')}.`),
     missing.length > 0 && h('div', { class: 'state' }, h('p', {}, whatIsMissing(read, a.from)), button(missing.length === 1 ? 'Add it' : 'Add them', addBack, { class: 'second' })),
-    unread.length > 0 && h('p', { class: 'hint' }, `${quoted([...new Set(unread.map(brief))])} ${unread.length > 1 ? 'aren’t tasks, so they’re' : 'isn’t a task, so it’s'} left out.`),
+    unread.length + bare.length > 0 && h('p', { class: 'hint' }, [unread.length > 0 && `${quoted([...new Set(unread.map(brief))])} ${unread.length > 1 ? 'aren’t tasks, so they’re' : 'isn’t a task, so it’s'} left out.`, bare.length > 0 && nothingUnder(bare)].filter(Boolean).join(' ')),
     assumptions.length > 0 && fold(`guess-${id}`, ['What it guessed', h('small', {}, 'Is any of this wrong?')], [list(assumptions), h('p', { class: 'hint' }, rich('Each guess is an [assumption|assumption]. They go into your notes, so you can check them.'))], { extra: String(assumptions.length) }),
     partsOf(tasks).map(([name, items]) => { const kept = items.filter(x => !out.has(x.i)); return fold(`part-${id}-${name}`, [name || 'Everything else', h('small', { class: 'cut' }, kept.map(x => x.t.name).join(', ') || 'Left out')], h('ul', { class: 'picks' }, items.map(row)), { extra: kept.length < items.length ? `${kept.length} of ${items.length}` : String(items.length) }); }),
     risks.length > 0 && fold(`risks-${id}`, ['What could go wrong', h('small', {}, 'With a plan for each')], [list(risks.map(r => r.text)), h('p', { class: 'hint' }, 'These go into your notes, too.')], { extra: String(risks.length) }));

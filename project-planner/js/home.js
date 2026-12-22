@@ -35,12 +35,12 @@ function preview() {
 
 export function homeScreen() {
   justMade = false;
-  const list = state.projects(), any = list.length > 0;
+  const list = state.projects(), any = list.length > 0, some = any || typedIn(state.draft());          // some: there's something to keep, even if it's only the project somebody has started
   const backup = fold('backup', 'Where your plans are kept', [
     h('p', {}, 'Only in this browser, on this device. Nothing you type is sent anywhere, unless you ask the AI for a draft. ', button('What’s sent then?', openSent, { class: 'plain' })),
     h('p', {}, 'If you clear the browser’s data, your plans go with it, so save a backup file now and then.'),
     state.everything().backedUp && h('p', { class: 'hint' }, `Last backup: ${day(state.everything().backedUp)}.`),
-    h('div', { class: 'row-buttons' }, any && button('Save a backup file', saveBackup, { class: 'second' }), button('Open a backup file', openBackup, { class: any ? 'plain' : 'second' }))]);
+    h('div', { class: 'row-buttons' }, some && button('Save a backup file', saveBackup, { class: 'second' }), button('Open a backup file', openBackup, { class: some ? 'plain' : 'second' }))]);
   const learn = h('section', { class: 'home-learn' }, h('h2', {}, 'Learn as you go'), h('p', {}, `${LESSONS.length} tips on how to run a project and why, and ${TERMS.length} terms in plain English.`), learnRows());
   if (any) return { title: 'Your projects', home: true, body: [
     h('ul', { class: 'lines big-lines' }, list.map(rowFor)),

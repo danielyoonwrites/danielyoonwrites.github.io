@@ -78,7 +78,7 @@ export function cleanProject(p = {}) {
   const tasks = items(p.tasks, MOST_TASKS).map(cleanTask).map(t => { if (seen.has(t.id)) t = { ...t, id: uid('t') }; seen.add(t.id); return t; });
   const days = weekdays(p.workdays);
   const b = p.baseline, goals = {};
-  if (p.sprintGoals && typeof p.sprintGoals === 'object') for (const [k, v] of Object.entries(p.sprintGoals)) if (date(k) && line(v, 200)) goals[k] = line(v, 200);
+  if (p.sprintGoals && typeof p.sprintGoals === 'object') for (const [k, v] of Object.entries(p.sprintGoals)) if (date(k) && line(v, 600)) goals[k] = line(v, 600);
   const start = date(p.start) || today();
   return {
     id: line(p.id, 40) || uid('p'), name: line(p.name, 80) || 'Untitled project', goal: block(p.goal, 600),
