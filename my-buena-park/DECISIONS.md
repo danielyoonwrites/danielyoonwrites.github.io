@@ -34,7 +34,7 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 - Untested: whether this look makes people want to use the app.
 - Thrown away: the plain blue top, the line under each tile, "A to Z" in the name of All services, and the other two openings.
 
-### December 22, 2026: an icon for the home screen, then weather warnings, then search (pull request NNN)
+### December 22, 2026: an icon for the home screen, then weather warnings, then search (pull request 183)
 - Dan, after the new opening screen went live: "i like this look a lot more, what can we work on next for this app." Claude offered three things: A, search that works in all three languages (Claude's pick); B, an app icon for the phone's home screen; and C, live weather warnings on Home from the National Weather Service, in place of the typed-in El Niño card.
 - Decision: "let's do B then C. Let's leave out A because i don't have language checkers, unless you do the language checking virgously yourself." Claude said it can: every Spanish and Korean phrase gets compared with official pages in that language, and a separate checker translates it back. That still isn't a native reader, and the notes say so. So the order is the icon, the weather warnings, then search, each in its own pull request.
 - Left out for now, because nothing shows that people want them: train times, and a second city.

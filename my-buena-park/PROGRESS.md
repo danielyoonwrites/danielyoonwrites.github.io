@@ -6,7 +6,7 @@ The app: https://danielyoonwrites.github.io/my-buena-park. Read `SPEC.md`, `DECI
 - Live, and first on the Projects page (newest first, root `DECISIONS.md`): all nine screens in three languages, and scheduled bus times for 381 stops. Made December 20 to 22, 2026, in a private repository, and moved here on December 22 (pull request 176).
 - On December 22, 2026, every fact in the city pack but one was read again on its official page, and every link was opened in a real browser: 84 of 85 work. The last one, the school district's Collaborative page, asks visitors to prove they're human, so Claude can't read it. A person should be able to. Because of that one, the pack's `checked` date still says December 20.
 - The opening screen has real photos, and every screen has a bar at the bottom: Home, Bus, Phone, and Report (pull request 179).
-- It can sit on a phone's home screen with its own icon, and it opens without internet (pull request NNN): `SPEC.md`, "The icon" and "Opening without internet."
+- It can sit on a phone's home screen with its own icon, and it opens without internet (pull request 183): `SPEC.md`, "The icon" and "Opening without internet."
 
 ## What was checked, and what wasn't
 - `node my-buena-park/tests/check.mjs`: 299 checks passed in Chromium on Claude's computer, December 22, 2026. They cover every screen in three languages on a small phone with larger text, 911 in view on every screen, the photos and their credits, trash holidays, old news taking itself down, library hours and closures, bus times against OCTA's printed Route 29 timetable, location (never saved or sent), the icon, the card and the steps on each kind of phone, and opening without internet: during an update, on a slow connection, and on a phone with no room left.
