@@ -62,7 +62,7 @@ The "In force" list right below is every decision that still holds, one line eac
 - November 2, 2026: the offline helper takes the phone's exact copy of a versioned file (`app.js?v=…`) at once; every change to app.js or style.css gets a new `?v=` (the VERSIONS check). Since November 3, 2026, the fonts too (their instructions are fetched again quietly, for next time).
 - October 29, 2026: Cloudflare deploys the server on every merge (Workers Builds, settings in `server/wrangler.jsonc`, build watch paths `*`): the one exception to "no npm." Preview builds stay off.
 - November 3, 2026: the server makes its tables in one trip and reads a session and its invitation in one trip; the read before the count stays, so the owner's list never shows more than 20 for anyone.
-- November 4, 2026: no scheduled reminder for the API key, which expires November 24, 2026 (Dan's "C": he'll remember it); mention it once if a session falls between November 10 and 24.
+- December 22, 2026: a one-time reminder for the API key, which expires January 11, 2027 (Dan: "Remind me in January"): Tuesday, January 5, 2027, 10 a.m. Pacific.
 
 ## Log (oldest first)
 
@@ -528,6 +528,7 @@ The "In force" list right below is every decision that still holds, one line eac
 - Decision: no scheduled reminder for the Anthropic API key (`ANTHROPIC_API_KEY`, saved in Cloudflare), which expires November 24, 2026. Dan will remember it himself. If a session falls between November 10 and 24, mention it once, with every step (`PROGRESS.md`, "Waiting on Dan").
 - Why: Dan chose "C" ("no, you'll remember it yourself") when Claude asked. His reason: not recorded.
 - Turned down: a reminder on Tuesday, November 17, 2026, at 10 a.m. Pacific, as a new session in the Claude app with every step ("A," Claude's recommendation); the same on another day ("B").
+- Status: replaced December 22, 2026. The key that expires January 11, 2027 has a reminder (that day's entry).
 
 ### December 13, 2026: Opus 5.5 stays for now; Sonnet was asked about, not chosen (no pull request)
 - Asked: Dan, December 13, 2026: "what thought level is this app using again? Opus? if so, we can move it to sonnet. can you check for me".
@@ -595,3 +596,10 @@ The "In force" list right below is every decision that still holds, one line eac
 - Turned down: open from the start (it pushes the three choices off the first screen); a "Demo" screen before the app (an extra screen and an extra tap for every visitor); a "Demo" line on every screen (the questions screen already says how many free sets are left, right under the button that uses one); listing that nothing is written ahead for a visitor (true, but a visitor can't see it); "demo" on the website's Projects page (he asked about the app; its line already says "Try it without signing in: 2 free sets of questions a day.").
 - Checks: app section G1 (the words, where it sits, closed and open, big enough to tap, no sideways scroll), G7 (gone once signed in, back after "Sign out") and G12 (not with the passcode); G0 counts the five places the page writes the number. A break made on purpose (the note shown to everyone) failed G7 and G12.
 - Revisit if: Dan wants other words, or wants it open from the start; a limit changes; sign-ups open to anyone (then it isn't a demo).
+
+### December 22, 2026: a reminder for the API key, January 5, 2027 (no pull request)
+- Decision: a one-time reminder to swap the Anthropic API key, which expires January 11, 2027. It replaces November 4, 2026's "no scheduled reminder." On Tuesday, January 5, 2027, at 10 a.m. Pacific, a new session gives Dan every step, and a notification goes to his phone.
+- Why: Dan chose "Remind me in January" when Claude asked whether to swap the key that day or be reminded. His reason: not recorded. The day and the hour are Claude's picks: six days before the key ends, so there's time to fix a mistake.
+- Not decided: how long the next key lasts. Claude recommends "Never": Dan's money is protected by the $100 a month of credits, and each end date is a day the app can stop without anyone noticing. A custom date about a year away works too.
+- Turned down for now: swapping the key on December 22, 2026.
+- Revisit if: he swaps the key before January 5 (then delete the scheduled task, "Reminder: swap the AI key for Living in the Word").
