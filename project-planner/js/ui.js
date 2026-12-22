@@ -1,7 +1,7 @@
 // Building blocks for every screen: making elements, sheets, short messages, dates in words.
 // Text always goes in as text, never as HTML, so nothing anyone types or pastes can run as code.
 
-import { DAY, toNum, weekday, day, daysText } from './engine.js?v=3';
+import { DAY, toNum, weekday, day, daysText } from './engine.js?v=4';
 export { day };
 
 // h('button', { class: 'main', on: { click: … } }, 'Save') makes one element.
@@ -67,7 +67,7 @@ export const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}
 const whole = m => count(Math.floor(m / DAY), 'day'), room = m => m < 0 ? `${daysText(m)} short` : m < DAY ? 'Nothing to spare' : `${whole(m)} to spare`;
 export const standing = plan => plan.paused ? 'Everything left is on hold' : plan.goal && plan.margin !== null ? room(plan.margin) : `Finishes ${day(plan.finishDate)}`;
 // How much one task can move, in a few words.
-export const slack = (p, plan, a) => a.critical ? 'Can’t slip' : a.past ? `Comes after “${p.tasks.find(t => t.id === plan.goal.id).name}”` : `Can wait until ${day(a.latestEndDate)}`;
+export const slack = (p, plan, a) => a.critical ? 'Can’t slip' : a.past ? `Comes after “${p.tasks.find(t => t.id === plan.goal.id).name}”` : `Can ${a.wait ? 'take' : 'wait'} until ${day(a.latestEndDate)}`;
 // What a change does: how the plan stands now, and how it stood before if that's different. `better` says which way it went.
 export function moved(was, is) {
   const now = is.finishDate || is.paused ? standing(is) : '';
@@ -107,7 +107,7 @@ export function announce(text) { const el = sheets.at(-1)?.voice || pageVoice; e
 // While somebody is still typing (no day yet, or a year like 2, 20, 202), nothing happens. A date left half typed goes back to the last whole one.
 let inUse = null;          // the field being typed in: between its month and its day, the browser says for a moment that nothing has the focus
 export function dateBox(label, value, pick, { required, ...props } = {}) {
-  let last = value || ''; const good = el => el.value ? el.value >= '2000-01-01' && el.value <= '2099-12-31' : !required && !el.validity.badInput;
+  let last = value || ''; const good = el => el.value ? el.value >= el.min && el.value <= el.max : !required && !el.validity.badInput;
   const take = el => { if (good(el) && el.value !== last) { last = el.value; pick(last || null); } };
   return h('input', { type: 'date', min: '2000-01-01', max: '2099-12-31', required, value: last, 'aria-label': label, ...props, on: {
     change: e => { inUse = e.target; take(e.target); inUse = null; }, blur: e => { if (good(e.target)) take(e.target); else e.target.value = last; } } });

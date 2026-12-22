@@ -22,7 +22,7 @@ const HOW = p => `How to break it down:
 - People will do this work, not an AI. Give the time each task takes a person, in days of full work. Two hours is 0.25.
 - The app plans for one person, who does one thing at a time. If the project names somebody else for a task, a person or a team, end its line with “who:” and that name. Their work goes on alongside.
 - Keep tasks between a quarter of a day and 5 days. Split anything bigger.
-- Waiting (an approval, a delivery, paint drying) gets its own line that starts with “Wait for.”
+- Waiting (an approval, a delivery, paint drying) gets its own line that starts with “Wait for.” Count its days on the calendar, weekends too.
 - Something that happens on a set day (a wedding, a class, an inspection) is an event. Everything it needs comes before it.
 - After “after,” list only the tasks that truly have to finish first. If two could happen at the same time, don’t link them.
 - Mark each task must, should or could.

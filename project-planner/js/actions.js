@@ -1,26 +1,27 @@
 // What the buttons do. Each one changes the project, then says what happened, with a way back.
 
-import { planFor, isSet, lastDayOf, settle, onHold, quoted, takeBaseline, withoutTask } from './engine.js?v=3';
-import { toast, day, count, moved, download, copyText, fileName } from './ui.js?v=3';
-import { planAsText, calendarFile } from './read.js?v=3';
-import { openNote } from './notes.js?v=3';
-import { uid, MOST_TASKS } from './store.js?v=3';
-import * as state from './state.js?v=3';
+import { planFor, isSet, lastDayOf, settle, onHold, quoted, takeBaseline, withoutTask } from './engine.js?v=4';
+import { toast, day, count, moved, download, copyText, fileName } from './ui.js?v=4';
+import { planAsText, calendarFile } from './read.js?v=4';
+import { openNote } from './notes.js?v=4';
+import { openTask } from './tasks.js?v=4';
+import { uid, MOST_TASKS } from './store.js?v=4';
+import * as state from './state.js?v=4';
 
 const name = t => `“${t.name}”`;
 
-// Says what was done and whether the finish moved. After a baseline, a moved finish also asks why.
-export function tell(r, text) {
+// Says what was done and whether the finish moved. After a baseline, a moved finish also asks why. `ask` is a button that's more useful than that.
+export function tell(r, text, ask) {
   if (!r) return;
   // With an event ahead, its day stays, and it's the room before it that changes.
   const was = r.before.goal, is = r.after.goal;
   if (was && is && r.after.margin !== null) {
     const m = moved(r.before, r.after), why = r.is.baseline && was.on !== is.on && ['Write why', () => openNote(r.is.id, { type: 'change', text: `${name(r.is.tasks.find(t => t.id === is.id))} moved from ${day(was.on)} to ${day(is.on)} because ` })];
-    return toast([text, m.before && `${m.now} now.`].filter(Boolean).join(' '), why, ['Undo', r.undo]);
+    return toast([text, m.before && `${m.now} now.`].filter(Boolean).join(' '), ask || why, ['Undo', r.undo]);
   }
   const a = r.before.finishDate, b = r.after.finishDate, shifted = a && b && a !== b && !r.after.allDone && !is;
   const why = shifted && r.is.baseline && ['Write why', () => openNote(r.is.id, { type: 'change', text: `The finish moved from ${day(a)} to ${day(b)} because ` })];
-  toast([text, shifted && (b < a ? `The finish moves up to ${day(b)}.` : `The finish moves to ${day(b)}.`)].filter(Boolean).join(' '), why, ['Undo', r.undo]);
+  toast([text, shifted && (b < a ? `The finish moves up to ${day(b)}.` : `The finish moves to ${day(b)}.`)].filter(Boolean).join(' '), ask || why, ['Undo', r.undo]);
 }
 
 // Is there room for more tasks? If not, it says so, and nothing that was typed is lost.
@@ -34,10 +35,12 @@ const patch = (p, id, change) => ({ ...p, tasks: p.tasks.map(t => t.id === id ? 
 export function finishTask(pid, id) {
   const now = state.now(), t = state.project(pid).tasks.find(x => x.id === id); let more = null;
   const doneOn = isSet(t) && lastDayOf(t) < now ? lastDayOf(t) : now;            // an event was over on its own day, even if it's ticked off later
-  const r = state.change(pid, p => { more = settle(patch(p, id, { status: 'done', doneOn, startedOn: t.startedOn || null }), now, id); return more.p; });
+  // Without a start, nobody knows when it was done. Ticked off after noon, it was probably today's work, so the day is used up. In the morning, it was probably done before.
+  const r = state.change(pid, p => { more = settle(patch(p, id, { status: 'done', doneOn, startedOn: t.startedOn || null, thatDay: state.isAfternoon() }), now, id); return more.p; });
   if (r.after.allDone) return toast(`${name(t)} is done, and so is the project.`, ['Undo', r.undo]);
   const extra = more.reached.length ? ` Milestone reached: ${quoted(more.reached.map(m => m.name), { end: '.' })}` : more.waiting.length ? ` The wait has started: ${quoted(more.waiting.map(m => m.name.replace(/^wait:\s*/i, '')), { end: '.' })}` : '';
-  tell(r, `Done: ${t.name}.${extra}${r.after.paused ? ' Everything left is on hold.' : ''}`);
+  // Somebody may tick it off on Monday, though it was finished on Friday. That matters if the plan had it done by then, or if a wait begins with it: that's a whole weekend.
+  tell(r, `Done: ${t.name}.${extra}${r.after.paused ? ' Everything left is on hold.' : ''}`, (more.waiting.length > 0 || t.kind === 'work' && r.before.tasks.get(id)?.ranOver) && ['Finished earlier?', () => openTask(pid, id)]);
 }
 export function startTask(pid, id) {
   const now = state.now(), p = state.project(pid), t = p.tasks.find(x => x.id === id), early = p.tasks.filter(x => t.needs.includes(x.id) && x.status !== 'done');

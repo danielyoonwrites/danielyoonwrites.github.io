@@ -45,7 +45,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const POTLUCK = `# The place
 1 | Pick a date | 0.5 days | none | must
 2 | Reserve the park shelter | 1 day | after 1 | must
-3 | Wait for the permit | 5 days | after 2 | must
+3 | Wait for the permit | 7 days | after 2 | must
 # The people
 4 | Make the flyer | 1 day | after 1 | must
 5 | Hand out flyers | 2 days | after 4 | must | Sam
@@ -61,7 +61,7 @@ function project(text = POTLUCK, more = {}) {
   return { id: 'demo', name: 'Neighborhood potluck', goal: 'forty neighbors have eaten together and the park is clean', start: TODAY, due: null, tasks: made.tasks, unsure: made.unsure,
     notes: read.risks.map(r => ({ id: uid('n'), type: 'risk', ...r, on: TODAY })), ...more };
 }
-const saved = (...projects) => JSON.stringify({ v: 1, ...cleanAll({ projects }) });
+const saved = (...projects) => JSON.stringify({ v: 2, ...cleanAll({ projects }) });
 
 // ---------- The AI server's stand-in: nothing is sent anywhere, and nothing costs money ----------
 // `ai` says what it answers: { status, owner, draft }, or null when it can't be reached. Unless a part says otherwise, there's no AI yet.
@@ -176,7 +176,7 @@ const PARTS = {
       await page.getByLabel('Due').fill('2026-12-01'); await tap('Next'); check('a due date before the start is caught', await toast(), 'It’s due before it starts. Check the two dates.');
       await page.getByLabel('Due').fill('2027-01-16'); await tap('Saturday'); await tap('Next');
       await tap('Make the plan'); check('a task is needed', await toast(), 'Type at least one task.');
-      await page.locator('[data-key=list]').fill('Pick a date, ½ day\nReserve the park shelter, 1 day\nWait for the permit, 5 days\nMake the flyer\nHost the potluck, 1 day');
+      await page.locator('[data-key=list]').fill('Pick a date, ½ day\nReserve the park shelter, 1 day\nWait for the permit, 6 days\nMake the flyer\nHost the potluck, 1 day');
       check('it says what it read', (await page.locator('[data-key=said-list]').innerText()).trim(), '5 tasks read, 4 lengths. 1 without a length.');
       await page.reload(); await page.waitForSelector('main'); check('a half-made plan is still there after a reload', (await page.locator('[data-key=list]').inputValue()).split('\n').length, 5);
       await tap('Make the plan'); await page.waitForSelector('.finish-date');
@@ -219,7 +219,7 @@ const PARTS = {
 
   // The most important habit: what really has to come first?
   async order() {
-    await part('order', { store: saved(project('Pick a date, ½ day\nReserve the park shelter, 1 day\nWait for the permit, 5 days\nMake the flyer, 1 day\nHand out flyers, 2 days\nHost the potluck, 1 day')) }, async ({ page, open, tap, check, toast, act, finish, one, has, title, back, top }) => {
+    await part('order', { store: saved(project('Pick a date, ½ day\nReserve the park shelter, 1 day\nWait for the permit, 1 week\nMake the flyer, 1 day\nHand out flyers, 2 days\nHost the potluck, 1 day')) }, async ({ page, open, tap, check, toast, act, finish, one, has, title, back, top }) => {
       await open('#/p/demo'); check('one after the other', await finish(), 'Mon, Jan 4');
       check('the tip', await has('The app assumed each task waits for the one above it.'));
       await tap('Check the order'); check('the first question', await page.locator('.ask').innerText(), 'What has to be finished before you can start “Reserve the park shelter”?');
@@ -249,18 +249,20 @@ const PARTS = {
       await tap('Save as the baseline'); check('the baseline', [(await one()).baseline.finish, await toast()], ['2026-12-29', 'Saved. This plan finishes Dec 29, and you’ll see it as thin grey lines from now on.']);
       await tap('Start: Pick a date'); check('started', [(await task('Pick a date')).status, (await task('Pick a date')).startedOn], ['doing', TODAY]);
       await day('2026-12-23'); check('two days later the date has moved by itself', await finish(), 'Thu, Dec 31'); check('and says from where', await has('The baseline said Dec 29.'));
-      await tap('Done: Pick a date'); check('done', await toast(), 'Done: Pick a date. The finish moves up to Dec 30.');
+      await tap('Done: Pick a date'); check('done today, the way the plan had it by then, so nothing moves', [await toast(), await finish(), await page.locator('.toast.on button').allInnerTexts()], ['Done: Pick a date.', 'Thu, Dec 31', ['Finished earlier?', 'Undo']]);
+      await act('Finished earlier?'); await page.locator('[data-key=date-doneOn]').fill(TODAY); await page.locator('[data-key=date-doneOn]').blur(); await tap('Close'); check('it was done two days ago', await toast(), 'Saved. The finish moves up to Dec 30.');
       await act('Write why'); check('a change note opens with the words in it', [await title(), await page.locator('dialog textarea').first().inputValue()], ['Change', 'The finish moved from Dec 31 to Dec 30 because ']);
       await tap('Save'); check('left as it was, there’s nothing to save yet: it waits for the reason', [await title(), await page.evaluate(() => document.activeElement.tagName), (await one()).notes.length], ['Change', 'TEXTAREA', 1]);
       await page.keyboard.press('Escape'); await page.waitForTimeout(80); check('and closing it keeps nothing', (await one()).notes.length, 1);
       await tap('Start: Reserve the park shelter'); await tap('Done: Reserve the park shelter');
-      check('a wait starts by itself', [(await task('Wait for the permit')).status, await toast()], ['doing', 'Done: Reserve the park shelter. The wait has started: “Wait for the permit.” The finish moves up to Dec 29.']);
+      check('a wait starts by itself', [(await task('Wait for the permit')).status, await toast()], ['doing', 'Done: Reserve the park shelter. The wait has started: “Wait for the permit.”']);
       await act('Undo'); check('undo puts both back', [(await task('Reserve the park shelter')).status, (await task('Wait for the permit')).status], ['doing', 'todo']);
       await tap('Done: Reserve the park shelter');
-      for (const name of ['Wait for the permit', 'Make the flyer', 'Hand out flyers', 'Count who is coming', 'Buy plates and drinks', 'Rent a popcorn machine']) { if (await page.getByRole('button', { name: `Start: ${name}` }).count()) await tap(`Start: ${name}`); await tap(`Done: ${name}`); }
+      await tap('Start: Make the flyer'); await tap('Done: Make the flyer'); check('what’s done on the day it began was done today, so nobody asks', await page.locator('.toast.on button').allInnerTexts(), ['Undo']);
+      for (const name of ['Wait for the permit', 'Hand out flyers', 'Count who is coming', 'Buy plates and drinks', 'Rent a popcorn machine']) { if (await page.getByRole('button', { name: `Start: ${name}` }).count()) await tap(`Start: ${name}`); await tap(`Done: ${name}`); }
       check('the milestone is reached by itself', (await task('The potluck is over and the park is clean')).status, 'done');
       await open('#/p/demo/tasks'); await page.locator('.fold-name', { hasText: 'Finished' }).click(); await page.getByRole('button', { name: /^Buy plates and drinks/ }).click(); await page.locator('dialog [data-key=fold-task-more] summary').click(); await tap('It isn’t done after all'); await tap('Close');
-      check('a task that isn’t done after all takes the milestone behind it along', [(await task('Buy plates and drinks')).status, (await task('The potluck is over and the park is clean')).status, (await task('The potluck is over and the park is clean')).doneOn, await toast()], ['todo', 'todo', null, 'Saved. “The potluck is over and the park is clean” isn’t done either.']);
+      check('a task that isn’t done after all takes the milestone behind it along', [(await task('Buy plates and drinks')).status, (await task('The potluck is over and the park is clean')).status, (await task('The potluck is over and the park is clean')).doneOn, await toast()], ['todo', 'todo', null, 'Saved. “The potluck is over and the park is clean” isn’t done either. The finish moves to Dec 24.']);
       await act('Undo'); check('undo puts both back where they were', [(await task('Buy plates and drinks')).status, (await task('The potluck is over and the park is clean')).status], ['done', 'done']); await open('#/p/demo');
       check('the project is finished, next to what was planned', [await page.locator('.finish-label').innerText(), await has('Every task is done.'), await has('The baseline said Dec 29.')], ['Finished', true, true]);
       await tap('Write down what you learned'); await tap('Save'); check('the three questions alone aren’t a note', [await title(), (await one()).notes.length], ['Note', 1]); await page.keyboard.type('start the permit sooner'); await tap('Save'); check('the last note', (await one()).notes[0].text.endsWith('start the permit sooner'));
@@ -269,7 +271,7 @@ const PARTS = {
 
   // A due date, and what to do when the plan doesn't fit.
   async fit() {
-    await part('fit', { store: saved(project(POTLUCK.replace('the permit | 5 days', 'the permit | 2 days'))) }, async ({ page, open, tap, check, has, toast, act, finish, one, sheets }) => {
+    await part('fit', { store: saved(project(POTLUCK.replace('the permit | 7 days', 'the permit | 2 days'))) }, async ({ page, open, tap, check, has, toast, act, finish, one, sheets }) => {
       await open('#/p/demo'); await tap('Set one'); await page.getByLabel('Due date').fill('2026-12-25'); check('the answer shows right away', await has('½ day late.'));
       await tap('Use this date'); check('saved', [(await one()).due, await has('½ day late.'), await sheets()], ['2026-12-25', true, 0]);
       await tap('Make it fit'); const ways = await page.locator('.ways strong').allInnerTexts();
@@ -282,7 +284,7 @@ const PARTS = {
     await part('fit-over', { store: saved(project('1 | Bake the cake | 1 day | none\n2 | Event: The party | 1 day | after 1 | must | on 2026-12-21\n3 | Clean up | 1 day | after 2', { notes: [] })) }, async ({ page, open, tap, check, has, one }) => {
       await open('#/p/demo'); for (const n of ['Bake the cake']) { await tap(`Start: ${n}`); await tap(`Done: ${n}`); } await tap('Yes, it’s done').catch(() => {}); await open('#/p/demo/tasks'); if ((await one()).tasks[1].status !== 'done') { await page.getByRole('button', { name: /^The party/ }).click(); await tap('Done'); }
       await open('#/p/demo'); await tap('Set one'); await page.getByLabel('Due date').fill('2026-12-21'); check('a due date on a day that’s over with isn’t called “nothing to spare”', [await has('“The party” was that day, so nothing that’s left can be late for it.'), await has('It fits, with nothing to spare.')], [true, false]);
-      await page.getByLabel('Due date').fill('2026-12-23'); check('another day counts as always', await has('2 work days to spare.'));
+      await page.getByLabel('Due date').fill('2026-12-23'); check('another day counts as always: today was the party, and tomorrow somebody cleans up', await has('1 work day to spare.'));
     });
     await part('fit-musts', { store: saved(project('Paint the walls, 3 days\nPaint the trim, 2 days\nMove the bed back, 1 day', { due: '2026-12-22' })) }, async ({ open, tap, has, check, title, page, one }) => {
       await open('#/p/demo'); await tap('Make it fit'); check('when everything is a must, it says so', await has('Every task is marked as a must.'));
@@ -290,6 +292,101 @@ const PARTS = {
     });
   },
 
+  // Paint dries on Sunday, too.
+  async wait() {
+    const shelves = `1 | Paint the wall | 5 days | none | must
+2 | Wait for the paint to dry | 2 days | after 1 | must
+3 | Hang the shelves | 1 day | after 2 | must
+4 | Order the lamp | 1 day | none | must | Sam
+5 | Wait for the lamp | 5 business days | after 4 | must
+6 | Hang the lamp | 1 day | after 3, 5 | must`;
+    await part('wait', { store: saved(project(shelves, { notes: [], unsure: undefined })) }, async ({ page, open, tap, check, toast, finish, task }) => {
+      const says = name => page.locator(`.bar-row[aria-label^="${name}"]`).getAttribute('aria-label'), box = name => page.locator(`.bar-row[aria-label^="${name}"] .bar`).evaluate(b => { const t = b.parentElement.getBoundingClientRect(), r = b.getBoundingClientRect(); return [r.left - t.left, r.right - t.left].map(x => Math.round(x * 10) / 10); });
+      const edit = async name => { await open('#/p/demo/tasks'); await tap(new RegExp(`^${name}`), { exact: undefined }); };
+      await open('#/p/demo');
+      check('painted on Friday, dry on Sunday, shelves on Monday', [await says('Paint the wall'), await says('Wait for the paint'), await says('Hang the shelves'), await finish()], ['Paint the wall, Dec 21–25, can’t slip', 'Wait for the paint to dry, Dec 26–27, can’t slip', 'Hang the shelves, Dec 28, can’t slip', 'Tue, Dec 29']);
+      const [paint, dry, hang] = [await box('Paint the wall'), await box('Wait for the paint'), await box('Hang the shelves')];
+      check('the hollow bar fills the weekend between them', [Math.abs(dry[0] - paint[1]) < 1, Math.abs(hang[0] - dry[1]) < 1, Math.round((dry[1] - dry[0]) / (paint[1] - paint[0]) * 10) / 10], [true, true, .4]);
+      check('5 business days is a week on the calendar', [(await task('Wait for the lamp')).days, await says('Wait for the lamp')], [7, 'Wait for the lamp, Dec 22–28, can’t slip']);
+      await edit('Wait for the paint');
+      check('its length is asked in days on the calendar', await page.locator('dialog .field .hint').first().innerText(), 'In days, weekends too. Think of the last time.');
+      check('it has no note, so nothing says it does', await page.locator('dialog summary .fold-extra').count(), 0);
+      check('and one tap can make it a week', await page.locator('dialog .field').first().getByRole('button').allInnerTexts(), ['½', '1', '2', '3', '7', '14']);
+      await tap('7 days, a week'); check('a week from Saturday ends on Friday, and the weekend after it is spare', await page.locator('dialog .state p').innerText(), 'Dec 26 – Jan 1. It can take until Jan 3. That’s 2 days of float, weekends included.');
+      await tap('Close'); check('the finish', [await toast(), await open('#/p/demo').then(finish), await says('Wait for the paint'), await says('Hang the shelves')], ['Saved. The finish moves to Jan 5.', 'Tue, Jan 5', 'Wait for the paint to dry, Dec 26 – Jan 1, can take until Jan 3', 'Hang the shelves, Jan 4, can’t slip']);
+      const tail = await page.locator('.bar-row[aria-label^="Wait for the paint"] .tail').evaluate(b => Math.round(b.getBoundingClientRect().right - b.parentElement.getBoundingClientRect().left)); check('its thin line goes up to Monday morning, when the shelves begin', Math.abs(tail - (await box('Hang the shelves'))[0]) <= 1);
+      await edit('Wait for the lamp'); check('a wait with room says how long it can take', await page.locator('dialog .state p').innerText(), 'Dec 22–28. It can take until Jan 4. That’s 7 days of float, weekends included.');
+      check('and why it’s 7 days is in its note', [await page.locator('dialog summary .fold-extra').innerText(), await page.locator('dialog [data-key=note]').inputValue()], ['Has a note', '5 business days']);
+      await tap('Close'); await open('#/p/demo'); check('more help wouldn’t change this one, so nothing says it would', await page.getByText('any number of helpers').count(), 0);
+      await tap('Scrum'); const line = name => page.locator('.items li', { hasText: name }).locator('small').innerText(); check('in a sprint, a wait has its length, too', await line('Wait for the paint'), '7 days of waiting');
+      await tap('Start: Order the lamp'); await tap('Done: Order the lamp'); check('and once it has begun, the day it’s over', [await line('Wait for the lamp'), await line('Paint the wall')], ['Waiting until Dec 28', '5 days']);
+    });
+    // Friday evening the wall was finished, and the paint began to dry. Now it's Monday.
+    await part('wait-help', { store: saved(project('1 | Paint the wall | 2 days | none | must\n2 | Paint the door | 2 days | none | must\n3 | Wait for the paint to dry | 2 days | after 1, 2 | must', { notes: [], unsure: undefined })) }, async ({ page, open, tap, check, finish }) => {
+      const help = () => page.locator('.view .hint', { hasText: 'helpers' }).allInnerTexts();
+      await open('#/p/demo'); check('one person paints until Thursday, two until Tuesday: what more help would change is said in dates', [await finish(), await help()], ['Sat, Dec 26', ['With any number of helpers, it could be done on Dec 24. With the people on it now, it’s Dec 26.']]);
+      await open('#/p/demo/tasks'); await tap(/^Paint the door/, { exact: undefined }); await page.locator('dialog').getByLabel('Someone else’s name').fill('Sam'); await page.keyboard.press('Tab'); await tap('Close'); await open('#/p/demo'); check('with a second person it’s that day, and nothing is left to say', [await finish(), await help()], ['Thu, Dec 24', []]);
+    });
+    const wall = project('1 | Paint the wall | 1 day | none | must\n2 | Wait for the paint to dry | 2 days | after 1 | must\n3 | Wait for the lamp | none | must\n4 | Hang the lamp | 1 day | after 2, 3 | must', { notes: [], unsure: undefined, start: '2026-12-18' });
+    wall.tasks = wall.tasks.map((t, i) => i > 1 ? t : { ...t, startedOn: '2026-12-18', ...(i ? { status: 'doing' } : { status: 'done', doneOn: '2026-12-18' }) });
+    await part('wait-over', { store: saved(wall) }, async ({ page, open, tap, check }) => {
+      await open('#/p/demo/coach'); check('dry since Sunday evening: the coach asks', await page.getByText('Is the wait over for “Wait for the paint to dry”?').count(), 1);
+      await open('#/p/demo/tasks'); const ask = page.locator('.ask-length'); check('a wait without a length: weekends count, and a week is one tap', [await ask.locator('span').first().innerText(), await ask.getByRole('button').allInnerTexts()], ['How many days, weekends too?', ['½', '1', '2', '3', '7', '14']]);
+      await open('#/p/demo'); await tap('Done: Wait for the paint to dry'); await page.locator('.fold-name', { hasText: 'Finished' }).click();
+      check('done on Monday: it took the whole weekend', await page.locator('.done-list li', { hasText: 'Wait for the paint' }).locator('small').innerText(), 'Dec 18–21, guess 2 days, took 3 days');
+    });
+    await part('wait-up', { store: saved(wall) }, async ({ page, open, tap, check, finish, one }) => {
+      const line = () => page.locator('.today li, .items li, .cards li', { hasText: 'Wait for the paint' }).first().locator('small').innerText();
+      await open('#/p/demo'); check('dry since Sunday evening, and nobody has said so: it’s in nobody’s way', [await line(), await finish(), await page.locator('.bar-row[aria-label^="Wait for the paint"]').getAttribute('aria-label')], ['Should be over by now', 'Tue, Dec 22', 'Wait for the paint to dry, Dec 18–20, can take until Dec 21']);
+      await tap('Scrum'); const scrum = await line(); await tap('Kanban'); check('Scrum and Kanban say it, too', [scrum, await line()], ['Should be over by now', 'Waiting, day 3. Should be over by now']);
+      await open('#/p/demo/tasks'); await tap(/^Wait for the paint/, { exact: undefined }); check('its own page says what to do', await page.locator('dialog .state p').innerText(), 'Dec 18–20. Its time is up. If it isn’t over yet, give it more days.');
+      await tap('7 days, a week'); check('not dry yet', await page.locator('dialog .state p').innerText().then(t => t.slice(0, 10)), 'Dec 18–25.');
+      await page.locator('[data-key=date-startedOn]').fill('2026-12-16'); await page.locator('[data-key=date-startedOn]').blur(); check('it began earlier than that', [await page.locator('dialog .field-name').first().innerText(), await page.locator('dialog .state p').innerText().then(t => t.slice(0, 10))], ['Waiting since', 'Dec 16–23.']);
+      await page.locator('[data-key=date-startedOn]').fill('2026-12-30'); await page.locator('[data-key=date-startedOn]').blur(); check('but not on a day that’s still to come', await page.locator('[data-key=date-startedOn]').inputValue(), '2026-12-16');
+      await tap('Close'); check('kept', await one().then(p => [p.tasks[1].startedOn, p.tasks[1].days]), ['2026-12-16', 7]);
+    });
+    // Finished on Friday, ticked off on Monday: the paint has been drying since Friday.
+    const late = { ...wall, tasks: wall.tasks.slice(0, 2).concat({ ...wall.tasks[3], needs: [wall.tasks[1].id] }).map((t, i) => ({ ...t, ...(i ? { status: 'todo', startedOn: null } : { status: 'doing', doneOn: null }) })) };
+    await part('wait-earlier', { store: saved(late) }, async ({ page, open, tap, check, toast, finish, one, words }) => {
+      const doneOn = async on => { const box = page.locator('[data-key=date-doneOn]'); await box.fill(on); await box.blur(); };
+      await open('#/p/demo'); await tap('Done: Paint the wall'); check('ticked off on Monday, the paint begins to dry on Monday', [await toast(), await finish()], ['Done: Paint the wall. The wait has started: “Wait for the paint to dry.”', 'Thu, Dec 24']);
+      check('unless it was finished earlier', await page.locator('.toast.on button').allInnerTexts(), ['Finished earlier?', 'Undo']);
+      await tap('Finished earlier?'); check('its page opens', [await page.locator('dialog .task-name').inputValue(), await page.locator('dialog .state p').innerText()], ['Paint the wall', 'Finished Dec 21. Started Dec 18.']);
+      await doneOn('2026-12-24'); check('not on a day that’s still to come', await page.locator('[data-key=date-doneOn]').inputValue(), '2026-12-21');
+      await doneOn('2026-12-18'); await page.locator('dialog').getByRole('button', { name: 'Close' }).first().click(); await page.waitForTimeout(80);
+      check('on Friday: the wait goes along, and the shelves can go up today', [await toast(), await finish(), await one().then(p => p.tasks.map(t => [t.status, t.startedOn, t.doneOn]))], ['Saved. The finish moves up to Dec 21.', 'Mon, Dec 21', [['done', '2026-12-18', '2026-12-18'], ['doing', '2026-12-18', null], ['todo', null, null]]]);
+      await tap('Undo'); check('and back again', await one().then(p => p.tasks[1].startedOn), TODAY);
+    });
+    // The same for a milestone: it was reached on Saturday, and somebody says so on Monday. It has one day, not a first and a last one.
+    await part('reached', { store: saved(project('1 | Buy ice | 1 day | none | must\n2 | The ice is here | 0 days | after 1 | must\n3 | Make lemonade | 1 day | none | must', { notes: [], unsure: undefined })) }, async ({ page, open, tap, check, one }) => {
+      const line = () => page.locator('.done-list li', { hasText: 'The ice is here' }).locator('small').innerText();
+      await open('#/p/demo'); await tap('Start: Buy ice'); await tap('Done: Buy ice'); await open('#/p/demo/tasks'); await page.locator('.fold-name', { hasText: 'Finished' }).click(); const was = await line(); await page.getByRole('button', { name: /^The ice is here/ }).click();
+      check('its page says when it was reached', [was, await page.locator('dialog .state p').innerText()], ['Dec 21', 'Reached Dec 21.']);
+      await page.locator('[data-key=date-doneOn]').fill('2026-12-19'); await page.locator('[data-key=date-doneOn]').blur(); await tap('Close'); check('and it can have been earlier', [await line(), await one().then(p => [p.tasks[1].startedOn, p.tasks[1].doneOn])], ['Dec 19', ['2026-12-19', '2026-12-19']]);
+      // Work that's going turns out to be a milestone. It waits for what it needs, like any other, and its page says so right away.
+      await page.getByRole('button', { name: /^Make lemonade/ }).click(); await page.locator('dialog').getByRole('button', { name: 'Start', exact: true }).click(); await page.waitForTimeout(80);
+      await page.locator('[data-key=quick-add]').fill('Buy lemons, 2 days'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); await page.getByRole('button', { name: /^Make lemonade/ }).click(); await page.locator('dialog [data-key=add-need]').click(); await page.locator('dialog').last().getByRole('checkbox', { name: 'Buy lemons' }).click(); await tap('Use these');
+      await page.locator('dialog [data-key=fold-task-more] summary').click(); await tap('Milestone'); const early = await page.locator('dialog .state p').innerText().then(t => t.slice(0, 7)); await tap('Close'); check('a milestone is never half done', [early, await one().then(p => p.tasks.filter(t => t.name === 'Make lemonade').map(t => [t.kind, t.status, t.startedOn])[0])], ['Dec 23.', ['milestone', 'todo', null]]);
+    });
+    // “Done” on a task's page, though nobody ever tapped “Start.” In the morning, the next task could still begin today. In the afternoon it's today's work, and it stays that.
+    for (const [hour, says] of [['10', ['Tue, Dec 22', 'Wed, Dec 23']], ['15', ['Wed, Dec 23', 'Wed, Dec 23']]]) await part(`wait-noon-${hour}`, { store: saved(project('1 | Sort the books | 1 day | none | must\n2 | Move the shelf | 1 day | after 1 | must\n3 | Put them back | 1 day | after 2 | must', { notes: [], unsure: undefined })) }, async ({ page, open, tap, check, finish, one, day }) => {
+      await page.clock.setFixedTime(new Date(`${TODAY}T${hour}:00:00`)); await open('#/p/demo'); const was = await finish();
+      await open('#/p/demo/tasks'); await tap(/^Sort the books/, { exact: undefined }); await page.locator('dialog').getByRole('button', { name: 'Done', exact: true }).click(); await page.waitForTimeout(80);
+      await open('#/p/demo'); const then = await finish(), kept = await one().then(p => [p.tasks[0].status, p.tasks[0].startedOn, !!p.tasks[0].thatDay]); await day('2026-12-22'); await open('#/p/demo'); check(`ticked off at ${hour}:00: the finish then, and the next morning`, [was, then, await finish(), kept], ['Wed, Dec 23', ...says, ['done', null, hour === '15']]);
+    });
+    // Work and waiting, typed into one line
+    await part('wait-typed', { store: saved(project('1 | Buy paint | 1 day | none | must', { notes: [], unsure: undefined })) }, async ({ page, open, check, toast, one }) => {
+      await open('#/p/demo/tasks'); await page.locator('[data-key=quick-add]').fill('Paint the wall, 1 day, then wait 2 days'); await page.keyboard.press('Enter'); const says = await toast();
+      check('one line, two tasks, and both are named', [says, await one().then(p => p.tasks.slice(-2).map(t => [t.name, t.kind, t.days, t.needs.length]))], ['Added “Paint the wall” and “Wait.”', [['Paint the wall', 'work', 1, 0], ['Wait', 'wait', 2, 1]]]);
+    });
+    // The first version counted waiting in work days, and kept a week of it as 5.
+    const first = JSON.parse(saved(project('1 | Paint the wall | 1 day | none | must\n2 | Wait for the shelves | 5 days | after 1 | must\n3 | Hang the shelves | 1 day | after 2 | must', { notes: [], unsure: undefined }))); first.v = 1;
+    await part('wait-first', { store: JSON.stringify(first) }, async ({ page, open, tap, check, store, finish, one }) => {
+      const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('project-planner:v1'))).then(d => [d.v, d.projects[0].tasks[1].days]);
+      await open('#/p/demo'); check('a plan from the first version keeps its finish', await finish(), 'Tue, Dec 29'); await open('#/p/demo/tasks'); await tap(/^Wait for the shelves/, { exact: undefined }); check('a week of waiting is a week', await page.locator('dialog .field').first().getByRole('button', { pressed: true }).getAttribute('aria-label'), '7 days, a week');
+      await tap('Close'); await open('#/p/demo'); await tap('Start: Paint the wall'); check('and it’s kept that way', await kept(), [2, 7]); await page.reload(); await page.waitForTimeout(80); check('once', [await finish(), (await one()).tasks[1].days], ['Tue, Dec 29', 7]);
+    });
+  },
   // Everything leads up to a day that doesn't move.
   async event() {
     const wedding = `1 | Book the hall | 1 day | none | must
@@ -299,7 +396,7 @@ const PARTS = {
 5 | Return the chairs | 1 day | after 4 | must`, due = '2027-01-30';
     await part('event', { store: saved(project(wedding, { due, notes: [], unsure: undefined })) }, async ({ page, open, tap, has, check, toast, act, finish, one, task, title, sheets, day }) => {
       const about = () => page.locator('.finish > p:nth-of-type(3)').innerText(), label = () => page.locator('.finish-label').innerText();
-      await open('#/p/demo'); check('something that sounds like a big day gets a question', await page.locator('.tip p').innerText(), '“Host the wedding” is planned for Dec 29, as soon as it can be. Does it happen on Jan 30?');
+      await open('#/p/demo'); check('something that sounds like a big day gets a question', await page.locator('.tip p').innerText(), '“Host the wedding” is planned for Dec 28, as soon as it can be. Does it happen on Jan 30?');
       await tap('Yes, on Jan 30'); check('yes: the day becomes the big date, a Saturday too', [await label(), await finish(), await about(), (await task('Host the wedding')).on], ['Host the wedding', 'Sat, Jan 30', '24 work days to spare.', due]);
       check('what comes after it isn’t red', await page.locator('.bar.red').count(), 0); check('it has a mark of its own', [await page.locator('.bar.event').count(), await has('Event, on its own day')], [1, true]);
       await act('Undo'); check('undo', [await label(), (await task('Host the wedding')).kind], ['Finishes', 'work']);
@@ -313,7 +410,7 @@ const PARTS = {
 
       await open('#/p/demo'); await tap('More for this project'); await tap('Name, dates and days off'); await page.getByLabel('Due', { exact: true }).fill('2027-01-02'); check('settings count toward the day too', await page.locator('dialog .sheet-foot b').innerText(), '4 days to spare');
       await tap('Close'); check('a new due date takes the event along', [(await task('Host the wedding')).on, await toast()], ['2027-01-02', 'Saved. “Host the wedding” moved to Jan 2, too.']);
-      await tap('More for this project'); await tap('Name, dates and days off'); await page.getByLabel('Due', { exact: true }).fill('2026-12-26'); await tap('Close'); check('too close: how much is missing, in red', [await about(), await page.locator('.finish .late').innerText()], ['1 day short. The work before it ends Dec 28.', '1 day short.']);
+      await tap('More for this project'); await tap('Name, dates and days off'); await page.getByLabel('Due', { exact: true }).fill('2026-12-26'); await tap('Close'); check('too close: how much is missing, in red', [await about(), await page.locator('.finish .late').innerText()], ['1 day short. The work before it ends Dec 26.', '1 day short.']);
       await tap('Make it fit'); const ways = await page.locator('.ways strong').allInnerTexts(); check('a Saturday wedding can move to a later Saturday, not to a Tuesday', ways.at(-1), 'Move “Host the wedding” to Sat, Jan 2'); check('every other way out gets it ready in time', (await page.locator('.ways .gets').allInnerTexts()).slice(0, -1).every(g => g.startsWith('Ready in time')));
       await tap('Use this: move the event'); check('and the due date moves along', [(await one()).due, (await task('Host the wedding')).on, await about()], ['2027-01-02', '2027-01-02', '4 work days to spare.']);
 
@@ -405,7 +502,7 @@ const PARTS = {
       await act('Set the order'); check('its own sheet', [await title(), await page.locator('dialog .task-name').inputValue()], ['Task', 'Call the caterer']);
       await tap('3 days'); await page.locator('dialog [data-key=add-need]').click(); check('a second sheet on top', await sheets(), 2);
       await page.locator('dialog').last().getByRole('checkbox', { name: 'Count who is coming' }).click(); await tap('Use these');
-      await page.locator('dialog').getByLabel('Someone else’s name').fill('Ana'); await page.keyboard.press('Tab'); await tap('More'.replace('More', 'More'), { role: 'group' }).catch(() => {});
+      await page.locator('dialog').getByLabel('Someone else’s name').fill('Ana'); await page.keyboard.press('Tab');
       await page.locator('dialog [data-key=fold-task-more] summary').click(); await page.waitForTimeout(80); await tap('Could have'); await back();
       const t = await task('Call the caterer'), n = await task('Count who is coming'); check('Back closes the sheet, and everything is kept', [t.days, t.needs, t.who, t.priority, await sheets(), await hash()], [3, [n.id], 'Ana', 'could', 0, '#/p/demo/tasks']);
       // Several ways to close
@@ -525,7 +622,7 @@ const PARTS = {
       await tap('More for this project'); check('a baseline of nothing isn’t offered', [await has('Save as the baseline'), await has('Copy the plan as text')], [false, true]); await tap('Name, dates and days off'); check('the settings', await page.locator('dialog .sheet-foot b').innerText(), 'Everything left is on hold'); await tap('Close');
       await open('#/p/demo/coach'); check('the coach', await has('Everything left is on hold, so there’s nothing to check right now.')); await open(); check('and the list of projects', await page.locator('.big-lines a').first().innerText(), 'Neighborhood potluck\nEverything left is on hold');
       await open('#/p/demo/tasks'); await page.getByRole('button', { name: /^Ready to paint/ }).click(); check('the milestone says what it waits for', await has('It waits for “Get the permit,” which is on hold, so it’s out of the plan for now.')); await tap('Open that one'); await page.waitForTimeout(80);
-      check('and leads there', [await page.locator('dialog .task-name').inputValue(), await has('On hold, and so is what waits for it.')], ['Get the permit', true]); await tap('Pick it up again'); await tap('Close'); await open('#/p/demo'); check('picked up again, everything is back', [await finish(), await page.locator('.finish .hint').count()], ['Wed, Dec 23', 0]);
+      check('and leads there', [await page.locator('dialog .task-name').inputValue(), await has('On hold, and so is what waits for it.')], ['Get the permit', true]); await tap('Pick it up again'); await tap('Close'); await open('#/p/demo'); check('picked up again, everything is back: paint today, the permit until Wednesday, dry on Thursday', [await finish(), await page.locator('.finish .hint').count()], ['Thu, Dec 24', 0]);
     });
     await part('hold-event', { store: saved(project('1 | Order the cake | 1 day | none\n2 | Event: The party | 1 day | after 1 | must | on 2027-01-08', { due: '2027-01-08', notes: [] })) }, async ({ page, open, tap, check, has }) => {
       await open('#/p/demo/tasks'); await page.getByRole('button', { name: /^Order the cake/ }).click(); await page.locator('dialog [data-key=fold-task-more] summary').click(); await tap('Put it on hold'); await tap('Close'); await open('#/p/demo');
@@ -561,6 +658,18 @@ const PARTS = {
 
   // Undo takes back one thing: the last one.
   async undo() {
+    await part('stays', { store: saved(project('Buy a lamp, 1 day\nPaint the wall, 2 days\nSand the floor, 2 days\nLet the floor dry, 2 days, after 3', { unsure: undefined, due: null, notes: [] })) }, async ({ page, open, tap, check, one, day, act }) => {
+      const rows = async () => (await page.locator('.bar-row').allInnerTexts()).map(x => x.split('\n')[0]), names = async () => { const p = await one(); return p.order?.map(id => p.tasks.find(t => t.id === id).name); };
+      await open('#/p/demo'); check('the floor goes first, because it has to dry', await rows(), ['Sand the floor', 'Let the floor dry', 'Paint the wall', 'Buy a lamp']); check('nothing has begun, so there’s no order to remember', (await names()) === undefined);
+      await tap('Start: Sand the floor'); await day('2026-12-22'); await tap('Done: Sand the floor'); await page.waitForTimeout(80); check('ticking it off leaves the rest in its order', await rows(), ['Let the floor dry', 'Paint the wall', 'Buy a lamp']);
+      await tap('Scrum'); await tap('Waterfall'); await day('2026-12-23'); check('and it’s the same the next morning, and after a look at it in sprints', [await rows(), await names()], [['Let the floor dry', 'Paint the wall', 'Buy a lamp'], ['Let the floor dry', 'Paint the wall', 'Buy a lamp']]);
+    });
+    // In sprints of a week the shelf would come before the lamp, because it still fits into the first one. That's only for the sprints.
+    await part('stays-sprint', { store: saved(project('Paint the wall, 2 days\nBuy a lamp, 1 day\nBuild a shelf, 3 days, after 1', { unsure: undefined, due: null, notes: [], sprintWeeks: 1 })) }, async ({ page, open, tap, check, one }) => {
+      const rows = async () => (await page.locator('.bar-row').allInnerTexts()).map(x => x.split('\n')[0]), names = async () => { const p = await one(); return p.order?.map(id => p.tasks.find(t => t.id === id).name); }, all = ['Paint the wall', 'Buy a lamp', 'Build a shelf'];
+      await open('#/p/demo'); await tap('Start: Paint the wall'); check('somebody has begun', await rows(), all); await tap('Scrum'); check('the wall and the shelf fill the first sprint', /Paint the wall[^]*Build a shelf[^]*Next sprint[^]*1 task/.test(await page.locator('main').innerText())); await tap('Waterfall'); check('a look at it in sprints leaves the order alone', [await rows(), await names()], [all, all]);
+      await open('#/p/demo/tasks'); await page.locator('[data-key=quick-add]').fill('Order a mirror, half a day'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); await open('#/p/demo'); check('the order it remembers is the one on the screen, with what’s new', [(await rows()).length, await names()], [4, await rows()]);
+    });
     await part('undo', { store: saved(project(POTLUCK, { unsure: undefined })) }, async ({ page, open, tap, check, toast, act, one, task }) => {
       await open('#/p/demo'); await tap('Start: Pick a date'); check('there’s a way back', await page.locator('.toast.on button', { hasText: 'Undo' }).count(), 1);
       await tap('Kanban'); check('after the next change, the old Undo is gone', await page.locator('.toast.on').count(), 0); await tap('Waterfall');
@@ -932,12 +1041,12 @@ const PARTS = {
     server.owner = { left: 0, why: 'too-many-tries' }; await page.getByLabel('Passcode').fill('guess'); await tap('Open'); check('ten wrong ones', await kit.sees('Too many wrong tries today.') && await words(page.locator('.trouble')), 'Too many wrong tries today. The right one works again tomorrow.');
     await fill({ page, open: async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(60); }, tap }); check('somebody who only guessed still gets the free ones', [await kit.sees('2 free drafts left today.'), await page.locator('.ask-ai .trouble').count()], [true, 0]); await page.evaluate(() => { location.hash = '#/owner'; }); await page.waitForTimeout(60); check('and the page has forgotten the guess', await page.locator('.trouble').count(), 0);
     server.owner = { left: 9, why: '', today: { yours: 1, visitors: 3 }, month: { drafts: 12, cents: 74.4 }, most: { yours: 10, visitors: 20, cents: 6000 }, trouble: { why: 'credit', on: '2026-12-20' } };
-    await page.getByLabel('Passcode').fill(' the right one '); await tap('Open'); await page.waitForTimeout(80); check('the numbers', [await stats(), server.asked.at(-1)], [['1\nyours today\n10 at most', '3\nvisitors’ today\n20 at most', '$0.74\nthis month\n$60.00 at most', '12\ndrafts this month\n6.2 cents each'], ['owner', { passcode: 'the right one' }]]);
+    await page.getByLabel('Passcode').fill(' the right one '); await tap('Open'); await page.waitForTimeout(80); check('the numbers', [await stats(), server.asked.at(-1)], [['1\nyours today\n10 at most', '3\nfrom visitors today\n20 at most', '$0.74\nthis month\n$60.00 at most', '12\ndrafts this month\n6.2 cents each'], ['owner', { passcode: 'the right one' }]]);
     check('what went wrong last', await words(page.locator('.trouble')), 'The API credit was used up on Dec 20. See what’s left.');
     server.draft = said(PARTY); await open('#/new'); await page.getByLabel('Name').fill('Mine'); await tap('Next'); await tap('Next'); await page.waitForTimeout(80); check('his own drafts', await has('9 drafts left today.')); await draftIt(page); await looks(page); check('what one cost, only for him', [server.asked.find(x => x[0] === 'draft')[1].passcode, await has(/^Only you see this: it took \d+ seconds? and cost 6\.56 cents\.$/)], ['the right one', true]);
     check('the passcode stays out of what the app saves and backs up', JSON.stringify(await store()).includes('the right one'), false);
     await open('#/owner'); await page.waitForTimeout(80); await tap('Forget the passcode here'); check('forgotten', [await pass(), await page.getByLabel('Passcode').count()], [null, 1]);
-    server.owner = { left: 0, why: 'setup', error: 'setup', missing: ['a PASSCODE with at least 12 letters'] }; await page.getByLabel('Passcode').fill('x'); await tap('Open'); await page.waitForTimeout(80); check('a secret is missing', await words(page.locator('main .reading')), 'The server is running, but it still needs a PASSCODE with at least 12 letters. Put it in Cloudflare: project-planner, “Settings,” “Variables and Secrets.”');
+    server.owner = { left: 0, why: 'setup', error: 'setup', missing: ['a PASSCODE with at least 12 letters'] }; await page.getByLabel('Passcode').fill('x'); await tap('Open'); await page.waitForTimeout(80); check('a secret is missing', await words(page.locator('main .reading')), 'The server is running, but it still needs a PASSCODE with at least 12 letters. Put it in Cloudflare, under “Runtime variables and secrets,” and tick “Secret” there.');
   }),
   // A passcode that this browser has kept, and that doesn't work right now
   'ai-passcode': () => part('ai-passcode', { ai: { ...AI, draft: { error: 'credit' }, owner: { left: 9, why: '', today: { yours: 1, visitors: 0 }, month: { drafts: 1, cents: 6 }, most: { yours: 10, visitors: 20, cents: 6000 }, trouble: { why: 'credit', on: '2026-12-21' } } }, broken: 'Failed to load resource' }, async kit => { const { page, tap, check, sees, sign, words, server } = kit, go = h => page.evaluate(x => { location.hash = x; }, h), pass = () => page.evaluate(() => localStorage.getItem('project-planner:passcode'));
@@ -946,6 +1055,8 @@ const PARTS = {
     server.owner = { left: 0, why: 'too-many-tries' }; server.draft = { error: 'busy' }; await page.reload(); await fill(kit); check('ten wrong ones from this connection: the free ones are there, and it’s kept for tomorrow', [await sign(), await sees('2 free drafts left today.'), await pass()], ['Too many wrong passcodes today. Yours works again tomorrow.', true, 'the old one, long']);
     await draftIt(page); await sees('The AI has too much to do right now.'); check('it isn’t sent along then', server.asked.filter(x => x[0] === 'draft').map(x => x[1].passcode), ['the old one, long', undefined]);
     server.owner = right; await page.reload(); check('the next day', await sees('9 drafts left today.'));
+    const here = await page.evaluate(() => location.hash); await go('#/owner'); await page.locator('.stats').waitFor(); check('one draft is “1 draft”', await page.locator('.stats li').allInnerTexts(), ['1\nyours today\n10 at most', '0\nfrom visitors today\n20 at most', '$0.06\nthis month\n$60.00 at most', '1\ndraft this month\n6 cents']);
+    server.owner = { ...right, trouble: { why: 'key', on: '2026-12-21' } }; await tap('Check again'); check('the AI turned the key down: where the new one goes, in the words on his screen', await sees('The AI turned the key down on Dec 21.') && await words(page.locator('main .trouble')), 'The AI turned the key down on Dec 21. It may have run out. Make a new key, then put it in Cloudflare, under “Runtime variables and secrets,” as the new ANTHROPIC_API_KEY.'); await go(here); await page.locator('.ask-ai').waitFor();
     server.owner = { left: 0, why: 'passcode' }; await page.reload(); check('it has changed', [await sign(), await sees('2 free drafts left today.'), await pass()], ['Your passcode has changed. Type the new one.', true, null]);
     await page.getByRole('link', { name: 'Type the new one' }).click(); await sees('For the person who runs this app.'); check('and there he can type it', await words(page.locator('main')), 'AI drafts\nFor the person who runs this app.\nThe passcode has changed. Type the new one.\nPasscode\nOpen'); server.owner = right; await page.getByLabel('Passcode').fill('the new one, long'); await tap('Open'); await page.locator('.stats').waitFor(); check('it’s kept', [await pass(), await page.locator('.stats li').count()], ['the new one, long', 4]);
   }),
@@ -989,9 +1100,14 @@ const PARTS = {
       await open('#/p/demo'); check('a screen that can’t be drawn isn’t blank', await words(page.locator('main')), 'Neighborhood potluck: Plan\nThis screen didn’t open\nThe app made a mistake here. Your plans are still saved. The other tabs may still work.\nSave a backup file\nYour projects');
       await page.locator('[data-key=tab-tasks]').click(); await page.waitForTimeout(60); check('and the way to the others is still there', await page.locator('[data-key=quick-add]').count(), 1);
     });
-    await part('safe-row', { store: saved(project(), project('Something else, 1 day', { id: 'fine', name: 'Another one', notes: [] })), broken: 'boom' }, async ({ page, open, check }) => {
-      await breaks(page, 'engine.js', 'export const planFor = (project, now = today()) =>', 'export const planFor = (project, now = today()) => { if (project.id === "demo") throw new Error("boom"); return planned(project, now); };\nconst planned = (project, now) =>');
+    await part('safe-row', { store: saved(project(), project('Something else, 1 day', { id: 'fine', name: 'Another one', notes: [] })), broken: 'boom' }, async ({ page, open, tap, check, one }) => {
+      await breaks(page, 'engine.js', 'export const planFor = (project, now = today(), goal) =>', 'export const planFor = (project, now = today(), goal) => { if (project.id === "demo") throw new Error("boom"); return planned(project, now, goal); };\nconst planned = (project, now, goal) =>');
       await open(); check('one project that can’t be shown doesn’t take the others with it', (await page.locator('.big-lines a').allInnerTexts()).slice(0, 2), ['Neighborhood potluck\nThe app can’t show this one right now.', 'Another one\nFinishes Mon, Dec 21. Next: Something else']);
+    });
+    await part('safe-plan', { store: saved(project()), broken: 'boom' }, async ({ page, open, check, one }) => {
+      const hidden = []; page.removeAllListeners('pageerror'); page.on('pageerror', e => hidden.push(e.message));
+      await breaks(page, 'engine.js', 'export const planFor = (project, now = today(), goal) =>', 'export const planFor = (project, now = today(), goal) => { if (project.tasks.some(t => t.name === "Find a grill")) throw new Error("boom"); return planned(project, now, goal); };\nconst planned = (project, now, goal) =>');
+      await open('#/p/demo/tasks'); await page.locator('[data-key=quick-add]').fill('Find a grill'); await page.keyboard.press('Enter'); await page.waitForTimeout(80); check('a change is saved even if the app can’t work out the plan after it', [(await one()).tasks.some(t => t.name === 'Find a grill'), hidden], [true, ['boom']]);
     });
     await part('safe-button', { store: saved(project()) }, async ({ page, open, tap, check }) => {
       await breaks(page, 'actions.js', 'export function startTask(', 'export function startTask() { throw new Error("boom"); }\nfunction unused('); const hidden = []; page.removeAllListeners('pageerror'); page.on('pageerror', e => hidden.push(e.message));
@@ -1029,7 +1145,7 @@ const behind = () => { const el = document.createElement('div'); el.className = 
 const LONG = project(POTLUCK + '\n10 | A task with averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces and then some more words after it | 12 days | after 9 | could | Bartholomew Featherstonehaugh', { due: '2026-12-28', name: 'The spring neighborhood potluck and block party with everybody on our street' });
 // With a project that's being typed in, and an AI's draft with long words in it
 const HALF = { id: 'half', name: LONG.name, goal: '', start: TODAY, due: '2026-12-28', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' }, WORDY = { text: `${PARTY}\n${POTLUCK}\n12 | Pay for averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces | 3 days | none | could | Bartholomew Featherstonehaugh`, end: 'cut', out: [1], seconds: 40, cents: 6.5, on: 1 };
-const LONGER = JSON.stringify({ v: 1, ...cleanAll({ projects: [LONG], draft: HALF, answers: { demo: WORDY } }) }), DRAFTED = JSON.stringify({ v: 1, ...cleanAll({ draft: HALF, answers: { half: WORDY } }) });
+const LONGER = JSON.stringify({ v: 2, ...cleanAll({ projects: [LONG], draft: HALF, answers: { demo: WORDY } }) }), DRAFTED = JSON.stringify({ v: 2, ...cleanAll({ draft: HALF, answers: { half: WORDY } }) });
 // The dates above the chart, for plans of many lengths and many due dates: do two of them touch, or are there too few to read it by?
 const axes = async () => {
   const { timeline } = await import('./js/plan.js?v=1'), { planFor, addDays } = await import('./js/engine.js?v=1'), chart = document.querySelector('.timeline'), now = '2026-12-21', out = []; let seen = 0;

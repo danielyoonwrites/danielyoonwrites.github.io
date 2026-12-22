@@ -1,8 +1,8 @@
 // Turns a typed or pasted list into tasks, and writes the plan out again (as text to send, and as a calendar file).
 // No page code here, so it can be tested on its own.
 
-import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=3';
-import { uid, cleanTask, cleanLinks, cleanDays, LONGEST } from './store.js?v=3';
+import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=4';
+import { uid, cleanTask, cleanLinks, cleanDays, LONGEST } from './store.js?v=4';
 
 // ---------- Reading a list ----------
 // One rule stands over all of this: nothing goes missing without a word. What can't be read as a length, a day, a link or a person stays in the
@@ -12,8 +12,8 @@ const NUMBER = { half: 0.5, quarter: 0.25, a: 1, an: 1, one: 1, two: 2, three: 3
 const FIGURE = String.raw`(?:\d+(?:[.,]\d+)?(?:\s*[½¼¾]|\s+[13]\/[24])?|[13]\/[24]|[½¼¾])`, WORD = 'an?|one|two|three|four|five|six|seven|eight|nine|ten';
 const AMOUNT = String.raw`(?:(?:${FIGURE}|${WORD})(?:\s+and\s+(?:a\s+)?(?:half|quarter))?|half an?|a quarter of an?|quarter|half)`;
 // “2-3 days” and “two or three days” count as the longer one, because most guesses are too short.
-const LENGTH = String.raw`(?:${FIGURE}[-–—]|(?:${FIGURE}|${WORD})\s+(?:to|or)\s+)?(${AMOUNT})[\s-]*(?:(?:work|working|business|full|whole)[\s-]+)?(d|days?|w|wks?|weeks?|h|hrs?|hours?|mins?|minutes?|months?)`;
-const ABOUT = String.raw`(?:about |around |approx(?:\.|imately)? |ca\.? |~ ?|≈ ?)?`;
+const LENGTH = String.raw`(?:${FIGURE}[-–—]|(?:${FIGURE}|${WORD})\s+(?:to|or)\s+)?(${AMOUNT})[\s-]*(?:(?:work|working|business|week|calendar|elapsed|full|whole|more)[\s-]*)?(d|days?|w|wks?|weeks?|h|hrs?|hours?|mins?|minutes?|months?)`;
+const ABOUT = String.raw`(?:about |around |roughly |approx(?:\.|imately)? |ca\.? |~ ?|≈ ?|at least |at most |up to |no more than )?`;
 // “after 2, 5,” “after 1, 2, and 3,” “after tasks 1-3.” But 7,521 isn't 7 and 521.
 const TASKS = String.raw`#?\d{1,3}(?!\d)(?:(?:\s*(?:,\s*and|,(?!\d{3}(?!\d))|and|&|\+|[-–])\s*|\s+)#?\d{1,3}(?!\d))*`;
 
@@ -22,6 +22,8 @@ const TASKS = String.raw`#?\d{1,3}(?!\d)(?:(?:\s*(?:,\s*and|,(?!\d{3}(?!\d))|and
 const atEnd = (what, start = '') => new RegExp(String.raw`^(${start}.*?[^\s,;:(\[–—-])([\s,;:(\[–—-]+)${what}[)\]]?$`, 'i');
 // “5 days waiting,” “5 days of waiting,” “wait 5 days”
 const waitAtEnd = atEnd(String.raw`(?:${ABOUT}${LENGTH}\s+(?:of\s+)?wait(?:ing)?(?:\s+time)?|wait(?:ing)?\s+${ABOUT}${LENGTH})\.?`);
+// “Wait 3 days for the glue,” “Let it dry for 24 hours before the second coat,” “Allow a day for it to dry”
+const lengthInside = new RegExp(String.raw`^(.*?\S)\s+(?:for\s+)?((?:another\s+)?${ABOUT}${LENGTH})(?![\p{L}\p{N}])(\s*\S.*)$`, 'iu');
 const lengthAtEnd = atEnd(String.raw`${ABOUT}${LENGTH}\.?`), lengthOnly = new RegExp(`^${ABOUT}${LENGTH}[.?]?$`, 'i');
 const afterAtEnd = atEnd(String.raw`(?:after|needs|waits for|depends on)\s*(?:(?:tasks?|steps?|lines?|numbers?)\s*)?(${TASKS})\.?`);
 // What's left of the name then. “Paint (Sam, 2 days)” leaves “Paint (Sam,” so the bracket is closed again.
@@ -42,10 +44,22 @@ function toNumber(amount) {
   const a = amount.toLowerCase().trim(), two = a.match(/^(.+?)\s+and\s+(?:a\s+)?(half|quarter)$/) || a.match(/^([\d.,]+)\s*([½¼¾])$/) || a.match(/^([\d.,]+)\s+(\d\/\d)$/), part = a.match(/^(\d)\/(\d)$/);
   return two ? toNumber(two[1]) + toNumber(two[2]) : part ? part[1] / part[2] : /quarter/.test(a) ? 0.25 : /half/.test(a) ? 0.5 : a in NUMBER ? NUMBER[a] : parseFloat(a.replace(/,(?=\d{3}(?!\d))/g, '').replace(',', '.'));          // “1,200” is a lot, and “1,5” is one and a half
 }
-// In days of work. 0 is a length, too: that's a milestone. Null means the app has no room for it (“500 days”), so it stays where it was.
-function toDays(amount, unit, perWeek) {
-  const n = toNumber(amount), u = unit.toLowerCase(), hours = u[0] === 'h' ? n : /^mi/.test(u) ? n / 60 : null; if (n === 0) return 0;
-  return cleanDays(hours !== null ? Math.max(0.25, Math.ceil(hours / 8 * 4 - 1e-9) / 4) : u[0] === 'w' ? n * perWeek : /^mo/.test(u) ? Math.round(n * perWeek * 52 / 12) : n);
+// How long something takes, in days, for each kind of task. Which kind this one is, is often clear only later (settleKind).
+//   work    goes by the work days: a week is as many as the project has in one, a day has eight hours, and “7 calendar days” are a week's work days
+//   wait    goes on around the clock, weekends too: a week is 7 days, and so are “5 business days”
+//   event   takes the days it's on: a week is 7 of them, “6 business days” have a weekend in between, and it fills its day after eight hours
+// `said` is where the length was read, with the word that says which days they are: “5 business days,” or “Days (business)” in a title. `named` is the number
+// somebody meant, if the app may count another one: with such a word, and from 24 hours on, because that can be a day or three days of work.
+// 0 is a length, too: that's a milestone. A kind the app has no room for (“500 days”) gets null, and if none of them has room, there's no length.
+function toDays(amount, unit, said, perWeek) {
+  const n = toNumber(amount), u = unit.toLowerCase(), hours = u[0] === 'h' ? n : /^mi/.test(u) ? n / 60 : null;
+  const which = said.match(/\b(work(?:ing)?|business|week|calendar|elapsed)[\s-]*d(?:ays?)?\b/i) || said.match(/\((?:in )?(work(?:ing)?|business|week|calendar|elapsed)(?:[\s-]*days?)?\)/i), calendar = /^[ce]/i.test(which?.[1]), business = which && !calendar;
+  const inDays = (perWeek, byHours, byDays) => cleanDays(hours !== null ? Math.max(0.25, Math.ceil(byHours * 4 - 1e-9) / 4) : u[0] === 'w' ? n * perWeek : /^mo/.test(u) ? Math.round(n * perWeek * 52 / 12) : byDays);
+  const as = n === 0 ? { work: 0, wait: 0, event: 0 } : {
+    work: inDays(perWeek, hours / 8, calendar ? Math.ceil(n * perWeek / 7) : n),
+    wait: inDays(7, hours / 24, business ? Math.ceil(n * 7 / 5) : n),
+    event: inDays(7, Math.max(Math.min(1, hours / 8), hours / 24), business ? n + 2 * (Math.ceil(n / 5) - 1) : n) };
+  return Object.values(as).some(x => x !== null) ? { ...as, named: which && u[0] === 'd' ? n : hours >= 24 ? as.wait : null } : null;
 }
 
 // A day, the way people and AIs write it: 2027-04-17, April 17, Sat, Apr 17, 2027. Without a year it's the next one there is. (“April 17, 1800” is a time.)
@@ -109,7 +123,7 @@ const TITLES = Object.entries({
   thing: 'items?|titles?|deliverables?|milestones?|events?|subjects?|goals?|topics?|assignments?',
   called: 'names?',
   about: '(?:task )?descriptions?|summary',
-  days: String.raw`(?:(?:work(?:ing)?|planned|est(?:\.|imated)?|# of|nos?\.? of|number of) ?)*(?:days|hours|hrs?|minutes|mins?|weeks|duration|effort|length)(?: needed| required)?|(?:est(?:\.|imated)? )?time needed|estimated time|lengths?|durations?|estimates?|est\.?|how long(?: it takes)?`,
+  days: String.raw`(?:(?:work(?:ing)?|business|week|calendar|elapsed|planned|est(?:\.|imated)?|# of|nos?\.? of|number of) ?)*(?:days|hours|hrs?|minutes|mins?|weeks|duration|effort|length)(?: needed| required)?|(?:est(?:\.|imated)? )?time needed|estimated time|lengths?|durations?|estimates?|est\.?|how long(?: it takes)?`,
   when: 'day|week|month|hour|times?',                                        // “2 hours” under it is a length, and “9:00” isn't
   after: String.raw`after|needs|waits for|waiting (?:for|on)|depends on|dependenc(?:y|ies)|dependent on|predecessors?|blocked by|prerequisites?`,
   who: String.raw`who|(?:task )?owners?|assigned(?: to)?|assignees?|resources?|resource names?|responsible(?: person| party)?|persons?(?: responsible)?|people|lead|who(?:['’]s| is) (?:doing it|on it|responsible)|volunteers?`,
@@ -207,7 +221,17 @@ function asideIn(cells) {
 }
 
 const setDay = (t, word, day) => { t[/^(on)?$/i.test(word) ? 'on' : 'notBefore'] = day; };
-const setLength = (t, days) => { t.days = days; if (days === 0 && t.kind === 'work') t.kind = 'milestone'; };          // no time at all: that's what a milestone is
+// `as` is what toDays() gives, and `said` are the words it came from. If it isn't the same for every kind, the task keeps all of it, because its kind may
+// still change (settleKind, keepTyped).
+const lengthFor = (kind, as) => as[kind === 'wait' || kind === 'event' ? kind : 'work'];
+// The app counts them another way than somebody wrote them (“2 business days” of waiting are 3 on the calendar), or has no room for that many?
+// Then the words go into the task's note.
+const keepsWords = (as, days) => days === null || as.named !== null && days !== as.named;
+function setLength(t, as, said) {
+  t.days = lengthFor(t.kind, as); if (as.work !== as.wait || as.work !== as.event) t.as = { ...as, said };
+}
+// “Cost: 200,” but only once: “Cost 200” under “Cost” stays the way it is.
+const titled = (text, title) => title && !text.toLowerCase().startsWith(title.toLowerCase()) ? `${title}: ${text}` : text;
 
 // A cell says what it is by itself, and in a table the title above it settles the rest. What it says goes into the task (t), or into its notes:
 // note(text, title, due). `list` is what readList knows about the whole list.
@@ -229,9 +253,9 @@ function readCell(t, c, { kind, title, unit = 'd' } = {}, place, note, list) {
   if (kind === 'notBefore' && toDate(c, from)) { t.notBefore = toDate(c, from); return; }
   if (kind === 'other' || kind === 'notBefore') return note(c, title, toDate(c, from));          // an event may need this day
   const long = may('days') && t.days === null && c.match(lengthOnly), number = t.days === null && (kind === 'days' ? c.match(bareLength) : !kind && (drafted || !many.has(place) && c !== '0') && c.match(bareNumber));
-  const days = long ? toDays(long[1], long[2], perWeek) : number ? toDays(number[1], unit, perWeek) : null, bare = (kind === 'after' || !kind && !number && !/\d,\d{3}(?!\d)/.test(c)) && onlyLinks(c);
+  const said = `${c} ${title || ''}`, length = long ? toDays(long[1], long[2], said, perWeek) : number ? toDays(number[1], unit, said, perWeek) : null, bare = (kind === 'after' || !kind && !number && !/\d,\d{3}(?!\d)/.test(c)) && onlyLinks(c);
   const links = may('after') && !t.after?.length && (linksIn(c) || bare && (kind || drafted || bare.every(n => own.has(n) && n !== t.n)) && bare), most = may('most') && !t.priority && c.match(mostCell), who = c.match(whoCell);
-  if (days !== null) setLength(t, days);
+  if (length) setLength(t, number && unit === 'h' ? { ...length, named: null } : length, titled(c, title));          // a number under “Hours” is hours of work
   else if (links) { t.after = links; const more = linksIn(c) && besideLinks(c); if (more) note(more); }
   else if (most) { t.priority = most[1].toLowerCase(); if (most[2]) note(most[2]); }
   else if (!kind && !t.status && statusCell.test(c)) t.status = statusOf(c);
@@ -239,45 +263,81 @@ function readCell(t, c, { kind, title, unit = 'd' } = {}, place, note, list) {
   else say(c);
 }
 
+// What says by its name that it's waiting: “Wait for the permit,” “Waiting time,” “Wait a few days.” But not “Wait tables” or “Waiting list.” And what dries
+// or rests while nobody works: “Let the paint dry,” “Allow time for it to set,” “Paint drying,” “Dry overnight.” But not “Let Ana do the rest,” “Look up the
+// drying time” or “Buy a drying rack.” And “Rest” by itself is somebody's day off, so nothing else belongs on it.
+const DRIES = 'dry|cure|cool(?: down| off)?|soak|harden|marinate|thaw|rise', FULLY = String.raw`(?:\s+(?:completely|fully|well|out|overnight))?$`;
+const rests = new RegExp(String.raw`^(?:let\b(?!.*\bknow\b|.*\bthe\s+\S+$).*|(?:allow|leave|wait)\b.*\bto)\s(?:${DRIES}|set|rest|chill|settle|sit|stand)${FULLY}|^(?:${DRIES})${FULLY}`
+  + String.raw`|^(?!.*\bthe\s+(?:drying|curing)\b).*\b(?:dries|drying|cures|curing)(?:[\s-]+time)?$|^(?:dry|cure|cool)[\s-]+time$`, 'i');
+const waitsFor = /^wait(?:ing)?(?:\s+(?:time|period))?(?:\s+(?:for|until|till|on|to|before|after|while|overnight|an?|another|some|several|at least|about|up to|\d+)\b|\s*[(,;:]|\s+[–—-]\s|\s*[–—]|$)/i, isWait = name => waitsFor.test(name) || rests.test(name);
+
 // A plain line can end with its length, “after 2,” a day, or all of them, in any order: each of them goes from the end of the name into the task.
 // `earlier` says whether a number belongs to a task that's further up in the list.
 function readEnd(t, { from, perWeek }, earlier) {
+  const words = m => m[0].slice(m[1].length + m[2].length).replace(/[)\]]$/, '');          // what stands there, without the gap and the bracket: “60 weeks”
   for (let k = 0; k < 4; k++) {
     // “Run day on April 24.” An AI may say the day here and in its own cell, too: then once is enough.
     const e = t.name.match(dayAtEnd) || t.name.match(eventDay), day = e && toDate(e[4], from); if (day && (!t.on && !t.notBefore || day === (/^(on)?$/i.test(e[3]) ? t.on : t.notBefore))) { t.name = closed(e[1]); setDay(t, e[3], day); }
     // “after 5” after a plain space is only another task if a length comes first, or if the lines have numbers and 5 is one that came before. “Call Mom after 5” is a time.
     const a = t.after === null && t.name.match(afterAtEnd), its = a ? needsIn(a[3]) : []; if (a && (marked(a[2]) || findLength(a[1]) || t.n !== null && its.every(earlier))) { t.name = closed(a[1]); t.after = its; }
-    const w = t.days === null && t.name.match(waitAtEnd), waiting = w && toDays(w[3] || w[5], w[4] || w[6], perWeek); if (waiting && (w[3] ? isLength(w[1], w[2], w[3], w[4]) : marked(w[2]))) { t.name = closed(w[1]); t.kind = 'wait'; t.days = waiting; }
-    const long = t.days === null && t.name.match(lengthAtEnd), days = long ? toDays(long[3], long[4], perWeek) : null, waits = long && /^wait(ing)?(\b.*\sfor)?$/i.test(long[1]);          // “Wait a day,” “Wait for the paint to dry for 2 days”
-    if (days !== null && (waits || findLength(t.name))) { t.name = waits ? long[1].replace(/\s+for$/i, '') : closed(long[1]); setLength(t, days); }
+    const w = t.days === null && t.name.match(waitAtEnd), waiting = w && toDays(w[3] || w[5], w[4] || w[6], words(w), perWeek); if (waiting?.wait && (w[3] ? isLength(w[1], w[2], w[3], w[4]) : marked(w[2]))) { t.name = closed(w[1]); t.kind = 'wait'; setLength(t, waiting, words(w)); }
+    // “Wait a day,” “Wait another 2 days,” “Let it dry for 2 days,” “Let it sit a day”: these words belong to the length. But “Rent a van for 2 days” stays whole.
+    const long = t.days === null && t.name.match(lengthAtEnd), length = long ? toDays(long[3], long[4], words(long), perWeek) : null, bare = long && long[1].replace(/(?:\s+for)?(?:\s+another)?$/i, ''), waits = long && (rests.test(bare) || (bare !== long[1] || /^wait(ing)?$/i.test(bare)) && isWait(bare));
+    const rest = long && (waits ? bare : closed(long[1])); if (length && (waits || findLength(t.name)) && lengthFor(kindIn(t, rest).kind, length) !== null) { t.name = rest; setLength(t, length, words(long)); }
   }
+  // The length can stand inside, too. “Allow 24 hours to dry” becomes “Allow time to dry.”
+  const m = t.days === null && t.kind === 'work' && t.name.match(lengthInside), name = m && (/^(?:allow|leave)$/i.test(m[1]) ? `${m[1]} time${m[5]}` : `${m[1]}${m[5]}`);
+  if (m && (/^wait(ing)?$/i.test(m[1]) || rests.test(/^(?:allow|leave)$/i.test(m[1]) ? name : m[1]))) { const length = toDays(m[3], m[4], m[2], perWeek); if (length?.wait) { t.name = name; t.kind = 'wait'; setLength(t, length, m[2]); } }
 }
 
-// What kind of task it is, from its name: “Wait: paint dries,” “The party (event),” “Wait for the permit.” What this kind has no place for goes into
-// its notes: [{ text, due }]. False: there's no name.
+// Waiting gets a line of its own. “Paint the wall, 1 day, then wait 2 days” and “Wait a day, then paint” are two tasks each, and so is “Order the tiles and wait
+// for them, 5 days.” But in “Permit, wait 2 weeks,” the wait says how long it takes, and “Bake it and let it cool, 3 hours” is one piece of work.
+function inSteps(line, how) {
+  if (line.length > 500 || !/\b(?:wait|let|allow|leave)\b/i.test(line) || /[|\t]|^\s*#|:\s*$/.test(line) || asideIn([line])) return [line];          // a table's row, a title, or a risk
+  const upToGap = s => s.replace(/[\s,;:.(–—-]+$/, ''), hasWords = s => { const own = s.replace(front, ''); return /\p{L}{2}|\p{Lo}/u.test(own) && !isPlain(own); };
+  const asWait = s => { const t = { n: null, name: s.replace(front, '').replace(/^\(?\d{1,3}[.)]\s+/, ''), days: null, kind: 'work', on: null, notBefore: null, after: null }; readEnd(t, how, () => false); return kindIn(t, t.name).kind === 'wait' && t; };
+  for (const { 0: found, index } of line.matchAll(/\b(?:wait|let|allow|leave|(?:and\s+)?then)\b/gi)) {
+    const [, before, joint] = line.slice(0, index).match(/^(.*?)((?:\b(?:and\s+)?then|\band)?\s*)$/is), first = upToGap(before);
+    let second = line.slice(index), cut;
+    if (/then$/i.test(found)) { second = second.slice(found.length).replace(/^[\s,]+/, ''); cut = asWait(first); }
+    else {
+      const wait = (joint.trim() || marked(before.slice(first.length))) && asWait(upToGap(second.split(/\bthen\b/i)[0]).replace(/\s+and$/i, ''));
+      cut = wait && (findLength(first) || /then/i.test(joint) || wait.days >= 1 && (joint.trim() || !/^wait(ing)?$/i.test(wait.name)));
+    }
+    if (cut && hasWords(first) && /\p{L}/u.test(second)) return [first, ...inSteps(second, how)];
+  }
+  return [line];
+}
+
+// What kind of task it is: “Wait: the bank,” “The party (event),” “Let the paint dry,” or anything that happens on a set day.
+function kindIn({ kind, on }, name) {
+  const said = name.match(/^(wait|waiting|milestone|event)\s*:\s*(.+)$/i) || name.match(/^(.+?)\s*\((wait|waiting|milestone|event)\)$/i);
+  if (said) { const word = /^(wait|waiting|milestone|event)$/i.test(said[1]) ? 1 : 2; name = said[3 - word]; kind = /^mile/i.test(said[word]) ? 'milestone' : /^event/i.test(said[word]) ? 'event' : 'wait'; if (kind === 'wait' && !/^wait/i.test(name)) name = `Wait: ${name}`; }
+  name = name.replace(/[\s,;:(\[–—-]+$/, '').trim(); if (kind === 'work' && isWait(name)) kind = 'wait';
+  return { kind: on ? 'event' : kind, name };
+}
+// Everything about the line is read, so now it's settled. What this kind has no place for goes into its notes: [{ text, due }]. False: there's no name.
 function settleKind(t, notes, from) {
-  const said = t.name.match(/^(wait|waiting|milestone|event)\s*:\s*(.+)$/i) || t.name.match(/^(.+?)\s*\((wait|waiting|milestone|event)\)$/i);
-  if (said) { const word = /^(wait|waiting|milestone|event)$/i.test(said[1]) ? 1 : 2, name = said[3 - word]; t.kind = /^mile/i.test(said[word]) ? 'milestone' : /^event/i.test(said[word]) ? 'event' : 'wait'; t.name = t.kind === 'wait' && !/^wait/i.test(name) ? `Wait: ${name}` : name; }
-  const name = t.name.replace(/[\s,;:(\[–—-]+$/, '').trim(); if (!name) return false;
-  if (t.kind === 'work' && /^wait(ing)?( (for|until|on)\b|$)/i.test(name)) t.kind = 'wait';
-  t.name = /^\p{Ll}\p{Lu}/u.test(name) ? name : name[0].toUpperCase() + name.slice(1);          // “iPhone” stays the way it is
-  const due = t.kind === 'event' && !t.on ? notes.findIndex(x => x.due) : -1; if (due >= 0) t.on = notes.splice(due, 1)[0].due;
-  if (t.on) t.kind = 'event';                       // “on April 17”: it happens on a set day
-  if (t.kind === 'event' && t.notBefore) { notes.push({ text: `Not before ${dayText(t.notBefore, +from.slice(0, 4))}` }); t.notBefore = null; }
-  if (t.kind !== 'work' && t.who && t.who !== 'Me') { notes.push({ text: `Who: ${t.who}` }); t.who = ''; }
-  if (t.kind === 'milestone') { if (t.days) notes.push({ text: `Length: ${daysText(t.days * DAY)}` }); t.days = 0; } else if (t.kind === 'event' && !t.days) { t.days = 1; t.noLength = true; }          // nobody said how long, so it's one day
+  const { kind: by, name } = kindIn(t, t.name), kind = by === 'work' && t.days === 0 ? 'milestone' : by; if (!name) return false;          // no time at all: that's what a milestone is
+  t.kind = kind; t.name = /^\p{Ll}\p{Lu}/u.test(name) ? name : name[0].toUpperCase() + name.slice(1);          // “iPhone” stays the way it is
+  const due = kind === 'event' && !t.on ? notes.findIndex(x => x.due) : -1; if (due >= 0) t.on = notes.splice(due, 1)[0].due;
+  if (t.as) { t.days = lengthFor(kind, t.as); if (kind === 'milestone' || keepsWords(t.as, t.days)) notes.push({ text: t.as.said }); }          // only now is it clear whether weekends count
+  if (kind === 'event' && t.notBefore) { notes.push({ text: `Not before ${dayText(t.notBefore, +from.slice(0, 4))}` }); t.notBefore = null; }
+  if (kind !== 'work' && t.who && t.who !== 'Me') { notes.push({ text: `Who: ${t.who}` }); t.who = ''; }
+  if (kind === 'milestone') { if (t.days && !t.as) notes.push({ text: `Length: ${daysText(t.days * DAY)}` }); t.days = 0; } else if (kind === 'event' && !t.days) { t.days = 1; t.noLength = true; }          // nobody said how long, so it's one day
   return true;
 }
 
 // ---------- The whole list ----------
-// Gives { tasks: [{ n, name, days, kind, on, notBefore, group, after, who, priority, status, note }], risks, assumptions, drafted, rest, unread, bare }.
+// Gives { tasks: [{ n, name, days, as, kind, on, notBefore, group, after, who, priority, status, note }], risks, assumptions, drafted, rest, unread, bare }.
 //   drafted  an AI made it
 //   rest     the lines that aren't part of the list (sortOut). They may be tasks by themselves.
 //   unread   the lines of the list that can't be a task, like the total of a table
 //   bare     headings that have nothing under them
 // `from` is the day a date without a year is counted from.
 export function readList(text, { perWeek = 5, from = today(), form = '', blocks = true } = {}) {
-  const { all, drafted } = sortOut(text, form, blocks), lines = all.filter(x => x.counts).map(x => x.line), out = { tasks: [], risks: [], assumptions: [], drafted: drafted || form !== '', rest: all.filter(x => !x.counts).map(x => x.line), unread: [], bare: [] };
+  const { all, drafted } = sortOut(text, form, blocks), lines = [], more = new Set(), out = { tasks: [], risks: [], assumptions: [], drafted: drafted || form !== '', rest: all.filter(x => !x.counts).map(x => x.line), unread: [], bare: [] };
+  for (const x of all) if (x.counts) inSteps(x.line, { from, perWeek }).forEach((step, k) => { if (k) more.add(lines.length); lines.push(step); });          // `more` are the lines that were part of the one above
   // What a number by itself can be, in rows without titles. In a column that has one over 60 in it, none of them is a length (that's money, or how
   // many), and one that isn't a task's own number is no link.
   const own = new Set(), many = new Set();
@@ -285,7 +345,7 @@ export function readList(text, { perWeek = 5, from = today(), form = '', blocks 
 
   // columns: what the table's titles say. section: the last title that stood by itself. group: what the next task is part of, which is the section,
   // or what a table's own column says. open: a title that has nothing under it yet
-  let columns = null, section = '', group = '', open = null, unused = null;          // unused: a row of titles that nothing was read under yet
+  let columns = null, section = '', group = '', open = null, unused = null; const madeBy = [], steps = new Set();          // unused: a row of titles that nothing was read under yet. madeBy: the task each line gave. steps: the tasks that were part of the line above
   const under = (name, level = 9) => { closes(level); section = group = name; open = { name, level }; };
   const inColumn = (name, alone) => { if (open?.column && open.name !== name) closes(); group = section ? `${section}: ${name}` : name; if (alone) open ??= { name, level: 9, column: true }; return group; };
   const closes = (level = 0) => { if (open && level <= open.level && (!drafted || columns)) out.bare.push(open.name); open = null; };          // “# Party” with “## Food” right below it is fine, and so is an AI's own “## Notes”
@@ -314,10 +374,11 @@ export function readList(text, { perWeek = 5, from = today(), form = '', blocks 
     if (aside?.title) { if (!drafted) under(aside.title); return; }
     if (aside) { open = null; if (aside.risk) out.risks.push(aside.risk); else out.assumptions.push(aside.assumption); return; }
     // “2 days” on a line of its own belongs to the task above it. Anything else that only says something about a task isn't one.
-    if (row.length < 2 && isPlain(s)) { const last = !open && out.tasks.at(-1), long = last && last.days === null && s.match(lengthOnly), days = long ? toDays(long[1], long[2], perWeek) : null; if (days) last.days = days; else leaveOut(); return; }
+    if (row.length < 2 && isPlain(s)) { const last = !open && out.tasks.at(-1), long = last && last.days === null && s.match(lengthOnly), length = long && toDays(long[1], long[2], s, perWeek); if (!length || !lengthFor(last.kind, length)) return leaveOut();
+      setLength(last, length, s); if (keepsWords(length, last.days)) last.note = withNote(last.note, s); return; }
 
     // 3. Which cell is the name?
-    const notes = [], note = (text, title, due) => { notes.push({ text: title && !text.toLowerCase().startsWith(title.toLowerCase()) ? `${title}: ${text}` : text, due }); }, list = { columns, drafted, own, many, from, perWeek, inColumn };
+    const notes = [], note = (text, title, due) => { notes.push({ text: titled(text, title), due }); }, list = { columns, drafted, own, many, from, perWeek, inColumn };
     if (columns && cells.length > 1) {
       const at = columns.findIndex(x => x.kind === 'name'), real = c => !c || noneCell.test(c) ? '' : c, its = k => real(row[k]), g = columns.findIndex(x => x.kind === 'group'), below = !its(at) && its(g) && next();
       // “Food” in a row of its own, and its tasks in the rows below. What else is in that row (often how long all of it takes) has no place, so that's said.
@@ -338,18 +399,29 @@ export function readList(text, { perWeek = 5, from = today(), form = '', blocks 
     }
 
     // 4. What the name and the other cells say
-    const takeFront = () => { const m = t.name.match(front); if (/[x✓]/i.test(m[1] || '') || /[☑☒]/.test(m[2] || '')) t.status = 'done'; t.name = t.name.slice(m[0].length); }; takeFront();
+    const takeFront = () => { const m = t.name.match(front); if (/[x✓]/i.test(m[1] || '') || /[☑☒]/.test(m[2] || '')) t.status = 'done'; t.name = t.name.slice(m[0].length).replace(/^(?:and\s+)?then[\s,]+(?!and\b)(?=\S)/i, ''); }; takeFront();
     const lead = t.name.match(/^(?:\(?(\d{1,3})[.):\]]|#(\d{1,3})[.):\]]?)\s+(.*)$/); if (lead) { t.n ??= +(lead[1] || lead[2]); t.name = lead[3]; takeFront(); }
     for (const { c, place } of cells) if (c) readCell(t, c, undefined, place, note, list);
     readEnd(t, list, n => n <= out.tasks.length || out.tasks.some(x => x.n === n));
     if (!settleKind(t, notes, from)) return leaveOut();
-    t.note = notes.map(x => x.text).join('\n'); out.tasks.push(t); open = null; if (row.length > 1) unused = null;
+    t.note = notes.map(x => x.text).join('\n'); out.tasks.push(t); open = null; if (row.length > 1) unused = null; madeBy[i] = t; if (more.has(i) && madeBy[i - 1]) steps.add(t);
   });
-  closes(); if (unused) out.unread.push(unused);
+  closes(); if (unused) out.unread.push(unused); if (steps.size) renumber(out.tasks, steps);
   // Nothing could be read, and there are other lines: then the code block (sortOut) wasn't the list, and everything counts.
   return blocks && out.rest.length && !out.tasks.length && !out.risks.length && !out.assumptions.length ? readList(text, { perWeek, from, form, blocks: false }) : out;
 }
 
+// Somebody who writes “after 3” means the third line, even if a line above it turned into two tasks (`steps` are the ones that came out of the line of the task
+// above them). And what comes after such a line comes after all of it.
+function renumber(tasks, steps) {
+  const linked = tasks.some(t => t.after !== null), own = new Set(tasks.map(t => t.n)), last = new Map(); let place = 0, first = null;
+  tasks.forEach((t, i) => {
+    if (!steps.has(t)) { place++; t.n ??= own.has(place) ? 2000 + i : place; first = t; return; }
+    const above = tasks[i - 1]; t.n = 1000 + i; if (t.after) first.after = [...(first.after || []), ...t.after];
+    if (linked) { t.after = [above.n]; last.set(above.n, t.n); }
+  });
+  for (const t of tasks) if (!steps.has(t) && t.after) t.after = t.after.map(n => { while (last.has(n)) n = last.get(n); return n; });
+}
 // The number each task goes by (“after 2”): the one in the list first, then its place in it.
 const byNumber = tasks => { const at = new Map(), put = (n, i) => { if (!at.has(n)) at.set(n, i); }; tasks.forEach((t, i) => { if (Number.isInteger(t.n)) put(t.n, i); }); tasks.forEach((t, i) => { if (!Number.isInteger(t.n)) put(i + 1, i); }); return at; };
 
@@ -399,7 +471,7 @@ export function pairUp(typed, list) {
   const pairs = typed.map(() => ({ at: -1, same: false })), taken = new Set(), shared = new Map(), sameGroup = (m, d) => !!m.group && m.group === d.group;
   const has = (d, w) => d.words.some(x => alike(w, x)) || d.who.some(x => alike(w, x)), share = mine.map(m => its.map(d => m.words.length ? m.words.filter(w => has(d, w)).length / m.words.length : 0));
   const more = (m, d) => d.words.filter(x => !m.words.some(w => alike(w, x)) && !m.heading.some(w => alike(w, x))).length;          // “Paint the kitchen walls” has nothing new in it for “Paint the walls” under “Kitchen”
-  const left = fn => mine.forEach((m, i) => { if (pairs[i].at < 0) fn(m, i); });
+  const nameless = m => /^wait(?:ing)?(?: time)?$/.test(m.name), left = fn => mine.forEach((m, i) => { if (pairs[i].at < 0 && !nameless(m)) fn(m, i); });
   // 1. The same name, or the same words. If there are two of them, the one under the same heading, and then the first one that's free.
   for (const is of [(m, d) => m.name !== '' && m.name === d.name, (m, d, i, j) => share[i][j] === 1 && !more(m, d)]) for (const fits of [(m, d, i, j) => sameGroup(m, d) && is(m, d, i, j), is])
     left((m, i) => { const at = its.findIndex((d, j) => !taken.has(j) && fits(m, d, i, j)); if (at >= 0) { pairs[i] = { at, same: true }; taken.add(at); } });
@@ -414,6 +486,10 @@ export function pairUp(typed, list) {
   // 3. Most of its words are, with every number, and no other typed one is in there: “Call the youth group parents” and “Phone the youth group parents.”
   const close = []; left((m, i) => its.forEach((d, j) => { if (share[i][j] >= .7 && m.words.every(w => !w.exact || has(d, w))) close.push({ i, j, fit: share[i][j] + sameGroup(m, d) / 100 }); }));
   for (const { i, j } of close.sort((a, b) => b.fit - a.fit)) if (pairs[i].at < 0 && !taken.has(j) && !shared.has(j)) { pairs[i] = { at: j, same: false }; taken.add(j); }
+  // 4. A wait without a name of its own (“Wait 2 days”) is the one that comes after the same task: “Wait: the paint dries.” Or else it's another one without a name.
+  const place = byNumber(list), free = j => !taken.has(j) && !shared.has(j), follows = (j, at) => list[j].after ? list[j].after.some(n => place.get(n) === at) : j === at + 1;
+  mine.forEach((m, i) => { if (!nameless(m)) return; const above = i ? pairs[i - 1].at : -1, behind = list.findIndex((d, j) => above >= 0 && d.kind === 'wait' && free(j) && follows(j, above)), at = behind < 0 ? its.findIndex((d, j) => free(j) && nameless(d)) : behind;
+    if (at >= 0) { pairs[i] = { at, same: true }; taken.add(at); } });
   return pairs;
 }
 // What an AI wrote, with everything back in it that somebody typed about a task: the AI's form has no place for a note, and an AI may
@@ -428,7 +504,8 @@ export function keepTyped(typed, drafted, { add = false, under = '' } = {}) {
     to.note = withNote(to.note, t.note);
     if (!same) return;
     if (t.kind !== 'work') to.kind = t.kind; else if (t.days && to.kind === 'milestone') to.kind = 'work';          // somebody said how long it takes, so it's work
-    if (t.days !== null && !t.noLength) to.days = t.days;
+    const long = t.as ? lengthFor(to.kind, t.as) : t.days;          // “The visa, 1 week” is 5 days of work, but 7 days if it's a wait
+    if (long !== null && !t.noLength) to.days = long; if (t.as && keepsWords(t.as, long)) to.note = withNote(to.note, t.as.said);
     for (const what of ['who', 'on', 'notBefore', 'priority', 'status']) if (t[what]) to[what] = t[what];
   });
   const risks = drafted.risks.map(r => ({ ...r, ...Object.fromEntries(Object.entries(typed.risks.find(x => saysSame(x.text, r.text)) || {}).filter(([, v]) => v)) }));
@@ -477,7 +554,7 @@ export function planAsText(p, plan, now) {
   const list = (title, tasks, tail) => { if (tasks.length) out.push('', title, ...tasks.map(t => `- ${t.name}${tail(t)}`)); };
   const weekAgo = addDays(now, -7), who = t => t.who && t.who !== 'Me' ? `, ${t.who}` : '';
   list('Done in the last week', p.tasks.filter(t => t.status === 'done' && t.doneOn > weekAgo && t.doneOn <= now), t => ` (${day(t.doneOn)})`);
-  list('Going now', p.tasks.filter(t => t.status === 'doing'), t => ` (ends ${day(at(t.id).endDate)}${who(t)})`);
+  list('Going now', p.tasks.filter(t => t.status === 'doing'), t => ` (${at(t.id).isUp ? 'should be over by now' : `ends ${day(at(t.id).endDate)}`}${who(t)})`);
   const next = plan.order.map(id => p.tasks.find(t => t.id === id)).filter(t => t.status === 'todo');
   list('Next', next.slice(0, 8), t => t.kind === 'milestone' || at(t.id).startDate === at(t.id).endDate && t.kind === 'event' ? ` (${day(at(t.id).endDate)})` : ` (${day(at(t.id).startDate)}${at(t.id).startDate === at(t.id).endDate ? '' : ` to ${day(at(t.id).endDate)}`}${who(t)})`);
   if (next.length > 8) out.push(`- and ${next.length - 8} more`);

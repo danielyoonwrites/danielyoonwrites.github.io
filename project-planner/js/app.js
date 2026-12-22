@@ -4,16 +4,16 @@
 //   #/new/1…3     a new project               #/p/<id>, …/tasks, …/notes, …/coach               one project
 //   #/owner       only Dan's: his passcode for AI drafts, and what they've cost
 
-import { planFor } from './engine.js?v=3';
-import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=3';
-import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=3';
-import { planScreen, openMenu, go } from './plan.js?v=3';
-import { tasksScreen } from './tasks.js?v=3';
-import { notesScreen } from './notes.js?v=3';
-import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=3';
-import { ownerScreen } from './owner.js?v=3';
-import { checkPlan, STAYS } from './coach.js?v=3';
-import * as state from './state.js?v=3';
+import { planFor } from './engine.js?v=4';
+import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=4';
+import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=4';
+import { planScreen, openMenu, go } from './plan.js?v=4';
+import { tasksScreen } from './tasks.js?v=4';
+import { notesScreen } from './notes.js?v=4';
+import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=4';
+import { ownerScreen } from './owner.js?v=4';
+import { checkPlan, STAYS } from './coach.js?v=4';
+import * as state from './state.js?v=4';
 
 const app = document.getElementById('app');
 

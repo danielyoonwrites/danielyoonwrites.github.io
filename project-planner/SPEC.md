@@ -20,10 +20,10 @@ The first version does planning best (his choice; `DECISIONS.md`).
   - Kanban: a board with a limit on how much goes at once, and a forecast from how long your own finished tasks took.
   - Hybrid: milestones hold the dates on the outside, sprints move the work on the inside.
   - "Which one fits?" asks up to three questions and suggests one.
-- **Tasks.** Quick-add, paste a list, have an AI write what's missing, check the order one link at a time, set the lengths, sort by must, should, could. A task opens on its own sheet: how long, what has to finish first, who, and more.
+- **Tasks.** Quick-add, paste a list, have an AI write what's missing, check the order one link at a time, set the lengths, sort by must, should, could. A task opens on its own sheet: how long, what has to finish first, who, and the rest under "More," which says so if there's a note in it.
 - **Notes.** Notes, decisions, risks (chance times impact, and what to do if it happens), problems with a name on each, and changes.
 - **Coach.** The plan check, then the trainer.
-- **Learn.** Practice (five questions at a time; the ones you get right come back after 1, 3, 7, 21 and 60 days, a missed one the next day), 60 tips with their reasons in the order a project happens, 89 terms, and all 38 sources with links.
+- **Learn.** Practice (five questions at a time; the ones you get right come back after 1, 3, 7, 21 and 60 days, a missed one the next day), 60 tips with their reasons in the order a project happens, 90 terms, and all 38 sources with links.
 
 On a phone the tabs are at the bottom and sheets come up from below. On a computer the tabs are at the top and sheets open on the right.
 
@@ -31,22 +31,46 @@ On a phone the tabs are at the bottom and sheets come up from below. On a comput
 
 All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
 
-- Time is counted in quarter days on a line of work days. Weekends and days off are skipped.
-- A task starts when everything it needs is finished and its person is free. One person never does two tasks at once. The app tries several orders and keeps the one that finishes first.
-- Waiting (paint, a permit, a delivery) takes days but nobody's time. For now it's counted in work days, too, so a wait that goes over a weekend comes out too long (`PROGRESS.md`, "Next step").
+**What counts**
+
+- **Work** counts on work days only, in quarter days. Weekends and days off are skipped. A task without a length counts as one day until you say more.
+- **Waiting** (paint, a permit, a delivery) counts every day on the calendar, weekends and days off, too, and takes nobody's time. Two days of drying from a Friday evening end on Sunday evening, and the next task starts on Monday. How long a wait can take before the finish moves is counted the same way, and the app says "weekends included."
+- **Milestones** take no time. One is reached the day the last thing before it is done, even on a weekend, and it's never half done. One with nothing before it has to be reached on a work day: when the work behind it begins, or before the big day.
+- **Events** happen on a set day, ready or not, even on a weekend.
+- **On hold.** What waits for something on hold is on hold, too, unless it has begun. The big date says how many tasks it leaves out.
+
+**What goes first**
+
+- A task starts when everything it needs is finished and its person is free. One person never does two tasks at once.
+- What somebody has begun goes before everything that isn't begun. If they've begun two things, the older one goes first, and it had their time so far.
+- For the rest, the app tries several orders and keeps the best: first, no event is missed; then the most days to spare before the big day; then the earliest finish. It tries the list's own order, the earliest start, the longest way to the end, and the longest way behind a task (so the paint that has to dry comes before the errand nothing waits for). Each of them strictly, and also so that nobody sits idle. Then each once more, by what could least afford to wait.
+- **The plan keeps its order.** Once somebody has begun something, the order the plan had last takes the place of the list's own. Between orders that are equally good it wins, so the tasks still to come don't trade places for no reason. A better one still wins over it.
+- **The rows** of the timeline go by the day each task starts. Of those that start together, what's going on already comes first, then what takes no time, then the waits, then the work.
+- **Sprints.** A task is planned into a sprint only if it fits there whole; one that's begun just goes on. A wait can go on past the end of a sprint. So two more orders are tried, the biggest things first and the smallest first. With a big day, in a plan of up to 40 tasks, the app then looks again: would there be more room if one of the tasks went first, or last? Everything is listed in the sprint its first day falls in. Every screen shows that one plan.
+
+**While people work**
+
+- **A plan that somebody follows exactly doesn't move,** whether they tick things off in the morning or in the evening. What was finished today took its part of today, so the next task goes on after it, and a wait begins when the work before it is done. Nobody has to type a time of day: the app takes it that one person does one thing after the other. What's ticked off after noon without a "Start" counts as that day's work.
+- With two people, and once in a while in sprints, a better order can turn up during the day, when somebody is done with something. If they stay with the morning's order all the same, they have the morning's number again by the next morning, never less.
+- If one person had two things going at once, nobody knows which one was done first. Then a quarter of a day more to spare can turn up after the ticks, never less.
+- **Longer than planned.** Work that's still going when its time is up has a quarter of a day left. A wait whose time is up "should be over by now," and what's behind it can start.
+- **Ticked off later than it was done.** Then "Finished earlier?" opens the task's dates. A wait behind it began on the day it was really done, so it moves along.
+
+**What can wait**
+
 - **Float** is how long a task can wait before the finish moves. **Critical** means none. The textbook looks only at the links; here people count, too, and the app says so.
-- **Events** happen on a set day, ready or not, even on a weekend. If the plan leads up to one, it's judged by the room before that day, in whole work days, rounded down.
+- **The big day** is the event on the due date, and of several, the one that begins first. Without a due date, it's an event that every other task comes before or after, but not a kickoff that nothing ever came before.
+- **The days to spare** before it are the least room that anything before it has, in whole work days, rounded down. What only waits for a day somebody has set, like tables that can only come the day before, has the work days until then on top, and those go by one by one. A milestone has the room of what's before it. When nothing is left to do before the big day, the app says that instead of a number.
 - **Late** means the plan ends after its due date, even with no work day in between.
-- **On hold.** What waits for something on hold is on hold, too. The big date says how many tasks it leaves out.
-- A task without a length counts as one day until you say more.
-- **Sprints.** A task is planned into a sprint only if it fits there whole. Every screen shows that one plan.
-- **Make it fit.** When a plan is late, the app tries changes and shows what each one gets you: leave out a could or a should, give a task to someone else, start one early, work a weekend day, or move the due date. It never offers to leave out a must.
+- **Make it fit.** When a plan is late, the app tries changes and shows what each one gets you: leave out a could or a should, give a task to someone else, start one early, work a weekend day, or move the due date. It never offers to leave out a must, and every change is judged by the same big day. In a plan of up to 60 tasks it looks at every task, in a longer one at those that decide the date.
 - **Baseline.** A saved copy of the plan. The timeline then shows how far each task moved.
 
 ## The list reader
 
 - `js/read.js` reads one task a line, with a length, "after 1, 2," must/should/could, a name, headings, risks and assumptions. The tasks can be in any language; the words around them, like "2 days," are English.
 - When it isn't sure, the words stay in the task's name: "after 5" in "Call Mom after 5" is a time. If a length isn't clear, the app asks instead of guessing.
+- **A wait** is known by its name: "Wait for the permit," "Let the paint dry," "Glue dries, 24 hours." So "Paint the wall, 1 day, then wait 2 days" becomes two tasks, the second after the first. But in "Permit, wait 2 weeks" the wait only says how long the permit takes, so that stays one.
+- **What a length means** depends on the task. For a wait, a week is 7 days, and so are "5 business days." For work it's the other way around: a week is 5 days, and so are "7 calendar days." Eight hours are a day of work, 24 hours a day of waiting. A table can say it in a title, like "Business days." Where the app counts another number of days than you wrote, or a milestone has a length, your words stay in the task's note: "40 hours" of work are 5 days, and the note says "40 hours."
 - A table from a spreadsheet or a planning program is read by its row of titles, and if none of them says "task," by the first column with words in it ("Phase | Who | Days"). What the app has no place for goes into the task's note, with its title. "Week 1," "Monday" or a row in capitals is a heading for what's below it.
 - An AI's answer often has a sentence before and after its list. Then only the lines in the form the app asked for count ("1 | Choose a menu | 1 day | none | must"), or its bullets if it has no such lines. If the list is in a code block, only what's in there counts.
 - Nothing goes missing without a word. The app says what it left out, like the total of a table or a heading with nothing under it.
@@ -112,6 +136,7 @@ The real story of the video editor on this website: its finished steps with thei
 - Only in this browser, on this device. The server never gets a plan to keep.
 - A backup file has everything: the plans, a project you're in the middle of, what's in the boxes, and drafts you haven't used. It opens on another device. If a plan is newer here, the app asks which copy to keep, and what you've typed here is never written over.
 - A draft you haven't used yet is kept in this browser, too, until you add it or throw it away, and so is what's in the two boxes. If you delete the project and tap "Undo," all of it comes back.
+- A plan from the app's first version, or a backup file from it, opens with its weeks and months of waiting as they were. That version counted waiting in work days.
 - A half-typed project waits for you. "Start over" on its first step drops it, with an "Undo."
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.
