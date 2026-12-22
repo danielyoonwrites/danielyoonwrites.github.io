@@ -301,7 +301,7 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 .marks .chips { margin-top: 7px; }
 .sheet .task-name { width: 100%; font-size: 22px; line-height: 1.25; font-weight: 600; border: 0; border-bottom: 1.5px solid var(--edge); border-radius: 0; padding: 2px 0 8px; resize: none; field-sizing: content; min-height: 1.6em; background: none; }
 .state { margin-top: 16px; padding: 13px 15px 15px; background: var(--wash); border-radius: 6px; }
-.state .row-buttons { margin-top: 12px; }
+.state .row-buttons, .state > p + .second { margin-top: 12px; }
 .state .second { min-height: 44px; min-width: 96px; }
 .state.red::before, .state.blue::before, .state.event::before { content: ""; display: block; width: 46px; height: 9px; border-radius: 2px 4px 4px 2px; background: var(--red); margin: 2px 0 9px; }
 .state.blue::before { background: var(--blue); }

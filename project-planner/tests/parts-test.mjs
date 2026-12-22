@@ -231,7 +231,7 @@ all('and things that only mention one', ['Food for the party', 'Write the talk',
   same('and there’s a case here for every one', rules.filter(r => !cases[r]), []);
 
   // Something on hold
-  const chain = make({ tasks: [T('a', 'Write the list', 2, [], { status: 'hold' }), T('b', 'Buy the food', 1, ['a']), T('c', 'Cook the rice', 1, ['b']), T('x', 'Call the hall', 1), { ...end, needs: ['c', 'x'] }] }), seen = look(chain).find(f => f.rule === 'held');
+  const chain = make({ tasks: [T('a', 'Write the list', 2, [], { status: 'hold' }), T('b', 'Buy the food', 1, ['a']), T('c', 'Cook the rice', 1, ['b']), T('x', 'Call the hall', 1), T('y', 'Borrow the pots', 2), { ...end, needs: ['c', 'x', 'y'] }] }), seen = look(chain).find(f => f.rule === 'held');
   same('what waits for it is named, all the way down', [seen.title, seen.tasks], ['“Buy the food,” “Cook the rice” and “Everyone has eaten” wait for “Write the list,” which is on hold', ['b', 'c', 'm']]);
   same('something that’s only waited for by work on hold isn’t a loose end', look(chain).some(f => f.rule === 'loose'), false);
   same('nothing behind it is offered to start', nextUp(chain, makePlan(chain, { now: NOW }), NOW).ready.map(t => t.id), ['x']);

@@ -530,9 +530,22 @@ const look = () => {
   return [...new Set(out)].slice(0, 6);
 };
 const LONG = project(POTLUCK + '\n10 | A task with averyveryverylongwordthatcannotbreakanywhereatallbecauseithasnospaces and then some more words after it | 12 days | after 9 | could | Bartholomew Featherstonehaugh', { due: '2026-12-28', name: 'The spring neighborhood potluck and block party with everybody on our street' });
+// The dates above the chart, for plans of many lengths and many due dates: do two of them touch, or are there too few to read it by?
+const axes = async () => {
+  const { timeline } = await import('./js/plan.js?v=1'), { planFor, addDays } = await import('./js/engine.js?v=1'), chart = document.querySelector('.timeline'), now = '2026-12-21', out = []; let seen = 0;
+  for (const days of [1, 3, 4, 6, 9, 14, 22, 40, 90, 200]) for (const more of [null, -3, 0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 120, 400]) {
+    const p = { id: 'x', name: 'x', start: now, due: more === null ? null : addDays(now, Math.round(days * 1.4) + more), workdays: [1, 2, 3, 4, 5], daysOff: [], people: [], notes: [], tasks: [{ id: 'a', name: 'a', kind: 'work', status: 'todo', days, needs: [], priority: 'must' }] };
+    chart.replaceChildren(...timeline(p, planFor(p, now), now, { ticks: innerWidth < 900 ? 4 : 8 }).childNodes);
+    const spans = [...chart.querySelectorAll('.axis div span')].map(e => [e.textContent, e.getBoundingClientRect(), e.className]).sort((a, b) => a[1].left - b[1].left); seen++;
+    spans.forEach(([text, r], i) => { if (i && r.left < spans[i - 1][1].right + 2) out.push(`${days} days, due ${p.due}: “${spans[i - 1][0]}” and “${text}”`); if (r.right > innerWidth) out.push(`“${text}” sticks out`); });
+    if (spans.length < 2 && days > 1) out.push(`${days} days, due ${p.due}: only “${spans.map(x => x[0])}”`); if (p.due && p.due >= now && !spans.some(x => x[2])) out.push(`${days} days: no due date`);
+  }
+  return [seen, out.slice(0, 5)];
+};
 for (const width of [320, 360, 1280]) {
   PARTS[`size${width}`] = () => Promise.all([
     part(`size${width}`, { width, height: width > 900 ? 900 : 640, store: saved(LONG) }, async ({ page, open, check, tap }) => {
+      await open('#/p/demo'); check(`the dates above the chart at ${width}`, await page.evaluate(axes), [140, []]);
       for (const [hash, name] of SCREENS) { await open(hash); check(`${name} at ${width}`, await page.evaluate(look), []); }
       for (const m of ['Waterfall', 'Scrum', 'Kanban', 'Hybrid']) { await open('#/p/demo'); await tap(m); check(`${m} at ${width}`, await page.evaluate(look), []); }
     }),

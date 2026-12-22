@@ -128,8 +128,12 @@ export function timeline(p, plan, now, { ids = plan.order, tap, ticks = 4 } = {}
         h('i', { class: `bar ${kind}`, style: t.kind === 'milestone' ? { left: `${x(e)}%` } : { left: `${x(s)}%`, width: `${x(Math.max(e, s + .1)) - x(s)}%` } })),
     ], tap && (() => tap(id)), { class: 'bar-row', 'data-key': `bar-${id}`, 'aria-label': tap && `${t.name}, ${dates}, ${say}`, title: tap && `${t.name}: ${dates}, ${say}` }));
   };
+  // The dates above the chart. Near the right edge they end there instead of starting there, and one that would run into “Due” isn't written.
+  // (A letter takes about 7½ pixels. The chart is as wide as a phone, and about 640 pixels on a computer.)
+  const put = (n, text, edge, more = 0) => { const wide = (text.length * 7.5 + more) * 100 / (innerWidth < 900 ? innerWidth - 40 : 640), left = x(n) > edge ? 100 - wide : x(n); return { text, left, right: left + wide, style: x(n) > edge ? { right: '0' } : { left: `${x(n)}%` } }; };
+  const flag = due && put(far ? to : due, far ? `Due ${day(p.due)} ›` : 'Due', 80, 12), dates = marks.map(n => put(n, day(toIso(n)), 86)).filter(d => !flag || d.right + 1 < flag.left || d.left > flag.right);
   return h('div', { class: 'timeline' },
-    h('div', { class: 'axis', 'aria-hidden': 'true' }, h('span', {}), h('div', {}, marks.map(n => x(n) > 86 ? !due && h('span', { style: { right: '0' } }, day(toIso(n))) : h('span', { style: { left: `${x(n)}%` } }, day(toIso(n)))), due && h('span', { class: 'due-label', style: far || x(due) > 80 ? { right: '0' } : { left: `${x(due)}%` } }, far ? `Due ${day(p.due)} ›` : 'Due'))),
+    h('div', { class: 'axis', 'aria-hidden': 'true' }, h('span', {}), h('div', {}, dates.map(d => h('span', { style: d.style }, d.text)), flag && h('span', { class: 'due-label', style: flag.style }, flag.text))),
     h('div', { class: 'bars' }, h('div', { class: 'grid', 'aria-hidden': 'true' }, lines), h('ul', {}, ids.map(row))));
 }
 const legend = (p, plan, legendDue) => { const some = f => plan.order.some(id => f(p.tasks.find(t => t.id === id), plan.tasks.get(id)));
@@ -152,8 +156,8 @@ const workLength = (p, t) => { let n = 0; for (let d = t.startedOn; d <= t.doneO
 
 let allRows = new Set();
 function waterfall(p, plan, now) {
-  const SHOWN = innerWidth > 900 ? 24 : 12, all = plan.order.length <= SHOWN + 2 || allRows.has(p.id), ids = all ? plan.order : plan.order.slice(0, SHOWN);
-  const chart = plan.order.length > 0 && timeline(p, plan, now, { ids, tap: id => openTask(p.id, id), ticks: innerWidth > 900 ? 8 : 4 });
+  const SHOWN = innerWidth < 900 ? 12 : 24, all = plan.order.length <= SHOWN + 2 || allRows.has(p.id), ids = all ? plan.order : plan.order.slice(0, SHOWN);
+  const chart = plan.order.length > 0 && timeline(p, plan, now, { ids, tap: id => openTask(p.id, id), ticks: innerWidth < 900 ? 4 : 8 });
   return [chart && h('section', { class: 'view' }, chart,
     !all && button(`Show all ${plan.order.length} tasks`, () => { allRows.add(p.id); state.project(p.id) && dispatchEvent(new Event('redraw')); }, { class: 'second wide' }),
     legend(p, plan, !!chart.querySelector('.due')),
