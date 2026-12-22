@@ -1,4 +1,4 @@
-# Project planner: decisions
+# Assistant to the Project Manager: decisions
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces. "Claude's" marks what Claude chose; Dan can change any of it.
 
@@ -273,3 +273,21 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Why: a task with days to spare still takes its person's time, so taking it off their hands can help the one that decides the date. And without a due date, leaving something out could make another event the big day, and then the app compared two different things.
 - It doesn't work out a whole plan for each change. First it estimates the most a change could give, and only what looks promising is tried for real. Compared with trying every single change on 9,000 made-up plans, it missed one.
 - A plan of 60 tasks takes it less than two tenths of a second on Claude's computer. Not timed on a phone.
+
+### December 22, 2026: its name is "Assistant to the Project Manager" (Dan's choice)
+- Decision: that's the name wherever a visitor sees one: at the top of its first screen, in the browser's tab, on a shared link, on its card. The folder, the address and the server stay `project-planner`, so no link breaks. The icon on a phone's home screen says "Planner," because there's little room for its name. A backup file is now called `project-plans-backup-` and the day, which says what's in it.
+- Dan: "maybe a name like: Assistant to the Regional Manager" and "Joke from the office," then "A" to Claude's three.
+- Why: it keeps his joke and says what the app is for, so it also makes sense to somebody who doesn't know the show.
+- Turned down: "Assistant to the Regional Manager" (the joke exactly, but without the show nobody can guess it's about projects, and a small AI agent on GitHub already has the name: https://github.com/Chandramani/atrm) and "Days to Spare" (what a plan says at the top; short and serious, but without the joke, and it doesn't say "project"). Cut before he saw the three: "What Comes First," because the App Store has "Which Thing First?" (https://apps.apple.com/us/app/id416983558).
+- The catch, which he knew: a joke in the name can look less serious to some people. It wasn't tested on readers.
+- Status: tried since then on AI helpers standing in for readers (the next entry).
+- Checked December 22, 2026: the U.S. trademark office's search has no result for the exact phrase (https://tmsearch.uspto.gov/search/search-information), and none of the 38 apps that Apple's search gives for it in the U.S. App Store has this name (https://itunes.apple.com/search?term=assistant+to+the+project+manager&entity=software&country=us&limit=50). For Google Play only a web search, which found none. That's not a lawyer's check.
+- Thrown away: the working name "Project planner."
+
+### December 22, 2026: what somebody sees before opening it (pull request 185)
+- Decision: the browser's tab, a shared link and a search result say "Assistant to the Project Manager: a planning app" and "Turn a to-do list into a day-by-day plan, and see if you’ll finish on time. Free, no account needed." Search engines may list it. The words of its card and its note, and how they were chosen, are in the root `DECISIONS.md`, "Assistant to the Project Manager on the website."
+- Why: Dan's objection, "maybe not knowing what it does?" And three AI helpers standing in for fast readers (not real people) took the bare name for a job somebody had. In a tab or a shared link there's no picture to explain it.
+- The name stays: under it, the new card explains itself. "Days to Spare," one of the names he turned down, was a little easier for two of the helpers. Since December 9, 2026 an iPhone app has exactly that name (https://apps.apple.com/us/app/days-to-spare/id6839898251).
+- From 440 pixels on, the app's mark and name sit 12 pixels lower on the first screen, and the headline stays where it was. In the phone in front on Home, the round corner cut off a piece of the mark.
+- Three new checks in `tests/parts-test.mjs`: the website has to say the same number of drafts a day as `server/worker.js`, the app's name has to be the same everywhere, and the browser's tab has to say the same before and after the app starts.
+- Thrown away: the old description ("Type what needs doing. The app works out the dates…"). The first screen still says it.

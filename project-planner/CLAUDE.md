@@ -1,6 +1,6 @@
-# Project planner (a working name)
+# Assistant to the Project Manager
 
-An app and a trainer in one, for anyone with a project and a date. You type what needs doing; the app works out when each thing happens, shows what can't slip and what can wait, and switches between Waterfall, Scrum, Kanban and a mix. Along the way it explains why, one tip at a time, each with its source.
+The folder, the address and the server are called `project-planner`. An app and a trainer in one, for anyone with a project and a date. You type what needs doing; the app works out when each thing happens, shows what can't slip and what can wait, and switches between Waterfall, Scrum, Kanban and a mix. Along the way it explains why, one tip at a time, each with its source.
 
 - Read `SPEC.md` (what it does and the rules), `DECISIONS.md` (choices and reasons) and `PROGRESS.md` (where it stands).
 - The app is plain files, no build step, no accounts: `index.html`, `style.css` and small modules in `js/`. Plans are saved in the visitor's own browser (`localStorage`, key `project-planner:v1`).
@@ -20,3 +20,4 @@ An app and a trainer in one, for anyone with a project and a date. You type what
 - Every tip and term says who says so, with a link. Quotation marks only for words copied from a source someone opened. What no source says is labeled as this app's own pick.
 - The example is the real story of the video editor. Never add anything to it that didn't happen; what was filled in for the plan is listed under "What's real here?"
 - Its own look ("Red pen, blue pen"), not Moon jar or Celadon night: see `SPEC.md`, "The look."
+- On the website, its card and its "How I built it" note are in `../projects.html`; its label, name and line are also on Home (`../index.html`) while it's one of the three latest, and in `../themes/content.js`. The words are settled with Dan, so change them with him, and do it when the app changes in a way they mention. Its picture is `../images/projects/project-planner.webp`, the top of the first screen, 484 by 760 pixels: take it again when that screen changes a lot.

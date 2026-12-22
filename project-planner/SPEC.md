@@ -1,6 +1,6 @@
-# Project planner: spec
+# Assistant to the Project Manager: spec
 
-"Project planner" is a working name. Dan chooses the real one.
+The folder, the address and the server are called `project-planner`. Why the app has this name: `DECISIONS.md`, December 22, 2026.
 
 ## Who it's for
 
@@ -158,4 +158,3 @@ No accounts, no plans on a server, no sharing between people, no reminders, no b
 2. **Follow-through**: meeting notes into action items, and a weekly status report. (The plan as text already covers a simple weekly update.)
 3. **My day**: one daily list across all projects.
 4. **Money**: a simple budget, planned against spent.
-5. A place on the Projects page, once Dan has tried it and it has a name.

@@ -1,8 +1,8 @@
 // Dan's own page, at #/owner: his passcode, and what the AI drafts have used and cost. Nothing in the app links to it, and
 // without the passcode there's nothing to see. The limits themselves are in server/worker.js.
 
-import { h, button, link, day, toast } from './ui.js?v=4';
-import { passcode, passTrouble, tryPasscode, forgetPasscode, look, lastLook } from './ai.js?v=4';
+import { h, button, link, day, toast } from './ui.js?v=5';
+import { passcode, passTrouble, tryPasscode, forgetPasscode, look, lastLook } from './ai.js?v=5';
 
 const dollars = cents => `$${(cents / 100).toFixed(2)}`;
 const KEYS = () => link('Make a new key', 'https://platform.claude.com/keys/api-keys'), CLOUDFLARE = () => link('in Cloudflare', 'https://dash.cloudflare.com/?to=/:account/workers/services/view/project-planner/production/settings');

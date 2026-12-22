@@ -27,7 +27,7 @@ const { chromium } = playwright;
 
 // Newest first (Dan's rule, December 22, 2026; .claude/rules/website.md): a new app's name goes at
 // the front of this list, and the older ones move back.
-const ORDER = ['My Buena Park', 'Bearings', 'Shared Bible commentary', 'Video editor', 'Living in the Word', 'Idea board', 'Fewer spam calls', 'This website'];
+const ORDER = ['Assistant to the Project Manager', 'My Buena Park', 'Bearings', 'Shared Bible commentary', 'Video editor', 'Living in the Word', 'Idea board', 'Fewer spam calls', 'This website'];
 // Home always shows the three latest (Dan, December 22, 2026), until he picks which three to recommend.
 // Then this becomes his three names, the one in front first: const HOME = ['…', '…', '…'];
 const HOME = ORDER.slice(0, 3);

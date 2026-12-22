@@ -4,16 +4,16 @@
 //   #/new/1…3     a new project               #/p/<id>, …/tasks, …/notes, …/coach               one project
 //   #/owner       only Dan's: his passcode for AI drafts, and what they've cost
 
-import { planFor } from './engine.js?v=4';
-import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=4';
-import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=4';
-import { planScreen, openMenu, go } from './plan.js?v=4';
-import { tasksScreen } from './tasks.js?v=4';
-import { notesScreen } from './notes.js?v=4';
-import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=4';
-import { ownerScreen } from './owner.js?v=4';
-import { checkPlan, STAYS } from './coach.js?v=4';
-import * as state from './state.js?v=4';
+import { planFor } from './engine.js?v=5';
+import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=5';
+import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=5';
+import { planScreen, openMenu, go } from './plan.js?v=5';
+import { tasksScreen } from './tasks.js?v=5';
+import { notesScreen } from './notes.js?v=5';
+import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=5';
+import { ownerScreen } from './owner.js?v=5';
+import { checkPlan, STAYS } from './coach.js?v=5';
+import * as state from './state.js?v=5';
 
 const app = document.getElementById('app');
 
@@ -64,9 +64,9 @@ function draw() {
   const p = s.project;
   const tabs = p && h('nav', { class: 'tabs', 'aria-label': 'This project' }, TABS.map(([key, name, path]) => h('a', { href: `#/p/${p.id}${path}`, 'aria-current': key === s.tab ? 'page' : null, 'data-key': `tab-${key}` }, icon(key), h('span', {}, name))));
   const head = h('header', { class: `head ${s.home ? 'home-head' : ''}` },
-    s.home ? h('span', { class: 'brand' }, h('i'), 'Project planner') : h('a', { class: 'icon-button', href: s.back, 'aria-label': 'Back', on: { click: e => { if (!p) { e.preventDefault(); goBack(s.back); } } } }, icon('back')),
+    s.home ? h('span', { class: 'brand' }, h('i'), 'Assistant to the Project Manager') : h('a', { class: 'icon-button', href: s.back, 'aria-label': 'Back', on: { click: e => { if (!p) { e.preventDefault(); goBack(s.back); } } } }, icon('back')),
     p && h('span', { class: 'head-name' }, p.name), p && tabs, p && button(icon('more'), () => openMenu(p.id), { class: 'icon-button menu', 'aria-label': 'More for this project' }));
-  document.title = s.home ? 'Project planner' : `${s.title}, Project planner`;
+  document.title = s.home ? 'Assistant to the Project Manager: a planning app' : `${s.title}, Assistant to the Project Manager`;
   document.body.className = p ? 'in-project' : s.hero ? 'is-hero' : '';
   fill(app, head, h('main', { id: 'main', class: `screen ${s.tab || (s.home ? 'home' : 'page')}` }, h('h1', { tabindex: '-1', class: p ? 'visually-hidden' : '' }, p ? `${p.name}: ${TABS.find(t => t[0] === s.tab)[1]}` : s.title), s.body),
     s.home && h('footer', {}, h('a', { href: '../' }, 'Made by Daniel Yoon'), ', with AI'));

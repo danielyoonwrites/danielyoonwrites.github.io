@@ -1,6 +1,7 @@
 // Tests for the parts without screens: saving, reading a list, the plan as text, the calendar file, the coach.
 //   node project-planner/tests/parts-test.mjs
 
+import { readFileSync } from 'node:fs';
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
 import { readList, makeTasks, addTasks, pairUp, keepTyped, keepAll, planAsText, calendarFile } from '../js/read.js?v=1';
 import { aiRequest, withoutRequest, rules, question, centsFor, whatFits, MOST } from '../js/ask.js?v=1';
@@ -654,6 +655,16 @@ all('and things that only mention one', ['Food for the party', 'Write the talk',
     } catch (e) { bad.push([`${e.message} ${String(e.stack).split('\n')[1]}`, JSON.stringify(p)]); }
   }
   same('1,200 strange plans: nothing stops with an error or says something like NaN', [bad.length, ...bad.sort((a, b) => a[1].length - b[1].length)[0] || []], [0]);
+}
+
+// ---------- What the website says about it ----------
+// The app's card and its note are on the Projects page. How many drafts a visitor gets is decided in server/worker.js.
+{
+  const text = path => readFileSync(new URL(path, import.meta.url), 'utf8'), page = text('../../projects.html'), each = text('../server/worker.js').match(/const EACH = (\d+);/)?.[1];
+  same('the website and the server agree on a visitor’s drafts a day', [...page.matchAll(/(\d+) (?:free )?drafts a day/g)].map(m => m[1]), [each, each]);
+  const { name } = JSON.parse(text('../manifest.webmanifest')), title = text('../index.html').match(/<title>(.*?)<\/title>/)?.[1];
+  same('its name is the same everywhere', ['../index.html', '../js/app.js', '../js/read.js', '../server/worker.js', '../../projects.html'].filter(f => !text(f).includes(name)), []);
+  ok('the browser’s tab says the same before and after the app starts', title.startsWith(name) && text('../js/app.js').includes(`'${title}'`), title);
 }
 
 if (failed.length) console.log('FAILED\n' + failed.map(f => '  ' + f).join('\n'));

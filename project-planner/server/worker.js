@@ -154,7 +154,7 @@ export default {
     const headers = { 'cache-control': 'no-store', vary: 'Origin', ...(mine ? { 'access-control-allow-origin': SITE } : {}) };
     const reply = (what, status = 200, more = { 'content-type': 'application/json' }) => new Response(what === null || what instanceof ReadableStream ? what : JSON.stringify(what), { status, headers: { ...headers, ...(what === null ? {} : more) } });
     const missing = [!env.ANTHROPIC_API_KEY?.trim() && 'ANTHROPIC_API_KEY', !(env.PASSCODE?.trim().length >= LETTERS) && `a PASSCODE with at least ${LETTERS} letters`].filter(Boolean);
-    if (path === '/' && request.method === 'GET') return new Response(`The Project planner’s server is running. ${missing.length ? `Still missing in Cloudflare: ${missing.join(' and ')}.` : 'Both secrets are in place.'}`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+    if (path === '/' && request.method === 'GET') return new Response(`The server of Assistant to the Project Manager is running. ${missing.length ? `Still missing in Cloudflare: ${missing.join(' and ')}.` : 'Both secrets are in place.'}`, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
     if (!mine) return reply({ error: 'site' }, 403);
     if (request.method === 'OPTIONS') { Object.assign(headers, { 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' }); return reply(null, 204); }
     if (request.method !== (path === '/status' ? 'GET' : 'POST') || !['/status', '/draft', '/owner'].includes(path)) return reply({ error: 'address' }, 404);

@@ -3,7 +3,7 @@
 The app: https://danielyoonwrites.github.io/my-buena-park. Read `SPEC.md`, `DECISIONS.md`, and `CLAUDE.md`.
 
 ## Where it stands
-- Live, and first on Home and on the Projects page (newest first, root `DECISIONS.md`): all nine screens in three languages, and scheduled bus times for 381 stops. Made December 20 to 22, 2026, in a private repository, and moved here on December 22 (pull request 176).
+- Live, and on Home and on the Projects page (newest first; the order now is in `.claude/rules/website.md`): all nine screens in three languages, and scheduled bus times for 381 stops. Made December 20 to 22, 2026, in a private repository, and moved here on December 22 (pull request 176).
 - On December 22, 2026, every fact in the city pack but one was read again on its official page, and every link was opened in a real browser: 84 of 85 work. The last one, the school district's Collaborative page, asks visitors to prove they're human, so Claude can't read it. A person should be able to. Because of that one, the pack's `checked` date still says December 20.
 - The opening screen has real photos, and every screen has a bar at the bottom: Home, Bus, Phone, and Report (pull request 179).
 - It can sit on a phone's home screen with its own icon, and it opens without internet (pull request 183): `SPEC.md`, "The icon" and "Opening without internet."
