@@ -18,7 +18,7 @@ Dan's rule, December 22, 2026: "when you tell me to do something, i expect you t
 Before giving him anything to do (a click, a setting, something to paste, a check on his phone), every time:
 
 1. Open the official page for that screen, in this session. Then find the last time he did the same thing: search the notes and the old pull requests, which hold steps that worked. If two sources use different names, give him both.
-2. Walk through it as he would: what's on the screen, what he'd look for or type, and what isn't there under the name he expects. Say so in the step.
+2. Walk through it as he would: what's on the screen, what he'd look for or type, and what isn't there under the name he expects. Say so in the step. If Claude can open the page itself, look at it right before sending him there: a pull request may have a red X or a comment he won't expect.
 3. List what could go wrong, and put the warning in the step itself: a box that's easy to miss, two things with nearly the same name, a setting that's wrong unless he changes it, something shown only once, a phone changing what he types. Before a button that makes or changes something, say what the screen has to show first.
 4. Test from here whatever can be tested: the link, the address, the value he'll paste, the words he should see at the end.
 5. When he says it's done, check the result before giving him the next part. "Deployed" doesn't mean it works.

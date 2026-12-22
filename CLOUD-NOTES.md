@@ -96,8 +96,9 @@ What Dan meets in Cloudflare, and where it went wrong on December 22, 2026 (the 
 2. "Select a repository" lists repositories, not folders, so the app isn't there: he picks `danielyoonwrites.github.io`. Say so, or he'll search for the app and find nothing.
 3. "Create and deploy" has the two things that matter. The name has to be the `name` in the app's `wrangler.jsonc`. The folder, `<the app>/server`, goes in "Root directory" (its name under Settings, Builds, where he set Living in the Word's on October 29, 2026; pull request 90) or "Path," under "Advanced settings" (its name on Cloudflare's page about Artifacts). Which name this screen uses isn't known yet, so ask for a screenshot before he clicks "Deploy."
 4. Without the folder, nothing looks wrong: Cloudflare says it deployed, but it has put the whole website at the server's address. Open the address from here, and go on only when it answers in the server's own words. (The address has to be on this environment's list first: "workers.dev addresses," above.)
-5. To put it right, he sets the folder in that server's own Settings (not in Living in the Word's). The next merge builds it again, and so does "Retry build" in its build history.
-6. A pull request from Cloudflare named "Add Cloudflare Workers configuration" means it built from the top of the repository. Don't merge it.
+5. To put it right, he sets the folder in that server's own Settings (not in Living in the Word's), which Cloudflare's own link opens directly: `https://dash.cloudflare.com/?to=/:account/workers/services/view/<the server's name>/production/settings`. The next merge builds it again, and so does "Retry build" in its build history.
+6. A new server also starts with preview builds on: practice builds of every branch, which fail and put a red X and a "Failed" comment on open pull requests (seen on pull request 178). They don't block a merge. On the same Settings page, under "Branch control," he unticks "Enable Preview Builds," as he did for Living in the Word on October 29, 2026.
+7. A pull request from Cloudflare named "Add Cloudflare Workers configuration" means it built from the top of the repository. Don't merge it.
 
 
 ## Dates, comparing branches, and what a long session costs
