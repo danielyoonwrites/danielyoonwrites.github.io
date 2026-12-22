@@ -96,25 +96,30 @@ const STATUS = { done: /^(?:done|completed?|finished|closed|100 ?%)$/i, doing: /
 const HOW_MUCH = { low: 1, medium: 2, moderate: 2, high: 3 };
 const level = s => /\d/.test(s) ? numbersIn(s)[0] : HOW_MUCH[s.toLowerCase().match(/low|medium|moderate|high/)?.[0]];
 
-// Gives { tasks: [{ n, name, days, kind, on, notBefore, group, after, who, priority, note }], risks, assumptions }.
+// An AI’s answer often has a sentence before and after the list. If there’s a code block, only that counts. `around`: how many lines are left out then.
+export function listIn(text) {
+  const all = String(text || ''), BLOCK = /```[^\n]*\n([\s\S]*?)(?:```|$)/g, blocks = [...all.matchAll(BLOCK)].map(m => m[1]).filter(b => b.trim());
+  return { lines: (blocks.length ? blocks.join('\n') : all).split(/\r?\n/), around: blocks.length ? all.replace(BLOCK, '').split('\n').filter(l => l.trim()).length : 0 };
+}
+
+// Gives { tasks: [{ n, name, days, kind, on, notBefore, group, after, who, priority, note }], risks, assumptions, drafted, talk }.
+// `drafted`: it's in the form an AI was asked for. `talk`: how many lines were left out because of that.
 // `from` is the day a date without a year is counted from.
 export function readList(text, { perWeek = 5, from = today() } = {}) {
-  const out = { tasks: [], risks: [], assumptions: [], drafted: false };
+  const out = { tasks: [], risks: [], assumptions: [], drafted: false, talk: 0 };
   let group = '', columns = null;                     // columns: what the table's titles say
-  // An AI’s answer often has a sentence before and after the list. If there’s a code block, only that counts;
-  // if the lines are “1 | name | …”, the ones without a | are only talk (headings stay).
-  const all = String(text || ''), blocks = [...all.matchAll(/```[^\n]*\n([\s\S]*?)(?:```|$)/g)].map(m => m[1]).filter(b => b.trim());
-  const lines = (blocks.length ? blocks.join('\n') : all).split(/\r?\n/);
+  // If the lines are “1 | name | …”, the ones without a | are only talk (headings stay).
+  const { lines, around } = listIn(text); out.talk = around;
   const inColumns = out.drafted = lines.filter(l => /^\s*\|?\s*#?\d+\s*\|/.test(l)).length > 1;
   for (const raw of lines) {
     let s = raw.replace(/[\u200b\ufeff]/g, '').replace(/\*\*|__/g, '').trim();
     if (!s || /^```/.test(s) || /^[-=_*|:\s]+$/.test(s)) continue;
-    if (inColumns && !s.includes('|') && !s.startsWith('#')) continue;
+    if (inColumns && !s.includes('|') && !s.startsWith('#')) { out.talk++; continue; }
     const piped = /^\|/.test(s); if (piped && columns?.piped !== false) s = s.slice(1);           // a | on the outside isn't a column
     s = s.replace(/\|$/, '').trim();
 
-    // “# The food” is a heading. “#1 Buy plates” and “# | Task | Days” aren't.
-    const heading = !/^#+\s*\|/.test(s) && s.match(/^#+(?!#|\d)\s*(.+)$/) || (!s.includes('|') && s.match(/^([^:]{1,60}):$/));
+    // “# The food” is a heading. “#1 Buy plates” and “# | Task | Days” aren't. (From a spreadsheet, there's a tab between them.)
+    const heading = !/^#+ *[|\t]/.test(s) && s.match(/^#+(?!#|\d)\s*(.+)$/) || (!s.includes('|') && s.match(/^([^:]{1,60}):$/));
     if (heading) { group = heading[1].replace(/^\d+[.)]\s*/, '').replace(/:$/, '').trim(); continue; }
 
     let cells = (s.includes('|') ? s.split('|') : raw.includes('\t') ? raw.replace(/\s+$/, '').split('\t') : [s]).map(c => c.replace(/\*\*|__/g, '').trim());
@@ -173,7 +178,8 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
     for (const c of cells) if (c) readCell(c);
     // A plain line can end with its length, "after 2", a day, or all of them.
     for (let i = 0; i < 4; i++) {
-      const e = !t.on && !t.notBefore && (name.match(dayAtEnd) || name.match(eventDay)); if (e) { name = e[1]; setDay(e[2], e[3]); }
+      // “Run day on April 24.” An AI may say the day here and in its own cell, too: then once is enough.
+      const e = name.match(dayAtEnd) || name.match(eventDay), said = e && (/^(on)?$/i.test(e[2]) ? t.on : t.notBefore); if (e && (!t.on && !t.notBefore || said === toDate(e[3], from))) { name = e[1]; setDay(e[2], e[3]); }
       // “after 5” after a plain space is only another task when the lines have numbers or a length comes first. “Call Mom after 5” is a time.
       const a = t.after === null && name.match(afterAtEnd); if (a && (marked(a[2]) || t.n !== null || findLength(a[1]))) { name = a[1]; t.after = needsIn(a[3]); }
       const w = t.days === null && name.match(waitAtEnd); if (w && (w[3] ? isLength(w[1], w[2], w[3], w[4]) : marked(w[2]))) { name = w[1]; t.kind = 'wait'; t.days = toDays(w[3] || w[5], w[4] || w[6], perWeek); }
@@ -189,7 +195,7 @@ export function readList(text, { perWeek = 5, from = today() } = {}) {
     const its = t.kind === 'event' && !t.on ? spare.findIndex(([, c]) => toDate(c, from)) : -1; if (its >= 0) t.on = toDate(spare.splice(its, 1)[0][1], from);
     for (const [title, c] of spare) note(`${title}: ${c}`);
     if (t.on) t.kind = 'event';                       // “on April 17”: it happens on a set day
-    if (t.kind === 'milestone') t.days = 0; else if (t.kind === 'event') t.days ||= 1;
+    if (t.kind === 'milestone') t.days = 0; else if (t.kind === 'event' && !t.days) { t.days = 1; t.noLength = true; }         // nobody said how long, so it's one day
     out.tasks.push(t);
   }
   return out;
@@ -216,41 +222,80 @@ export function makeTasks(read, { who = 'Me' } = {}) {
 }
 
 // ---------- What somebody typed, and what an AI made of it ----------
-// Where each typed task is in an AI's list, or -1. It's there when a single task has most of its words, so “Ana puts up the shelves”
-// is found in “Put up the shelves,” for Ana. What was reworded more than that, or split in two, counts as not there.
-const SMALL = /^(?:a|an|the|to|for|of|and|in|on|at|with|from|my|our)$/, plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), wordsOf = s => plain(s).split(' ').filter(w => !SMALL.test(w));
-const alike = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; const short = Math.min(a.length, b.length); return a === b || i >= Math.max(i === short ? 2 : 4, short * .7); };      // “puts” is like “put,” and “invites” like “invitations”
-export function findTyped(typed, list) {
-  const has = list.map(t => [plain(t.name), wordsOf(`${t.name} ${t.who || ''}`)]);
-  return typed.map(t => {
-    const n = plain(t.name), words = wordsOf(t.name); if (!n) return -1;
-    const same = has.findIndex(([name]) => name === n), holds = has.findIndex(([name]) => name.includes(n)), hits = has.map(([, its]) => words.filter(w => its.some(i => alike(w, i))).length), most = Math.max(...hits);
-    return same >= 0 ? same : holds >= 0 ? holds : most > 0 && most >= words.length * .7 ? hits.indexOf(most) : -1;
+// An AI may reword a task, put two into one, or leave one out. So names are compared word by word: “puts” is like “put,” and “invites” like
+// “invitations,” but “ice” isn't in “prices,” and a number has to be the same number.
+const SMALL = /^(?:a|an|the|to|for|of|and|in|on|at|with|from|my|our)$/, KOREAN = /\p{Script=Hangul}/u, NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const plain = s => s.normalize('NFKC').toLowerCase().replace(/['’]s(?![\p{L}\p{N}])|['’]/gu, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+const noWait = name => name.replace(/^wait:\s*/i, ''), bare = name => plain(noWait(name)) || (name.match(/\p{Extended_Pictographic}/gu) || []).join('');          // the app writes “Wait:” in front by itself. A name can be only an emoji.
+// A word without its ending: puts → put, making → mak, parties → parti. In Korean, small words are attached to the one before: 물을 → 물.
+const stem = w => KOREAN.test(w) ? w.replace(/^(.+?)(?:에서|에게|한테|으로|까지|부터|하고|이랑|을|를|이|가|은|는|에|께|로|와|과|도|의|만|랑)$/, '$1')
+  : w.replace(/^(.{2,}[^su])s$/, '$1').replace(/^(.{3,})ing$/, '$1').replace(/^(.{2,}[^e])ed$/, '$1').replace(/^(.{2,})e$/, '$1').replace(/^(.+)(.)\2$/, '$1$2').replace(/y$/, 'i');
+const wordsOf = s => plain(s).split(' ').filter(w => w && !SMALL.test(w)).map(w => ({ w, stem: stem(w), exact: /\d/.test(w), korean: KOREAN.test(w), joined: NO_SPACES.test(w) }));
+// What can be added to a word that stays the same word: invit-ation, clean-up, deliver-y. But a watermelon isn't water.
+const ENDING = /^(?:(?:[ai]t|cat)?ion|e?ment|[aeo]r|al|li|en|[ae]n[ct]|nes|[ai]bl|ful|iv|ur|ist|iti|eri|up)$/;
+const alike = (mine, its) => {
+  if (mine.w === its.w) return true; if (mine.exact || its.exact) return false;
+  if (mine.joined) return mine.w.length > 1 && its.w.includes(mine.w);
+  if (mine.stem === its.stem) return true;
+  const [a, b] = mine.korean ? [mine.w, its.w] : [mine.stem, its.stem], short = Math.min(a.length, b.length); let i = 0; while (i < short && a[i] === b[i]) i++;
+  if (mine.korean) return i >= Math.max(2, short * .6); if (i < Math.max(4, short * .7)) return false;
+  const rest = i === short && (a.length > short ? a : b).slice(i); return !rest || ENDING.test(rest) || rest === 'i' && i > 4;
+};
+// Where each typed task is in an AI's list: { at, same }. It goes from the surest pairs to the least sure ones, and a task that is one typed
+// task can't be another one, too. `at` is -1 if it isn't there, or not for sure: then the app asks, because a false alarm is better than a
+// task that goes missing without a word. `same` means it's the same task, and not one with more in it or in other words.
+export function pairUp(typed, list) {
+  const about = t => ({ name: bare(t.name), group: plain(t.group || ''), words: wordsOf(noWait(t.name)) });
+  const mine = typed.map(t => ({ ...about(t), heading: wordsOf(t.group || '') })), its = list.map(t => ({ ...about(t), who: wordsOf(t.who || '') }));
+  const pairs = typed.map(() => ({ at: -1, same: false })), taken = new Set(), shared = new Map(), sameGroup = (m, d) => !!m.group && m.group === d.group;
+  const has = (d, w) => d.words.some(x => alike(w, x)) || d.who.some(x => alike(w, x)), share = mine.map(m => its.map(d => m.words.length ? m.words.filter(w => has(d, w)).length / m.words.length : 0));
+  const more = (m, d) => d.words.filter(x => !m.words.some(w => alike(w, x)) && !m.heading.some(w => alike(w, x))).length;          // “Paint the kitchen walls” has nothing new in it for “Paint the walls” under “Kitchen”
+  const left = fn => mine.forEach((m, i) => { if (pairs[i].at < 0) fn(m, i); });
+  // 1. The same name, or the same words. If there are two of them, the one under the same heading, and then the first one that's free.
+  for (const is of [(m, d) => m.name !== '' && m.name === d.name, (m, d, i, j) => share[i][j] === 1 && !more(m, d)]) for (const fits of [(m, d, i, j) => sameGroup(m, d) && is(m, d, i, j), is])
+    left((m, i) => { const at = its.findIndex((d, j) => !taken.has(j) && fits(m, d, i, j)); if (at >= 0) { pairs[i] = { at, same: true }; taken.add(at); } });
+  // 2. All of its words are in there, and more: “Buy balloons” in “Buy balloons and streamers.” Two typed ones can be in there together, unless they say the same.
+  // If it could be two of them: the one with fewer other words, then the one under the same heading, and an event rather than the work for it.
+  const says = m => m.words.map(w => w.stem).sort().join(' ');
+  left((m, i) => {
+    let at = -1, least = Infinity;
+    its.forEach((d, j) => { if (taken.has(j) || share[i][j] < 1 || shared.get(j)?.includes(says(m))) return; const cost = more(m, d) * 2 + !sameGroup(m, d) + (typed[i].kind !== list[j].kind); if (cost < least) { at = j; least = cost; } });
+    if (at >= 0) { pairs[i] = { at, same: false }; shared.set(at, [...(shared.get(at) || []), says(m)]); }
   });
+  // 3. Most of its words are, with every number, and no other typed one is in there: “Call the youth group parents” and “Phone the youth group parents.”
+  const close = []; left((m, i) => its.forEach((d, j) => { if (share[i][j] >= .7 && m.words.every(w => !w.exact || has(d, w))) close.push({ i, j, fit: share[i][j] + sameGroup(m, d) / 100 }); }));
+  for (const { i, j } of close.sort((a, b) => b.fit - a.fit)) if (pairs[i].at < 0 && !taken.has(j) && !shared.has(j)) { pairs[i] = { at: j, same: false }; taken.add(j); }
+  return pairs;
 }
-export const notThere = (typed, list) => { const at = findTyped(typed, list); return typed.filter((t, i) => at[i] < 0 && plain(t.name)); };
 // What an AI wrote, with everything back in it that somebody typed about a task: the AI's form has no place for a note, and an AI may
-// change a length or forget who does it. A task that was reworded only gets its note back. (Both are what readList gives.)
+// change a length or forget who does it. If it isn't quite the same task, only the note goes along. `mine` are the typed tasks, and
+// `missing` the ones that aren't there. (Both lists are what readList gives.)
+const saysSame = (a, b) => a.trim() === b.trim() || plain(a) !== '' && plain(a) === plain(b);
+const withNote = (its, mine) => [its, ...mine.split('\n').filter(x => !its.split('\n').some(y => saysSame(x, y)))].filter(Boolean).join('\n');
 export function keepTyped(typed, drafted) {
-  const at = findTyped(typed.tasks, drafted.tasks), tasks = drafted.tasks.map(t => ({ ...t })), risk = r => plain(r.text);
-  typed.tasks.forEach((t, i) => {
-    const to = tasks[at[i]]; if (!to) return;
-    if (t.note) to.note = [to.note, t.note].filter(Boolean).join('\n');
-    if (plain(to.name) !== plain(t.name)) return;
-    if (t.kind !== 'work') to.kind = t.kind;
-    for (const what of ['days', 'who', 'on', 'notBefore', 'priority', 'status']) if (t[what] || t[what] === 0) to[what] = t[what];
+  const tasks = drafted.tasks.map(t => ({ ...t })), pairs = pairUp(typed.tasks, drafted.tasks), missing = typed.tasks.filter((t, i) => pairs[i].at < 0 && bare(t.name));
+  pairs.forEach(({ at, same }, i) => {
+    const t = typed.tasks[i], to = tasks[at]; if (!to) return;
+    to.note = withNote(to.note, t.note);
+    if (!same) return;
+    if (t.kind !== 'work') to.kind = t.kind; else if (t.days && to.kind === 'milestone') to.kind = 'work';          // somebody said how long it takes, so it's work
+    if (t.days !== null && !t.noLength) to.days = t.days;
+    for (const what of ['who', 'on', 'notBefore', 'priority', 'status']) if (t[what]) to[what] = t[what];
   });
-  const more = (its, mine, says) => [...its, ...mine.filter(x => !its.some(y => says(y) === says(x)))];
-  return { ...drafted, tasks, risks: more(drafted.risks, typed.risks, risk), assumptions: more(drafted.assumptions, typed.assumptions, plain) };
+  const risks = drafted.risks.map(r => ({ ...r, ...Object.fromEntries(Object.entries(typed.risks.find(x => saysSame(x.text, r.text)) || {}).filter(([, v]) => v)) }));
+  return { ...drafted, tasks, mine: typed.tasks, pairs, missing, risks: [...risks, ...typed.risks.filter(x => !risks.some(r => saysSame(r.text, x.text)))], assumptions: [...drafted.assumptions, ...typed.assumptions.filter(x => !drafted.assumptions.some(y => saysSame(x, y)))] };
 }
-// Lines with the typed tasks an AI's list doesn't have, to go at its end. If somebody typed what comes first, that's said in the list's own numbers.
-export function linesFor(typed, list) {
-  const at = findTyped(typed, list), places = byNumber(typed), number = (t, i) => t.n ?? i + 1; let last = Math.max(0, ...list.map(number));
-  const mine = typed.map((t, i) => at[i] >= 0 ? number(list[at[i]], at[i]) : plain(t.name) ? ++last : null);
-  return typed.flatMap((t, i) => {
-    if (at[i] >= 0 || !mine[i]) return []; const after = (t.after || []).map(n => mine[places.get(n)]).filter(n => n && n !== mine[i]);
-    return [[mine[i], `${{ milestone: 'Milestone: ', event: 'Event: ' }[t.kind] || ''}${t.name}`, t.days === null ? '' : `${t.days} days`, after.length ? `after ${after.join(', ')}` : 'none', t.priority || 'must', t.who || null, t.on && `on ${t.on}`, t.notBefore && `not before ${t.notBefore}`].filter(x => x || x === '').join(' | ')];
+// The typed tasks an AI's list doesn't have, as lines to go at its end, under the heading they were typed under. If somebody typed what comes
+// first, that's said in the list's own numbers.
+export function linesFor(typed, list, pairs = pairUp(typed, list)) {
+  const places = byNumber(typed), number = (t, i) => t.n ?? i + 1, out = new Map(); let last = Math.max(0, ...list.map(number));
+  const mine = typed.map((t, i) => pairs[i].at >= 0 ? number(list[pairs[i].at], pairs[i].at) : bare(t.name) ? ++last : null);
+  typed.forEach((t, i) => {
+    if (pairs[i].at >= 0 || !mine[i]) return; const after = (t.after || []).map(n => mine[places.get(n)]).filter(n => n && n !== mine[i]), heading = `# ${t.group || 'What you typed'}`;
+    const line = [mine[i], `${{ milestone: 'Milestone: ', event: 'Event: ' }[t.kind] || ''}${t.name}`, t.days === null || t.noLength ? '' : `${t.days} days`, after.length ? `after ${after.join(', ')}` : 'none', t.priority || 'must', t.who ? `who: ${t.who}` : null, t.on && `on ${t.on}`, t.notBefore && `not before ${t.notBefore}`].filter(x => x || x === '').join(' | ');
+    out.set(heading, [...(out.get(heading) || []), line]);
   });
+  return [...out].flatMap(([heading, lines]) => [heading, ...lines]);
 }
 
 // Where new tasks go in a project that has some already: above the finish line, if the list ends with a milestone or an event.

@@ -20,7 +20,7 @@ const HOW = p => `How to break it down:
 - Start from the deliverables, the things that will exist at the end. Split each one into tasks.
 - Start every task with a verb. Keep its name under 10 words, and clear on its own.
 - People will do this work, not an AI. Give the time each task takes a person, in days of full work. Two hours is 0.25.
-- The app plans for one person, who does one thing at a time. If the project names somebody else for a task, put that name at the end of its line. Their work goes on alongside.
+- The app plans for one person, who does one thing at a time. If the project names somebody else for a task, a person or a team, end its line with “who:” and that name. Their work goes on alongside.
 - Keep tasks between a quarter of a day and 5 days. Split anything bigger.
 - Waiting (an approval, a delivery, paint drying) gets its own line that starts with “Wait for.”
 - Something that happens on a set day (a wedding, a class, an inspection) is an event. Everything it needs comes before it.
@@ -30,7 +30,7 @@ const HOW = p => `How to break it down:
 - Give lengths, not dates. Only events, and tasks that can’t start until a set day, get a date.
 - Fit the work to the time there is. What one person does can’t add up to more than the work days from the start to the due date. Waiting doesn’t count. If it’s tight, plan a simpler way to get there, and say so on an “Assume” line.
 - Don’t make up facts about the project or the people in it. If you have to guess something, put it on an “Assume” line.
-- Write in the language the project is described in. The words of the format itself (days, after, none, must, Wait for, Milestone, Event, Risk, Assume) stay in English.
+- Write in the language the project is described in. The words of the format itself (days, after, none, must, who, Wait for, Milestone, Event, Risk, Assume) stay in English.
 - ${p.have?.length ? 'Write only what’s really missing, 20 tasks at most. If nothing is, answer with one line: Assume | Nothing is missing' : 'Use between 8 and 30 tasks.'}`;
 
 const SOME_DAY = '2027-04-17';          // how a day is written, when there's no due date
@@ -48,7 +48,7 @@ Chance and impact go from 1 (low) to 3 (high).
 Only if this project needs them, three more kinds of line:
 5 | Event: something that happens on a set day | 1 day | after 3 | must | on ${due || SOME_DAY}
 6 | Task that can’t start until a set day | 0.5 days | after 3 | must | not before ${dayBefore(due || SOME_DAY)}
-7 | Task for somebody the project names | 1 day | after 3 | must | Sam`;
+7 | Task for somebody the project names | 1 day | after 3 | must | who: Sam`;
 
 // ---------- The project ----------
 

@@ -99,13 +99,14 @@ const cleanCounts = v => {
   if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) if (x && typeof x === 'object' && date(x.due)) out[k.slice(0, 40)] = { step: whole(x.step, 0, 20, 0), due: x.due };
   return out;
 };
-// What an AI wrote for a project, before anybody used it: the words as they came, how the answer ended, and which tasks somebody left out.
-// “writing” isn't an end: it's still coming, in this tab or in another one.
-export const ENDS = ['writing', 'done', 'cut', 'lost', 'stopped'];
+// What an AI wrote for a project, before anybody used it: the words as they came, what somebody had typed before that, how the answer ended,
+// and which tasks were left out. “writing” isn't an end: it's still coming, in this tab or in another one.
+export const ENDS = ['writing', 'done', 'cut', 'lost', 'stopped'], MOST_LETTERS = 60000;          // in an answer. More than that is never cut off without a word (takeAnswer() in draft.js).
+const letters = v => typeof v === 'string' ? v.slice(0, MOST_LETTERS) : '';
 const cleanAnswers = v => {
   const out = {};
   if (v && typeof v === 'object') for (const [k, a] of Object.entries(v)) if (a && typeof a === 'object' && typeof a.text === 'string')
-    out[k.slice(0, 40)] = { text: a.text.slice(0, 60000), end: oneOf(a.end, ENDS, 'lost'), out: [...new Set((Array.isArray(a.out) ? a.out : []).filter(n => Number.isInteger(n) && n >= 0))].slice(0, MOST_TASKS), seconds: whole(a.seconds, 0, 1e5, 0), cents: Number.isFinite(a.cents) ? a.cents : null, on: whole(a.on, 0, 1e15, 0) };
+    out[k.slice(0, 40)] = { text: letters(a.text), typed: letters(a.typed), end: oneOf(a.end, ENDS, 'lost'), out: [...new Set((Array.isArray(a.out) ? a.out : []).filter(n => Number.isInteger(n) && n >= 0))].slice(0, MOST_TASKS), seconds: whole(a.seconds, 0, 1e5, 0), cents: Number.isFinite(a.cents) ? a.cents : null, on: whole(a.on, 0, 1e15, 0) };
   return out;
 };
 const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };

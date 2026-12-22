@@ -107,7 +107,7 @@ export function newScreen(step = 1) {
     h('div', { class: 'row-buttons' }, button('Next', () => { if (!d.workdays.length) return missing('Pick at least one day.'); if (d.due && d.due < d.start) return missing('It’s due before it starts. Check the two dates.'); keep({ daysOff: withOff(d), off: '' }); to(3); }, { class: 'main' }))] };
   const how = { perWeek: d.workdays.length, from: d.start };
   const make = () => {
-    const drafted = stage(d.id) === 'look', made = drafted ? fromDraft(d.id, how, d.list) : fromList(d.list, how), n = made.tasks.length;
+    const drafted = stage(d.id) === 'look', made = drafted ? fromDraft(d.id, how) : fromList(d.list, how), n = made.tasks.length;
     if (!n) { missing(drafted ? 'Keep at least one task.' : 'Type at least one task.'); return document.querySelector('[data-key="list"]')?.focus(); }
     if (full({ tasks: [] }, n)) return;
     const p = cleanProject({ ...d, id: uid('p'), due: d.due || null, tasks: made.tasks, unsure: made.unsure, notes: made.notes });
@@ -131,7 +131,7 @@ export function openSettings(pid) {
     p.baseline && h('div', { class: 'row-buttons' }, button('Remove the baseline', () => set({ baseline: null }), { class: 'plain' })),
     !p.example && h('div', { class: 'row-buttons' }, button('Delete this project', () => { gone = true; closeAll(() => { const undo = state.remove(pid); location.replace('#/'); toast(`Deleted “${was.name}.”`, ['Undo', undo]); }); }, { class: 'plain danger' }))],
     foot: () => { const plan = planFor(p, state.now()); return h('p', {}, h('span', {}, (plan.finishDate || plan.paused) && !plan.allDone ? [h('b', {}, standing(plan)), !plan.goal && plan.margin !== null && (plan.margin < 0 ? `, ${daysText(plan.margin)} late` : `, ${count(Math.floor(plan.margin / DAY), 'day')} to spare`)] : ''), button('Close', () => s.close(), { class: 'main' })); },
-    onClose: () => { if (gone) return; const next = { ...p, daysOff: withOff(p), name: p.name.trim() || was.name }; if (JSON.stringify(cleanProject(next)) === JSON.stringify(cleanProject(was))) return state.catchUp();
+    onClose: () => { if (gone) return; const next = { ...p, daysOff: withOff(p), name: p.name.trim() || was.name }; if (JSON.stringify(cleanProject(next)) === JSON.stringify(cleanProject(was))) return;
       const r = state.change(pid, x => ({ ...moveDue(x, next.due), name: next.name, goal: next.goal, start: next.start, workdays: next.workdays, daysOff: next.daysOff, baseline: next.baseline })), along = r.is.tasks.find(t => was.tasks.some(o => o.id === t.id && o.on !== t.on));
       toast(along ? `Saved. “${along.name}” moved to ${day(along.on)}, too.` : 'Saved.', ['Undo', r.undo]); } });
   return s;

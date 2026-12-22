@@ -54,7 +54,7 @@ export function openNote(pid, { id, type = 'note', text = '' } = {}) {
     foot: () => h('p', {}, h('span', {}, ''), button(was ? 'Close' : 'Save', () => { if (!was && (!n.text.trim() || n.text === text)) return area.focus(); s.close(); }, { class: 'main' })),
     onClose: () => {
       const kept = cleanNote({ ...n, text: n.text.trim() || was?.text }), untouched = was ? JSON.stringify(kept) === JSON.stringify(was) : n.text === text;       // it can open with the first words already there: those alone aren't a note
-      if (gone || !kept.text || untouched) return state.catchUp();
+      if (gone || !kept.text || untouched) return;
       const r = state.change(pid, x => ({ ...x, notes: was ? x.notes.map(y => y.id === n.id ? kept : y) : [kept, ...x.notes] })); toast(was ? 'Saved.' : 'Saved in Notes.', ['Undo', r.undo]);
     } });
   if (!was) { area.focus(); area.setSelectionRange(n.text.length, n.text.length); }

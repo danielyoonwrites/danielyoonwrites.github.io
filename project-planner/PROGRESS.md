@@ -29,7 +29,7 @@ Button names are from Anthropic's and Cloudflare's own help pages, read December
 4. The questions below, one at a time.
 
 ## Open questions, one at a time
-1. The name. Claude offers about three, each checked on the web first.
+1. The name. Dan's idea (December 22, 2026): "maybe a name like: Assistant to the Regional Manager. Joke from the office". Claude adds "Assistant to the Project Manager" and one or two others, each checked on the web first, and Dan picks.
 2. The words for its card on the Projects page, and where the card goes in the list.
 3. The look: what he likes and what he doesn't.
 

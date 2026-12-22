@@ -8,7 +8,7 @@ import { toast, hideToast, sheetIsOpen } from './ui.js?v=3';
 export const now = () => today();
 let db = load(), example = null, example_got = {}, stale = false, unsaved = false;
 let redraw = () => {};
-export const onChange = fn => { redraw = fn; };
+export const onChange = fn => { redraw = () => { stale = false; fn(); }; };
 
 // The browser may refuse to save (it's full, or it doesn't let pages save). Until it does again, everything lives in this open page.
 let onTrouble = () => {};
@@ -24,8 +24,8 @@ export const project = id => id === 'example' ? (example ??= exampleProject(now(
 export const typed = new Map();              // project → what's in its “Add a task” box, so that drawing the screen again keeps it
 export const forgetExample = () => { example = null; example_got = {}; typed.delete('example'); };
 
-// fn gets the project and gives back the changed one. Returns { before, after } plans, to see what the change did.
-// Any change puts an older message away: its Undo would take this change back, too.
+// fn gets the project and gives back the changed one. Returns { before, after } plans, to see what the change did, and an undo that says
+// whether it worked. Any change puts an older message away: its Undo would take this change back, too.
 export function change(id, fn, { quiet } = {}) {
   if (!project(id)) return null;
   hideToast();
@@ -34,7 +34,7 @@ export function change(id, fn, { quiet } = {}) {
   if (id === 'example') example = is = { ...is, asOf: was.asOf };
   else keep({ ...all, projects: all.projects.map(p => p.id === id ? is : p) });
   if (!quiet) redraw();
-  const undo = () => { const here = id === 'example' ? example : fresh().projects.find(p => p.id === id); if (here?.changed !== is.changed) toast('It has changed again since, so that can’t be undone.'); else put(was); };
+  const undo = () => { const here = id === 'example' ? example : fresh().projects.find(p => p.id === id); if (here?.changed === is.changed) { put(was); return true; } toast('It has changed again since, so that can’t be undone.'); return false; };
   return { was, is, before: planFor(was, now()), after: planFor(is, now()), undo };
 }
 export function put(p, { quiet } = {}) {
@@ -69,8 +69,11 @@ export const answer = key => db.answers[key] || null;
 export function setAnswer(key, value) {
   const all = fresh();
   if (all.draft?.id === key || all.projects.some(p => p.id === key)) keep({ ...all, answers: { ...without(all.answers, key), ...(value ? { [key]: value } : {}) } });
-  else if (bin.has(key)) bin.set(key, value);
+  else if (bin.has(key)) bin.set(key, value); else if (value) homeless.set(key, value); else homeless.delete(key);
 }
+// One that was written here while its project was deleted in another tab. If that's undone over there, the project gets its draft.
+const homeless = new Map();
+const bringHome = () => { for (const [key, a] of [...homeless]) if (db.projects.some(p => p.id === key)) { homeless.delete(key); if ((answer(key) || a).on === a.on) setAnswer(key, a); } };
 
 export const everything = () => db;
 // Takes these projects from a backup file (compare() in store.js says which ones differ), along with the tips that were read and the practice.
@@ -83,6 +86,6 @@ export function bringBack(saved, projects) {
 }
 export function backedUp() { keep({ ...fresh(), backedUp: now() }); }
 
-// The same app open in two tabs: take over what the other one saved, but never under an open sheet.
-addEventListener('storage', e => { if (!isMine(e) || unsaved) return; db = load(); if (sheetIsOpen()) stale = true; else redraw(); });
-export const catchUp = () => { if (stale) { stale = false; redraw(); } };
+// The same app open in two tabs: take over what the other one saved. Under an open sheet nothing moves until the last one is closed.
+addEventListener('storage', e => { if (!isMine(e) || unsaved) return; db = load(); bringHome(); if (sheetIsOpen()) stale = true; else redraw(); });
+addEventListener('sheets-closed', () => { if (stale) redraw(); });

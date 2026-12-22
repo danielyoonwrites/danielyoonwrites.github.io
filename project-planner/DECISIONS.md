@@ -133,8 +133,19 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - What changed because of it: the AI had planned a five-day website for two people, though the app plans for one, so it came out a day late. Now the rules say that the app plans for one person unless the project names somebody, and that the work has to fit the work days there are. Names are kept under 10 words.
 
 ### December 22, 2026: what somebody typed beats what the AI wrote
-- Decision: when a task in the draft has the name you gave it, your length, person, day, priority, note and "done" stay. With other words for the same task, only your note goes along. Risks and guesses you typed are kept next to the AI's.
-- Why: the AI's form has no place for a note, and an AI may change a length. In a check by fresh eyes, typed notes disappeared without a word.
+- Decision: a task in the draft is yours if it says the same: "Order cake" and "Order the cake," or "Ana paints the wall" and "Paint the wall" with Ana as the person. Then your length, person, day, priority, note and "done" stay. If the AI put more into it ("Buy balloons and streamers") or used other words, only your note goes along. Two rooms with the same task each keep their own. Risks and guesses you typed are kept next to the AI's.
+- If the app isn't sure, it asks: a typed task that only sounds like another one counts as missing.
+- Why: the AI's form has no place for a note, and an AI may change a length. In two checks by fresh eyes, typed notes disappeared without a word, one room got the other room's length, and "ice" was found in "prices."
+- Turned down: comparing whole names only. An AI often adds a small word, and then everything typed about that task would be lost.
+
+### December 22, 2026: a pasted answer gets the same look-over as the button's
+- Decision: when an AI's answer is pasted into the box, it becomes a draft to look over, on the same screen as after the button, and what else was in the box counts as typed by you. If a draft is waiting already, the pasted answer stays a list in the box, and the app says how many other lines it leaves out.
+- Why: before, an answer pasted under typed lines pushed those lines out without a word, and what the AI had guessed went into the notes before anybody had seen it. One way to look a draft over is easier to learn than two.
+- What went away: adding a pasted answer straight from the box.
+
+### December 22, 2026: the AI says who does a task with "who:"
+- Decision: it ends a line with "who: IT dept," and not only with "IT dept."
+- Why: without the label, the app has to guess whether that's a person or a note. "IT dept" and "mary" don't look like names to it, so their work would have counted as yours, and the plan would have come out too long.
 
 ### December 22, 2026: what happens with a long list
 - Decision: up to 3,000 letters in the box, the AI writes the list out again and adds to it. For more, the app asks you to make the plan first; then the AI reads the tasks' names (up to 12,000 letters) and writes only what's missing. The app says so when it can't read all of them.

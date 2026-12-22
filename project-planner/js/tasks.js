@@ -100,8 +100,8 @@ export function openTask(pid, id, preset = {}) {
       return h('p', {}, h('span', {}, m.before ? [h('b', {}, m.now), `, ${m.before}`] : [m.now, was && m.now === standing(before) ? ', no change' : '']), button(was ? 'Close' : 'Add it', () => { if (!was && !t.name.trim()) return name.focus(); s.close(); }, { class: 'main' })); },
     onClose: () => {
       if (gone) return;
-      const kept = { ...t, name: t.name.trim() || was?.name || '' }; if (!kept.name) return state.catchUp();
-      if (was && JSON.stringify(cleanTask(kept)) === JSON.stringify(cleanTask(was))) return state.catchUp();
+      const kept = { ...t, name: t.name.trim() || was?.name || '' }; if (!kept.name) return;
+      if (was && JSON.stringify(cleanTask(kept)) === JSON.stringify(cleanTask(was))) return;
       const r = state.change(pid, x => ({ ...x, due: dueOf(kept), tasks: put(x.tasks, kept) })), along = was && was.status !== 'hold' && kept.status === 'hold' ? r.after.held - r.before.held - 1 : 0;
       const back = was?.status === 'done' ? r.is.tasks.filter(x => x.id !== t.id && x.status === 'todo' && r.was.tasks.some(y => y.id === x.id && y.status !== 'todo')).map(x => x.name) : [];
       tell(r, !was ? `Added “${kept.name}.”` : back.length ? `Saved. ${quoted(back)} ${back.length > 1 ? 'aren’t' : 'isn’t'} done either.` : along > 0 ? `Saved. ${count(along, 'task')} that ${along > 1 ? 'wait' : 'waits'} for it can’t go on either.` : 'Saved.');
@@ -152,7 +152,7 @@ export function openOrder(pid) {
   onClose: () => {
     const finished = i >= ask.length, same = JSON.stringify(tasks) === JSON.stringify(p.tasks);
     if (finished) stoppedAt.delete(pid); else stoppedAt.set(pid, ask[i].id);
-    if (same && !(finished && p.unsure)) return state.catchUp();
+    if (same && !(finished && p.unsure)) return;
     const needs = new Map(tasks.map(t => [t.id, t.needs])), r = state.change(pid, x => ({ ...x, unsure: finished ? undefined : x.unsure, tasks: x.tasks.map(t => needs.has(t.id) ? { ...t, needs: needs.get(t.id) } : t) }));
     tell(r, finished ? 'The order is checked.' : 'Saved so far. You can pick it up where you left off.');
   } });

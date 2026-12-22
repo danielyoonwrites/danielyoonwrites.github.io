@@ -184,8 +184,9 @@ export function sheet({ title, body, foot, onClose, cls = '' }) {
 }
 addEventListener('popstate', () => {
   closing = false;
-  const depth = history.state?.sheet || 0;
+  const depth = history.state?.sheet || 0, any = sheets.length > 0;
   while (sheets.length > depth) { const s = sheets.pop(); toDraw.delete(s); if (s.box.open) s.box.close(); s.box.remove(); s.onClose?.(); }
+  if (any && !sheets.length) dispatchEvent(new Event('sheets-closed'));
   if (!sheets.length && afterClose) { const next = afterClose; afterClose = null; next(); }
 });
 // Do something once every sheet is closed (like opening another screen).
