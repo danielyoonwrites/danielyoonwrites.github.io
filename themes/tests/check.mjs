@@ -10,7 +10,9 @@
 //      Dan's name and opening, all three posts, all three projects, one "Regular site" link
 //      that goes back to Home, no link to another theme or to the regular site's other pages,
 //      and no About (the website has no About page since December 21, 2026).
-//   4. Each theme's own way of moving works (and the phone's Back button, where a theme has levels).
+//      When a project's picture needs a photo credit, every theme has it, with its links.
+//   4. Each theme's own way of moving works (and the phone's Back button, where a theme has levels),
+//      and a photo credit can be read there, with nothing on top of it.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -62,13 +64,25 @@ const onScreen = (page, selector) => page.evaluate(sel => {
   return b.width > 0 && x >= 0 && x <= innerWidth && y >= 0 && y <= innerHeight;
 }, selector);
 
+// Can the photo credit be read? It's whole on the screen, and nothing lies on top of its links.
+const creditReads = page => page.evaluate(() => {
+  const line = document.querySelector('.credit');
+  if (!line) return false;
+  const b = line.getBoundingClientRect();
+  if (b.width < 100 || b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) return false;
+  return [...line.querySelectorAll('a')].every(a => {
+    const r = a.getClientRects()[0];
+    return a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+  });
+});
+
 const SIZES = [
   { key: 'phone', width: 360, height: 740, touch: true },
   { key: 'computer', width: 1280, height: 800, touch: false }
 ];
 
 /* ---------- 1. The words are still Home's words ---------- */
-let site;
+let site, credits;     // credits: the photo credits the projects' pictures need, if any
 {
   const { context, page } = await open(SIZES[1]);
   await page.goto(BASE + '/index.html');
@@ -84,6 +98,7 @@ let site;
         label: t(c.querySelector('.label')), name: t(c.querySelector('h3')), line: t(c.querySelector('.post-excerpt')),
         url: c.querySelector('h3 a').getAttribute('href'), open: t(c.querySelector('.read-link')), image: c.querySelector('img').getAttribute('src')
       })),
+      credits: [...document.querySelectorAll('main .small-print')].map(p => ({ words: t(p), links: [...p.querySelectorAll('a')].map(a => a.getAttribute('href')) })),
       posts: cards.filter(c => !c.classList.contains('has-shot')).map(c => ({
         tag: t(c.querySelector('.tag')), title: t(c.querySelector('h3')), opening: t(c.querySelector('.post-excerpt')),
         url: c.querySelector('h3 a').getAttribute('href'), read: t(c.querySelector('.read-link'))
@@ -107,6 +122,8 @@ let site;
     const there = u => (/^https?:/.test(u) ? u : '../' + u);     // the themes are one folder down from Home
     ok(same(p.label, h.label) && same(p.name, h.name) && same(p.line, h.line) && p.url === there(h.url) && same(p.open, h.open) && p.image === there(h.image), `words: project ${i + 1} ("${p.name}") matches Home`);
   });
+  credits = site.projects.filter(p => p.credit).map(p => ({ words: p.credit.map(part => part.words || part).join(''), links: p.credit.filter(part => part.url).map(part => part.url) }));
+  ok(JSON.stringify(credits) === JSON.stringify(home.credits), `words: the photo credit matches Home (${JSON.stringify(home.credits)})`);
   await context.close();
 }
 
@@ -151,6 +168,7 @@ for (const size of SIZES) {
     const found = await page.evaluate(() => ({
       words: document.body.textContent.replace(/\s+/g, ' '),
       links: [...document.querySelectorAll('a[href]')].map(a => a.href),
+      credits: [...document.querySelectorAll('.credit')].map(p => ({ words: p.textContent, links: [...p.querySelectorAll('a')].map(a => a.getAttribute('href')) })),
       corner: [...document.querySelectorAll('a.way-out')].map(a => a.textContent.trim() + ' > ' + a.href)
     }));
     ok(found.words.includes(site.name), `${label}: shows the name`);
@@ -163,6 +181,7 @@ for (const size of SIZES) {
       ok(found.words.toLowerCase().includes(p.name.toLowerCase()), `${label}: has the project "${p.name}"`);
       ok(found.links.includes(new URL(p.url, `${BASE}/themes/`).href), `${label}: links to the project "${p.name}"`);
     });
+    ok(JSON.stringify(found.credits) === JSON.stringify(credits), `${label}: has the photo credit, with its links (${JSON.stringify(found.credits)})`);
     ok(!found.links.some(l => /\/(about|projects|writing)\.html/.test(l)), `${label}: no link to the regular Projects or Writing page, or to an About page`);
     ok(found.corner.length === 1 && found.corner[0] === `Regular site > ${BASE}/index.html`, `${label}: one "Regular site" link in the corner, to Home (${found.corner.join(' | ')})`);
     ok(!found.links.some(l => l.startsWith(`${BASE}/themes/`) && !l.startsWith(`${BASE}/themes/${theme}.html`)), `${label}: no link to another theme`);
@@ -183,6 +202,7 @@ for (const size of SIZES) {
     await page.goto(`${BASE}/themes/loud.html`); await page.waitForTimeout(1000);
     await page.click('.item:nth-child(3)'); await page.waitForTimeout(1700);
     ok(await page.evaluate(() => document.getElementById('stage').dataset.at) === 'projects', `${k} loud: the third choice opens Projects`);
+    if (credits.length) ok(await creditReads(page), `${k} loud: the photo credit under the projects can be read`);
     await shot(page, `${k}-loud-projects`);
     await page.goBack(); await page.waitForTimeout(1600);
     ok(await page.evaluate(() => document.getElementById('stage').dataset.at) === 'menu' && page.url().endsWith('loud.html'), `${k} loud: Back returns to the menu, still in the theme`);
@@ -260,6 +280,11 @@ for (const size of SIZES) {
     }
     ok(Math.abs(await slideOf('far')) < Math.abs(await slideOf('near')) && Math.abs(await slideOf('near')) > 50, `${k} painting: the far mountains move less than the near hills (depth)`);
 
+    if (credits.length) {
+      await page.evaluate(() => { const s = document.getElementById('scroll'); const st = document.querySelector('.credit').closest('.station'); s.scrollLeft = st.offsetLeft + st.offsetWidth / 2 - s.clientWidth / 2; }); await page.waitForTimeout(1200);
+      ok(await creditReads(page), `${k} painting: the photo credit beside its project can be read`);
+      await shot(page, `${k}-painting-credit`);
+    }
     await page.evaluate(() => { const s = document.getElementById('scroll'); s.scrollLeft = s.scrollWidth; }); await page.waitForTimeout(1200);
     ok(await onScreen(page, '.last a'), `${k} painting: at the far end the way back to the regular site is on screen`);
     const ends = await page.evaluate(() => [...document.querySelectorAll('.last a')].map(a => a.textContent.trim() + ' > ' + a.getAttribute('href')));
@@ -316,6 +341,11 @@ for (const size of SIZES) {
     ok(await page.evaluate(() => document.body.classList.contains('lit') && getComputedStyle(document.getElementById('dark')).opacity === '0'), `${k} dark room: the corner switch turns the lights on`);
     ok((await page.textContent('#lights')) === 'Lights off', `${k} dark room: the switch then offers "Lights off"`);
     await shot(page, `${k}-dark-lights-on`);
+    if (credits.length) {
+      await page.evaluate(() => document.querySelector('.credit').scrollIntoView({ block: 'center' })); await page.waitForTimeout(500);
+      ok(await creditReads(page), `${k} dark room: the photo credit under its project can be read`);
+      await shot(page, `${k}-dark-credit`);
+    }
     await page.click('.ways a'); await page.waitForTimeout(800);
     ok(page.url() === `${BASE}/index.html`, `${k} dark room: with the lights on, "The regular site" opens at the first press`);
     ok(errors.length === 0, `${k} dark room: no script errors (${errors.join('; ')})`);

@@ -14,7 +14,7 @@ window.SITE = {
      paragraph on Home, word for word. */
   intro: [
     'Korean American dad.',
-    'Professional overthinker, amateur life-enjoyer, tired parent of two toddlers.',
+    'Professional overthinker, amateur life-enjoyer, tired parent.',
     'I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know.'
   ],
 
@@ -43,6 +43,25 @@ window.SITE = {
 
   projects: [
     {
+      key: 'my-buena-park',
+      label: 'Web app · Unofficial',
+      name: 'My Buena Park',
+      line: 'Find who to call, when the next bus is due, and if a holiday moved trash day.',
+      url: '../my-buena-park/',
+      open: 'Open My Buena Park',
+      image: '../images/projects/my-buena-park.webp',
+      /* This picture shows a photo by someone else, and the photo's license asks for a credit
+         with these two links wherever the picture shows. It's the line on Home, in pieces;
+         creditLine() below puts it together, and each theme shows it with this project. */
+      credit: [
+        'The park photo in My Buena Park’s picture is ',
+        { words: 'Ralph B Clark Park', url: 'https://www.flickr.com/photos/elfidomx/5964341533' },
+        ' by Fido (',
+        { words: 'CC BY 2.0', url: 'https://creativecommons.org/licenses/by/2.0/deed.en' },
+        '), cropped, with colors adjusted.'
+      ]
+    },
+    {
       key: 'bearings',
       label: 'Web app',
       name: 'Bearings',
@@ -59,15 +78,6 @@ window.SITE = {
       url: 'https://margin-gold-nu.vercel.app',
       open: 'Open the commentary',
       image: '../images/projects/commentary.webp'
-    },
-    {
-      key: 'video-editor',
-      label: 'Web app · In progress',
-      name: 'Video editor',
-      line: 'A phone video editor: Korean-style looks, lighting, clearer sound, text, trim and speed.',
-      url: '../video-editor/',
-      open: 'Open the video editor',
-      image: '../images/projects/video-editor.webp'
     }
   ],
 
@@ -95,6 +105,18 @@ window.make = function (tag, attrs) {
     node.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
   }
   return node;
+};
+
+/* A project's photo credit as one small paragraph with its links, or null when its picture needs none.
+   (draggable is off so that Painting can still be pulled along by a link.) */
+window.creditLine = function (project) {
+  if (!project.credit) return null;
+  var line = window.make('p', { class: 'credit' });
+  project.credit.forEach(function (part) {
+    line.appendChild(typeof part === 'string' ? document.createTextNode(part)
+      : window.make('a', { href: part.url, draggable: 'false' }, part.words));
+  });
+  return line;
 };
 
 /* True when the visitor's device asks for less motion. Each theme then shows a still version. */

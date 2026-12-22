@@ -83,3 +83,12 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - The saved check: its About checks are gone, and three were added (Loud's menu has three choices and no About; the painting has two chapters; the wall has two signs). When it saves screenshots it now doubles the amounts it sends for a trackpad and a mouse wheel: the test browser, drawing at double sharpness for the pictures, hands the page half of each amount, and three of Painting's checks failed for that reason alone, on the published version too.
 - Loud's picture in the picker on Home (`images/themes/loud.webp`) was retaken, the same size: the old one showed "04 About" in the menu. The other two pictures show nothing of About and were left.
 - Not checked: a real Android phone, a real trackpad, the KakaoTalk in-app browser, Safari, an iPhone, the live site.
+
+### December 22, 2026: the three latest projects, and a photo credit (pull request 182)
+- Decision: Home always shows the three latest projects now (Dan's; root `DECISIONS.md`), so the themes do too: My Buena Park, Bearings and the Shared Bible commentary.
+- The credit, Claude's, for Dan to look over: My Buena Park's picture shows a park photo by someone else, and the photo's license asks for a credit, so each theme has Home's credit line, with its two links, near that picture. Loud: last in the list, on the lime, because each card there is one big link and can't hold others. Painting: under the project. Dark room: under the project's link, with quieter links than that one.
+- How it's made: the words are in `content.js` (`credit`, in pieces), and `creditLine()` there builds the line for all three.
+- Changes a rule in `CLAUDE.md`: links that leave a theme went to the regular site's Home, his Substack and the apps themselves only. The credit's two links, to the photo's page and to its license, may leave, too.
+- Thrown away: the Video editor's place in the themes.
+- The saved check compares the credit with Home's, looks for it in every theme, and checks that it's on the screen with nothing on top of its links. A copy with one break in each theme (no credit in Loud, one pushed off the screen in Painting, one that can't be tapped in the Dark room) fails for all three.
+- Not checked: a real Android phone, the KakaoTalk in-app browser, Safari, an iPhone.

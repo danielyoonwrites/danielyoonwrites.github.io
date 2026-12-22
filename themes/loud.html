@@ -230,6 +230,11 @@
     .work p { margin: 0 0 6px; font: 400 13px/1.38 Inter, sans-serif; color: #DAD7CC; }
     .work .go { font: 700 11px/1.2 Inter, sans-serif; text-transform: uppercase; letter-spacing: 0.03em; color: var(--lime); }
     .work .go::after { content: " ▶"; }
+    /* A photo credit comes last in the list, on the lime: each card is one big link, so the
+       credit's own links can't go inside it. On a very small phone it scrolls with the cards. */
+    .credit { margin: 0; font: 400 11.5px/1.45 Inter, sans-serif; color: var(--black); }
+    .credit a { color: inherit; font-weight: 600; text-underline-offset: 2px; }
+    .credit a:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
 
     /* Back: on the three inner screens it takes the place of the corner link, so there's
        always exactly one way out in that corner. (The phone's own Back button works too.) */
@@ -308,7 +313,7 @@
   <!-- The way back to the regular site -->
   <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=5"></script>
+  <script src="content.js?v=6"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -386,6 +391,10 @@
               make('h2', null, project.name),
               make('p', null, project.line),
               make('span', { class: 'go' }, project.open)))));
+      });
+      S.projects.forEach(function (project) {
+        var credit = window.creditLine(project);
+        if (credit) list.appendChild(make('li', { class: 'in', style: '--i:' + (S.projects.length + 1) }, credit));
       });
       screens.projects.appendChild(make('div', { class: 'column' },
         make('h1', { class: 'head in from-right', style: '--i:0' }, 'Projects'), list));

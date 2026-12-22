@@ -1,7 +1,8 @@
 // Checks the website's Projects page (projects.html) on phones 320 and 360 pixels wide, in Chromium,
-// and Home (index.html): its three project cards, which show the same lines, and the three phones in
-// its opening picture. Run it from the repository folder after adding a project, changing any
-// project's words, or changing the cards' spacing in style.css:
+// and Home (index.html): its three project cards, which are always the three latest and show the same
+// lines, and the three phones in its opening picture. It also checks that a page showing My Buena
+// Park's picture credits the photo in it. Run it from the repository folder after adding a project,
+// changing any project's words, or changing the cards' spacing in style.css:
 //   node scripts/check-projects-page.mjs
 // Since December 21, 2026 the page never cuts a project's line (the "…" after 3 lines is only for
 // posts' opening lines), so the check also counts the lines: each project's line must fit in 3 at
@@ -27,9 +28,9 @@ const { chromium } = playwright;
 // Newest first (Dan's rule, December 22, 2026; .claude/rules/website.md): a new app's name goes at
 // the front of this list, and the older ones move back.
 const ORDER = ['My Buena Park', 'Bearings', 'Shared Bible commentary', 'Video editor', 'Living in the Word', 'Idea board', 'Fewer spam calls', 'This website'];
-// Projects that aren't on Home. Home shows the newest three of the rest.
-const PROJECTS_PAGE_ONLY = ['My Buena Park'];
-const HOME = ORDER.filter((name) => !PROJECTS_PAGE_ONLY.includes(name)).slice(0, 3);
+// Home always shows the three latest (Dan, December 22, 2026), until he picks which three to recommend.
+// Then this becomes his three names, the one in front first: const HOME = ['…', '…', '…'];
+const HOME = ORDER.slice(0, 3);
 
 const repository = fileURLToPath(new URL('../', import.meta.url));
 const PORT = 8795;
@@ -62,6 +63,19 @@ function readCards(selector) {
   });
 }
 
+// My Buena Park's picture shows a photo by someone else, and the photo's license (CC BY 2.0) asks for a
+// credit with a link to the photo and to the license. A page has that line once while it shows the
+// picture, and not at all when it doesn't.
+const PICTURE = 'images/projects/my-buena-park.webp';
+const CREDIT_LINKS = ['https://www.flickr.com/photos/elfidomx/5964341533', 'https://creativecommons.org/licenses/by/2.0/deed.en'];
+async function checkCredit(page, where) {
+  const found = await page.evaluate(([picture, links]) => ({
+    pictures: document.querySelectorAll(`img[src="${picture}"]`).length,
+    credits: [...document.querySelectorAll('.small-print')].filter((line) => links.every((link) => line.querySelector(`a[href="${link}"]`))).length,
+  }), [PICTURE, CREDIT_LINKS]);
+  check(`${where}: My Buena Park's photo is credited when its picture shows, and only then`, found.credits === (found.pictures ? 1 : 0), JSON.stringify(found));
+}
+
 const browser = await chromium.launch({
   proxy: process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined,
 });
@@ -84,6 +98,7 @@ for (const width of [320, 360]) {
   }
   const notes = await page.locator('details.fold summary').allTextContents();
   check(`${width}: the "How I built it" notes follow the same order`, JSON.stringify(notes.map((n) => n.trim())) === JSON.stringify(ORDER), JSON.stringify(notes));
+  await checkCredit(page, `${width}`);
   check(`${width}: nothing wider than the screen`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   check(`${width}: no page errors`, problems.length === 0, problems.join('; '));
 
@@ -91,7 +106,7 @@ for (const width of [320, 360]) {
   await page.goto(`http://127.0.0.1:${PORT}/index.html`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   const onHome = await page.evaluate(readCards, '.card-list:not(.posts) .card');
-  check(`${width}: Home: its project cards are the newest three`, JSON.stringify(onHome.map((p) => p.name)) === JSON.stringify(HOME), JSON.stringify(onHome.map((p) => p.name)));
+  check(`${width}: Home: its project cards are the three latest`, JSON.stringify(onHome.map((p) => p.name)) === JSON.stringify(HOME), JSON.stringify(onHome.map((p) => p.name)));
   const phones = await page.evaluate(() => [...document.querySelectorAll('.phones .phone')].map((phone) => {
     const picture = phone.querySelector('img');
     return { picture: picture.getAttribute('src'), loaded: picture.naturalWidth > 0, height: Number(getComputedStyle(phone).zIndex) || 0 };
@@ -103,6 +118,8 @@ for (const width of [320, 360]) {
     check(`${width}: Home: ${project.name}: its line shows whole`, !project.cut);
     check(`${width}: Home: ${project.name}: its line fits in 3 lines`, project.lines >= 1 && project.lines <= 3, `(${project.lines} lines)`);
   }
+  await checkCredit(page, `${width}: Home`);
+  check(`${width}: Home: nothing wider than the screen`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   await context.close();
 }
 await browser.close();
