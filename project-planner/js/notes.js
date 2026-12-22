@@ -1,11 +1,11 @@
 // Notes: decisions, risks, issues, changes and plain notes.
 
-import { h, button, link, icon, rich, fold, choices, sheet, dateBox, day, toast, closeAll } from './ui.js?v=3';
-import { cleanNote, LONGEST } from './store.js?v=3';
-import { planFor } from './engine.js?v=3';
-import { tipContext } from './coach.js?v=3';
-import { tipStrip } from './plan.js?v=3';
-import * as state from './state.js?v=3';
+import { h, button, link, icon, rich, fold, choices, sheet, dateBox, day, toast, closeAll } from './ui.js?v=4';
+import { cleanNote, LONGEST } from './store.js?v=4';
+import { planFor } from './engine.js?v=4';
+import { tipContext } from './coach.js?v=4';
+import { tipStrip } from './plan.js?v=4';
+import * as state from './state.js?v=4';
 
 const KINDS = {
   issue: ['Issue', 'Issues', 'Something is wrong right now.', 'What’s wrong, and what does it hold up?'],

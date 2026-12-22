@@ -8,7 +8,7 @@
 //
 // When the video editor moves on, update the lists below. Never add anything that didn't happen.
 
-import { cleanProject } from './store.js?v=3';
+import { cleanProject } from './store.js?v=4';
 
 const PULL = 'https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/';
 
@@ -46,7 +46,7 @@ const LEFT = [
   { id: 'upload', name: 'Upload a private test to three apps', group: 'Looks', who: 'Dan', days: 0.25, needs: ['pr116'], note: 'Instagram, TikTok and YouTube. Note any that refuses the video.' },
   { id: 'clips', name: 'Build joining several clips', group: 'Several clips', who: 'Claude', days: 1, needs: ['tall'] },
   { id: 'join', name: 'Join three clips in a new order', group: 'Several clips', who: 'Dan', days: 0.25, needs: ['clips'], note: 'The check for this step, from the build plan.' },
-  { id: 'week', name: 'Use it for a week', group: 'Final polish', kind: 'wait', days: 5, needs: ['join'] },
+  { id: 'week', name: 'Use it for a week', group: 'Final polish', kind: 'wait', days: 7, needs: ['join'] },
   { id: 'polish', name: 'Build the polish', group: 'Final polish', who: 'Claude', days: 1, needs: ['week', ...CHECKS] },
   { id: 'last', name: 'Check the polish', group: 'Final polish', who: 'Dan', days: 0.25, needs: ['polish'] },
   { id: 'done', name: 'Version 1 is finished', group: 'Final polish', kind: 'milestone', needs: ['last'] },

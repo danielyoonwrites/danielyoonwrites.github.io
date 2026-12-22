@@ -7,7 +7,7 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 One line each; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
 - Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps; the AI inside the app is for him with a passcode, and for visitors 2 free drafts a day each, 20 a day for all of them together.
-- How it works (Claude's): dates never come from an AI; plain files, saved in the browser; one person does one task at a time; events stay on their day; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
+- How it works (Claude's): dates never come from an AI; plain files, saved in the browser; one person does one task at a time; waiting counts every day on the calendar; a plan that somebody follows doesn't move by itself, and its tasks keep their order; what somebody has begun goes first; events stay on their day, and the days to spare before one are the least room anything has; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
 - The AI draft (Claude's): a small server of its own that keeps numbers only; 10 drafts a day for Dan, and a stop at $60 a month for everyone; the draft shows while it's written; nothing is added before someone looks it over; copy and paste with any AI chat is always there; if the AI declines, no other AI takes over.
 - Lists and boxes (Claude's): what's in a box stays there until it's used, and only a tap leads on; an AI's answer is always looked over first; nothing from a list goes missing without a word; when in doubt, the words stay in the task's name; the backup file holds everything that's typed, never the passcode.
 - Getting around (Claude's): two quick taps on one spot count as one, except on the Back arrow; Back never leads around in a circle.
@@ -131,7 +131,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 
 ### December 22, 2026: what the AI is told, after trying it out
 - Decision: `js/ask.js` holds every word the AI gets, one version for the button and for copy and paste.
-- How it was tried: Claude's session has no key to the real AI, so helpers in the session stood in for it, with exactly the same words. Fourteen projects in three rounds: seven at first (moving a food pantry, a potluck with a list, a website in five days, a birthday in Korean, taxes with only a name, a new tool at an office, and a visitor who tried to make it write a poem), four more with better rules, and three with teams in them (an office move, a charity run, a second bakery).
+- How it was tried: Claude's session has no key to the real AI, so helpers in the session stood in for it, with exactly the same words. Sixteen projects in four rounds: seven at first (moving a food pantry, a potluck with a list, a website in five days, a birthday in Korean, taxes with only a name, a new tool at an office, and a visitor who tried to make it write a poem), four more with better rules, three with teams in them (an office move, a charity run, a second bakery), and two full of waiting (a fence with a permit, passports).
 - What changed because of it: the AI had planned a five-day website for two people, though the app plans for one, so it came out a day late. Now the rules say that the app plans for one person unless the project names somebody, and that the work has to fit the work days there are. Names are kept under 10 words.
 
 ### December 22, 2026: what somebody typed beats what the AI wrote
@@ -216,3 +216,60 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Decision: the planner gets a card on the Projects page, and search engines may list it.
 - Why, in Dan's words: "I want this on the portfolio site, i want everyone to see it because it is impressive".
 - First, with him in chat: the name (Claude offers about three, each checked on the web) and the card's words.
+
+### December 22, 2026: waiting counts every day on the calendar
+- Decision: work is counted in work days, a wait in days on the calendar, weekends and days off included. Its length, its float, its bar in the timeline and its place in a sprint all go by the calendar.
+- Why: paint dries on Sunday. Before, 2 days of drying from a Friday evening ended on a Tuesday, and the whole plan came out too long.
+- Where it comes from: Indiana's rules for road contracts say that the calendars for waiting "shall not show any non-work days" (https://www.in.gov/dot/div/contracts/standards/rsp/sep25/100/108-C-215%20230901.pdf, page 8). NASA's Schedule Management Handbook calls it "elapsed duration" (page 107 of its PDF). Both read December 22, 2026; the links are in the app's sources.
+- Turned down: asking for each wait whether weekends count. It's one more question for everybody, and somebody who's told "5 business days" can type just that.
+- The AI is told the same. Two stand-ins tried it: "10 business days" for a permit became 14 days, and a delivery of 2 weeks became 14 days, too.
+- A wait saved before this keeps its number, and the number now means days on the calendar.
+
+### December 22, 2026: what a length means depends on the task
+- Decision: in a list, "1 week" is 7 days for a wait and 5 for work. "5 business days" of waiting are a week, "7 calendar days" of work are 5 days, "40 hours" of work are 5 days and "48 hours" of drying are 2. An event takes the days it's on, with a weekend in between only if it goes over one. If the app counts another number of days than somebody wrote, their words stay in the task's note, so anybody can see where the number comes from.
+- Whether it's a wait, the app sees by the name ("Let the paint dry," "Glue dries"), and "Paint the wall, 1 day, then wait 2 days" is two tasks. Before, "Let it dry, 48 hours" was six days of work.
+- The price: business days become calendar days by a rule of thumb, times 7 and divided by 5, rounded up. For whole weeks that's exact. For other numbers a wait can come out one day short or two days long, depending on the weekday it begins.
+- Turned down: a second kind of wait that counts work days only. It would be exact, but it's one more thing to explain on every screen.
+
+### December 22, 2026: a plan that somebody follows doesn't move by itself
+- Decision: whoever does each task on its day and ticks it off, in the morning or in the evening, sees the same finish date every day, and the days to spare don't shrink, except for days that only wait for a set day. What was finished today took its part of today, so the next task goes on after it, and a wait begins when the work before it is done.
+- Why: before, ticking off the day's work in the evening moved the finish up by a day, and the next morning it was back. Nobody trusts a date like that.
+- How: only from the dates the app saves anyway. Two things one person finished on one day were done one after the other, so paint that waited for both begins to dry in the evening. The one new thing it saves is that something was ticked off after noon without a "Start," because then it was that day's work.
+- Tried by following 7,500 made-up plans day by day to the end, each in four ways (Waterfall and sprints, with and without a tap on "Start"): the finish was never later than on the first morning, and there were never fewer days to spare. With two people, and once in a while in sprints, a better order can turn up during the day, when somebody is done with something. If they stay with the morning's order all the same, the morning's date is back the next day. It's never later than that.
+- The price: if one person had two things going at once, nobody knows which one was done first. Then a quarter of a day more to spare can turn up after the ticks, never less.
+- Turned down: asking for times of day, and saving the order of the ticks. It would be more to do or to keep, for a quarter of a day in a rare case.
+
+### December 22, 2026: the plan keeps its order
+- Decision: once somebody has begun or finished something, a project remembers the order its plan had last. That order takes the place of the list's own, so between orders that are equally good it wins, and a better one still wins over it. Looking at the plan in another way, like in sprints, or writing a note leaves it alone.
+- Why: the app works out every plan from scratch, and it had forgotten the order it showed a minute ago. When a plan was followed exactly, tasks still to come traded places for no reason somebody could see in 2 to 9 of every 100 made-up plans. In sprints before a big day, where the app can't try every order, it sometimes didn't find the good one again: in 9 of 120,000 plans the days to spare went down during a day, once by 3.
+- Now they trade places in 0 to 3 of every 100, only where another order is better, and in the same 120,000 plans the days to spare never go down during a day.
+- The rows of the timeline had the same trouble: a wait and the task beside it could trade rows at every tick, in about half of all followed plans. Now the rows go by the day each task starts, and of those that start together what's going on comes first, then the waits, then the work. A row moves up when its task begins.
+- Nobody can sort the plan by hand in this app, so the remembered order is in nobody's way. If that changes one day, the order made by hand has to go first.
+- If the arithmetic ever fails, that's a mistake in the app, and what somebody changed is saved all the same.
+
+### December 22, 2026: what somebody has begun goes first
+- Decision: in every order the app tries, what's begun goes before what isn't, and it doesn't have to fit into its sprint any more. If one person has begun two things, the older one goes first, and it had their time so far.
+- Work that's still going when its time is up counts as a quarter of a day more, until somebody ticks it off. A wait whose time is up "should be over by now," and what's behind it can start.
+- "Finished earlier?" shows after a tick if the work was past its time, or if a wait began behind it. It opens the task's dates, and the wait moves along.
+- Why: people often tick something off a day later. With waiting on the calendar, the day it was really done counts. And before, two things going at once each got the whole day, so with two of them the finish came a day closer every day, though nobody can do both.
+- Turned down: counting nothing for late work (the finish moved up in the evening and back in the morning), and dividing the day between two things (nobody knows in what parts).
+
+### December 22, 2026: the days to spare before a big day
+- Decision: they're the least room that anything before the day has, in work days, on its real place in the plan. What only waits for a day that somebody has set has the work days until then on top, and those go by one by one. The day of another event on the way isn't free, so it doesn't count.
+- Why: the number doesn't shrink while somebody follows the plan. And tables that can only come the day before the party are no reason for an alarm two weeks ahead.
+- A milestone has the room of what's before it, and one that only waits for an event is reached with it, so there's nothing to do for it. One with nothing before it has to be reached on a work day: when the work behind it begins, or before the big day.
+- Which day it is: the event on the due date, and of several, the one that begins first. Without a due date, one that every other task comes before or after. A kickoff that nothing ever came before is only the start, so it's never the big day then. Before, it was, and the app counted the days to spare up to the kickoff and said nothing about the end.
+- Between two orders, the one with more days to spare wins, then the one that's ready sooner.
+- Turned down: how long everybody could stand still from now on (it shrank while the plan was followed), and counting set days like all others (it said "Nothing to spare" for weeks).
+
+### December 22, 2026: more orders to choose from
+- Decision: the app tries every order twice, strictly by its rule and so that nobody sits idle, and adds one: what has the longest wait behind it goes first. In sprints it also tries the smallest things first, and before a big day it looks a second time whether one of the tasks should go first, or last (in plans of up to 40 tasks, because that takes the most time).
+- Why: no rule is best for every plan. Before, in some plans somebody sat around while the tiles were on their way, though there was other work to do. With one day to order them, two days of waiting, three days of tiling and three days of other work, the plan was two days longer than it had to be.
+- Compared with every possible order on 3,650 small plans: without sprints 2 of 1,600 could be a bit better, in sprints 8 of 2,050 (most by a day or less, once by two days).
+- Turned down: always trying every order. With ten tasks that's already more than three million.
+
+### December 22, 2026: "Make it fit" tries every task in a small plan
+- Decision: in a plan of up to 60 tasks it looks at every task before the big day, in a longer one only at those that decide the date. It judges every change by the same big day.
+- Why: a task with days to spare still takes its person's time, so taking it off their hands can help the one that decides the date. And without a due date, leaving something out could make another event the big day, and then the app compared two different things.
+- It doesn't work out a whole plan for each change. First it estimates the most a change could give, and only what looks promising is tried for real. Compared with trying every single change on 9,000 made-up plans, it missed one.
+- A plan of 60 tasks takes it less than two tenths of a second on Claude's computer. Not timed on a phone.

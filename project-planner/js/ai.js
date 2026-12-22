@@ -1,7 +1,7 @@
 // The one place where this app sends anything: to its own small server (server/worker.js), which asks the AI.
 // Something typed goes out only when somebody taps “Let AI draft it.” Asking how many drafts are left sends nothing that was typed.
 
-import { centsFor } from './ask.js?v=3';
+import { centsFor } from './ask.js?v=4';
 
 export const SERVER = 'https://project-planner.danyoonsignup.workers.dev';
 const send = (where, body, more = {}) => fetch(SERVER + where, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...more });

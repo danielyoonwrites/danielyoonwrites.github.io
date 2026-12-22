@@ -1,11 +1,12 @@
 // What's open right now, and the one way to change it: change(id, fn). Everything saves by itself.
 
-import { load, save, cleanProject, typedIn, sameWords, isMine } from './store.js?v=3';
-import { exampleProject } from './example.js?v=3';
-import { planFor, today } from './engine.js?v=3';
-import { toast, hideToast, sheetIsOpen } from './ui.js?v=3';
+import { load, save, cleanProject, cleanOrder, typedIn, sameWords, isMine } from './store.js?v=4';
+import { exampleProject } from './example.js?v=4';
+import { planFor, today } from './engine.js?v=4';
+import { toast, hideToast, sheetIsOpen } from './ui.js?v=4';
 
 export const now = () => today();
+export const isAfternoon = () => new Date().getHours() >= 12;
 let db = load(), example = null, example_got = {}, example_boxes = {}, stale = false, unsaved = false;
 let redraw = () => {};
 export const onChange = fn => { redraw = () => { stale = false; fn(); }; };
@@ -29,13 +30,18 @@ export const forgetExample = () => { example = null; example_got = {}; example_b
 export function change(id, fn, { quiet } = {}) {
   if (!project(id)) return null;
   hideToast();
-  const all = fresh(), was = id !== 'example' && all.projects.find(p => p.id === id) || project(id);
-  let is = cleanProject({ ...fn(was), changed: stamp(was) });
+  const all = fresh(), was = id !== 'example' && all.projects.find(p => p.id === id) || project(id), next = fn(was), sameTasks = next.tasks === was.tasks;
+  // If the plan can't be worked out, that's a mistake in the app, and the change is saved all the same.
+  const planOf = p => { try { return planFor(p, now()); } catch (mistake) { return { order: p.order, mistake }; } }, before = planOf(was);
+  // The plan goes on in the order somebody saw last, unless another one is better (engine.js). Only looking at it in another way, like in sprints, leaves that as it is.
+  let is = cleanProject({ ...next, changed: stamp(was), order: sameTasks ? was.order : before.order });
+  const after = planOf(is); if (!sameTasks) is.order = cleanOrder(after.order, is.tasks);
   if (id === 'example') example = is = { ...is, asOf: was.asOf };
   else keep({ ...all, projects: all.projects.map(p => p.id === id ? is : p) });
   if (!quiet) redraw();
   const undo = () => { const here = id === 'example' ? example : fresh().projects.find(p => p.id === id); if (here?.changed === is.changed) { put(was); return true; } toast('It has changed again since, so that can’t be undone.'); return false; };
-  return { was, is, before: planFor(was, now()), after: planFor(is, now()), undo };
+  if (before.mistake || after.mistake) throw before.mistake || after.mistake;
+  return { was, is, before, after, undo };
 }
 export function put(p, { quiet, its, boxes } = {}) {          // `its`: what an AI wrote for it, and `boxes`: what's in its boxes, if that comes back, too
   hideToast();

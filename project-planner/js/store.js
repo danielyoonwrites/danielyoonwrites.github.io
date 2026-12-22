@@ -1,7 +1,7 @@
 // Everything the app remembers, kept in this browser only (localStorage). Nothing in this file sends anything.
 // clean…() makes sure that whatever comes in (an old save, a backup file, a pasted list) is safe to use.
 
-import { findLoop, isDate, today } from './engine.js?v=3';
+import { findLoop, isDate, today } from './engine.js?v=4';
 
 const KEY = 'project-planner:v1';
 export const KINDS = ['work', 'wait', 'milestone', 'event'];
@@ -28,9 +28,9 @@ const web = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v) ? v.s
 export const cleanDays = v => { const n = Number(v); return v !== null && v !== '' && n > 0 && n <= 400 ? Math.max(0.25, Math.round(n * 4) / 4) : null; };
 
 export function cleanTask(t = {}) {
-  const kind = oneOf(t.kind, KINDS, 'work'), said = oneOf(t.status, STATUSES, 'todo'), status = kind === 'event' && said === 'doing' ? 'todo' : said;
+  const kind = oneOf(t.kind, KINDS, 'work'), said = oneOf(t.status, STATUSES, 'todo'), status = said === 'doing' && (kind === 'event' || kind === 'milestone') ? 'todo' : said;      // an event happens and a milestone is reached: neither is ever “going”
   const begun = status === 'doing' || status === 'done' ? date(t.startedOn) : null, doneOn = status === 'done' ? date(t.doneOn) || begun || today() : null;
-  const startedOn = begun && doneOn && begun > doneOn ? doneOn : begun;                          // nothing is finished before it starts
+  const startedOn = kind === 'milestone' || begun && doneOn && begun > doneOn ? doneOn : begun;      // nothing is finished before it starts, and a milestone takes no time
   return {
     id: line(t.id, 40) || uid('t'),
     name: line(t.name, 140) || 'Untitled task',
@@ -44,6 +44,7 @@ export function cleanTask(t = {}) {
     status,
     startedOn,
     doneOn,
+    ...(doneOn && !startedOn && kind === 'work' && t.thatDay === true && { thatDay: true }),      // nobody said when it was started, but it was ticked off after noon: so it was that day's work
     priority: oneOf(t.priority, PRIORITIES, 'must'),
     group: line(t.group, 140),
     note: block(t.note, LONGEST),
@@ -73,6 +74,12 @@ export function cleanNote(n = {}) {
   };
 }
 
+// The order the plan had last, for the tasks that are left. It's kept once somebody has begun something: before that, the same list always makes the same plan.
+export function cleanOrder(order, tasks) {
+  const left = new Set(tasks.filter(t => t.status !== 'done').map(t => t.id)), ids = (Array.isArray(order) ? order : []).filter(id => left.delete(id));
+  return ids.length && tasks.some(t => t.startedOn || t.doneOn) ? ids : undefined;
+}
+
 export function cleanProject(p = {}) {
   const seen = new Set();
   const tasks = items(p.tasks, MOST_TASKS).map(cleanTask).map(t => { if (seen.has(t.id)) t = { ...t, id: uid('t') }; seen.add(t.id); return t; });
@@ -86,7 +93,7 @@ export function cleanProject(p = {}) {
     daysOff: dates(p.daysOff),
     method: oneOf(p.method, METHODS, 'waterfall'), sprintStart: date(p.sprintStart), sprintWeeks: whole(p.sprintWeeks, 1, 4, 2),
     sprintGoals: goals, doneRule: block(p.doneRule, 600), wipLimit: whole(p.wipLimit, 1, 20, 2),
-    tasks: cleanLinks(tasks).tasks,
+    tasks: cleanLinks(tasks).tasks, order: cleanOrder(p.order, tasks),
     notes: items(p.notes).map(cleanNote).filter(n => n.text),
     baseline: b && typeof b === 'object' && date(b.on) && b.tasks && typeof b.tasks === 'object'
       ? { on: b.on, finish: date(b.finish), tasks: Object.fromEntries(Object.entries(b.tasks).filter(([, v]) => v && date(v.start) && date(v.end)).map(([k, v]) => [k, { start: v.start, end: v.end }])) } : null,
@@ -158,7 +165,7 @@ export function readBackup(text) {
 }
 // What's in the file, next to the projects that are here. One that's in both, but not the same, is newer or older by when it was changed last.
 export function compare(saved, projects) {
-  const here = new Map(projects.map(p => [p.id, p])), out = { missing: [], newer: [], older: [] }, plain = p => JSON.stringify({ ...p, changed: 0 });
+  const here = new Map(projects.map(p => [p.id, p])), out = { missing: [], newer: [], older: [] }, plain = p => JSON.stringify({ ...p, changed: 0, order: 0 });
   for (const p of saved.projects) { const mine = here.get(p.id); if (!mine) out.missing.push(p); else if (plain(p) !== plain(mine)) out[p.changed > mine.changed ? 'newer' : 'older'].push(p); }
   return out;
 }

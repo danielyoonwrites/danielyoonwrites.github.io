@@ -7,7 +7,7 @@
 // Each rule belongs to a lesson (lessons.js), where the reason and its source are.
 // Where a number is this app's own pick and not a source's, the comment says so.
 
-import { DAY, addDays, day, daysText, quoted, flow, isSet, stillWaitingFor, workDaysBetween, personOf } from './engine.js?v=3';
+import { DAY, addDays, day, daysText, quoted, flow, isSet, stillWaitingFor, personOf } from './engine.js?v=4';
 
 const list = (tasks, end) => quoted(tasks.map(t => t.name), { end });
 const some = (n, one, many) => n === 1 ? one : many.replace('#', n);
@@ -66,7 +66,7 @@ export function checkPlan(project, plan, now) {
   const orphans = project.notes.filter(n => n.type === 'issue' && !n.closed && !n.who);
   if (orphans.length) add('nameless', 'name', some(orphans.length, 'A problem has nobody’s name on it', '# problems have nobody’s name on them'), orphans[0].text.split('\n')[0], { label: 'Pick someone', go: 'note', id: orphans[0].id });
 
-  const over = open('over', active.filter(t => t.status === 'doing' && t.startedOn && t.kind !== 'milestone' && workDaysBetween(project, t.startedOn, now) >= Math.max(1, t.days || 1)));
+  const over = open('over', active.filter(t => at(t.id).ranOver));
   if (over.length) add('over', 'real', over.length > 1 ? `${over.length} tasks have run past their time` : over[0].kind === 'wait' ? `Is the wait over for ${list(over)}?` : `${list(over)} has run past its time`,
     'If it’s done, tap Done. If it isn’t, give it a new length, and the dates after it will be right again.', { label: 'Update it', go: 'task', id: over[0].id }, over);
 
@@ -86,14 +86,15 @@ export function checkPlan(project, plan, now) {
   // Loose ends: nothing waits for them. One is fine, because something has to come last. With a big day ahead, that's the day,
   // and what comes after it doesn't count. Another event on a set day can't slide, so it isn't loose either.
   const waitedFor = new Set(all.filter(t => t.status !== 'done').flatMap(t => t.needs)), ends = active.filter(t => !waitedFor.has(t.id) && !goal?.after.has(t.id));
-  const last = theDay || [...ends].sort((a, b) => (b.kind === 'milestone') - (a.kind === 'milestone') || at(b.id).end - at(a.id).end)[0], loose = open('loose', ends.filter(t => t !== last && !isSet(t)));
-  if (loose.length) add('loose', 'ends', some(loose.length, `Nothing waits for ${list(loose)}`, 'Nothing waits for # of the tasks'), loose.length === 1 ? 'It could slide for weeks, and the finish date wouldn’t notice.' : `They could slide for weeks, and the finish date wouldn’t notice: ${list(loose, '.')}`,
+  const last = theDay || [...ends].sort((a, b) => (b.kind === 'milestone') - (a.kind === 'milestone') || at(b.id).endDate.localeCompare(at(a.id).endDate) || at(b.id).end - at(a.id).end)[0], loose = open('loose', ends.filter(t => t !== last && !isSet(t)));
+  if (loose.length) add('loose', 'ends', some(loose.length, `Nothing waits for ${list(loose)}`, 'Nothing waits for # of the tasks'), `${loose.length === 1 ? 'If something does need it first' : `${list(loose, '.')} If something does need one of them first`}, the plan can’t warn you when it runs late.`,
     last.kind === 'milestone' || isSet(last) ? { label: `Link ${loose.length === 1 ? 'it' : 'them'} to “${last.name}”`, go: 'link', id: last.id } : { label: 'Add a finish line', go: 'finish' }, loose);
 
   // The U.S. Department of Energy's schedule check asks about float over 44 work days.
   // When the whole plan has room before a big day, only what's beyond that counts.
-  const roomy = open('roomy', active.filter(t => at(t.id).float > 44 * DAY + (goal?.room || 0)));
-  if (roomy.length) add('roomy', 'ends', `${list(roomy)} could wait ${daysText(at(roomy[0].id).float)}`, 'With that much room, a link may be missing. What can’t start until it’s done?', { label: 'Look at it', go: 'task', id: roomy[0].id }, roomy);
+  const roomy = open('roomy', active.filter(t => at(t.id).float * (t.kind === 'wait' ? 5 / 7 : 1) > 44 * DAY + (goal?.room || 0)));      // a wait's float has the weekends in it
+  const least = roomy.length && daysText(Math.min(...roomy.map(t => at(t.id).float)));
+  if (roomy.length) add('roomy', 'ends', roomy.length > 1 ? `${list(roomy)} have ${least} of room or more` : roomy[0].kind === 'wait' ? `${list(roomy)} could take ${least} longer, weekends included` : `${list(roomy)} could wait ${least}`, `With that much room, a link may be missing. What can’t start until ${roomy.length > 1 ? 'they’re' : 'it’s'} done?`, { label: 'Look at it', go: 'task', id: roomy[0].id }, roomy);
 
   const names = new Map(); for (const t of active) { const k = t.name.toLowerCase(); names.set(k, [...(names.get(k) || []), t]); }
   const same = open('same', [...names.values()].filter(l => l.length > 1).flat());
@@ -121,7 +122,7 @@ export function checkPlan(project, plan, now) {
   if (!project.goal && !fine.has('goal')) add('goal', 'done', 'What does done look like?', 'Finish the sentence “It’s done when…” so you’ll know when to stop.', { label: 'Write it', go: 'settings' });
 
   if (plan.margin !== null && plan.margin >= 0 && goal?.left !== 0) {
-    const wanted = Math.max(1, Math.round((goal ? goal.start - goal.room : plan.finish) / DAY / 5)), have = plan.margin / DAY;      // a day for each week of work: this app's pick
+    const wanted = Math.max(1, Math.round((goal ? goal.ready : plan.finish) / DAY / 5)), have = plan.margin / DAY;      // a day for each week of work: this app's pick
     if (have < wanted && !fine.has('spare')) add('spare', 'howmuch', have < 0.25 ? 'There’s nothing to spare' : `Only ${daysText(plan.margin)} to spare`, `For this much work, about ${some(wanted, 'one spare day', '# spare days')} would be safer.`, { label: 'Make it fit', go: 'fit' });
   }
 
@@ -149,7 +150,6 @@ export function nextUp(project, plan, now, limit = 3) {
 // ---------- One tip at a time ----------
 // Words in [brackets|term] are highlighted on the page and open the term.
 
-const shortest = plan => daysText(plan.shortest), real = plan => daysText(plan.finish);
 const TIPS = [
   { id: 'event', lesson: 'fixed', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.event, text: c => `“${c.event.name}” is planned for ${c.date(c.plan.tasks.get(c.event.id).startDate)}, as soon as it can be. Does it happen on ${c.date(c.project.due)}?`, act: c => ({ label: `Yes, on ${c.date(c.project.due)}`, go: 'event', id: c.event.id }), no: c => `event:${c.event.id}` },
   { id: 'order', lesson: 'first', on: ['waterfall', 'scrum', 'hybrid', 'tasks'], when: c => c.project.unsure === 'app', text: () => 'The app assumed each task waits for the one above it. Go through them once, and the finish may move up.', act: { label: 'Check the order', go: 'order' } },
@@ -159,9 +159,9 @@ const TIPS = [
   { id: 'late', lesson: 'late', on: ['waterfall', 'scrum', 'hybrid'], when: c => c.plan.margin !== null && c.plan.margin < 0, text: c => `${c.goal ? `The work runs past “${c.goal.name}.”` : 'This plan ends after it’s due.'} That’s [negative float|negative-float], and the best day to say so is today.` },
 
   { id: 'bigday', lesson: 'fixed', on: ['waterfall'], when: c => c.goal && c.plan.margin !== null && c.plan.margin >= 0, text: c => `“${c.goal.name}” stays on its own day, whatever happens. What you watch is the room before it.` },
-  { id: 'path', lesson: 'path', on: ['waterfall'], when: c => c.plan.order.length > 1 && !(c.goal && (c.plan.margin === null || c.plan.margin > 0)), text: () => 'The red tasks are the [critical path|critical-path]. If one runs a day late, the finish moves a day.' },
+  { id: 'path', lesson: 'path', on: ['waterfall'], when: c => c.plan.order.length > 1 && !(c.goal && (c.plan.margin === null || c.plan.margin > 0)), text: () => 'The red tasks are the [critical path|critical-path]. If one of them runs late, so does the finish.' },
   { id: 'float', lesson: 'float', on: ['waterfall'], when: c => c.floats > 0, text: c => `The thin blue line is [float|float]: how long a task can wait ${c.goal ? 'and still be done for the day.' : 'before it moves the finish.'}` },
-  { id: 'clash', lesson: 'clash', on: ['waterfall'], when: c => c.plan.finish - c.plan.shortest >= DAY, text: c => `With any number of helpers, this would still take ${shortest(c.plan)}. With the people you have, it takes ${real(c.plan)}. That’s [leveling|leveling].` },
+  { id: 'clash', lesson: 'clash', on: ['waterfall'], when: c => c.plan.soonestDate < c.plan.finishDate, text: c => `With any number of helpers, this could be done on ${c.date(c.plan.soonestDate)}. With the people you have, it’s ${c.date(c.plan.finishDate)}. Nobody gets two things at once: that’s [leveling|leveling].` },
   { id: 'word', lesson: 'word', on: ['waterfall'], when: c => c.tinyRed, text: c => `“${c.tinyRed}” is small, and it’s red. Critical means there’s no room for it to slip. It doesn’t mean important.` },
   { id: 'save', lesson: 'save', on: ['waterfall', 'hybrid'], when: c => !c.project.baseline && !c.project.example && !c.noLength && !c.begun, text: () => 'Before you start, save this plan as the [baseline|baseline]. Later you’ll see how far things moved.', act: { label: 'Save it', go: 'baseline' } },
   { id: 'compare', lesson: 'compare', on: ['waterfall'], when: c => !!c.project.baseline, text: () => 'The thin grey line under each bar is the plan you saved, your [baseline|baseline].' },
