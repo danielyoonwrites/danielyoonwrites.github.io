@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Buena Park</title>
+<meta name="description" content="An unofficial guide to Buena Park, California: who to call, bus times, trash days, and city services, in English, Spanish, and Korean.">
+<!-- What shows when the link is shared in a message -->
+<meta property="og:title" content="My Buena Park">
+<meta property="og:description" content="An unofficial guide to Buena Park, California: who to call, bus times, trash days, and city services, in English, Spanish, and Korean.">
+<meta property="og:url" content="https://danielyoonwrites.github.io/my-buena-park/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#00529c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111a22);--ink:light-dark(#16191d,#f1f5f5);--soft:light-dark(#49535c,#b9c6c9);
+--panel:light-dark(#f2f6fb,#1a2530);--line:light-dark(#d3dde8,#2c3b4a);--tint:light-dark(#e3edf8,#223246);
+--teal:light-dark(#00529c,#99bfe5);--btn:#00529c;--gold:#ffcc10;--sos:light-dark(#b42318,#c42b1f);--fs:18px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.big{--fs:21px}
+*{box-sizing:border-box;min-width:0}
+html{font-size:var(--fs)}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:8px;z-index:9;background:var(--bg);padding:10px 14px}
+svg.i{width:1.6rem;height:1.6rem;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{background:var(--btn);color:#fff;padding:14px max(16px,4vw) 16px;border-bottom:5px solid var(--gold)}
+.wrap{max-width:860px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:1.6rem;line-height:1.1;margin:0;font-weight:800}
+.chip{font-size:.8rem;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:2px 10px}
+.prefs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.prefs button{font:inherit;font-size:.9rem;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.65);background:transparent;color:#fff;cursor:pointer}
+.prefs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#00529c;font-weight:800}
+.sos{background:var(--sos);color:#fff;padding:10px max(16px,4vw)}
+header :focus-visible{outline-color:var(--gold)}.sos :focus-visible{outline-color:#fff}
+.sos .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sos p{margin:0;flex:1 1 200px;font-size:.9rem}
+.sos a{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#8a1a12;font-weight:800;font-size:1.1rem;text-decoration:none;border-radius:12px;padding:8px 18px;min-height:48px}
+main{padding:18px max(16px,4vw) 40px}
+.back{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:8px 16px 8px 10px;min-height:48px;text-decoration:none;margin-bottom:6px}
+h2{font-size:1.55rem;line-height:1.15;margin:10px 0 6px}
+h3{font-size:1.1rem;margin:22px 0 8px}
+.lead{color:var(--soft);margin:0 0 14px}
+.search{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:0 14px;background:var(--bg);margin:6px 0 16px}
+.search input{flex:1;font:inherit;border:0;background:transparent;color:var(--ink);min-height:54px;outline:none}
+.search input:placeholder-shown{text-overflow:ellipsis}
+.search input:placeholder-shown::-webkit-search-cancel-button{display:none} /* its empty space would cut the hint short */
+.search:focus-within{border-color:var(--teal)}
+.today{display:grid;gap:12px;margin-bottom:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card h3{margin:0 0 4px;display:flex;align-items:center;gap:8px;font-size:1rem;color:var(--soft);font-weight:700}
+.card .big{font-size:1.15rem;font-weight:700;line-height:1.35;margin:2px 0 6px;text-wrap:balance}
+.from{font-size:.8rem;color:var(--soft);margin:6px 0 0}
+.from a{color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:640px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.tile{display:flex;flex-direction:column;gap:8px;padding:16px 14px;min-height:118px;border-radius:16px;background:var(--panel);border:1.5px solid var(--line);color:var(--ink);text-decoration:none}
+.tile .ic{width:48px;height:48px;border-radius:12px;background:var(--tint);color:var(--teal);display:grid;place-items:center}
+.tile strong{font-size:1.02rem;line-height:1.2;text-wrap:balance}
+.tile .d{font-size:.8rem;color:var(--soft);line-height:1.35}
+.tile:hover{border-color:var(--teal)}
+ul.rows{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+ul.rows>li{border-top:1px solid var(--line);padding:14px 16px}
+ul.rows>li:first-child{border-top:0}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px}
+.row .t{flex:1 1 220px}
+.row .t b{display:block;font-weight:700}
+.call{display:inline-flex;align-items:center;gap:8px;background:var(--btn);color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:8px 14px;min-height:48px;white-space:nowrap}
+button.call{border:0;font:inherit;font-weight:700;cursor:pointer}
+.call.wide{display:flex;justify-content:center;min-height:56px;white-space:normal;font-size:1.05rem}
+.go{display:inline-flex;align-items:center;gap:6px;font-weight:700;text-decoration:none;color:var(--teal);min-height:48px;padding:0 4px;margin-left:-4px}
+ul.rows.links>li{padding:0}
+a.line{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--ink);text-decoration:none;min-height:56px;padding:12px 16px;font-weight:700}
+a.line svg{color:var(--soft)}
+details.q{border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px;background:var(--panel)}
+details.q summary{cursor:pointer;min-height:56px;padding:14px 16px;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+details.q summary::-webkit-details-marker{display:none}
+details.q summary svg{transition:transform .15s}
+details.q[open] summary svg{transform:rotate(90deg)}
+details.q>div{padding:0 16px 16px}
+details.q[data-sos]{border-color:var(--sos)}
+.chips{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.chips a{display:inline-flex;align-items:center;min-height:48px;padding:8px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-weight:700;text-decoration:none}
+.chips a:hover{border-color:var(--teal)}
+a.line.stop{align-items:flex-start;font-weight:400}
+a.line.stop svg{margin-top:2px}
+a.line.stop b{display:block;font-size:1.05rem}
+.bus{display:block;margin-top:4px;word-break:keep-all}
+.route{display:inline-block;background:var(--btn);color:#fff;font-weight:800;border-radius:7px;padding:0 9px;margin-right:4px}
+.when{flex:none;text-align:right;white-space:nowrap}
+.when b{display:block;font-size:1.25rem;line-height:1.3}
+.when span{color:var(--soft);font-size:.9rem}
+.times{list-style:none;margin:6px 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.3rem,1fr));gap:6px}
+.times small{display:block;color:var(--soft)}
+.times li{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 4px;text-align:center;white-space:nowrap;font-size:.95rem}
+.field{display:block;font-weight:700}
+.field input{display:block;font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;min-height:52px;padding:0 14px;margin:6px 0 14px;max-width:100%}
+.backs{display:flex;flex-wrap:wrap;gap:10px}
+.backs .back+.back{padding:8px 16px}
+.date{display:block;font-weight:700;color:var(--teal)}
+.tag{display:inline-block;font-size:.8rem;border:1px solid var(--line);border-radius:6px;padding:0 8px;color:var(--soft);margin-top:4px}
+footer{border-top:1px solid var(--line);padding:18px max(16px,4vw) 40px;color:var(--soft);font-size:.85rem}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-t="skip">Skip to main content</a>
+<header>
+  <div class="wrap">
+    <div class="brand"><h1 id="appName">My Buena Park</h1><span class="chip" data-t="unofficial">Unofficial</span></div>
+    <div class="prefs">
+      <div role="group" aria-label="Language" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="lang-en" data-lang="en" lang="en">English</button>
+        <button id="lang-es" data-lang="es" lang="es">Español</button>
+        <button id="lang-ko" data-lang="ko" lang="ko">한국어</button>
+      </div>
+      <button id="bigtext" aria-pressed="false" data-t="bigText">Larger text</button>
+    </div>
+  </div>
+</header>
+<div class="sos" role="region" aria-label="Emergency">
+  <div class="wrap"><p id="sosText">Emergency? Police, fire, or medical help.</p><a href="tel:911" id="sosCall">Call 911</a></div>
+</div>
+<main id="main" tabindex="-1"><div class="wrap" id="view"><p>Loading…</p></div></main>
+<footer><div class="wrap" id="foot"></div></footer>
+
+<!-- Raise the ?v= number whenever the city pack changes, so a phone never mixes an old copy with a new page. -->
+<script src="cities/buena-park.js?v=1"></script>
+<script>
+{
+const C = window.CITY_PACKS["buena-park"];
+const ICON={
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  flag:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+  people:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5 5"/>',
+  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  bus:'<rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17v3M16 17v3"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+  search:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
+  pin:'<path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21"/><circle cx="12" cy="9.5" r="2.5"/>',
+  chat:'<path d="M4 5h16v11H10l-5 4v-4H4z"/>',
+  back:'<path d="M15 5l-7 7 7 7"/>',
+  chev:'<path d="M9 5l7 7-7 7"/>',
+  out:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>'
+};
+const svg=(k)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const T = {
+  en:{skip:"Skip to main content",unofficial:"Unofficial",bigText:"Larger text",sos:"Emergency? Police, fire, or medical help.",sosCall:"Call 911",
+    home:"Home",back:"Back to home",numbers:"Phone numbers",numbersD:"Police, fire, City Hall, and more",report:"Report a problem",reportD:"Find who to call or where to go",groups:"Civic groups",groupsD:"Get involved or find help",events:"Events and news",eventsD:"Library events and city news",transit:"Getting around",transitD:"Bus, train, and senior rides",library:"Library",libraryD:"Hours, holidays, and catalog",services:"All services A to Z",servicesD:"Every city service in one list",about:"About this app",aboutD:"Unofficial, sources, and languages",
+    search:"Search (try: water bill)",today:"This week",trash:"Trash pickup",noDelay:"No holiday delay this week.",alert:"City alert",
+    call:"Call",open:"Open page",from:"From",checked:"checked",results:"Results",noResults:"Nothing matched. Try another word, or call City Hall at (714) 562-3500.",
+    numbersLead:"For emergencies, use the red 911 button above. These numbers are for everything else.",fire:"Fire stations serving the city",
+    reportLead:"Tap the problem that fits best to see who to contact.",
+    groupsLead:"Groups you can join or turn to, by what you need.",needSay:"Have a say in city decisions",needPrepare:"Be ready for disasters",needHelp:"Food and housing help",needFamilies:"Students and families",needClubs:"Service clubs and veterans",
+    cityEvents:"City events",libEvents:"Library events",news:"City news",allNews:"All city news",hours:"Library hours",changes:"Holiday changes",catalog:"Search the library catalog",calendar:"Library calendar",
+    bus:"Bus times",busIntro:(n,c)=>`See when the next ${n} is scheduled at any stop in or near ${c}.`,busFind:"Find bus times",busTools:"Trip planner and live tracker",
+    busLead:"Let your phone find stops near you, or pick a street.",busNear:"Find stops near me",busPrivate:"This app doesn't save or send your location.",busPick:"Or pick a street",busType:"Street or stop number",busEx:(e)=>`Like ${e}`,busCross:"Pick the cross street.",busSide:"Pick your stop by where the bus is going.",
+    busLook:"Looking for stops near you…",busDenied:"Your phone didn't share your location. Pick a street instead.",busLost:"Your phone couldn't find your location. Try again, or pick a street.",busFar:(c)=>`You seem to be outside the ${c} area. Pick a street to see its stops.`,busHere:"Stops near you",busLine:"Distances are in a straight line, so the walk may be longer.",
+    busFound:(n)=>`Stops found: ${n}`,busNone:"No stop matched. Check the spelling, or pick a street.",busMore:(n)=>`${n} more stops matched. Add the cross street to find yours.`,busOnly:(n)=>`Only ${n} is listed. Buses from other agencies aren't.`,busBack:"Back to bus stops",busSpan:(a,b)=>`schedule for ${a} to ${b}`,
+    toward:(s)=>`toward ${s}`,next:"Next",nextBuses:"Next scheduled buses",now:"now",inMin:(n)=>`in ${n} min`,tomorrow:"Tomorrow",stopNo:(n)=>`Stop number ${n}`,miles:(n)=>`${n} mi`,feet:(n)=>`${n} ft`,
+    early:(a,n)=>`${a} says its times are estimates, and to be at the stop at least ${n} minutes early.`,holiday:(d)=>`${d}: buses run on the holiday schedule.`,
+    live:"Get the live arrival time",liveText:(n,c,a)=>`Text ${n} to ${c}, and ${a} texts back real-time arrivals. Standard message and data rates apply.`,liveBtn:(a)=>`Text ${a}`,alerts:"Check for detours and changes",
+    allTimes:"See every time for a day",day:"Day",noBuses:"No buses are scheduled at this stop on this day.",nextDay:"next day",busRough:"Your phone shared only a rough location, so a closer stop may be missing from this list.",stationBuses:(r,n)=>`${n} routes at the station: ${r}`,stationTimes:"Bus times at the station",busOld:(a,b)=>`This app only has the bus schedule for ${a} to ${b}. For other days, use the trip planner or call.`,
+    loading:"Loading bus times…",busFail:"The bus times didn't load. Check your connection, then try again.",retry:"Try again",
+    senior:"Senior rides",placeholder:"Pay on the city's site",
+    wrong:"Found a mistake?",wrongText:"Email the person who made this app, and say which screen it's on. This doesn't reach the city. For city services, use the phone numbers in the app.",
+    footer:"My Buena Park is an unofficial app. Not affiliated with the City of Buena Park. Facts were copied from official pages and dated; check the linked source before you act on one.",
+    trashDelay:(d)=>`Because of ${d}, pickups from that day through Friday move one day later.`,trashFri:(d,s)=>`Because of ${d}, Friday pickups move one day later, to ${s}.`,trashSat:(d)=>`${d} falls on a Saturday, so pickups aren't delayed.`,trashSun:(d)=>`${d} falls on a Sunday, which delays pickups for the rest of the week. Check the city's trash page for your day.`,
+    upcoming:(d,w)=>`Next trash holiday: ${d}, ${w}.`},
+  es:{skip:"Ir al contenido",unofficial:"No oficial",bigText:"Letra más grande",sos:"¿Emergencia? Policía, bomberos o ayuda médica.",sosCall:"Llamar al 911",
+    home:"Inicio",back:"Volver al inicio",numbers:"Teléfonos",numbersD:"Policía, bomberos, Ayuntamiento y más",report:"Reportar un problema",reportD:"A quién llamar o adónde ir",groups:"Grupos cívicos",groupsD:"Participe o busque ayuda",events:"Eventos y noticias",eventsD:"Eventos de la biblioteca y noticias",transit:"Transporte",transitD:"Autobús, tren y transporte para mayores",library:"Biblioteca",libraryD:"Horario, días festivos y catálogo",services:"Servicios de la A a la Z",servicesD:"Todos los servicios en una lista",about:"Acerca de esta app",aboutD:"No oficial, fuentes e idiomas",
+    search:"Buscar (ej.: water bill)",today:"Esta semana",trash:"Recolección de basura",noDelay:"Esta semana no hay retraso por días festivos.",alert:"Aviso de la ciudad",
+    call:"Llamar",open:"Abrir página",from:"Fuente",checked:"revisado",results:"Resultados",noResults:"No hubo resultados. Pruebe otra palabra o llame al Ayuntamiento al (714) 562-3500.",
+    numbersLead:"Para emergencias, use el botón rojo del 911. Estos números son para todo lo demás.",fire:"Estaciones de bomberos de la ciudad",
+    reportLead:"Toque el problema que mejor corresponda para ver a quién contactar.",
+    groupsLead:"Grupos a los que puede unirse o pedir ayuda, según lo que necesite.",needSay:"Participar en decisiones de la ciudad",needPrepare:"Prepararse para desastres",needHelp:"Ayuda con comida y vivienda",needFamilies:"Estudiantes y familias",needClubs:"Clubes de servicio y veteranos",
+    cityEvents:"Eventos de la ciudad",libEvents:"Eventos de la biblioteca",news:"Noticias de la ciudad",allNews:"Todas las noticias de la ciudad",hours:"Horario de la biblioteca",changes:"Cambios por días festivos",catalog:"Buscar en el catálogo",calendar:"Calendario de la biblioteca",
+    bus:"Horarios de autobús",busIntro:(n,c)=>`Vea a qué hora pasa el próximo ${n}, según el horario, en cualquier parada de ${c} o cerca.`,busFind:"Buscar horarios",busTools:"Planificador de viajes y rastreo en vivo",
+    busLead:"Deje que su teléfono busque paradas cercanas o elija una calle.",busNear:"Buscar paradas cerca de mí",busPrivate:"Esta app no guarda ni envía su ubicación.",busPick:"O elija una calle",busType:"Calle o número de parada",busEx:(e)=>`Como ${e}`,busCross:"Elija la calle que cruza.",busSide:"Elija su parada según adónde va el autobús.",
+    busLook:"Buscando paradas cerca de usted…",busDenied:"Su teléfono no compartió su ubicación. Elija una calle.",busLost:"Su teléfono no pudo encontrar su ubicación. Intente de nuevo o elija una calle.",busFar:(c)=>`Parece que está fuera de la zona de ${c}. Elija una calle para ver sus paradas.`,busHere:"Paradas cerca de usted",busLine:"Las distancias son en línea recta, así que a pie puede ser más lejos.",
+    busFound:(n)=>`Paradas encontradas: ${n}`,busNone:"Ninguna parada coincide. Revise la ortografía o elija una calle.",busMore:(n)=>`Hay ${n} paradas más. Agregue la calle que cruza para encontrar la suya.`,busOnly:(n)=>`Solo aparece ${n}, no los autobuses de otras agencias.`,busBack:"Volver a las paradas",busSpan:(a,b)=>`horario del ${a} al ${b}`,
+    toward:(s)=>`hacia ${s}`,next:"Próximo",nextBuses:"Próximos autobuses según el horario",now:"ahora",inMin:(n)=>`en ${n} min`,tomorrow:"Mañana",stopNo:(n)=>`Parada número ${n}`,miles:(n)=>`${n} mi`,feet:(n)=>`${n} pies`,
+    early:(a,n)=>`${a} dice que sus horarios son estimados y que llegue a la parada al menos ${n} minutos antes.`,holiday:(d)=>`${d}: los autobuses siguen el horario de día festivo.`,
+    live:"Ver la llegada en tiempo real",liveText:(n,c,a)=>`Envíe ${n} por mensaje de texto al ${c} y ${a} le responderá con las llegadas en tiempo real. Se aplican las tarifas estándar de mensajes y datos.`,liveBtn:(a)=>`Enviar texto a ${a}`,alerts:"Ver desvíos y cambios",
+    allTimes:"Ver todos los horarios de un día",day:"Día",noBuses:"No hay autobuses programados en esta parada ese día.",nextDay:"día siguiente",busRough:"Su teléfono compartió solo una ubicación aproximada, así que puede faltar una parada más cercana en esta lista.",stationBuses:(r,n)=>`Rutas de ${n} en la estación: ${r}`,stationTimes:"Horarios de autobús en la estación",busOld:(a,b)=>`Esta app solo tiene el horario de autobuses del ${a} al ${b}. Para otros días, use el planificador de viajes o llame.`,
+    loading:"Cargando horarios…",busFail:"Los horarios no se cargaron. Revise su conexión e intente de nuevo.",retry:"Intentar de nuevo",
+    senior:"Transporte para personas mayores",placeholder:"Pagar en el sitio de la ciudad",
+    wrong:"¿Encontró un error?",wrongText:"Escriba a la persona que hizo esta app y diga en qué pantalla está. Este correo no llega a la ciudad. Para servicios de la ciudad, use los teléfonos que aparecen en la app.",
+    footer:"My Buena Park es una app no oficial. No está afiliada con la Ciudad de Buena Park. Los datos se copiaron de páginas oficiales con fecha; revise la fuente antes de actuar.",
+    trashDelay:(d)=>`Por ${d}, la recolección desde ese día hasta el viernes se mueve un día.`,trashFri:(d,s)=>`Por ${d}, la recolección del viernes se mueve un día, al ${s}.`,trashSat:(d)=>`${d} cae en sábado, así que no hay retraso.`,trashSun:(d)=>`${d} cae en domingo, lo que retrasa la recolección el resto de la semana. Revise la página de basura de la ciudad.`,
+    upcoming:(d,w)=>`Próximo día festivo de basura: ${d}, ${w}.`},
+  ko:{skip:"본문으로 건너뛰기",unofficial:"비공식",bigText:"글자 크게",sos:"응급 상황인가요? 경찰, 화재, 의료 응급.",sosCall:"911에 전화",
+    home:"홈",back:"홈으로 돌아가기",numbers:"전화번호",numbersD:"경찰, 소방, 시청 등",report:"문제 신고",reportD:"어디에 연락할지 찾기",groups:"시민 단체",groupsD:"참여하거나 도움 받기",events:"행사와 소식",eventsD:"도서관 행사와 시 소식",transit:"교통",transitD:"버스, 기차, 노인 교통편",library:"도서관",libraryD:"운영 시간, 휴관일, 도서 검색",services:"전체 서비스 목록",servicesD:"모든 시 서비스를 한 곳에",about:"앱 정보",aboutD:"비공식 앱, 출처, 언어",
+    search:"검색 (예: water bill)",today:"이번 주",trash:"쓰레기 수거",noDelay:"이번 주에는 공휴일로 인한 수거 지연이 없습니다.",alert:"시 알림",
+    call:"전화",open:"페이지 열기",from:"출처",checked:"확인",results:"검색 결과",noResults:"결과가 없습니다. 다른 단어로 검색하거나 시청 (714) 562-3500에 전화하세요.",
+    numbersLead:"응급 상황에는 위의 빨간 911 버튼을 누르세요. 이 번호들은 그 밖의 모든 일을 위한 번호입니다.",fire:"시를 담당하는 소방서",
+    reportLead:"가장 가까운 문제를 누르면 연락할 곳이 나옵니다.",
+    groupsLead:"필요한 것에 따라 참여하거나 도움을 받을 수 있는 단체입니다.",needSay:"시정에 의견 내기",needPrepare:"재난 대비",needHelp:"식품 및 주거 지원",needFamilies:"학생과 가족",needClubs:"봉사 단체와 재향군인",
+    cityEvents:"시 행사",libEvents:"도서관 행사",news:"시 소식",allNews:"시 소식 모두 보기",hours:"도서관 운영 시간",changes:"공휴일 변경",catalog:"도서 검색",calendar:"도서관 달력",
+    bus:"버스 시간",busIntro:(n,c)=>`${c} 및 주변 정류장의 다음 ${n} 예정 시간을 확인하세요.`,busFind:"버스 시간 찾기",busTools:"경로 검색 및 실시간 위치",
+    busLead:"휴대폰으로 가까운 정류장을 찾거나 거리를 선택하세요.",busNear:"내 주변 정류장 찾기",busPrivate:"이 앱은 위치 정보를 저장하거나 전송하지 않습니다.",busPick:"또는 거리 선택",busType:"거리 이름 또는 정류장 번호",busEx:(e)=>`예: ${e}`,busCross:"교차하는 거리를 선택하세요.",busSide:"버스가 가는 방향을 보고 정류장을 선택하세요.",
+    busLook:"주변 정류장을 찾는 중…",busDenied:"휴대폰이 위치를 공유하지 않았습니다. 거리를 선택하세요.",busLost:"위치를 찾지 못했습니다. 다시 시도하거나 거리를 선택하세요.",busFar:(c)=>`${c} 지역 밖에 계신 것 같습니다. 거리를 선택해 정류장을 확인하세요.`,busHere:"주변 정류장",busLine:"직선 거리이므로 실제로 걷는 거리는 더 길 수 있습니다.",
+    busFound:(n)=>`찾은 정류장: ${n}개`,busNone:"일치하는 정류장이 없습니다. 철자를 확인하거나 거리를 선택하세요.",busMore:(n)=>`정류장이 ${n}개 더 있습니다. 교차하는 거리도 입력하세요.`,busOnly:(n)=>`${n}만 표시되며 다른 기관의 버스는 포함되지 않습니다.`,busBack:"정류장 목록으로",busSpan:(a,b)=>`${a}~${b} 시간표`,
+    toward:(s)=>`${s} 방향`,next:"다음",nextBuses:"다음 예정 버스",now:"지금",inMin:(n)=>`${n}분 후`,tomorrow:"내일",stopNo:(n)=>`정류장 번호 ${n}`,miles:(n)=>`${n}마일`,feet:(n)=>`${n}피트`,
+    early:(a,n)=>`${a} 안내: 버스 시간은 예상 시간이며, 최소 ${n}분 일찍 정류장에 도착하세요.`,holiday:(d)=>`${d}: 공휴일 시간표로 운행합니다.`,
+    live:"실시간 도착 시간 확인",liveText:(n,c,a)=>`${c}번으로 "${n}" 문자를 보내면 ${a}에서 실시간 도착 시간을 문자로 알려 줍니다. 일반 문자 및 데이터 요금이 적용됩니다.`,liveBtn:(a)=>`${a}에 문자 보내기`,alerts:"우회 및 변경 사항 확인",
+    allTimes:"하루 전체 시간 보기",day:"날짜",noBuses:"이 날에는 이 정류장에 예정된 버스가 없습니다.",nextDay:"다음 날",busRough:"휴대폰이 대략적인 위치만 공유하여 더 가까운 정류장이 목록에 없을 수 있습니다.",stationBuses:(r,n)=>`역에 서는 ${n} 노선: ${r}`,stationTimes:"역 버스 시간 보기",busOld:(a,b)=>`이 앱에는 ${a}부터 ${b}까지의 버스 시간표만 있습니다. 다른 날짜는 경로 검색을 이용하거나 전화하세요.`,
+    loading:"버스 시간을 불러오는 중…",busFail:"버스 시간을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",retry:"다시 시도",
+    senior:"노인 교통 서비스",placeholder:"시 웹사이트에서 납부",
+    wrong:"잘못된 내용이 있나요?",wrongText:"이 앱을 만든 사람에게 어느 화면인지 이메일로 알려 주세요. 이 이메일은 시청에 전달되지 않습니다. 시 서비스는 앱에 있는 전화번호로 문의하세요.",
+    footer:"My Buena Park는 비공식 앱이며 부에나파크시와 관련이 없습니다. 정보는 공식 페이지에서 날짜와 함께 옮겨 왔으니, 행동하기 전에 연결된 출처를 확인하세요.",
+    trashDelay:(d)=>`${d} 때문에 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 때문에 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${d}은(는) 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${d}은(는) 일요일이라 그 주 수거가 늦어집니다. 시 쓰레기 안내 페이지를 확인하세요.`,
+    upcoming:(d,w)=>`다음 쓰레기 수거 공휴일: ${d}, ${w}.`}
+};
+const SCREENS=[["numbers","phone"],["report","flag"],["groups","people"],["events","cal"],["transit","bus"],["library","book"],["services","list"],["about","info"]];
+const ROUTES=["home",...SCREENS.map(s=>s[0]),"bus","stop"]; // bus and stop open from Getting around
+let lang="en",big=false;
+try{lang=localStorage.getItem("mbp-lang")||navigator.language.slice(0,2);big=localStorage.getItem("mbp-big")==="1"}catch(e){}
+if(!T[lang]) lang="en";
+const t=k=>T[lang][k]??T.en[k];
+const L=o=>o==null?"":(typeof o==="string"?o:(o[lang]??o.en));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tel=p=>p.replace(/[^0-9]/g,"");
+const loc=()=>lang==="ko"?"ko-KR":lang==="es"?"es-US":"en-US";
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const fmt=d=>d.toLocaleDateString(loc(),{weekday:"short",month:"short",day:"numeric"});
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const still=x=>parse(x.until)>=today(); // `until` in the city pack is the last day something shows
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}};
+const callBtn=(p,label)=>`<a class="call" href="tel:${tel(p)}" aria-label="${esc(t("call"))} ${esc(label||"")}, ${esc(p)}">${svg("phone")} ${esc(p)}</a>`;
+const goLink=(u,label)=>`<a class="go" href="${esc(u)}">${esc(label||t("open"))} ${svg("out")}<span class="sr"> (${esc(host(u))})</span></a>`;
+const from=(u,day=C.checked)=>`<p class="from">${esc(t("from"))}: <a href="${esc(u)}">${esc(host(u))}</a>${/\.pdf$/.test(u)?" (PDF)":""}, ${esc(t("checked"))} ${esc(fmt(parse(day)))}</p>`;
+const backBtn=()=>`<a class="back" href="#home">${svg("back")} ${esc(t("back"))}</a>`;
+
+function holidays(y){
+  const nth=(m,dow,n)=>{const d=new Date(y,m,1);let c=0;while(true){if(d.getDay()===dow&&++c===n)return new Date(d);d.setDate(d.getDate()+1)}};
+  const lastMon=(m)=>{const d=new Date(y,m+1,0);while(d.getDay()!==1)d.setDate(d.getDate()-1);return d};
+  return [
+    {k:"new-year",n:{en:"New Year's Day",es:"Año Nuevo",ko:"새해 첫날"},d:new Date(y,0,1)},
+    {k:"memorial",n:{en:"Memorial Day",es:"Día de los Caídos",ko:"메모리얼 데이"},d:lastMon(4)},
+    {k:"july4",n:{en:"Independence Day",es:"Día de la Independencia",ko:"독립기념일"},d:new Date(y,6,4)},
+    {k:"labor",n:{en:"Labor Day",es:"Día del Trabajo",ko:"노동절"},d:nth(8,1,1)},
+    {k:"thanksgiving",n:{en:"Thanksgiving Day",es:"Día de Acción de Gracias",ko:"추수감사절"},d:nth(10,4,4)},
+    {k:"christmas",n:{en:"Christmas Day",es:"Navidad",ko:"크리스마스"},d:new Date(y,11,25)}
+  ].filter(h=>C.trash.holidays.includes(h.k));
+}
+function trashCard(){
+  // A trash week runs Sunday to Saturday: the city says a Sunday holiday delays the rest of that week.
+  // On a Saturday, look ahead to the week that starts tomorrow.
+  const now=today(),wd=now.getDay();
+  const sun=new Date(now);sun.setDate(now.getDate()+(wd===6?1:-wd));
+  const sat=new Date(sun);sat.setDate(sun.getDate()+6);
+  const all=[...holidays(now.getFullYear()),...holidays(now.getFullYear()+1)];
+  const wk=all.find(h=>h.d>=sun&&h.d<=sat);
+  let msg=t("noDelay");
+  if(wk){const name=L(wk.n),dow=wk.d.getDay();msg=dow===6?T[lang].trashSat(name):dow===0?T[lang].trashSun(name):
+    dow===5?T[lang].trashFri(name,sat.toLocaleDateString(loc(),{weekday:"long",month:"long",day:"numeric"})):T[lang].trashDelay(name)}
+  const next=all.filter(h=>h.d>=now).sort((a,b)=>a.d-b.d)[0];
+  const note=next&&next!==wk?`<p>${esc(T[lang].upcoming(L(next.n),fmt(next.d)))}</p>`:"";
+  return `<section class="card"><h3>${svg("trash")} ${esc(t("trash"))}</h3><p class="big">${esc(msg)}</p>${note}${from(C.trash.source)}</section>`;
+}
+
+// ---- Bus times
+// The schedule is a separate file (cities/<city>-bus.js) that loads the first time a bus screen opens.
+// Screens: #bus (find a stop), #bus/<street>, #bus/<street & cross street>, #bus/near, and #stop/<number>.
+const BUS=C.transit.bus;
+let busData=null,busState="",busTyped="",busSpot=null,busNote="",busLast="#bus";
+let live=null,shown=""; // live() makes the part of the open bus screen that changes with the clock; shown is what's there now
+const livePart=make=>{live=make;shown=make();return `<div id="live">${shown}</div>`};
+function loadBus(){
+  if(busData||busState==="loading")return;
+  busState="loading";
+  const s=document.createElement("script");s.src=BUS.data;
+  s.onload=()=>{const d=(window.CITY_BUS||{})[C.id];if(d)busData=readBus(d);busState=d?"":"failed";render()};
+  s.onerror=()=>{s.remove();busState="failed";render()};
+  document.head.append(s);
+}
+function readBus(d){
+  return {...d,stops:d.stops.map(([id,name,la,lo,buses])=>({id,name,la,lo,title:name.join(" & "),words:plain(name.join(" ")),
+    buses:buses.map(([route,sign,service,gaps])=>{let m=0;return {route,sign:d.signs[sign],service,times:gaps.split(" ").map(g=>m+=+g)}})}))};
+}
+// Lowercase, no accents or punctuation, and without words like "ave" and "and", so "Beach Blvd and La Palma" finds "Beach & La Palma".
+const FILLER=new Set("and at y e con st street ave av avenue blvd boulevard rd road dr drive stop parada number numero 정류장 번호".split(" "));
+const plain=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g,"").normalize("NFC").split(/[^\p{L}\p{N}]+/u).filter(w=>w&&!FILLER.has(w)).join(" ");
+const hub=s=>s.replace(/ (Zone|Dock) \d+$/,""); // "Fullerton Park and Ride Dock 5" is part of "Fullerton Park and Ride"
+
+// Days and times use the city's clock, wherever the phone is. A bus after midnight belongs to the day before: 25:10 is 1:10 a.m.
+function cityNow(){
+  const p={};for(const x of new Intl.DateTimeFormat("en-CA",{timeZone:C.timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()))p[x.type]=x.value;
+  return {day:`${p.year}-${p.month}-${p.day}`,min:p.hour*60+ +p.minute};
+}
+const noon=day=>new Date(day+"T12:00:00Z");
+const plusDays=(day,n)=>{const d=noon(day);d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+function runs(service,day){
+  const [week,first,last]=busData.services[service],ch=busData.changes[day];
+  if(ch&&ch.on.includes(service))return true;
+  if(ch&&ch.off.includes(service))return false;
+  return day>=first&&day<=last&&week[(noon(day).getUTCDay()+6)%7]==="1";
+}
+const covered=day=>day>=busData.from&&day<=busData.to;
+function nextBuses(stop,now,count){
+  const out=[];
+  for(let d=-1;d<=7;d++){const day=plusDays(now.day,d);for(const b of stop.buses)if(runs(b.service,day))for(const m of b.times)if(d*1440+m>=now.min)out.push({at:d*1440+m,route:b.route,sign:b.sign})}
+  return out.sort((a,b)=>a.at-b.at||a.route.localeCompare(b.route,"en",{numeric:true})).slice(0,count);
+}
+const clock=m=>new Date(2000,0,1,0,m).toLocaleTimeString(loc(),{hour:"numeric",minute:"2-digit"}).replace(/\s?([AP])M$/,(_,x)=>` ${x.toLowerCase()}.m.`);
+const longDay=day=>parse(day).toLocaleDateString(loc(),{year:"numeric",month:"short",day:"numeric"});
+function soon(at,now){
+  if(at-now.min<60)return at===now.min?t("now"):T[lang].inMin(at-now.min);
+  const d=Math.floor(at/1440);return d===0?"":d===1?t("tomorrow"):fmt(parse(plusDays(now.day,d)));
+}
+// "29, 29A toward Huntington Beach": what stops here today, or on any day if nothing runs today
+function signsAt(stop,day){
+  const today=stop.buses.filter(b=>runs(b.service,day)),by=new Map();
+  for(const b of today.length?today:stop.buses){if(!by.has(b.sign))by.set(b.sign,new Set());by.get(b.sign).add(b.route)}
+  return [...by].map(([sign,routes])=>({sign,routes:[...routes]}));
+}
+const routeTags=r=>r.map(x=>`<span class="route">${esc(x)}</span>`).join("");
+const busLine=(routes,sign)=>`<span class="bus">${routeTags(routes)} ${esc(T[lang].toward(sign))}</span>`;
+const busFrom=()=>`<p class="from">${esc(t("from"))}: <a href="${esc(BUS.source)}">${esc(host(BUS.source))}</a>, ${esc(T[lang].busSpan(longDay(busData.from),longDay(busData.to)))}. ${esc(T[lang].busOnly(BUS.name))}</p>`;
+const busOld=()=>`<div class="card"><p style="margin:0 0 8px">${esc(T[lang].busOld(longDay(busData.from),longDay(busData.to)))}</p><div class="row" style="justify-content:flex-start">${callBtn(BUS.phone,BUS.name)}${goLink(BUS.tools,t("busTools"))}</div></div>`;
+const busBacks=href=>`<div class="backs"><a class="back" href="${esc(href)}">${svg("back")} ${esc(t("busBack"))}</a><a class="back" href="#home">${esc(t("home"))}</a></div>`;
+const chips=list=>`<ul class="chips">${list.map(([text,href])=>`<li><a href="${esc(href)}">${esc(text)}</a></li>`).join("")}</ul>`;
+const busHref=s=>"#bus/"+encodeURIComponent(s);
+const byName=(a,b)=>a.localeCompare(b,"en",{numeric:true});
+const streets=()=>[...new Set(busData.stops.map(s=>hub(s.name[0])))].sort(byName);
+function stopRows(list,now,extra){
+  return `<ul class="rows links">${list.map(s=>{const n=covered(now.day)&&nextBuses(s,now,1)[0];
+    return `<li><a class="line stop" href="#stop/${esc(s.id)}"><span>${extra?`<b>${esc(s.title)}</b>${esc(extra(s))}`:""}${signsAt(s,now.day).map(x=>busLine(x.routes,x.sign)).join("")}${n?`<span class="bus">${esc(t("next"))}: <strong>${esc(clock(n.at))}</strong> ${esc(soon(n.at,now))}</span>`:""}</span>${svg("chev")}</a></li>`}).join("")}</ul>`;
+}
+// The stops that match what was typed: a stop number, or words from the street names in any order
+function busMatches(){
+  const q=plain(busTyped),number=/^\d+$/.test(q)?busData.stops.filter(s=>+s.id===+q):[];
+  return number.length?number:busData.stops.filter(s=>q.split(" ").every(w=>s.words.split(" ").some(x=>x.startsWith(w))));
+}
+// What shows under the search box: every street, or the stops that match
+function busResults(){
+  const now=cityNow(),q=plain(busTyped),all=`<h3>${esc(t("busPick"))}</h3>${chips(streets().map(s=>[s,busHref(s)]))}`;
+  if(!q)return all;
+  const hits=busMatches();
+  if(!hits.length)return `<p class="card">${esc(t("busNone"))}</p>${all}`;
+  const named=streets().filter(s=>q.split(" ").every((w,i)=>(plain(s).split(" ")[i]||"").startsWith(w)));
+  return `${named.length?chips(named.map(s=>[s,busHref(s)])):""}${hits.length>8&&named.length?"":stopRows(hits.slice(0,8),now,()=>"")+(hits.length>8?`<p>${esc(T[lang].busMore(hits.length-8))}</p>`:"")}`;
+}
+const noteText=()=>busNote?typeof T[lang][busNote]==="function"?T[lang][busNote](C.name):t(busNote):"";
+function findNear(){
+  // The answer can take a while. If the person has moved to another screen by then, it's dropped.
+  const note=k=>{const e=document.getElementById("busnote");if(!e)return false;busNote=k;e.textContent=noteText();return true};
+  if(!navigator.geolocation)return note("busLost");
+  note("busLook");
+  navigator.geolocation.getCurrentPosition(p=>{
+    const {latitude:la,longitude:lo,accuracy}=p.coords,a=BUS.area;
+    if(la<a.south||la>a.north||lo<a.west||lo>a.east)return note("busFar");
+    if(!note(""))return;
+    busSpot={la,lo,rough:accuracy>300}; // meters
+    if(location.hash==="#bus/near")render();else location.hash="#bus/near"; // already there after a reload
+  },e=>note(e.code===1?"busDenied":"busLost"),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+function nearList(){
+  const now=cityNow(),far=s=>Math.hypot((s.la-busSpot.la)*69.05,(s.lo-busSpot.lo)*69.17*Math.cos(busSpot.la*Math.PI/180)); // miles
+  const how=s=>{const m=far(s);return m<.1?T[lang].feet(Math.max(50,Math.round(m*528)*10)):T[lang].miles(m.toFixed(1))};
+  return stopRows([...busData.stops].sort((a,b)=>far(a)-far(b)).slice(0,6),now,how);
+}
+function board(stop){
+  const now=cityNow();
+  if(!covered(now.day))return busOld();
+  const list=nextBuses(stop,now,5),ch=busData.changes[now.day];
+  return `${ch&&ch.on.length?`<p><strong>${esc(T[lang].holiday(fmt(parse(now.day))))}</strong></p>`:""}${list.length?`<ul class="rows">${list.map(n=>`<li><div class="row" style="flex-wrap:nowrap"><div>${busLine([n.route],n.sign)}</div><div class="when"><b>${esc(clock(n.at))}</b><span>${esc(soon(n.at,now))}</span></div></div></li>`).join("")}</ul>`:busOld()}`;
+}
+function dayTimes(stop,day){
+  if(!day)return "";
+  if(!covered(day))return busOld();
+  const by=new Map();
+  for(const b of stop.buses)if(runs(b.service,day)){const k=b.route+"|"+b.sign;by.set(k,[...(by.get(k)||[]),...b.times])}
+  const ch=busData.changes[day],note=ch&&ch.on.length?`<p>${esc(T[lang].holiday(fmt(parse(day))))}</p>`:"";
+  return by.size?note+[...by].map(([k,times])=>{const [route,sign]=k.split("|");return `<p style="margin:0">${busLine([route],sign)}</p><ol class="times">${times.sort((a,b)=>a-b).map(m=>`<li>${esc(clock(m))}${m<1440?"":`<small>${esc(t("nextDay"))}</small>`}</li>`).join("")}</ol>`}).join(""):`<p>${esc(t("noBuses"))}</p>`;
+}
+// Keep "in 5 min" right while a bus screen stays open, without moving a keyboard user off their link
+function busTick(){
+  const e=document.getElementById("live");
+  if(document.hidden||!e)return;
+  const html=live();if(html===shown)return;
+  const at=e.contains(document.activeElement)&&document.activeElement.getAttribute("href");
+  e.innerHTML=shown=html;
+  if(at){const a=[...e.querySelectorAll("a")].find(a=>a.getAttribute("href")===at);if(a)a.focus({preventScroll:true})}
+}
+// Android wants ?body= and iPhones want &body=. The words beside the button say what to send, in case neither works.
+const smsLink=(to,words)=>`sms:${to}${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?"&":"?"}body=${encodeURIComponent(words)}`;
+
+const views={
+  home(){
+    return `<label class="search" for="q">${svg("search")}<span class="sr">${esc(t("search"))}</span><input id="q" type="search" placeholder="${esc(t("search"))}" autocomplete="off"></label>
+    <div id="sres" aria-live="polite"></div>
+    <div class="tiles">${SCREENS.map(([r,ic])=>`<a class="tile" href="#${r}"><span class="ic">${svg(ic)}</span><strong>${esc(t(r))}</strong><span class="d">${esc(t(r+"D"))}</span></a>`).join("")}</div>
+    <h2 style="margin-top:26px">${esc(t("today"))}</h2>
+    <div class="today">${trashCard()}${C.alert&&still(C.alert)?`
+      <section class="card"><h3>${svg("alert")} ${esc(t("alert"))}</h3><p class="big">${esc(L(C.alert.title))}</p><p>${esc(L(C.alert.text))}</p>${goLink(C.alert.url)}${from(C.alert.url)}</section>`:""}
+    </div>`;
+  },
+  numbers(){
+    return `${backBtn()}<h2>${esc(t("numbers"))}</h2><p class="lead">${esc(t("numbersLead"))}</p>
+    <ul class="rows">${C.numbers.map(n=>`<li><div class="row"><div class="t"><b>${esc(L(n.label))}</b></div>${callBtn(n.phone,L(n.label))}</div>${from(n.source)}</li>`).join("")}</ul>
+    <h3>${esc(t("fire"))}</h3><ul class="rows">${C.fireStations.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>${from("https://www.buenapark.com/city_departments/fire_services.php")}`;
+  },
+  report(){
+    return `${backBtn()}<h2>${esc(t("report"))}</h2><p class="lead">${esc(t("reportLead"))}</p>
+    ${C.report.map(r=>`<details class="q" ${r.emergency?"data-sos open":""}><summary><span>${esc(L(r.label))}</span>${svg("chev")}</summary><div><p>${esc(L(r.action))}</p><div class="row" style="justify-content:flex-start">${r.phone?callBtn(r.phone,L(r.label)):""}${r.url?goLink(r.url):""}</div>${r.source?from(r.source):""}</div></details>`).join("")}`;
+  },
+  groups(){
+    const needs=[["say","needSay"],["prepare","needPrepare"],["help","needHelp"],["families","needFamilies"],["clubs","needClubs"]];
+    return `${backBtn()}<h2>${esc(t("groups"))}</h2><p class="lead">${esc(t("groupsLead"))}</p>
+    ${needs.map(([k,l])=>{const g=C.groups.filter(x=>x.need===k);return g.length?`<h3>${esc(t(l))}</h3><ul class="rows">${g.map(x=>`<li><b>${esc(x.name)}</b><p style="margin:4px 0 0">${esc(L(x.text))}</p>${goLink(x.url)}</li>`).join("")}</ul>`:""}).join("")}`;
+  },
+  events(){
+    const now=today(),list=items=>items.length?`<ul class="rows links">${items.map(e=>`<li><a class="line" href="${esc(e.url)}"><span><span class="date">${esc(fmt(e.date))}</span>${esc(e.title)}</span>${svg("out")}<span class="sr"> (${esc(host(e.url))})</span></a></li>`).join("")}</ul>`:"";
+    // Each library event is [its page, its title], and the page's address starts with the date.
+    const lib=C.events.library.map(([page,title])=>({date:parse(page.slice(0,10)),title,url:C.events.librarySite+page})).filter(e=>e.date>=now).slice(0,5);
+    const news=C.news.filter(still).map(n=>({...n,date:parse(n.date)}));
+    return `${backBtn()}<h2>${esc(t("events"))}</h2>
+    <h3>${esc(t("libEvents"))}</h3>${list(lib)}${lib.length?from(C.library.calendar):""}${goLink(C.library.calendar,t("calendar"))}
+    <h3>${esc(t("cityEvents"))}</h3><div class="card"><p style="margin:0 0 6px">${esc(L(C.events.cityNote))}</p>${goLink(C.events.cityCalendar)}</div>
+    <h3>${esc(t("news"))}</h3>${list(news)}${news.length?from(C.newsSource):""}${goLink(C.newsSource,t("allNews"))}`;
+  },
+  transit(){
+    const s=C.transit.station,sr=C.transit.senior;
+    return `${backBtn()}<h2>${esc(t("transit"))}</h2>
+    <h3>${esc(BUS.name)}</h3><div class="card"><p style="margin:0 0 12px">${esc(T[lang].busIntro(BUS.name,C.name))}</p><a class="call wide" href="#bus">${svg("bus")} ${esc(t("busFind"))}</a><div class="row" style="justify-content:flex-start;margin-top:12px">${callBtn(BUS.phone,BUS.name)}${goLink(BUS.tools,t("busTools"))}</div></div>
+    <h3>${esc(s.name)}</h3><div class="card"><p style="margin:0">${esc(s.address)}<br>${esc(s.lines)}</p><p>${esc(L(s.parking))}</p>${from(s.url)}<p style="margin:14px 0 0">${esc(T[lang].stationBuses(s.buses.join(", "),BUS.name))}</p><a class="go" href="${esc(busHref(s.busStop))}">${esc(t("stationTimes"))} ${svg("chev")}</a>${from(BUS.source,BUS.checked)}</div>
+    <h3>${esc(t("senior"))}</h3><div class="card"><p style="margin:0 0 8px">${esc(L(sr.text))}</p>${callBtn(sr.phone,t("senior"))}${from(sr.url)}</div>`;
+  },
+  bus(arg){
+    const top=`${backBtn()}<h2>${esc(t("bus"))}</h2>`;
+    if(!busData){
+      if(busState!=="failed"){loadBus();return `${top}<p role="status">${esc(t("loading"))}</p>`}
+      return `${top}<div class="card"><p style="margin:0 0 12px">${esc(t("busFail"))}</p><div class="row" style="justify-content:flex-start"><button class="call" id="busretry">${esc(t("retry"))}</button>${callBtn(BUS.phone,BUS.name)}${goLink(BUS.tools,t("busTools"))}</div></div>`;
+    }
+    const now=cityNow(),old=covered(now.day)?"":busOld();
+    busLast="#bus";
+    if(arg==="near"&&busSpot){
+      busLast="#bus/near";
+      return `${busBacks("#bus")}<h2>${esc(t("busHere"))}</h2>${old}${busSpot.rough?`<p class="card">${esc(t("busRough"))}</p>`:""}<p class="lead">${esc(t("busSide"))}</p>${livePart(nearList)}<p class="from">${esc(t("busLine"))}</p>${busFrom()}`;
+    }
+    const at=arg&&busData.stops.filter(s=>s.title===arg||[...s.name].reverse().join(" & ")===arg||hub(s.title)===arg);
+    if(at&&at.length){
+      busLast=busHref(arg);
+      return `${busBacks(at[0].name[1]?busHref(at[0].name[0]):"#bus")}<h2>${esc(arg)}</h2>${old}<p class="lead">${esc(t("busSide"))}</p>${livePart(()=>stopRows(at,cityNow(),at[0].name[1]?null:()=>""))}${busFrom()}`;
+    }
+    const on=arg&&busData.stops.filter(s=>s.name.includes(arg));
+    if(on&&on.length){
+      const cross=[...new Set(on.map(s=>s.name[0]===arg?s.name[1]:s.name[0]))].sort(byName);
+      return `${busBacks("#bus")}<h2>${esc(arg)}</h2>${old}<p class="lead">${esc(t("busCross"))}</p>${chips(cross.map(x=>[x,busHref(arg+" & "+x)]))}${busFrom()}`;
+    }
+    return `${top}${old}<p class="lead">${esc(t("busLead"))}</p>
+    <button class="call wide" id="busnear" style="width:100%">${svg("pin")} ${esc(t("busNear"))}</button><p class="from">${esc(t("busPrivate"))}</p><p id="busnote" role="status" style="font-weight:700">${esc(noteText())}</p>
+    <label class="field" for="busq">${esc(t("busType"))}</label><div class="search">${svg("search")}<input id="busq" type="search" value="${esc(busTyped)}" placeholder="${esc(T[lang].busEx(BUS.example))}" autocomplete="off"></div>
+    <p id="busfound" class="sr" role="status"></p>${livePart(busResults)}${busFrom()}`;
+  },
+  stop(arg){
+    const s=busData&&busData.stops.find(x=>x.id===arg);
+    if(!s)return views.bus();
+    const now=cityNow(),n=String(+s.id||s.id),first=now.day<busData.from?busData.from:now.day;
+    return `${busBacks(busLast)}<h2>${esc(s.title)}</h2><p class="lead">${esc(T[lang].stopNo(n))}</p>
+    <h3>${esc(t("nextBuses"))}</h3>${livePart(()=>board(s))}
+    <p style="margin-bottom:0">${esc(T[lang].early(BUS.agency,BUS.early.minutes))}</p>${from(BUS.early.source,BUS.checked)}
+    <h3>${esc(t("live"))}</h3><div class="card"><p style="margin:0 0 12px">${esc(T[lang].liveText(n,BUS.text.number,BUS.agency))}</p><div class="row" style="justify-content:flex-start"><a class="call" href="${esc(smsLink(BUS.text.number,n))}">${svg("chat")} ${esc(T[lang].liveBtn(BUS.agency))}</a>${goLink(BUS.alerts,t("alerts"))}</div>${from(BUS.text.source,BUS.checked)}</div>
+    ${now.day<=busData.to?`<details class="q" style="margin-top:22px"><summary><span>${esc(t("allTimes"))}</span>${svg("chev")}</summary><div><label class="field">${esc(t("day"))}<input type="date" id="busday" min="${first}" max="${busData.to}" value="${first}"></label><div id="daytimes">${dayTimes(s,first)}</div></div></details>`:""}
+    ${busFrom()}`;
+  },
+  library(){
+    const l=C.library,now=today(),ch=l.changes.filter(c=>parse(c.to)>=now).slice(0,5);
+    return `${backBtn()}<h2>${esc(t("library"))}</h2><p class="lead">${esc(l.name)}. ${esc(L(l.note))}</p>
+    <div class="card"><p class="big" style="margin-top:0">${esc(L(l.temporary))}</p>${callBtn(l.phone,t("library"))}</div>
+    <h3>${esc(t("hours"))}</h3><ul class="rows">${l.hours.map(h=>`<li><div class="row"><span>${esc(L(h.days))}</span><b>${esc(L(h.time))}</b></div></li>`).join("")}</ul>
+    ${ch.length?`<h3>${esc(t("changes"))}</h3><ul class="rows">${ch.map(c=>`<li><div class="row"><span>${esc(fmt(parse(c.from)))}${c.from!==c.to?" – "+esc(fmt(parse(c.to))):""}</span><b>${esc(L(c.text))}</b></div></li>`).join("")}</ul>`:""}
+    ${from(l.source)}
+    <ul class="rows links" style="margin-top:16px"><li><a class="line" href="${esc(l.catalog)}"><span>${esc(t("catalog"))}</span>${svg("out")}</a></li><li><a class="line" href="${esc(l.calendar)}"><span>${esc(t("calendar"))}</span>${svg("out")}</a></li></ul>`;
+  },
+  services(){
+    return `${backBtn()}<h2>${esc(t("services"))}</h2>
+    <ul class="rows">${[...C.services].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<li><div class="row"><div class="t"><b>${esc(s.name)}</b>${s.placeholder?`<span class="tag">${esc(t("placeholder"))}</span>`:""}</div>${s.phone?callBtn(s.phone,s.name):""}</div>${goLink(s.url)}</li>`).join("")}</ul>`;
+  },
+  about(){
+    const mail="thingsdanwrites@gmail.com";
+    return `${backBtn()}<h2>${esc(t("about"))}</h2>
+    <div class="card"><div lang="en"><h3>Unofficial</h3><p>My Buena Park is a free, unofficial app. It is not affiliated with the City of Buena Park and uses no city seal or logo. Its blue and gold match the colors on the city's website so it feels familiar. It handles no payments, sign-ins, or personal information; every official action opens the official page. If you ask it to find bus stops near you, your location is used on your phone only, and the app doesn't save or send it.</p>
+    <p>Made by <a href="https://danielyoonwrites.github.io/">Daniel Yoon</a>. The code is public on <a href="https://github.com/danielyoonwrites/danielyoonwrites.github.io/tree/main/my-buena-park">GitHub</a>.</p></div>
+    <h3>${esc(t("wrong"))}</h3><p style="margin-bottom:0">${esc(t("wrongText"))}</p><a class="go" style="overflow-wrap:anywhere;margin-bottom:10px" href="mailto:${mail}?subject=${encodeURIComponent(C.appName)}">${mail}</a>
+    <div lang="en"><h3>Where the information comes from</h3><p>Every number, group, and link was copied from an official city, library, school, or agency page and was last checked on ${esc(fmt(parse(C.checked)))}. Each one links to the page it came from. Bus times come from ${esc(BUS.agency)}'s public schedule file, opened on ${esc(fmt(parse(BUS.checked)))}. ${esc(BUS.agency)} owns that information and gives no warranty about it.</p>
+    <h3>Accessibility</h3><p>This app aims to meet WCAG 2.2 Level AA. It works with a keyboard and screen readers, keeps a visible focus outline, uses large buttons, has a Larger text button, and follows your phone's dark mode and reduced-motion settings. It hasn't been tested by an outside reviewer or with a screen reader on a real phone yet.</p>
+    <h3>Languages</h3><p>English, Spanish, and Korean. The Spanish and Korean text are draft translations and need review by a native speaker. Group names, event and news titles, and services are shown in English, as they appear on the official pages.</p></div></div>`;
+  }
+};
+
+function searchIndex(){
+  return [
+    ...C.services.map(s=>({n:s.name,u:s.url,p:s.phone})),
+    ...C.numbers.map(n=>({n:L(n.label),p:n.phone,h:"#numbers"})),
+    ...C.groups.map(g=>({n:g.name,u:g.url})),
+    {n:t("bus"),h:"#bus"},
+    ...C.report.filter(r=>!r.emergency).map(r=>({n:L(r.label),h:"#report"}))
+  ];
+}
+function runSearch(q){
+  const box=document.getElementById("sres");if(!box)return;
+  q=q.trim().toLowerCase();if(!q){box.innerHTML="";return}
+  const hits=searchIndex().filter(x=>x.n.toLowerCase().includes(q)).slice(0,10);
+  box.innerHTML=`<h2 style="font-size:1.2rem">${esc(t("results"))}</h2>${hits.length?`<ul class="rows" style="margin-bottom:20px">${hits.map(h=>`<li><div class="row"><div class="t"><b>${esc(h.n)}</b></div>${h.p?callBtn(h.p,h.n):""}</div>${h.h?`<a class="go" href="${h.h}">${esc(t("open"))} ${svg("chev")}</a>`:goLink(h.u)}</li>`).join("")}</ul>`:`<p class="card">${esc(t("noResults"))}</p>`}`;
+}
+
+let last="";
+// The address after # is the screen, and for bus screens also the street or stop: #bus/Beach
+function place(){
+  const [r,...rest]=location.hash.slice(1).split("/");let arg=rest.join("/");
+  try{arg=decodeURIComponent(arg)}catch(e){}
+  return ROUTES.includes(r)?[r,arg]:["home",""];
+}
+function render(){
+  const [r,arg]=place(),here=r+"/"+arg;if(last!==here)busNote="";
+  const root=document.documentElement;root.lang=lang;root.classList.toggle("big",big);
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  document.getElementById("sosText").textContent=t("sos");document.getElementById("sosCall").textContent=t("sosCall");
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.lang===lang)));
+  document.getElementById("bigtext").setAttribute("aria-pressed",String(big));
+  document.getElementById("view").innerHTML=views[r](arg);
+  document.getElementById("foot").textContent=t("footer");
+  document.title=r==="home"?C.appName:`${document.querySelector("#view h2").textContent} · ${C.appName}`;
+  const q=document.getElementById("q");if(q)q.addEventListener("input",()=>runSearch(q.value));
+  if(last&&last!==here){scrollTo(0,0);document.getElementById("main").focus({preventScroll:true})}
+  last=here;
+}
+document.querySelectorAll("[data-lang]").forEach(b=>b.addEventListener("click",()=>{lang=b.dataset.lang;try{localStorage.setItem("mbp-lang",lang)}catch(e){}render()}));
+document.getElementById("bigtext").addEventListener("click",()=>{big=!big;try{localStorage.setItem("mbp-big",big?"1":"0")}catch(e){}render()});
+// The address after # picks the screen, so the skip link moves focus itself and leaves the address alone.
+document.querySelector(".skip").addEventListener("click",e=>{e.preventDefault();const m=document.getElementById("main");m.focus({preventScroll:true});m.scrollIntoView()});
+// Bus screens: the buttons, the search box, and the day picker
+document.getElementById("view").addEventListener("click",e=>{
+  if(e.target.closest("#busnear"))findNear();
+  if(e.target.closest("#busretry")){busState="";render()}
+});
+document.getElementById("view").addEventListener("input",e=>{
+  if(e.target.id==="busq"){
+    busTyped=e.target.value;document.getElementById("live").innerHTML=shown=busResults();
+    const n=busMatches().length;document.getElementById("busfound").textContent=!plain(busTyped)?"":n?T[lang].busFound(n):t("busNone");
+  }
+  if(e.target.id==="busday"){const s=busData.stops.find(x=>x.id===place()[1]);document.getElementById("daytimes").innerHTML=dayTimes(s,e.target.value)}
+});
+setInterval(busTick,20000);document.addEventListener("visibilitychange",busTick);
+addEventListener("hashchange",render);
+render();
+}
+</script>
+</body>
+</html>
