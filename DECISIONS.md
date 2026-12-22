@@ -39,6 +39,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - October 28, 2026: the website's rules live in `.claude/rules/`, loaded only for the files they name.
 - November 24, 2026: `CLAUDE.md` keeps who Dan is, how he likes to work, the rules, the projects and privacy; the mechanics of cloud sessions live in `CLOUD-NOTES.md`, with a three-line version left in `CLAUDE.md` (Dan's "A").
 - December 22, 2026: Claude checks every step before giving it to Dan (his rule): `CLAUDE.md`, "Check every step before Dan sees it."
+- December 22, 2026: a check that runs by itself holds Claude to that rule (Dan: "Write the check"): `.claude/hooks/check-steps.mjs`, turned on in `.claude/settings.json`, which only Dan edits.
 - October 31, 2026: leaner pickups: each fact keeps one home, nothing deleted; `CLAUDE.md` has "Compact instructions."
 - October 31, 2026: `/pickup` runs the project skill in `.claude/skills/pickup/`, which reads the 3 newest decision entries in full.
 - October 31, 2026: every pattern in the rules' `paths` starts with `/` (the top of the repository): the website's rules load only for its own files, the Moon jar design also for the three apps with that look, and neither for Living in the Word.
@@ -389,3 +390,13 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Where it holds: every session in this repository. Claude's other chats follow the preferences in Dan's Claude account, which a session can't change.
 - Not done: a check that runs by itself before each answer (a hook). It would go in `.claude/settings.json`, which only Dan edits (`CLOUD-NOTES.md`), so it waits for his word.
 - Revisit if: it happens a third time. Then the hook is next: Claude writes it, and Dan adds it on GitHub.
+
+### December 22, 2026: a check that runs by itself before Claude gives Dan steps (pull request 180)
+- Decision: Claude Code itself now stops Claude at two moments. Before an answer that asks Dan for something, it stops Claude once with a list to go through. After an answer that gives steps without "Checked:" and "Not seen:", it makes Claude send what's missing. How it works, and where: `CLOUD-NOTES.md`, "The automatic check."
+- Dan's words: "Write the check," his answer to "Want me to write the automatic check, for you to paste into the settings file on GitHub?"
+- Why: the written rule alone had already failed once, on the day it was written.
+- Why these two moments: in the session where it went wrong, 12 answers gave him steps right after the same signal, a question in the app's WrapUp tool, so the first stop goes there. One more, a short note, came without it, so the second look is at the answer itself. Tried on that session's real messages, it catches both wrong answers and takes none of the 40 short notes for steps.
+- What it can't do: tell whether the checking was done well, or run outside this repository's own sessions.
+- Turned down: a reminder with every message Dan sends (it comes long before the steps, and it's easy to pass over); looking only after the answer (he'd have read it by then); a list of words to avoid (the mistakes were wrong names, and no list has those).
+- Replaces: the last two lines of the entry above ("Not done" and "Revisit if").
+- Revisit if: it stops Claude for nothing so often that Dan waits longer, or a wrong step still gets through.

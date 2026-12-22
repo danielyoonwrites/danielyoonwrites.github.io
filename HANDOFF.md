@@ -1,6 +1,6 @@
 # Handoff: where everything stands
 
-Last updated December 22, 2026 (with the rule to check every step before Dan sees it, pull request 178). This is a short index: where each project stands, what's waiting on Dan, and how to start the next session. Keep it under about 80 lines.
+Last updated December 22, 2026 (with the check that runs by itself, pull request 180). This is a short index: where each project stands, what's waiting on Dan, and how to start the next session. Keep it under about 80 lines.
 
 - How to work with Dan, and the rules for every project: `CLAUDE.md`.
 - Each project: its folder's `PROGRESS.md` (where it stands, the next step), `DECISIONS.md` (choices and their reasons) and `SPEC.md`. The website's decisions are in the root `DECISIONS.md`.
@@ -32,13 +32,13 @@ This repository is public. Keep personal details out of this file.
 ## Where things stand (December 22, 2026)
 
 - Latest: the project planner's first version (pull request 174) and its AI (175). Before them, December 19 to 21, 2026: the website's new look, Bearings, the themes, and no About page (pull requests 163 to 173). Every pull request, with its reason, is in `CHANGELOG.md`; so are the sessions' summaries up to November 5, 2026.
-- Next: the planner's setup in Cloudflare, then the planner on the website for everyone (Dan's choice, December 22, 2026): its name and its card's words with him first, and waits counted by the calendar before the card goes up (`project-planner/PROGRESS.md`, "Next step"). Ready to go when he picks one: Idea board's build step 6, the server and signing in; the video editor's build step 8, shape and crop; Living in the Word, where Dan chooses what comes next (the options are in its `PROGRESS.md`).
+- Next: the planner on the website for everyone (Dan's choice, December 22, 2026): its better dates first (pull request 181), then its name and its card's words with him (`project-planner/PROGRESS.md`, "Next step"). Ready to go when he picks one: Idea board's build step 6, the server and signing in; the video editor's build step 8, shape and crop; Living in the Word, where Dan chooses what comes next (the options are in its `PROGRESS.md`).
 
 ## Waiting on Dan
 
-To merge: Photo Filters (item 7). Everything else is a check or a question. Item 1 is under way, and item 2 has a date.
+To merge: Photo Filters (item 7), and the planner's better dates (pull request 181) if it's still open. Everything else is a check or a question. Item 2 has a date. The check that runs by itself (pull request 180) is on only when `.claude/settings.json` has its "hooks" part, which Dan pastes in (`CLOUD-NOTES.md`, "The automatic check").
 
-1. Project planner: the one-time setup of its AI, under way since December 22, 2026: its server is connected in Cloudflare and its folder is set (his screenshot); its key and passcode come next. Then the check on his phone (https://danielyoonwrites.github.io/project-planner). The steps are in `project-planner/PROGRESS.md`, "Waiting on Dan," and the names on his screens in `CLOUD-NOTES.md`, "Connecting a new server"; where the two differ, `CLOUD-NOTES.md` is right.
+1. Project planner: its AI works, and the first plan Dan made with it on his phone made sense to him (December 22, 2026: "Plan makes sense"). Next: the check for pull request 181, once it's merged (its steps are in the pull request), then his questions before it goes on the website, one at a time: its name, its card's words, and the look (`project-planner/PROGRESS.md`, "Open questions, one at a time").
 2. Living in the Word's AI key works (seen in the live app December 22, 2026) and runs out January 11, 2027. On January 5 a reminder comes to his phone, with every step (`living-in-the-word/PROGRESS.md`, "Waiting on Dan," item 7).
 3. Living in the Word, after that: three example sets from his phone, and the older checks for pull requests 119, 120, 126, 127, 128, 130, 132, 133, 134 and 136, and 77, 93 and 95. Every step is in `living-in-the-word/PROGRESS.md` ("Waiting on Dan").
 4. Idea board: the Projects page on his phone, the dots on his computer, photos on his phone. Every step is in `idea-board/PROGRESS.md` (its item 1 still starts with merging pull request 124, already done).
