@@ -568,21 +568,25 @@ for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire",
     same(`"${typed}" puts 911 first in ${lang}${dark ? ", dark" : ""}`, [all[0], red], [DANGER, ["tel:911"]]);
   }
 }, { lang, dark }));
-// What the app doesn't have: it says so, and offers City Hall and the city's own search, with the typed words.
+// What the app doesn't have: it says so, and offers City Hall and the city's own search. That search finds next to nothing in Spanish
+// or Korean, so only English words go along. For the rest, its search box opens empty.
+const CITY_SEARCH = "https://www.buenapark.com/search.php?q=", cityLink = p => p.locator("#sres .card a.go").getAttribute("href");
 for (const [lang, words] of Object.entries({ en: ["dog license", "marriage license", "voting", "swimming pool", "christmas", "xyz"], es: ["licencia de perro", "acta de matrimonio", "votar", "alberca"], ko: ["강아지 등록", "혼인 신고", "투표", "수영장", "운전면허"] })) job(() => open("#home", async p => {
   const none = { en: "Nothing in this app matches that.", es: "Nada en esta app coincide con eso.", ko: "이 앱에는 맞는 내용이 없습니다." }[lang];
   for (const typed of words) {
     same(`"${typed}" isn't here in ${lang}`, await found(p, typed), []);
     same(`and the app says where to ask about "${typed}"`, await p.evaluate(() => [document.querySelector("#sres .say").textContent, document.getElementById("found").textContent, ...[...document.querySelectorAll("#sres a")].map(a => a.getAttribute("href"))]),
-      [none, none, "tel:7145623500", "https://www.buenapark.com/search.php?q=" + encodeURIComponent(typed)]);
+      [none, none, "tel:7145623500", CITY_SEARCH + (lang === "en" ? encodeURIComponent(typed) : "")]);
   }
 }, { lang }));
+job(() => open("#home", async p => { await found(p, "투표"); same("Korean words don't go to the city's search", await cityLink(p), CITY_SEARCH); }));
+job(() => open("#home", async p => { await found(p, " dog license "); same("English words do, even when the app is in Korean", await cityLink(p), CITY_SEARCH + "dog%20license"); }, { lang: "ko" }));
 job(() => open("#home", async p => {
   const box = () => p.inputValue("#q"), count = () => p.locator("#found").textContent(), said = { en: "Results: 2", es: "Resultados: 2", ko: "검색 결과: 2개" };
   same("nothing shows before a word is typed, or for one that says nothing yet", [await found(p, ""), await found(p, "  "), await found(p, "t"), await p.locator("#sres").innerHTML()], [[], [], [], ""]);
   const nasty = `<img src=x onerror="document.title='broken'">&"'`;
-  await found(p, nasty); await p.locator('[data-lang="es"]').click(); await p.waitForTimeout(100); // the new language draws the box again
-  same("typed code stays plain text", [await p.locator("#find img, #sres img").count(), await title(p), await box(), await p.locator("#sres .card a.go").getAttribute("href")], [0, "My Buena Park", nasty, "https://www.buenapark.com/search.php?q=" + encodeURIComponent(nasty)]);
+  await found(p, nasty); const sent = await cityLink(p); await p.locator('[data-lang="es"]').click(); await p.waitForTimeout(100); // the new language draws the box again
+  same("typed code stays plain text", [await p.locator("#find img, #sres img").count(), await title(p), await box(), sent], [0, "My Buena Park", nasty, CITY_SEARCH + encodeURIComponent(nasty)]);
   // The words stay after changing the language and after going back from a result. Tapping Home clears them.
   await p.fill("#q", "trash day");
   for (const lang of ["es", "ko", "en"]) { await p.locator(`[data-lang="${lang}"]`).click(); same(`the typed words stay in ${lang}, and the count is read aloud`, [await box(), await count()], ["trash day", said[lang]]); }
