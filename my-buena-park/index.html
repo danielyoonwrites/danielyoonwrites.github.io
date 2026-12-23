@@ -253,7 +253,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=d9e08ab3"></script>
+<script src="cities/buena-park.js?v=bfe2e9a6"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -803,7 +803,7 @@ const OWN=[
   {label:said("bus"),to:"#bus",find:{en:"bus, bus times, bus schedule, next+bus, bus stop, bus route, route, oc+bus, octa, public transportation, transit, getting+around, buses, bus+pass, bus fare, bus+ticket, without+car, no+car",es:"autobús, bus, camión, horario de autobús, próximo+autobús, parada de autobús, parada, ruta, transporte+público, transporte, octa, autobuses, camiones, buses, pasaje, parada+camión, pasa+camión, boleto+autobús, línea",ko:"버스, 버스 시간, 버스 시간표, 다음+버스, 버스 정류장, 정류장, 버스 노선, 노선, 대중교통, 교통, octa, 버스표, 버스 요금, 정거장, 시내버스, 막차, 첫차, 교통편, 배차, 환승, 차비"}},
   {label:said("trash"),say:()=>trashNews().join(" "),url:C.trash.source,find:{en:"trash day, trash pickup, garbage day, garbage pickup, trash collection, trash+holiday, trash+delay, trash+schedule, trash picked up, holiday+schedule, bin day, bins+out, trash+out, trash+truck, garbage+truck, trash+today, trash+tomorrow, trash+christmas, trash+thanksgiving, trash+new+year, trash+late",es:"recolección de basura, recolección, día de basura, horario+basura, pasa la basura, recogen la basura, basura días festivos, retraso+basura, sacar+basura, sacar+botes, camión+basura, basura+hoy, basura+mañana, basura+navidad, basura+año+nuevo, basura+acción+gracias, toca+basura, feriado, feriados",ko:"쓰레기 수거, 쓰레기 수거일, 쓰레기 날, 쓰레기 버리는 날, 쓰레기+공휴일, 쓰레기+시간표, 수거일, 쓰레기+언제, 쓰레기+요일, 수거+요일, 쓰레기+내놓, 쓰레기차+오는, 쓰레기+오늘, 쓰레기+내일, 쓰레기+크리스마스, 쓰레기+추수감사절, 쓰레기+새해, 쓰레기+명절, 쓰레기+연휴"}},
   {label:number("library").label,text:C.library.temporary,phone:C.library.phone,to:"#library",link:"hours",find:{en:"library, library hours, library open, library card, library phone, library address, public library, study+room, study, printer, printing, print, copies, copier, scanner, fax, computers, wifi, homework, librarian, reading, lost+library+card",es:"biblioteca, horario de la biblioteca, tarjeta de la biblioteca, biblioteca pública, librería, bibliotecas, copias, imprimir, impresora, computadoras, wifi, tarea, estudiar, leer, WHO+perdió+tarjeta+biblioteca",ko:"도서관, 도서관 시간, 도서관 운영 시간, 도서관 카드, 도서관 휴관, 라이브러리, 복사, 복사기, 프린트, 프린터, 인쇄, 컴퓨터, 와이파이, 공부, 스터디룸, 열람실, 숙제, 사서, 팩스, WHO+도서관+카드+잃어버렸, 도서관+카드+잃어버렸"}},
-  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hall().say}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town+hall, call+city, city hall address, city+open, city+closed, city+hours, city+offices, offices+open, talk+person, talk+someone, real+person, speak+person, live+person, front+desk+city",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad, oficinas+ciudad, abre+ciudad, abren+oficinas, hablar+persona, hablar+alguien, persona+real, presidencia+municipal, palacio+municipal",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의, 시청 시간, 시청+휴무, 시청+문, 시청+오늘, 상담원, 사람+통화, 업무+시간, 근무+시간"}},
+  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hall().say}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town+hall, call+city, city hall address, city+open, city+closed, city+hours, city+offices, offices+open, talk+person, talk+someone, real+person, speak+person, live+person, front+desk+city",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad, oficinas+ciudad, abre+ciudad, abren+oficinas, hablar+persona, hablar+alguien, persona+real, presidencia+municipal, palacio+municipal",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의, 시청 시간, 시청+휴무, 시청+문, 시청+오늘, 상담원, 사람+통화, 업무+시간, 근무+시간, WHO+시청+전화+안+받아"}},
   {label:said("events"),to:"#events",find:{en:"events, city events, news, city news, calendar, things+to+do, stuff+to+do, festival, parade, concert, movie, tree+lighting, holiday events, storytime, story+time, kids, kids events, children, weekend, this+weekend, happening, whats+going+on, fun, christmas, santa+claus, santa+visit, see+santa, holiday+lights, halloween, easter, egg+hunt, 4th+july, fourth+july, july+4th, lunar+new+year, fair, celebration",es:"eventos, noticias, calendario, qué hacer, festival, desfile, concierto, película, cuentos, eventos para niños, niños, fin+semana, navidad, santa+claus, halloween, pascua, 4+julio, feria, celebración, divertido, adónde+ir, actividades+niños",ko:"행사, 이벤트, 소식, 뉴스, 달력, 축제, 페스티벌, 퍼레이드, 콘서트, 공연, 영화, 스토리타임, 어린이 행사, 어린이, 아이, 주말, 갈만한, 놀거리, 볼거리, 나들이, 크리스마스, 산타, 할로윈, 부활절, 설날, 추석, 장터, 아이들, 애들, 아이랑, 일정, 캘린더, 공지, 갈+만한, 가볼+만한"}},
   {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather+alert, weather+warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog, raining, sunny, windy, umbrella, flooding, flooded, emergency+alert, emergency+alerts",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina, llover, lloviendo, llueve, nublado, niebla, truenos, rayos, granizo, helada, aguacero, bandera+roja, calidad+aire, pegando+calor, pegando+sol, pegando+frío, pegando+viento, muriendo+calor, muriendo+frío, alertas+emergencia, alerta+emergencia",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개, 태풍, 소나기, 우산, 비+오, 경보, 주의보, 비오, 비소식, 침수, 긴급+알림, 재난+문자, 비상+알림"}},
   {label:said("numbers"),to:"#numbers",find:{en:"phone numbers, phone, telephone, who to call, contact, directory, city directory, important+numbers, useful+numbers, list+numbers, hotline, city+phone+number",es:"teléfonos, teléfono, números de teléfono, a quién llamar, contacto, directorio, teléfonos+importantes, números+importantes, lista+teléfonos, número+ciudad, teléfono+ciudad",ko:"전화번호, 전화, 연락처, 번호, 시 연락처, 시 전화번호, 전화번호+목록, 연락처+목록, 안내 전화"}},
@@ -832,7 +832,7 @@ const SMALL=set(`a an the of for to in on at by with from near my me i im we you
   nesesito nesecito mejor aun todavia acabo acaba ultimo ultima ahora ahorita ora tambien asi pueden debo han pa xq pq q k 지금
   어떡해 어떻해 어떡하죠 왜이렇게 이렇게 많이 너무 진짜 혹시 여기 거기 저기 이거 그거 여기서 어느 무슨 어딨어요 있는지 하나요 할까요 합니다 알고 궁금해요 빨리 계속 아직 벌써 하는법 넣는 넣기 가는 가야 가려면 오는
   나와요 나온 해야
-  requirements requirement expensive kind type sort far hope leave month months year years mes meses ano anos casi solamente helps helped helping ayudame ayudeme ayudenme ayudarme ayudarnos ayudarle ayuden ayude ayudan ayudas ayudando 도움 도와 도와줘 도와줘요 도와주세요 도와주실 필요 필요해요 필요해 필요합니다 제발 tiro tirarlo tirarla 불가 불만 싶`);
+  requirements requirement expensive kind type sort far hope leave month months year years mes meses ano anos casi solamente helps helped helping ayudame ayudeme ayudenme ayudarme ayudarnos ayudarle ayuden ayude ayudan ayudas ayudando 도움 도와 도와줘 도와줘요 도와주세요 도와주실 필요 필요해요 필요해 필요합니다 제발 tiro tirarlo tirarla 불가 불만 싶 와 왔`);
 // Words that need company: "license" finds the business license, but "dog license" shouldn't
 const WEAK=set(`license licenses permit permits pay payment payments bill bills billing account fee fees rates cost price register registration sign signs
   signup apply application form request requests appointment schedule online website site page app information info start stop open opening close closed
@@ -875,12 +875,38 @@ const OTHER=set(`cat cats rat rats insect insects concern concerns concerned con
 // (힘들 is also to struggle). XXX stands in for them, because it finds nothing.
 const EVERYDAY=new RegExp(String.raw`
   (water|squirt|nerf|glue|nail) guns?|(flu|covid|rabies|allergy|tetanus|booster) shots?|photo ?shoots?|crash courses?|drowning in (bills|debt)|
-  kni(fe|ves) sharpen\w*|sharpen\w* (my |a )?kni(fe|ves)|fight\w* (a |my |the )?(\w+ )?(ticket|citation|fine)s?|
+  kni(fe|ves) sharpen\w*|sharpen\w* (my |a )?kni(fe|ves)|fight\w* (a |my |the )?(\w+ )?(ticket|citation|fine)s?|(not|isn'?t|aren'?t|stopped) working|
   (pistola|bomba)s? de (agua|clavos|juguete)|pelea de(l canelo| box| gallos)|pelear (una|la|mi) multa|violaci[oó]n de (estacionamiento|tr[aá]nsito)|
   atrapad[oa] en el tr[aá]fico|quem[oó] (la|una|mi) (luz|l[aá]mpara|comida)|
   se (me|te|le|nos|les) (cay|perdi)([oó]|eron) (el|la|los|las|un|una|su|sus|mi|mis) (cartera|bolsa|mochila|tel[eé]fono|cel\w*|llaves?|diente|lentes|anillo|tarjeta|pasaporte|licencia|gat[oa]|perr\w*)|
-  사고\s*(?=싶|팔|방식)|총\s*(?=얼마)|칼\s*(?=갈|가는|버리)|불[이을]?\s*(?=(안\s*)?켜|나갔)|담배\s*연기|연기\s*(?=학원|수업|레슨|클래스|하|해|되|됐)|도둑\s*고양이|
-  (걷|오르|타|찾|구하|읽|듣|예약하)기[가도는에]?\s*((너무|많이|정말|좀)\s*)?힘들|(주사|벌금|티켓|딱지|비)[를을]?\s*맞|(전기세|전기요금|가스비|난방비|세금|관리비|병원비)\s*폭탄|폭탄\s*맞`.replace(/\n\s*/g,""),"g");
+  llam[eé](?=\s|$)|(se|uno|qui[eé]n|d[oó]nde|n[uú]mero) llamas?(?=\s|$)|llama uno|
+  (^|\s)no (se |me )?prend\S*|c[oó]mo (se )?prend(o|e|er)(?=\s|$)|pued\S+ prender(?=\s)|
+  no puedo (hacer|poner|sacar|tener|ver|encontrar|conseguir|obtener|ir|traer|usar) m[aá]s(?= (?!que )\S)|
+  no (puedo|aguanto) m[aá]s (con )?(a )?(el|la|los|las|este|esta|tanto|tanta)(?= (ruido|m[uú]sica|perr|olor|vecin|basura|tr[aá]fico|calor|renta))|
+  no puedo (mover|levantar)(?= (el|la|los|las|mi|mis|un|una) (carro|troca|bote|sill|sof|colch|mueble|[aá]rbol|tapa|refri|lavadora|basura|cama))|
+  miedo (a |de |por )*(la migra|ice(?=\s|$)|inmigraci[oó]n)|miedo de (ir|salir|llamar|pedir|manejar)( \S+){0,5} (migra|ice|inmigraci[oó]n)(?=\s|$)|miedo (de |a )?(perder(?! la vida)|pedir(?! ayuda))|miedo (de )?que me (sub|corr|deport)\S*|miedo (a |de )?(el|los|al|un|ese) perros?|
+  (troca|cami[oó]n) de volteo|pued[eo] voltear|llaves encerrad\S*|encerr\S* (las|mis|sus) llaves|
+  (m[aá]quina|parqu[ií]metro|cajero)( \S+){0,2} (se|me) trag[oó]|(^|hay |que )(un|una|el|la|otro|ese|este) (carro|troca|cami[oó]n|van|coche)( (?!y )\S+){0,3} no (me|nos) dejan? salir|
+  me toc[oóa] (a )?(la puerta|el timbre|pagar|ir|la cita)|al lado de |ya no (me |se )?tom[oa]|agua que tomo|
+  perd\S+ a (mi|su) (esposo|esposa|marido)(?!.*(alzheimer|demencia|parque|tienda|playa))|maltrat\S* (\S+ ){0,2}(animal|perr|gat)\w*|
+  no (me )?aparece\w* (\S+ ){0,5}en (la|el) (lista|sistema|clase|cuenta|seguro)|no (le|les) lleg\S+|
+  no (ha |a |han |an )?lleg\S+(?= (el|la|los|las|mi|mis|su|sus) (agua|luz|gas|paquete|recibo|bus|cami[oó]n|carta|correo|cheque|tarjeta))|
+  no encontramos(?= (la |una |las |los )?(clase|lugar|escuela|cita|informaci|n[uú]mero))|
+  (alguien|ni[ñn]os|gente|personas?) (se )?pued\w+ hacer(se)? da[ñn]o|
+  vivir (con|en|entre|junto a|cerca de)( \S+){0,2} (cucarachas|ratas|ratones|chinches|ruido|basura|moho)|
+  hay alguien que (me |nos )?(cuide|limpie|d[eé]|enseñe|recoja|corte|arregle|hable|venga|pueda|sepa|haga|venda|rente|compre)n?(?=\s|$)|alguien que (me |nos )?ayuden?(?= (a|con|en) )|
+  para(?= donar)|(examen|ex[aá]menes|an[aá]lisis|pruebas?) de sangre|clases? de parto|picaduras? de (mosquito|zancudo|chinche|pulga)s?|
+  met(iendo|i[oó])(?= (\S+ )?(hormig|rat|cucarach|mosquit|mosc|abej|animal|gat|p[aá]jar|ara[ñn]))|metiendo(?= (\S+ )?agua)|
+  pegando (anuncios|carteles|propaganda|p[oó]sters|volantes|papeles)|(hij[oa]|ni[ñn][oa]) (se )?quiere llevar(?!s)|(hij[oa]s|ni[ñn][oa]s) (se )?quieren llevar(?!s)|
+  falta aire (acondicionado|(a|en) (la|las|mi|mis|una|su) (llanta|bici)s?)|llantas?( \S+){0,4} le faltan? aire|hirviendo el agua|
+  (oficina|permisos|pasaportes|licencias|encargad[oa]) no (me |nos )?respond\w+|(persona|alguien) que (me |nos )?responda|
+  (romper|tumbar) (una |la )?pared\S*|(viento|aire) (me |nos )?tumb[oó](?!.*(cable|[aá]rbol|poste))|mejor (n[uú]mero|hora|forma|manera)|mejor llamar|navajas? de (rasurar|afeitar)|
+  사고\s*(?=싶|팔|방식)|총\s*(?=얼마)|칼\s*(?=갈|가는|버리)|불[이을]?\s*(?=(안\s*)?켜|안\s*들어[오와왔옴]|나갔)|담배\s*연기|연기\s*(?=학원|수업|레슨|클래스|하|해|되|됐)|도둑\s*고양이|(걷|오르|타|찾|구하|읽|듣|예약하)기[가도는에]?\s*((너무|많이|정말|좀)\s*)?힘들|
+  (주사|벌금|티켓|딱지|비)[를을]?\s*맞|(전기세|전기요금|가스비|난방비|세금|관리비|병원비)\s*폭탄|폭탄\s*맞|(수업|레슨|클래스|강습)[을를에도]?\s*빠졌|견인\S*\s*(제\s*|내\s*|우리\s*)?(차[를을]?\s*)?끌고|^\s*(시에서\s*|시가\s*)?(제|내|우리)\s*차[를을]?\s*끌고\s*갔|
+  (강아지|유모차|카트|자전거)[를을]?\s*끌고|차[를을]?\s*끌고\s*(가도|가면|나가)|핏불[이을은]?\s*(?=((계속|자꾸|너무|맨날|두\s*마리)\s*)?(키|등록|입양|짖)(?!.*물))|일산화탄소\s*(?=(경보기|감지기|알람)\s*(어디|사|설치|의무|무료|배터리|교체|필요|얼마)(?!.*(울|삐|소리)))|
+  (차|차고\s*문)[가는도이]?\s*(\S*째\s*)?안\s*움직|(신고|신청|홈페이지|사이트|앱)\S*\s*반응|[라다]고\s*말|(전기|인터넷)\S*\s*나갔|(약[이도은]?|시험\S*)\s*(다\s*)?떨어|가로등\S*\s*(\S+\s*){0,3}무서|(어두워|깜깜해)서\s*무서|공원\S*\s*무서|
+  (방문\s*판매|판매원|교회|전도|솔라)\S*\s*(\S+\s*){0,2}문을?\s*두드|(강아지|유기견|고양이|길냥이)[가이]?\s*((집까지|자꾸|계속)\s*)?따라왔|멍\s*때리|소음\S*\s*더는\s*못|(강아지|고양이)\S*\s*(더는\s*못|포기)|더는\s*못\s*(?=기다|내)|
+  (더워|추워|시끄러워)서\s*((도저히|정말|너무|더는)\s*)?못\s*버티`.replace(/\n\s*/g,""),"g");
 const KOREAN=/^\p{sc=Hangul}+$/u,CITY=new RegExp([...Object.values(C.name),...C.alsoCalled].join("|").toLowerCase(),"g");
 // Korean, letter by letter, the way it's typed: 쓰렉, on the way to 쓰레기, is ㅆㅡㄹㅔㄱ.
 const FIRST=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],MIDDLE="ㅏ,ㅐ,ㅑ,ㅒ,ㅓ,ㅔ,ㅕ,ㅖ,ㅗ,ㅗㅏ,ㅗㅐ,ㅗㅣ,ㅛ,ㅜ,ㅜㅓ,ㅜㅔ,ㅜㅣ,ㅠ,ㅡ,ㅡㅣ,ㅣ".split(","),LAST=",ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ".split(",");
@@ -934,12 +960,13 @@ function makeThings(){
 }
 // Korean words run together (수도요금납부), and endings stick to them (쓰레기를), so the known words are picked out of a typed one.
 // What's left over counts too: 운전면허 (driver's license) isn't just any 면허 (license).
-const ENDINGS="은는이가을를의에로으와과도만서게께고며면지기요다나니까하해할합했한되돼된될됩있싶어아여줘주세시데인입습죠님좀들랑";
+const ENDINGS="테은는이가을를의에로으와과도만서게께고며면지기요다나니까하해할합했한되돼된될됩있싶어아여줘주세시데인입습죠님좀들랑";
 function pick(word){
   const known=w=>WORDS.ko.has(w)||SMALL.has(w)||OTHER.has(w)||PEOPLE.has(w),ending=w=>[...w].every(c=>ENDINGS.includes(c))&&!PEOPLE.has(w.slice(0,2)); // 아들 (son) isn't an ending
   const whole=w=>{for(let n=w.length;n;n--)if(ending(w.slice(n))&&known(w.slice(0,n)))return w.slice(0,n)},found=[],one=whole(word);let left="";
-  if(one)return [one];
+  if(one&&!/^[안못]$/.test(one))return [one];
   if(/^[안못]/.test(word)&&word.length>2&&whole(word.slice(1)))return [word[0],whole(word.slice(1))]; // 안멈춰요 is 안 (not) and 멈춰요
+  if(one)return [one];
   if([...WORDS.ko].some(w=>w.length>1&&(heard(w,"ko")===heard(word,"ko")||mistyped(word,w,"ko"))))return [word]; // spelled by ear, or a typing mistake
   const keep=()=>{if(left&&!ending(left))found.push(left);left=""};
   for(let i=0,n;i<word.length;i+=n){
@@ -965,9 +992,12 @@ function meant(typed,unfinished){
 // One word that points to something is enough, and so is a phrase joined with +. Words like "license" count only when everything
 // typed fits, small words only as part of a phrase, and words the app doesn't know not at all. Words about something else, like
 // "airport," count against everything but 911, the crisis line, and the gas company.
+// In Korean, respect for elders and "I think" change the end of a verb: 떨어지셨어요 and 떨어진 것 같아요 count as 떨어졌 (fell).
+const PAST={지셨:"졌",치셨:"쳤",리셨:"렸",히셨:"혔",키셨:"켰",기셨:"겼",가셨:"갔",오셨:"왔",나셨:"났",하셨:"했",드셨:"먹었",진:"졌",친:"쳤",린:"렸",힌:"혔",킨:"켰",긴:"겼",신:"셨",난:"났",간:"갔",온:"왔",치인:"치였",물린:"물렸",베인:"베였",데인:"데였",먹은:"먹었",맞은:"맞았",그은:"그었","차가 타고":"차 불타고"};
+const asPast=s=>s.replace(/차가 타고(?=\s?있)|[지치리히키기가오나하드]셨|(?:치인|물린|[진친])(?=\s?사람|\s+(?:분|애|아이))|(?:치인|베인|데인|먹은|맞은|그은|[진친린힌킨긴신난간온])(?=\s?[것거]\s?같)/g,w=>PAST[w]);
 function search(typed){
   if(!things)makeThings();
-  const all=wordsIn(typed.toLowerCase().replace(EVERYDAY," xxx ").replace(CITY," ").replace(/([a-z0-9])(에서|에|으로|로|을|를|이|가|은|는|의|와|과|도|만|번)(?=\s|$)/g,"$1 ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),unfinished=!/\s$/.test(typed);
+  const all=wordsIn(asPast(typed.toLowerCase()).replace(/(의자|책상|식탁|침대|소파|안경)\s*다리|(나무)[를을]?\s*베\S*|(기저귀|분유|간식|성적)[이가도은는]?\s*(다\s*)?떨어\S*/g,"$1$2$3 ").replace(EVERYDAY," xxx ").replace(CITY," ").replace(/([a-z0-9])(에서|에|으로|로|을|를|이|가|은|는|의|와|과|도|만|번)(?=\s|$)/g,"$1 ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),unfinished=!/\s$/.test(typed);
   const sounds=new Map([...SMALL].map(w=>[heard(w,ear(w)),w])),byEar=w=>SMALL.has(w)?w:!isKnown(w)&&!PEOPLE.has(one(w))&&sounds.get(heard(w,ear(w))); // "alluda" is "ayuda"
   const words=all.map((w,i)=>{
     const small=all.length>1&&byEar(w),who=PEOPLE.get(one(w)),known=small?[small]:who&&!isKnown(w)?[]:meant(w,unfinished&&i===all.length-1);
