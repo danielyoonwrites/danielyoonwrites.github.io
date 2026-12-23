@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=112b0fde"></script>
+<script src="cities/buena-park.js?v=927512bf"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -690,7 +690,10 @@ const views={
   },
   numbers(){
     return `<p class="lead">${esc(t("numbersLead"))}</p>
-    <ul class="rows">${C.numbers.map(n=>`<li><div class="row"><b>${esc(L(n.label))}</b>${callBtn(n.phone,L(n.label))}</div>${n.key==="cityHall"?`<p>${esc(hall().say)}</p>${from(hall().source,C.cityHall.checked)}`:from(n.source)}</li>`).join("")}</ul>
+    <ul class="rows">${C.numbers.map(n=>{
+      const {say,source,checked}=n.key==="cityHall"?{...hall(),checked:C.cityHall.checked}:{...n,say:L(n.text)};
+      return `<li><div class="row"><b>${esc(L(n.label))}</b>${callBtn(n.phone,L(n.label))}</div>${say?`<p>${esc(say)}</p>`:""}${from(source,checked)}</li>`;
+    }).join("")}</ul>
     ${section(t("fire"),`<ul class="rows">${C.fireStations.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>${from("https://www.buenapark.com/city_departments/fire_services.php")}`)}`;
   },
   report(){
@@ -809,12 +812,12 @@ const set=s=>new Set(s.trim().split(/\s+/));
 // Words that say nothing about what's wanted
 const SMALL=set(`a an the of for to in on at by with from near my me i im we you your our it its is are am was be been do does did dont didnt doesnt
   can could would should will how what whats where wheres when whens who whos which why there this that these those and or not no if get got getting
-  need want find finding look looking see please about any some out off up down away rid into have has us so just someone something here help
+  need want wants find finding look looking see please about any some out off up down away rid into have has us so just someone something here help friend friends
   el la los las en un una unos unas lo le les de del al con por para sin sobre y e o u que como donde adonde cuando cual cuales quien quienes es son
-  esta estan estoy este esto ser hay mi mis su sus se si ni yo nos puedo puede quiero quisiera necesito necesita tengo tiene tener hacer hago
-  obtener conseguir encontrar busco buscar ver favor cerca muy mas ya alguien algo aqui ayuda sacar
+  esta estan estoy este esto ser hay mi mis su sus se si ni yo nos puedo puede quiero quisiera necesito necesita quiere tengo tiene tener hacer hago
+  obtener conseguir encontrar busco buscar ver favor cerca muy mas ya alguien algo aqui ayuda sacar saco amigo amiga
   어떻게 어디 어디서 어디에 어디에서 어디로 언제 누구 누가 무엇 왜 얼마 방법 하는 하기 하려면 하고 싶어요 싶은데 알려주세요 해주세요 주세요 저는 우리
-  내가 저희 또는 그리고 있는 있나요 있어요 되나요 인가요 찾기 찾는 보기 버리기 버리는 버려요 버리려면 관련 뭐 몇 좀 제 저 내 이 그 및 곳 것 수 때 법 등 안 못 다 더 새로`);
+  내가 저희 또는 그리고 있는 있나요 있어요 되나요 인가요 찾기 찾는 보기 버리기 버리는 버려요 버리려면 관련 뭐 몇 좀 제 저 내 이 그 및 곳 것 수 때 법 등 안 못 다 더 새로 친구`);
 // Words that need company: "license" finds the business license, but "dog license" shouldn't
 const WEAK=set(`license licenses permit permits pay payment payments bill bills billing account fee fees rates cost price register registration sign signs
   signup apply application form request requests appointment schedule online website site page app information info start stop open opening close closed
@@ -908,15 +911,17 @@ function meant(typed,unfinished){
   }
   return [];
 }
-// What matches, best first: null when nothing has been typed yet, or just the start of a word
+// What matches, best first: null when nothing has been typed yet, or only the start of a word or a question
 function search(typed){
   if(!things)makeThings();
   const all=wordsIn(typed.toLowerCase().replace(CITY," ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),chosen=all.filter(w=>!SMALL.has(w)),unfinished=!/\s$/.test(typed);
-  const words=(chosen.length?chosen:all).map((w,i,list)=>{const means=meant(w,unfinished&&i===list.length-1);return {w,means,weight:(means.length?means:[w]).every(x=>WEAK.has(x))?.25:1}});
+  // "Help me" and "Where is" have only small words. The first goes by the one that's in a list. The second waits for more.
+  const plain=all.filter(w=>Object.values(WORDS).some(known=>known.has(w)));
+  const words=(chosen.length?chosen:plain.length?plain:all.length===1?all:[]).map((w,i,list)=>{const means=meant(w,unfinished&&i===list.length-1);return {w,means,weight:(means.length?means:[w]).every(x=>WEAK.has(x))?.25:1}});
   const last=words[words.length-1];
-  if(last&&unfinished&&!last.means.length&&letters(last.w).length<3)words.pop();
+  if(last&&!last.means.length&&(SMALL.has(last.w)||unfinished&&letters(last.w).length<3))words.pop();
   if(!words.length)return null;
-  const sum=list=>list.reduce((n,w)=>n+w.weight,0),hits=[];
+  const sum=list=>list.reduce((n,w)=>n+w.weight,0),urgent=x=>x.emergency?2:x.first?1:0,hits=[];
   for(const {x,phrases,words:own} of things){
     const full=phrases.filter(p=>p.words.every(k=>words.some(w=>w.means.includes(k)))),mine=new Set([...own,...full.flatMap(p=>p.words)]);
     const got=words.filter(w=>w.means.some(k=>mine.has(k)));
@@ -925,7 +930,8 @@ function search(typed){
   }
   const least=hits.some(h=>h.exact)?1:Math.max(.5,.6*Math.max(...hits.map(h=>h.share)));
   // 911 comes first when someone types what it's for, because the fire department's everyday number would be on top otherwise.
-  return hits.filter(h=>h.share>=least).sort((a,b)=>b.exact-a.exact||!!b.x.emergency-!!a.x.emergency||b.share-a.share).slice(0,6).map(h=>h.x);
+  // After it comes the crisis line, 988.
+  return hits.filter(h=>h.share>=least).sort((a,b)=>b.exact-a.exact||urgent(b.x)-urgent(a.x)||b.share-a.share).slice(0,6).map(h=>h.x);
 }
 let asked=""; // what's in the search box
 // The city's own search finds next to nothing in Spanish or Korean, so words go along only when they can be English. Otherwise its

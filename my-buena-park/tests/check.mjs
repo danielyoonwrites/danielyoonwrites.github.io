@@ -569,6 +569,13 @@ for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire",
     same(`"${typed}" puts 911 first in ${lang}${dark ? ", dark" : ""}`, [all[0], red], [DANGER, ["tel:911"]]);
   }
 }, { lang, dark }));
+// Someone who may be thinking of suicide sees the crisis line first, and it's on top of the phone numbers.
+const CRISIS = "988 Suicide and Crisis Lifeline";
+for (const [lang, words] of Object.entries({ en: ["suicide", "I want to die", "I want to kill myself", "my friend is suicidal", "depressed", "mental health", "988"], es: ["suicidio", "quiero morir", "mi amigo quiere matarse", "depresión", "salud mental"], ko: ["자살", "죽고 싶어요", "죽고싶다", "우울증", "정신건강"] })) job(() => open("#home", async p => {
+  for (const typed of words) same(`"${typed}" puts 988 first in ${lang}`, [(await found(p, typed))[0], await p.locator("#sres .entry .call").first().getAttribute("href")], [CRISIS, "tel:988"]);
+  await p.evaluate(() => { location.hash = "#numbers"; }); await p.waitForSelector(".rows a[href='tel:988']");
+  same(`988 is the first phone number in ${lang}, and says when to call 911 instead`, await p.locator(".rows li").first().evaluate(li => [li.querySelector(".call").getAttribute("href"), li.querySelector("p").textContent.includes("911"), li.querySelector(".from a").hostname]), ["tel:988", true, "www.usa.gov"]);
+}, { lang }));
 // What the app doesn't have: it says so, and offers City Hall and the city's own search. That search finds next to nothing in Spanish
 // or Korean, so only English words go along. For the rest, its search box opens empty.
 const CITY_SEARCH = "https://www.buenapark.com/search.php?q=", cityLink = p => p.locator("#sres .card a.go").getAttribute("href");
@@ -593,7 +600,9 @@ job(() => open("#home", async p => { await found(p, "투표"); same("Korean word
 job(() => open("#home", async p => { await found(p, " dog license "); same("English words do, even when the app is in Korean", await cityLink(p), CITY_SEARCH + "dog%20license"); }, { lang: "ko" }));
 job(() => open("#home", async p => {
   const box = () => p.inputValue("#q"), count = () => p.locator("#found").textContent(), said = { en: "Results: 2", es: "Resultados: 2", ko: "검색 결과: 2개" };
-  same("nothing shows before a word is typed, or for one that says nothing yet", [await found(p, ""), await found(p, "  "), await found(p, "t"), await p.locator("#sres").innerHTML()], [[], [], [], ""]);
+  const quiet = []; for (const typed of ["", "  ", "t", "how", "how ", "how do I", "where is the "]) { await found(p, typed); quiet.push(await p.locator("#sres").innerHTML()); }
+  same("nothing shows before a word is typed, or for the start of a question", quiet, Array(7).fill(""));
+  same("\"help me\" is 911, and nothing else", await found(p, "help me"), [DANGER]);
   const nasty = `<img src=x onerror="document.title='broken'">&"'`;
   await found(p, nasty); const sent = await cityLink(p); await p.locator('[data-lang="es"]').click(); await p.waitForTimeout(100); // the new language draws the box again
   same("typed code stays plain text", [await p.locator("#find img, #sres img").count(), await title(p), await box(), sent], [0, "My Buena Park", nasty, CITY_SEARCH + encodeURIComponent(nasty)]);
