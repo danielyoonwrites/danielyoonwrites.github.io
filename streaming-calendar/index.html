@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page loads its own files, and posters from the company the lists come from. Nothing else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://cdn.movieofthenight.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>What can the kids watch?</title>
+<meta name="description" content="Movies and shows for kids that are about to leave, just added, or on the way on your streaming services.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1f1a22" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=3">
+<script type="module" src="app.js?v=2"></script>
+</head>
+<body>
+<main>
+  <!-- The first screen: a sentence to change, and one title at a time -->
+  <section id="home">
+    <h1 class="ask">Something for <button type="button" id="kids-button" aria-haspopup="dialog"></button>, on <button type="button" id="services-button" aria-haspopup="dialog"></button>, <button type="button" id="when-button" aria-haspopup="dialog"></button></h1>
+    <ul id="row" aria-label="Titles"></ul>
+    <div class="turn"><button type="button" id="before" aria-label="The title before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="after" aria-label="The next title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div id="now" aria-live="polite"></div>
+  </section>
+  <!-- Every title at once, or a search -->
+  <section id="all" hidden>
+    <a class="back" href="#">Back</a>
+    <h1 id="all-title" tabindex="-1"></h1>
+    <p id="all-for" class="quiet"></p>
+    <label for="find">Find a title</label>
+    <input id="find" type="search" autocomplete="off" enterkeyhint="search">
+    <div id="found"></div>
+  </section>
+  <!-- One title -->
+  <section id="one" hidden></section>
+  <noscript><p class="none">This page needs JavaScript to show the titles.</p></noscript>
+</main>
+
+<footer>
+  <p>For the United States. The lists can miss titles, and services change their dates, so check the service before you promise the kids.</p>
+  <p>Dates and posters come from the <a href="https://www.movieofthenight.com/about/api">Streaming Availability API by Movie of the Night</a>. <span id="checked"></span></p>
+  <img class="tmdb" src="tmdb.svg" alt="TMDB" width="75" height="32" loading="lazy">
+  <p>Age ratings come from <a href="https://www.themoviedb.org/">TMDB</a>, where volunteers enter them, so one can be wrong. Check the rating on the service before you press play. This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+</footer>
+
+<dialog id="kids" aria-labelledby="kids-title"><form method="dialog"><h2 id="kids-title">Who’s watching?</h2><div class="choices"></div></form></dialog>
+<dialog id="when" aria-labelledby="when-title"><form method="dialog"><h2 id="when-title">What are you looking for?</h2><div class="choices"></div></form></dialog>
+<dialog id="services" aria-labelledby="services-title"><form method="dialog"><h2 id="services-title">Which services do you have?</h2><div id="boxes"></div><button type="submit" class="main">Show these</button></form></dialog>
+</body>
+</html>

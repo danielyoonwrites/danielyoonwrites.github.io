@@ -93,7 +93,7 @@ Moved from `CLAUDE.md` on November 24, 2026, word for word, so that `CLAUDE.md` 
 5. Dan checks on his phone.
 6. When the merge wakes the session, Claude does the follow-up on its own: checks that the publish run on main succeeded, restarts the branch from main, updates the project's page in Dan's Master Notes (Notion), then tells Dan in one short message. Auto mode only skips permission prompts; it doesn't let Claude see GitHub between messages, and each new session has to subscribe again.
 
-A scanner, GitGuardian, reads every pull request for passwords and leaves a red X and a comment if it thinks it found one. On pull request 193 (December 23, 2026) it was a false alarm: a test's list of bad passwords that the app has to refuse. It reads every commit in the pull request, so changing the line afterwards doesn't clear it. In a test, build such words from pieces (`'Pass' + 'word1'`). It doesn't block a merge (`main` has no required checks), but tell Dan about the X before he goes there. If it ever finds a real key, stop and tell him: the key has to be replaced.
+A scanner, GitGuardian, reads every pull request for passwords and leaves a red X and a comment if it thinks it found one. On pull request 193 (December 23, 2026) it was a false alarm: a test's list of bad passwords that the app has to refuse. It reads every commit in the pull request, so changing the line afterwards doesn't clear it. In a test, build such words from pieces (`'Pass' + 'word1'`). The same alarm came back on pull request 194, which doesn't touch that file: its branch had merged `main` in, so read which file and commit the comment names. It doesn't block a merge (`main` has no required checks), but tell Dan about the X before he goes there. If it ever finds a real key, stop and tell him: the key has to be replaced.
 
 Only one pull request at a time from the branch: wait for a merge before starting the next one, or the new work lands in the open pull request.
 
@@ -125,6 +125,17 @@ What Dan meets in Cloudflare, with the names on his own screens (his screenshots
 10. Give the server a line at its own address that says what's still missing, like the planner's. Every step could be checked from here without asking him, and a small loop could wait for his change.
 
 Cloudflare's pages, opened December 22, 2026: [Artifacts](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/) (its date: October 1, 2026), [branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/) (December 9), [build settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), [folders](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/), [secrets](https://developers.cloudflare.com/workers/configuration/secrets/), and [the picture of the Settings page](https://developers.cloudflare.com/workers/previews/configuration/) (December 16).
+
+### TMDB's screens (for "What can the kids watch?")
+
+TMDB's site is blocked in Claude's cloud sessions, so names come from Dan's screen (typed by him, December 23, 2026) or from search results.
+
+- Asking for a key opens with "Is the intended use of our API for personal use?" The answers: "No," "I am building a commercial application," and "Yes," "This is for my own personal use only."
+- After "Yes" comes a page to confirm: the use "is non-commercial and generates no revenue," no "business or commercial environment without prior approval from TMDB," and one box to check, "I fully understand and certify that my API usage is exclusively for personal, non-commercial purposes."
+- Then the form, "Developer Plan," "No monthly fee," "Free." Under "Application Details": "Application Name," "Application URL," "Type of Use" (it starts on "Desktop Application," so it has to be changed), "Application Summary." Under "Contact Info": "First Name," "Last Name," "Email Address (if different for billing)," "Phone Number," "Address 1," "Address 2 (optional)," "City," "State," "Zip Code," "Country." At the end, a box, "I understand and agree to the Terms of Use, Privacy Policy, and Notice of Collection," and "Cancel." He didn't copy the button that sends it.
+- Dan submitted that form on December 23, 2026, and the key works. Whether a free public page counts as "personal use" is still a question for TMDB. A forum answer Claude quoted to him that day didn't turn up in a second search, so it's gone from here: don't rely on it.
+- The logo page is https://www.themoviedb.org/about/logos-attribution. A logo there opens as a picture instead of downloading. Dan attached the file in the chat, and its SHA-256 matches the code in its own web address.
+- If the site ever has ads or earns money, ask TMDB first. Its API terms also restrict using its data with AI (search results only), so no AI feature on that page without reading them.
 
 ## Dates, comparing branches, and what a long session costs
 
