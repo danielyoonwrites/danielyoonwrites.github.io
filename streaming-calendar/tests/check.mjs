@@ -122,6 +122,9 @@ async function phone() {
   check('the button is on the first screen', await page.evaluate(() => document.querySelector('#now .main').getBoundingClientRect().bottom <= innerHeight));
   check('the words fit the date', /Last day is December \d+\./.test(await page.locator('#now').innerText()));
   await shot(page, 'phone-home');
+  await page.locator('.tmdb').scrollIntoViewIfNeeded(); await page.waitForFunction(() => document.querySelector('.tmdb').complete);
+  check('TMDB’s logo shows, in its own shape', await page.locator('.tmdb').evaluate(i => i.naturalWidth > 0 && Math.abs(i.offsetWidth / i.offsetHeight - 190.24 / 81.52) < 0.06));
+  await shot(page, 'phone-footer'); await page.evaluate(() => scrollTo(0, 0));
   const second = await page.locator('#row a').nth(1).getAttribute('aria-label');
   await page.locator('#row a').nth(1).click({ position: { x: 10, y: 60 } });
   await heading(page, second);
