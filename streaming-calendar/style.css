@@ -1,0 +1,104 @@
+/* Streaming calendar. The look is airport signs: what's arriving, what's departing.
+   Yellow sign, near-black letters, and the posters are the only other color. */
+
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url(fonts/barlow-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-semi-condensed-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  color-scheme: light dark;
+  --yellow: #ffc917; --ink: #15181c;
+  --page: #f3f4f2; --card: #ffffff; --text: #15181c; --quiet: #565d65; --line: #d5d8d6; --edge: 16px;
+  --sign: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #15181c; --card: #20252b; --text: #f3f4f2; --quiet: #aeb6be; --line: #39414a; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--text); font: 400 17px/1.45 Barlow, system-ui, sans-serif; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-inline: var(--edge); }
+h1, h2, h3 { font-family: var(--sign); font-weight: 700; line-height: 1.15; margin: 0; }
+button, select, input { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* the sign */
+.sign { background: var(--yellow); color: var(--ink); }
+.sign :focus-visible { outline-color: var(--ink); }
+.sign h1 { font-size: 20px; padding-top: 12px; }
+.sign nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; }
+.sign nav a { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px 10px; font: 700 19px/1.1 var(--sign); text-decoration: none; border-radius: 8px 8px 0 0; }
+.sign nav a[aria-current] { background: var(--ink); color: var(--yellow); }
+.sign svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3.2; }
+
+/* the choices */
+.tools { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; padding-top: 16px; }
+.tools button, .tools select, .tools input { width: 100%; min-height: 46px; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; text-align: left; }
+.tools select { padding-inline: 8px 4px; }
+.tools button { font-weight: 600; cursor: pointer; }
+.find { grid-column: 1 / -1; }
+.tools input::placeholder { color: var(--quiet); opacity: 1; }
+.note { margin: 12px 0 0; color: var(--quiet); font-size: 16px; }
+
+/* the calendar */
+.month { padding-top: 20px; font-size: 22px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.names { margin: 10px 0 4px; color: var(--quiet); font-size: 14px; text-align: center; }
+.week + .week { margin-top: 4px; }
+.day { min-height: 48px; padding: 4px 2px; border: 0; border-radius: 6px; background: none; color: var(--quiet); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.day b { font: 700 19px/1.1 var(--sign); }
+.day small { font-size: 13px; }
+button.day { background: var(--card); color: var(--text); cursor: pointer; }
+button.day small { color: var(--quiet); }
+.day.today { box-shadow: inset 0 0 0 2px var(--text); }
+button.day[aria-pressed="true"] { background: var(--yellow); color: var(--ink); }
+button.day[aria-pressed="true"] small { color: var(--ink); }
+
+/* the titles */
+#list { padding-top: 24px; }
+#list h2 { font-size: 26px; }
+#list .count { margin: 2px 0 0; color: var(--quiet); font-size: 16px; }
+.titles { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.titles li { display: grid; grid-template-columns: 76px 1fr; gap: 14px; background: var(--card); border-radius: 8px; overflow: hidden; min-height: 114px; }
+.poster { width: 76px; height: 100%; min-height: 114px; object-fit: cover; display: block; background: var(--line); }
+div.poster { display: grid; place-items: center; font: 700 34px/1 var(--sign); color: var(--quiet); }
+.words { padding: 10px 12px 12px 0; min-width: 0; }
+.words h3 { font-size: 20px; overflow-wrap: anywhere; }
+.words p { margin: 3px 0 0; font-size: 16px; }
+.words .facts { color: var(--quiet); }
+.words .about { font-size: 15px; line-height: 1.4; }
+.words a { display: inline-block; margin-top: 4px; padding: 5px 0; font-weight: 600; text-decoration-thickness: 2px; text-decoration-color: var(--yellow); text-underline-offset: 4px; }
+.more, .main { min-height: 48px; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--yellow); color: var(--ink); font-weight: 600; cursor: pointer; }
+.more { margin-top: 14px; width: 100%; }
+#list details { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 8px; }
+#list summary { min-height: 44px; display: list-item; padding: 9px 0; font-weight: 600; cursor: pointer; }
+.empty { margin: 8px 0 0; }
+
+footer { margin-top: 36px; padding-block: 20px 40px; color: var(--quiet); font-size: 15px; }
+footer p { margin: 0 0 10px; max-width: 65ch; }
+
+/* choosing services */
+dialog { width: min(420px, calc(100vw - 24px)); border: 0; border-radius: 12px; padding: 20px; background: var(--card); color: var(--text); }
+dialog::backdrop { background: rgb(10 12 14 / .6); }
+dialog h2 { font-size: 24px; margin-bottom: 10px; }
+dialog label { display: flex; align-items: center; gap: 12px; min-height: 46px; border-bottom: 1px solid var(--line); cursor: pointer; }
+dialog input { width: 22px; height: 22px; accent-color: var(--ink); }
+dialog .main { width: 100%; margin-top: 16px; }
+@media (prefers-color-scheme: dark) { dialog input { accent-color: var(--yellow); } }
+
+@media (min-width: 900px) {
+  :root { --edge: 28px; }
+  .sign .wrap { display: flex; justify-content: space-between; align-items: end; gap: 40px; }
+  .sign h1 { font-size: 34px; padding: 26px 0 18px; }
+  .sign nav { grid-template-columns: repeat(3, 160px); }
+  .tools { grid-template-columns: 220px 200px 1fr; padding-top: 24px; }
+  .find { grid-column: auto; }
+  .split { display: grid; grid-template-columns: 400px 1fr; gap: 40px; align-items: start; }
+  .split.finding { grid-template-columns: 1fr; }
+  .side { position: sticky; top: 0; }
+  .finding .side { display: none; }
+  #list { padding-top: 20px; }
+}
+@media (hover: hover) { button.day:hover, .tools button:hover { box-shadow: inset 0 0 0 2px var(--text); } }

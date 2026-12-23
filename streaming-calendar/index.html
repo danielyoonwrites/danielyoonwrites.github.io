@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page loads its own files, and posters from the company the lists come from. Nothing else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https://cdn.movieofthenight.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Streaming calendar</title>
+<meta name="description" content="What’s coming to your streaming services, what’s leaving, and the last day to watch it.">
+<meta name="theme-color" content="#ffc917">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body>
+<header class="sign">
+  <div class="wrap">
+    <h1>Streaming calendar</h1>
+    <nav aria-label="Lists">
+      <a href="#coming"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l13 13M18 7v11H7"/></svg>Coming</a>
+      <a href="#leaving"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18L19 5M8 5h11v11"/></svg>Leaving</a>
+      <a href="#added"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Added</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tools">
+    <button type="button" id="services-button" aria-haspopup="dialog"></button>
+    <label class="kind"><span class="hide">Show</span>
+      <select id="kind"><option value="all">Movies and shows</option><option value="movie">Movies</option><option value="show">Shows</option></select>
+    </label>
+    <label class="find"><span class="hide">Find a title</span>
+      <input id="find" type="search" placeholder="Find a title" autocomplete="off" enterkeyhint="search">
+    </label>
+  </div>
+  <div class="split">
+    <div class="side">
+      <section id="calendar" aria-label="Calendar"></section>
+      <p id="note" class="note" hidden></p>
+    </div>
+    <section id="list" aria-live="polite"></section>
+  </div>
+  <noscript><p>This page needs JavaScript to show the calendar.</p></noscript>
+</main>
+
+<footer class="wrap">
+  <p>For the United States. These lists can miss titles, and services change their dates, so check the service before you plan a night around one.</p>
+  <p>Streaming data and posters from the <a href="https://www.movieofthenight.com/about/api">Streaming Availability API by Movie of the Night</a>. <span id="checked"></span></p>
+</footer>
+
+<dialog id="services" aria-labelledby="services-title">
+  <form method="dialog">
+    <h2 id="services-title">Which services do you have?</h2>
+    <div id="service-boxes"></div>
+    <button type="submit" class="main">Show my calendar</button>
+  </form>
+</dialog>
+</body>
+</html>

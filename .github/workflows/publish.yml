@@ -1,4 +1,5 @@
-# Publishes the website with GitHub Pages, with the newest Substack posts added.
+# Publishes the website with GitHub Pages, with the newest Substack posts added
+# and the streaming calendar's lists refreshed (once a day).
 # Runs when a change is merged into main, once a day (to pick up new posts),
 # and whenever you click "Run workflow" in the Actions tab.
 
@@ -33,6 +34,15 @@ jobs:
         run: node scripts/latest-posts.js
         # If the posts can't be loaded, still publish the site with the fallback link
         continue-on-error: true
+
+      - name: Refresh the streaming calendar's lists
+        run: node streaming-calendar/scripts/update.mjs
+        env:
+          # Kept in the repository's settings on GitHub, never in a file
+          STREAMING_API_KEY: ${{ secrets.STREAMING_API_KEY }}
+        # If the lists can't be refreshed, still publish the site with the last ones
+        continue-on-error: true
+        timeout-minutes: 10
 
       - name: Set up GitHub Pages
         uses: actions/configure-pages@v5
