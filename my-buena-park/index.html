@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=927512bf"></script>
+<script src="cities/buena-park.js?v=b4effa8f"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -389,8 +389,8 @@ const icon=(k,color)=>`<span class="ic" style="--c:${color}">${svg(k)}</span>`;
 const longDate=d=>d.toLocaleDateString(loc(),{weekday:"long",month:"long",day:"numeric"});
 // When someone can reach City Hall: its hours, or the day it opens again after a holiday
 const hall=()=>{
-  const {hours,hoursSource,closed}=C.cityHall,now=closed.find(c=>today()>=parse(c.from)&&today()<parse(c.opens));
-  return now?{say:T[lang].hallClosed(longDate(parse(now.opens))),source:now.source}:{say:L(hours),source:hoursSource};
+  const {hours,source,closed}=C.cityHall,now=closed.find(c=>today()>=parse(c.from)&&today()<parse(c.opens));
+  return now?{say:T[lang].hallClosed(longDate(parse(now.opens))),source:now.source}:{say:L(hours),source};
 };
 // Its name in the chosen language, with the English one under it when its page is in English
 const named=n=>`<b>${esc(L(n))}</b>${n.en&&L(n)!==n.en?`<span class="also" lang="en">${esc(n.en)}</span>`:""}`;

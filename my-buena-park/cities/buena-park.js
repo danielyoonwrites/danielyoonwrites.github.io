@@ -31,12 +31,11 @@ window.CITY_PACKS["buena-park"] = {
   cityHall: {
     address: "6650 Beach Blvd., Buena Park, CA 90621",
     phone: "(714) 562-3500",
-    source: "https://www.buenapark.com/",
-    hours: { en: "City Hall is open Monday to Thursday, 7:00 a.m. to 6:00 p.m.", es: "El Ayuntamiento abre de lunes a jueves, de 7:00 a.m. a 6:00 p.m.", ko: "시청 운영 시간은 월요일~목요일 오전 7시부터 오후 6시까지입니다." },
-    hoursSource: "https://www.buenapark.com/city_departments/community_development/planning_division/index.php",
-    // Holidays: the first day it's closed, and the day it opens again
+    source: "https://www.buenapark.com/residents/contact_city_hall.php",
+    hours: { en: "City Hall is open Monday to Thursday, 7:00 a.m. to 6:00 p.m., except on holidays.", es: "El Ayuntamiento abre de lunes a jueves, de 7:00 a.m. a 6:00 p.m., excepto los días festivos.", ko: "시청은 공휴일을 제외하고 월요일부터 목요일까지 오전 7시~오후 6시에 엽니다." },
+    // The holidays the city has given dates for: the first day it's closed, and the day it opens again
     closed: [{ from: "2026-12-23", opens: "2027-01-04", source: "https://www.buenapark.com/city_departments/city_clerk/access_to_public_records.php" }],
-    checked: "2026-12-22", // the hours and the holidays
+    checked: "2026-12-22",
     search: "https://www.buenapark.com/search.php?q=" // where the search box on the city's own site leads
   },
 
@@ -83,7 +82,7 @@ window.CITY_PACKS["buena-park"] = {
     { key: "police", label: { en: "Police, non-emergency and dispatch", es: "Policía, no emergencias y despacho", ko: "경찰 비응급 및 출동 요청" }, phone: "(714) 562-3902", source: "https://www.buenapark.com/city_departments/police/index.php" },
     { key: "policeCounter", label: { en: "Police front counter", es: "Recepción de la policía", ko: "경찰서 민원 창구" }, find: { en: "police station, police front desk, police+report", es: "estación de policía, comisaría, recepción+policía", ko: "경찰서, 경찰서 전화번호, 민원 창구" }, phone: "(714) 562-3950", source: "https://www.buenapark.com/city_departments/police/index.php" },
     { key: "fire", label: { en: "Orange County Fire Authority (the city's fire service)", es: "Autoridad de Bomberos del Condado de Orange (servicio de bomberos de la ciudad)", ko: "오렌지카운티 소방국 (시 소방 서비스)" }, phone: "(714) 573-6000", source: "https://www.buenapark.com/city_departments/fire_services.php" },
-    { key: "cityHall", label: { en: "City Hall", es: "Ayuntamiento", ko: "시청" }, phone: "(714) 562-3500", source: "https://www.buenapark.com/" },
+    { key: "cityHall", label: { en: "City Hall", es: "Ayuntamiento", ko: "시청" }, phone: "(714) 562-3500", source: "https://www.buenapark.com/residents/contact_city_hall.php" },
     { key: "waterEmergency", label: { en: "Water emergencies, after hours only", es: "Emergencias de agua, solo fuera de horario", ko: "수도 긴급 상황 (업무 시간 외에만)" }, phone: "(714) 562-3902", source: "https://www.buenapark.com/city_departments/finance/water_bill_payment/index.php" },
     { key: "waterBilling", label: { en: "Water billing (English, Spanish, or Korean)", es: "Facturación de agua (inglés, español o coreano)", ko: "수도 요금 문의 (영어, 스페인어, 한국어)" }, phone: "(714) 562-3721", source: "https://www.buenapark.com/city_departments/finance/water_bill_payment/index.php" },
     { key: "senior", label: { en: "Senior Center and senior rides", es: "Centro para personas mayores y transporte", ko: "시니어 센터 및 교통 서비스" }, find: { en: "senior center, senior, senior citizen, elderly, older adults, senior activities", es: "personas mayores, adultos+mayores, tercera+edad, ancianos, centro para personas mayores, centro de ancianos", ko: "시니어 센터, 시니어, 노인, 노인 센터, 노인복지관, 노인회관, 경로당, 어르신" }, phone: "(714) 236-3870", source: "https://www.buenapark.com/city_departments/community_services/seniors___adults_50_plus/senior_transportation.php" },
