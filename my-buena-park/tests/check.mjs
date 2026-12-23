@@ -35,12 +35,31 @@ const same = (name, got, want) => check(name, JSON.stringify(got) === JSON.strin
 const ANDROID = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1";
 const COMPUTER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+// Stands in for the National Weather Service, in the form of its real answers from December 22, 2026. `sky` holds the warnings it
+// has (`here` is false for the ones it doesn't list for the middle of the city), what it was asked, and how it fails, if it does.
+const FEED = "https://api.weather.gov/alerts/active?";
+async function weatherService(r, sky, page) {
+  const url = r.request().url(), all = sky.list || [], how = sky.fails, now = await page.evaluate(() => Date.now());
+  (sky.asked ||= []).push(url.replace(FEED, ""));
+  if (how === "silent") return;
+  if (how === "gone") return r.abort();
+  const answer = { type: "FeatureCollection", features: url.includes("point=") ? all.filter(f => f.here) : all, updated: new Date(now - (how === "frozen" ? 2 : 0) * 36e5).toISOString() };
+  await r.fulfill({ status: how === "error" ? 500 : 200, headers: { "access-control-allow-origin": "*" }, contentType: "application/geo+json", body: how === "nonsense" ? "<html>" : JSON.stringify(how === "empty" ? {} : answer) });
+}
 // Opens a screen on a phone-sized window, at a chosen Buena Park time, language, place, and kind of phone.
-async function open(hash, use, { at = "2026-12-22T12:00", lang = "en", big = false, spot, zone = "America/Los_Angeles", width = 390, height = 844, dark = false, agent = ANDROID, setup, noData, from = site, helper = false } = {}) {
+async function open(hash, use, { at = "2026-12-22T12:00", lang = "en", big = false, spot, zone = "America/Los_Angeles", width = 390, height = 844, dark = false, agent = ANDROID, setup, noData, from = site, helper = false, sky = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, colorScheme: dark ? "dark" : "light", timezoneId: zone, userAgent: agent, geolocation: spot, permissions: spot ? ["geolocation"] : [], serviceWorkers: helper ? "allow" : "block" });
   if (noData) await ctx.route("**/*-bus.js?*", r => r.abort());
   const page = await ctx.newPage();
+  if (!helper) {
+    await ctx.route(FEED + "**", r => weatherService(r, sky, page).catch(() => {})); // the page may be gone by then
+    await ctx.addInitScript(() => { // keeps every answer the page is waiting for, so a check can wait for it too
+      const ask = window.fetch, read = Response.prototype.json, keep = p => (window.asking.push(p.catch(() => {})), p);
+      window.asking = []; window.fetch = (...a) => keep(ask(...a)); Response.prototype.json = function () { return keep(read.call(this)); };
+    });
+  }
   page.setDefaultTimeout(5000);
+  page.sky = sky;
   page.on("pageerror", e => check(`no script errors on ${hash}`, false, e.message));
   await page.clock.setFixedTime(new Date(at + (at < "2027-03-14" || at > "2027-11-07" ? "-08:00" : "-07:00")));
   await page.addInitScript(([l, b]) => { if (location.protocol === "about:") return; localStorage.setItem("mbp-lang", l); localStorage.setItem("mbp-big", b ? "1" : "0"); }, [lang, big]);
@@ -246,9 +265,7 @@ job(() => open("#stop/0784", async p => {
   check("a day outside the schedule isn't called a day with no buses", (await text(p, "#daytimes")).includes("only has the bus schedule"));
 }));
 
-// ---- Old news takes itself down: `until` is the last day the alert and each news item show, and lists skip what's past.
-const cards = p => p.locator(".today .card").count();
-for (const [day, want] of [["2027-01-31", 2], ["2027-02-01", 1]]) job(() => open("#home", async p => same(`the trash card, and the alert until its last day, on ${day}`, await cards(p), want), { at: day + "T12:00" }));
+// ---- Old news takes itself down: `until` is the last day each news item shows, and lists skip what's past.
 for (const [day, events, news] of [["2026-12-22", 5, 3], ["2026-12-31", 5, 3], ["2027-01-01", 5, 2], ["2027-01-06", 5, 1], ["2027-02-16", 1, 0], ["2027-02-17", 0, 0]]) job(() => open("#events", async p => {
   same(`library events and city news on ${day}`, await p.evaluate(() => { const lists = [...document.querySelectorAll("#view h2")].map(h => h.nextElementSibling.matches("ul") ? h.nextElementSibling.children.length : 0); return [lists[0], lists[2]]; }), [events, news]);
   same(`the library calendar, city calendar, and city news stay one tap away on ${day}`, await p.evaluate(() => ["buenaparklibrary.org/calendar", "buenapark.com/calendar.php", "buenapark.com/newslist.php"].map(u => !!document.querySelector(`#view a.go[href$="${u}"]`))), [true, true, true]);
@@ -259,17 +276,204 @@ for (const [day, first, count] of [["2026-12-26", "Thu, Dec 24 – Sat, Dec 26 C
 }, { at: day + "T12:00" }));
 for (const [lang, want] of [["es", ["Lunes a jueves", "10:00 a.m. a 8:00 p.m.", "Cerrada"]], ["ko", ["월요일~목요일", "오전 10시~오후 8시", "휴관"]]]) job(() => open("#library", async p => { const t = await text(p); check(`library hours and closures in ${lang}`, want.every(w => t.includes(w)) && !/Monday|Closed|Closes/.test(t), t); }, { lang }));
 
+// ---- Weather warnings, live from the National Weather Service.
+const TRASH = "Because of Christmas Day, Friday pickups move one day later, to Saturday, December 26.", CALM = "No weather alerts for Buena Park right now.", MISSED = "Couldn't check for weather alerts.", ASKING = "Checking for weather alerts…";
+const day = (n, time) => `2026-12-${n}T${time}:00-08:00`;
+// One warning, as the feed sends it. Unless it says otherwise, it's on from 10 a.m. to 6 p.m. and covers the whole city.
+const warn = (event, { id = event, here = true, shape, from = day(22, "10:00"), to = day(22, "18:00"), runsOut = day(22, "13:00"), code = true, head = "HEADLINE UNTIL NOON", words = "* WHAT...Words from the\nWeather Service.\n\n* WHERE...Places.", todo = "Stay\ninside.", ...more } = {}) =>
+  ({ here, id, type: "Feature", geometry: shape ? { type: "Polygon", coordinates: [shape] } : null, properties: { event, status: "Actual", messageType: "Alert", urgency: "Expected", sent: day(22, "09:30"), onset: from, effective: from, ends: to, expires: runsOut, description: words, instruction: todo, parameters: { NWSheadline: [head], ...code && { VTEC: ["/O.NEW.KSGX.WI.Y.0001.261222T1800Z-261223T0200Z/"] } }, ...more } });
+const block = (west, south, east, north) => [[west, south], [east, south], [east, north], [west, north], [west, south]];
+const told = p => p.evaluate(() => ["wxtop", "today"].map(id => [...document.querySelectorAll(`#${id} .card .say`)].map(e => e.textContent))); // what's under the 911 bar, and what's in "This week"
+const settled = async p => { await p.waitForFunction(() => document.querySelector("#wxtop .card, #today .asof, #today .go")); return told(p); };
+// Sets the clock, brings the app back into view, and waits for the feed's answer (unless there won't be one).
+const later = async (p, time) => {
+  await p.clock.setFixedTime(new Date(time.length > 5 ? time : day(22, time)));
+  await p.evaluate(async wait => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    for (let n = -1; wait && n !== asking.length;) { n = asking.length; await Promise.all(asking); await new Promise(done => setTimeout(done)); }
+  }, p.sky.fails !== "silent");
+  return told(p);
+};
+const cardOf = (p, name) => p.locator(".card", { has: p.locator(".say", { hasText: name }) });
+
+{
+  const sky = {};
+  job(() => open("#home", async p => {
+    same("a calm day", await settled(p), [[], [TRASH, CALM]]);
+    check("and when that was checked", (await text(p, "#today")).replace(/\s/g, " ").includes("From: forecast.weather.gov, checked 12:00 noon"), await text(p, "#today"));
+    same("it asks only about the city", sky.asked, ["point=33.8675,-117.9981", "zone=CAC059"]);
+    await later(p, "12:04"); same("it doesn't ask again right away", sky.asked.length, 2);
+    await later(p, "12:05"); same("it asks again after five minutes", sky.asked.length, 4);
+    check("and the time moves", (await text(p, "#today")).replace(/\s/g, " ").includes("checked 12:05 p.m."));
+    await p.evaluate(() => { location.hash = "#numbers"; }); await p.waitForSelector(".rows"); await later(p, "12:20");
+    same("it doesn't ask from another screen", sky.asked.length, 4);
+    await p.evaluate(() => { location.hash = "#home"; }); await p.waitForSelector(".tiles"); await settled(p);
+    same("it asks when Home opens again", sky.asked.length, 6);
+    await p.evaluate(() => { Object.defineProperty(document, "hidden", { get: () => true, configurable: true }); }); await later(p, "12:40");
+    same("it doesn't ask while the phone is asleep", sky.asked.length, 6);
+    await p.evaluate(() => { delete document.hidden; }); await later(p, "12:41");
+    same("it asks when the phone wakes up", sky.asked.length, 8);
+    await later(p, "09:00"); same("it asks even if the phone's clock was set back", sky.asked.length, 10);
+    sky.fails = "silent"; same("an old answer isn't called \"right now\"", await later(p, "09:11"), [[], [TRASH, ASKING]]);
+  }, { sky }));
+}
+{
+  const sky = { list: [] };
+  job(() => open("#home", async p => {
+    await settled(p);
+    const place = () => p.evaluate(() => { const y = q => { const b = document.querySelector(q).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }; return { call: y("#sosCall"), bar: y(".sos"), top: y("#wxtop"), tiles: y(".tiles"), says: document.getElementById("wxsay").textContent }; });
+    const before = await place();
+    sky.list = [warn("Special Weather Statement"), warn("Wind Advisory"), warn("Flood Watch"), warn("Air Quality Alert"), warn("Flash Flood Warning")];
+    same("a warning goes under the 911 bar, and the rest go first in \"This week,\" most serious first", await later(p, "12:06"), [["Flash Flood Warning"], ["Flood Watch", "Wind Advisory", "Special Weather Statement", "Air Quality Alert", TRASH]]);
+    const after = await place();
+    same("911 stays exactly where it was", after.call, before.call);
+    check("the warning is right under the 911 bar, and above the buttons", after.top[0] - after.bar[1] < 20 && after.top[0] > after.bar[1] && after.top[1] > after.top[0] + 100 && after.tiles[0] >= after.top[1], JSON.stringify(after));
+    same("a screen reader hears about it", [before.says, after.says], ["", "Flash Flood Warning. Until 6:00\u00a0p.m. Flood Watch. Until 6:00\u00a0p.m. Wind Advisory. Until 6:00\u00a0p.m. Special Weather Statement. Until 6:00\u00a0p.m. Air Quality Alert. Until 6:00\u00a0p.m."]);
+    const parts = c => c.evaluate(e => [...e.querySelectorAll(":scope > p:not(.from), summary")].map(x => x.textContent.trim()));
+    same("what a warning says", await parts(cardOf(p, "Flash Flood Warning")), ["Flash Flood Warning", "Until 6:00\u00a0p.m.", "Words from the Weather Service.", "It's happening now, or expected soon. Take action to stay safe.", "What to do, and the full text"]);
+    same("what a watch says", (await parts(cardOf(p, "Flood Watch")))[3], "It's possible, but not certain. Be prepared.");
+    same("what an advisory says", (await parts(cardOf(p, "Wind Advisory")))[3], "It's less serious than a warning, but it can be dangerous if you aren't careful.");
+    same("a statement doesn't guess how serious it is", await parts(cardOf(p, "Special Weather Statement")), ["Special Weather Statement", "Until 6:00\u00a0p.m.", "Words from the Weather Service.", "What to do, and the full text"]);
+    // A fold-out that's open, and in use, stays that way when something else changes. Nothing is redrawn when nothing changed.
+    await cardOf(p, "Wind Advisory").locator("summary").click();
+    same("the fold-out has the official words, what to do first", (await cardOf(p, "Wind Advisory").locator(".full div p").allTextContents()), ["Stay inside.", "* WHAT...Words from the Weather Service.", "* WHERE...Places."]);
+    await cardOf(p, "Wind Advisory").evaluate(e => { e.mark = 1; }); await later(p, "12:12");
+    same("nothing is redrawn when nothing changed", await cardOf(p, "Wind Advisory").evaluate(e => e.mark), 1);
+    sky.list = sky.list.slice(0, 2);
+    same("a warning that's over goes away", await later(p, "12:18"), [[], ["Wind Advisory", "Special Weather Statement", TRASH]]);
+    same("the open fold-out stays open, and in use", await cardOf(p, "Wind Advisory").evaluate(e => [e.mark, e.querySelector("details").open, document.activeElement === e.querySelector("summary")]), [null, true, true].map(x => x ?? undefined));
+    sky.fails = "silent"; same("each one goes away when it ends, even without a new answer", await later(p, "18:00"), [[], [TRASH, ASKING]]);
+  }, { sky }));
+}
+// Two nights of the same warning are two cards with one name. The one that was open stays open, and only that one.
+{
+  const nights = [23, 24].map(d => warn("Freeze Warning", { id: "night " + d, from: day(d, "00:00"), to: day(d, "09:00") })), sky = { list: nights };
+  job(() => open("#home", async p => {
+    await settled(p); await p.locator("#wxtop summary").nth(1).click();
+    sky.list = [...nights, warn("Wind Advisory")]; await later(p, "12:06");
+    same("two alerts with the same name", await p.locator("#wxtop .card").evaluateAll(all => all.map(c => [c.querySelector(".span").textContent.replace(/\u00a0/g, " "), c.querySelector("details").open, c.contains(document.activeElement)])), [["Wed, Dec 23, 12:00 a.m. – 9:00 a.m.", false, false], ["Thu, Dec 24, 12:00 a.m. – 9:00 a.m.", true, true]]);
+  }, { sky }));
+}
+// What the feed still lists, but isn't on, or isn't for this city
+job(() => open("#home", async p => same("tests, and what's canceled, replaced, over, only an outlook, or only for the coast, are left out", await settled(p), [[], [TRASH, CALM]]), { sky: { list: [
+  warn("Tornado Warning", { id: 1, status: "Test" }), warn("Flood Watch", { id: 2, messageType: "Cancel" }), warn("Flood Watch", { id: 3, urgency: "Past" }), warn("Wind Advisory", { id: 4, to: day(22, "11:59") }), warn("Test Message"), warn("Administrative Message"),
+  warn("Hazardous Weather Outlook"), warn("Hydrologic Outlook"), warn("Short Term Forecast"), warn("Coastal Flood Warning", { here: false }) ] } }));
+// A storm's shape counts if it touches the city anywhere, even if the middle of the city isn't in it.
+for (const [why, shape, want] of [
+  ["only the south end", block(-118.05, 33.80, -118.0, 33.825), "part"], ["only the northeast corner", block(-117.985, 33.89, -117.9, 33.95), "part"], ["the north half and the middle", block(-118.1, 33.86, -117.9, 33.95), "part"],
+  ["a few streets", block(-118.012, 33.842, -118.0, 33.85), "part"], ["a narrow strip across the city, with no corner of either inside the other", block(-118.1, 33.8605, -117.9, 33.8645), "part"], ["the whole city", block(-118.2, 33.7, -117.8, 34), "all"],
+  ["the next city east", block(-117.95, 33.8, -117.8, 33.95), "none"], ["a corner of the map that's near the city, but not in it", block(-118.036, 33.883, -118.012, 33.895), "none"] ])
+  job(() => open("#home", async p => {
+    const [top] = await settled(p), words = await text(p, "#wxtop");
+    same(`a storm over ${why}`, [top.length, !words ? "none" : words.includes("It covers only part of Buena Park.") ? "part" : "all", words.includes("60 mph wind gusts and hail.")], [want === "none" ? 0 : 1, want, want !== "none"]);
+  }, { sky: { list: [warn("Severe Thunderstorm Warning", { here: shape[0][0] < -117.9981 && shape[2][0] > -117.9981 && shape[0][1] < 33.8675 && shape[2][1] > 33.8675, shape, words: "HAZARD...60 mph wind\ngusts and hail.\n\nSOURCE...Radar indicated." })] } }));
+job(() => open("#home", async p => same("a storm drawn as two shapes", await settled(p), [["Tornado Warning"], [TRASH]]),
+  { sky: { list: [{ ...warn("Tornado Warning", { here: false }), geometry: { type: "MultiPolygon", coordinates: [[block(-117.5, 33.5, -117.4, 33.6)], [block(-118.05, 33.80, -118.0, 33.825)]] } }] } }));
+// When it starts and ends, in the city's time wherever the phone is. With no end and no code, it says when it was issued, as the
+// Weather Service does: `expires` is only when the message itself runs out, often not the time its words give.
+const WHEN = [ // each alert, and what its card says in English, Spanish, and Korean
+  [{}, "Until 6:00 p.m.", "Vigente hasta: 6:00 p.m.", "오후 6:00까지"],
+  [{ to: day(25, "15:00") }, "Until Fri, Dec 25, 3:00 p.m.", "Vigente hasta: vie, 25 de dic, 3:00 p.m.", "12월 25일 (금) 오후 3:00까지"],
+  [{ from: day(22, "16:00"), to: day(22, "22:00") }, "4:00 p.m. – 10:00 p.m.", "4:00 p.m. – 10:00 p.m.", "오후 4:00 ~ 오후 10:00"],
+  [{ from: day(24, "04:00"), to: day(24, "15:00") }, "Thu, Dec 24, 4:00 a.m. – 3:00 p.m.", "jue, 24 de dic, 4:00 a.m. – 3:00 p.m.", "12월 24일 (목) 오전 4:00 ~ 오후 3:00"],
+  [{ from: day(24, "04:00"), to: day(25, "15:00") }, "Thu, Dec 24, 4:00 a.m. – Fri, Dec 25, 3:00 p.m.", "jue, 24 de dic, 4:00 a.m. – vie, 25 de dic, 3:00 p.m.", "12월 24일 (목) 오전 4:00 ~ 12월 25일 (금) 오후 3:00"],
+  [{ to: null }, "until further notice", "sin hora de fin anunciada", "별도 안내가 있을 때까지"],
+  [{ from: day(24, "04:00"), to: null }, "Thu, Dec 24, 4:00 a.m. – until further notice", "jue, 24 de dic, 4:00 a.m. – sin hora de fin anunciada", "12월 24일 (목) 오전 4:00 ~ 별도 안내가 있을 때까지"],
+  [{ to: null, code: false }, "Issued 9:30 a.m.", "Se emitió: 9:30 a.m.", "오전 9:30 발표"],
+  [{ to: null, code: false, sent: day(21, "09:30") }, "Issued Mon, Dec 21, 9:30 a.m.", "Se emitió: lun, 21 de dic, 9:30 a.m.", "12월 21일 (월) 오전 9:30 발표"],
+  // noon and midnight, which are easy to mix up
+  [{ from: day(24, "00:00"), to: day(24, "12:00") }, "Thu, Dec 24, 12:00 a.m. – 12:00 noon", "jue, 24 de dic, 12:00 a.m. – 12:00 del mediodía", "12월 24일 (목) 오전 0:00 ~ 낮 12:00"],
+  [{ to: day(23, "00:00") }, "Until 11:59 p.m.", "Vigente hasta: 11:59 p.m.", "오후 11:59까지"],
+  [{ from: day(24, "09:00"), to: day(25, "00:00") }, "Thu, Dec 24, 9:00 a.m. – 11:59 p.m.", "jue, 24 de dic, 9:00 a.m. – 11:59 p.m.", "12월 24일 (목) 오전 9:00 ~ 오후 11:59"],
+];
+for (const [zone, lang] of [["America/Los_Angeles", "en"], ["Asia/Seoul", "en"], ["America/Los_Angeles", "es"], ["America/Los_Angeles", "ko"]])
+  job(() => open("#home", async p => {
+    await settled(p);
+    const got = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll(".span")].map(e => [e.closest(".card").querySelector(".full div").textContent.trim(), e.textContent.replace(/\u00a0/g, " ")])));
+    same(`when each one starts and ends, in ${lang}, phone set to ${zone}`, WHEN.map((w, i) => got[i]), WHEN.map(w => w[1 + LANGS.indexOf(lang)]));
+  }, { zone, lang, sky: { list: WHEN.map(([alert], i) => warn("Wind Advisory", { ...alert, id: i, words: "", todo: String(i) })) } }));
+// If it can't tell, it says so. It never says there are no warnings, and it keeps the ones it knows until they end.
+for (const fails of ["gone", "error", "nonsense", "empty", "frozen", "silent", "a date that isn't one", "a shape it can't read"]) {
+  const list = { "a date that isn't one": [warn("Flood Watch", { to: "soon" })], "a shape it can't read": [{ ...warn("Flood Watch", { here: false }), geometry: { type: "GeometryCollection", geometries: [] } }] }[fails], sky = { fails, list };
+  job(() => open("#home", async p => {
+    same(`the weather feed fails: ${fails}`, [await settled(p), await p.locator("#today .go").getAttribute("href")], [[[], [TRASH, MISSED]], "https://forecast.weather.gov/MapClick.php?lat=33.8675&lon=-117.9981"]);
+    const asked = sky.asked.length; sky.fails = ""; sky.list = [];
+    await later(p, "12:00"); same(`it waits a minute after ${fails}`, sky.asked.length, asked);
+    same(`and tries again after ${fails}`, await later(p, "12:01"), [[], [TRASH, CALM]]);
+  }, { sky, setup: fails === "silent" && (() => { const real = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = ms => real(ms / 10); }) })); // 2 seconds instead of 20
+}
+{
+  const sky = { list: [warn("Flash Flood Warning")] };
+  job(() => open("#home", async p => {
+    await settled(p); sky.fails = "gone";
+    same("a warning stays when the feed stops answering, next to the news that it did", await later(p, "12:30"), [["Flash Flood Warning"], [TRASH, MISSED]]);
+    check("with the time it was last checked", (await text(p, "#wxtop")).replace(/\s/g, " ").includes("checked 12:00 noon"));
+    same("and goes when it ends", await later(p, "18:00"), [[], [TRASH, MISSED]]);
+  }, { sky }));
+}
+// What it says when the Weather Service gave no end, or nothing to do. When the message runs out, it goes away.
+job(() => open("#home", async p => {
+  await settled(p);
+  const parts = await p.evaluate(() => [...document.querySelectorAll("#today .card:has(.span)")].map(c => [...c.querySelectorAll(":scope > p:not(.from), summary, .full p")].map(x => x.textContent.trim())).slice(1));
+  same("no end is made up, and the official headline shows instead", parts, [["Special Weather Statement", "Issued 9:30\u00a0a.m.", "GUSTY WINDS UNTIL NOON", "What to do, and the full text", "Stay inside.", "HAZARD...Gusts of 45 mph."], ["Air Quality Alert", "Issued 9:30\u00a0a.m.", "The full text", "Smoke in the air."]]);
+  same("a fold-out with nothing in it is left out", await cardOf(p, "Cold Weather Advisory").evaluate(c => [...c.querySelectorAll(":scope > *")].map(x => x.className || x.textContent)), ["National Weather Service", "say", "span", "It's less serious than a warning, but it can be dangerous if you aren't careful.", "from"]);
+  same("fire weather, which has no WHAT line, says its impacts", await cardOf(p, "Red Flag Warning").locator(":scope > p:not(.from)").nth(2).textContent(), "Any fires that develop will spread rapidly.");
+  same("and each one goes away when its message runs out", await later(p, "13:00"), [[], [TRASH, CALM]]);
+}, { sky: { list: [warn("Special Weather Statement", { to: null, code: false, head: "GUSTY WINDS UNTIL NOON", words: "HAZARD...Gusts of 45 mph." }), warn("Air Quality Alert", { to: null, code: false, words: "Smoke in the air.", todo: null, parameters: {} }), warn("Cold Weather Advisory", { to: day(22, "12:45"), words: null, todo: null }), warn("Red Flag Warning", { to: day(22, "12:45"), words: "* WINDS...Northeast 25 mph.\n\n* IMPACTS...Any fires that develop will\nspread rapidly." })] } }));
+// A kind the app doesn't know goes on top, with its official name and words. Nothing in the feed can act as code.
+for (const lang of LANGS) job(() => open("#home", async p => {
+  const [top] = await settled(p);
+  same(`a kind it doesn't know, in ${lang}`, [top, await p.locator("#wxtop details").evaluate(d => d.open), await p.locator("#wxtop .say [lang=en]").count()], [["911 Telephone Outage"], true, 1]);
+}, { lang, sky: { list: [warn("911 Telephone Outage")] } }));
+job(() => open("#home", async p => {
+  const [top] = await settled(p); await p.waitForTimeout(200);
+  same("words in the feed stay words", [top, await p.locator("#wxtop :is(img, script)").count(), await p.evaluate(() => window.hurt)], [['<img src=x onerror="hurt=1"> Warning'], 0, null].map(x => x ?? undefined));
+}, { sky: { list: [warn('<img src=x onerror="hurt=1"> Warning', { words: '* WHAT...<img src=x onerror="hurt=1">\n\n<script>hurt=1</script>', todo: '<img src=x onerror="hurt=1">' })] } }));
+// In Spanish and Korean, everything is in that language, and what stays in English is marked as English for a screen reader.
+for (const [lang, name, level, from] of [["es", "Aviso de Inundaciones Repentinas (Flash Flood Warning)", "Está ocurriendo o se espera pronto. Tome acción para protegerse.", "Fuente: forecast.weather.gov, consultado: 12:00 del mediodía"], ["ko", "돌발 홍수 (Flash Flood Warning)", "현재 발생하고 있거나 곧 발생할 것으로 예상됩니다. 안전을 위해 바로 행동하세요.", "출처: forecast.weather.gov, 낮 12:00 확인"]]) job(() => open("#home", async p => {
+  const [top] = await settled(p);
+  const mine = await p.evaluate(() => [...document.querySelectorAll("#wxtop .card, #today .card")].map(c => { const d = c.cloneNode(true); d.querySelectorAll("[lang=en], .from a").forEach(e => e.remove()); return d.textContent; }).join("\n"));
+  same(`a warning in ${lang}`, [top, mine.includes(level), (await p.locator("#wxtop .from").textContent()).replace(/\u00a0/g, " ")], [[name], true, from]);
+  same(`no English left in it, in ${lang}`, mine.replace(lang === "ko" ? /NWS|\(Warning\)/g : /\(Warning\)/g, "").match(lang === "ko" ? /[A-Za-z]{2,}/g : /\b(the|and|Until|Warning|Watch|Advisory|Weather|checked|It)\b/g), null);
+}, { lang, sky: { list: [warn("Flash Flood Warning", { here: false, shape: block(-118.05, 33.80, -118.0, 33.825) }), warn("Flood Watch"), warn("Wind Advisory")] } }));
+for (const lang of LANGS) job(() => open("#home", async p => {
+  await settled(p); await p.evaluate(() => document.querySelectorAll(".full").forEach(d => { d.open = true; }));
+  const all = await text(p, "body"), wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  check(`warnings on a small phone with larger text, in ${lang}`, wide <= 0 && !/undefined|null|NaN|Infinity|Invalid/.test(all), `${wide}px too wide`);
+}, { lang, big: true, width: 320, sky: { list: ["Severe Thunderstorm Warning", "Flood Watch", "Special Weather Statement"].map(n => warn(n)) } }));
+// The Spanish names, word for word from the Weather Service's own pages, opened on December 22, 2026. All but one: no page has "Severe
+// Thunderstorm Watch" by itself, so it joins "Vigilancia de" and the official name of the storm.
+job(async () => {
+  const NAMES = new Function("return " + /const NAMES=(\{[^]*?\});/.exec(await read("index.html"))[1])();
+  const official = {
+    // https://www.weather.gov/mfl/EngSpaDict
+    "Tornado Warning": "Aviso de Tornado", "Severe Thunderstorm Warning": "Aviso de Tormentas Eléctricas Severas", "Flash Flood Warning": "Aviso de Inundaciones Repentinas", "Flash Flood Watch": "Vigilancia de Inundaciones Repentinas", "Flood Warning": "Aviso de Inundaciones", "Flood Watch": "Vigilancia de Inundaciones", "Flood Advisory": "Advertencia de Inundaciones", "High Wind Warning": "Aviso de Vientos Fuertes", "Wind Advisory": "Advertencia de Viento", "Heat Advisory": "Advertencia de Calor", "Freeze Warning": "Aviso de Congelación", "Freeze Watch": "Vigilancia de Congelación", "Frost Advisory": "Advertencia de Escarcha", "Cold Weather Advisory": "Advertencia de Tiempo Frío", "Red Flag Warning": "Aviso de Bandera Roja", "Dense Fog Advisory": "Advertencia de Niebla Densa", "Dust Storm Warning": "Aviso de Tormenta de Polvo", "Air Quality Alert": "Aviso de Calidad del Aire",
+    // https://www.weather.gov/media/hazardsimplification/HazSimp%201-Pager%20NPW%20Spanish.pdf
+    "High Wind Watch": "Vigilancia de Vientos Fuertes", "Extreme Cold Warning": "Aviso de Frío Extremo", "Extreme Cold Watch": "Vigilancia de Frío Extremo", "Blowing Dust Advisory": "Advertencia de Levantamiento de Polvo",
+    // https://www.weather.gov/wrn/tornado-espanol-sm, heat-espanol-sm, and hurricane-espanol-sm
+    "Tornado Watch": "Vigilancia de Tornado", "Extreme Heat Warning": "Aviso de Calor Extremo", "Extreme Heat Watch": "Vigilancia de Calor Extremo", "Tropical Storm Warning": "Aviso de Tormenta Tropical", "Tropical Storm Watch": "Vigilancia de Tormenta Tropical",
+    // https://www.weather.gov/translate/ and https://www.weather.gov/mob/translation
+    "Fire Weather Watch": "Vigilancia de Riesgos por Incendios", "Special Weather Statement": "Comunicado Especial sobre las Condiciones del Tiempo",
+    "Severe Thunderstorm Watch": "Vigilancia de Tormentas Eléctricas Severas",
+  };
+  same("the official Spanish names", [...new Set([...Object.keys(NAMES), ...Object.keys(official)])].filter(k => NAMES[k]?.[0] !== official[k]), []);
+  same("every name has a Korean one", Object.entries(NAMES).filter(([, [, ko]]) => !/^[가-힣 ]+$/.test(ko)).map(([k]) => k), []);
+});
+
 // ---- The city pack makes sense, and nothing in it runs out quietly.
 job(() => open("#home", async p => {
   const C = await p.evaluate(() => CITY_PACKS["buena-park"]);
   const real = s => /^\d{4}-\d\d-\d\d$/.test(s) && new Date(s).toISOString().startsWith(s);
   const inOrder = list => list.every((x, i) => !i || list[i - 1] <= x);
   const days = C.events.library.map(([page]) => page.slice(0, 10)), spans = C.library.changes.flatMap(c => [c.from, c.to]);
-  same("every date is real and in order", [[...days, ...spans, C.checked, C.alert.until, ...C.news.flatMap(n => [n.date, n.until])].filter(d => !real(d)), inOrder(days), inOrder(spans)], [[], true, true]);
+  same("every date is real and in order", [[...days, ...spans, C.checked, ...C.news.flatMap(n => [n.date, n.until])].filter(d => !real(d)), inOrder(days), inOrder(spans)], [[], true, true]);
   same("every phone number to report a problem says where it came from", C.report.filter(r => r.phone && !r.emergency && !r.url && !r.source).map(r => r.key), []);
+  same("the city's name in each language", Object.keys(C.name), LANGS);
+  const w = C.weather, [lat, lon] = w.spot.split(","), odd = ([x, y]) => w.edge.filter(([x2, y2], i) => { const [x1, y1] = w.edge.at(i - 1); return (y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1; }).length % 2 === 1;
+  same("the weather is for a spot inside the city, and the public page is for the same spot", [odd([+lon, +lat]), w.page.endsWith(`?lat=${lat}&lon=${lon}`), /^CAC\d{3}$/.test(w.county), w.edge.length > 20], [true, true, true, true]);
   const links = JSON.stringify(C).match(/https?:[^"\\]+/g);
   same("every link is secure", links.filter(u => !u.startsWith("https://")), []);
-  for (const [what, end] of [["library events", days.at(-1)], ["library closures", spans.at(-1)], ["the city alert", C.alert.until], ["city news", C.news.map(n => n.until).sort().at(-1)]]) {
+  for (const [what, end] of [["library events", days.at(-1)], ["library closures", spans.at(-1)], ["city news", C.news.map(n => n.until).sort().at(-1)]]) {
     const left = Math.round((new Date(end) - Date.now()) / 864e5);
     console.log(`${left < 0 ? "RAN OUT" : "Note"}: ${what}, shown through ${end} (${left} days from today). After that the app leaves them out.`);
   }
@@ -486,7 +690,10 @@ const saved = p => until("the copy is saved", async () => await p.evaluate(() =>
 const isNew = p => until("the update is saved", async () => (await savedPage(p)).includes("NEW PAGE"));
 const reopen = async p => { const address = p.url().split("#")[0]; await p.goto("about:blank"); await p.goto(address); await p.waitForSelector(".tiles"); };
 // No internet, and more than 10 minutes later: the browser's own copies have run out, so only the app's copy can help.
-const cut = async (p, net) => { net.down = true; await (await p.context().newCDPSession(p)).send("Network.clearBrowserCache"); };
+const cut = async (p, net) => {
+  const phone = await p.context().newCDPSession(p); net.down = true;
+  await phone.send("Network.enable"); await phone.send("Network.setBlockedURLs", { urls: [FEED + "*"] }); await phone.send("Network.clearBrowserCache");
+};
 const go = async (p, r) => { await p.evaluate(r => { location.hash = r; }, r); await p.waitForFunction(r => document.documentElement.dataset.screen === r.slice(1).split("/")[0], r); };
 // An update: Home's line of credits, the first phone number, and the name of a bus stop all change. It also names a page on
 // another website that has a stamp like ours, which the copy must leave alone.
@@ -513,6 +720,7 @@ const offline = async (net, use, options = {}) => { const from = await website(n
     await p.locator("#keep").scrollIntoViewIfNeeded();
     await p.waitForFunction(() => [...document.images].every(i => i.complete)).catch(() => {});
     same("and its pictures show", await p.evaluate(() => [...document.images].map(i => i.naturalWidth > 0)), [true, true, true]);
+    await p.waitForSelector("#today .go"); same("and it says that it couldn't check the weather", await told(p), [[], [TRASH, MISSED]]);
     await go(p, "#stop/0784"); await p.waitForSelector("#view .next");
     check("and so do the bus times", await p.locator("#view .next").count() > 0);
     const whole = own(await box(p)); net.down = false;

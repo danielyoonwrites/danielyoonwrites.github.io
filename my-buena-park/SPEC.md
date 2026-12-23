@@ -6,19 +6,19 @@ Anyone who needs something from the city and doesn't want to hunt for it: who to
 It's built as a template. A later city gets its own "city pack" (one file of facts) and is named "My" plus the city's name.
 
 ## Rules
-- Every fact comes from an official city, library, school, or agency page that was opened, with its link and the date it was checked.
+- Every fact comes from an official city, library, school, or agency page that was opened, with its link and the date it was checked. Weather alerts are the one live part, with the time they were checked.
 - When two official pages disagree, go by the one closest to the source: a department's own page over the city's phone directory, and OCTA's schedule over Metrolink's note about buses.
 - 911 stays alone in its own red bar on every screen: under the search box on Home, and under the screen's name everywhere else. It's in view as soon as a screen opens, on a phone held sideways too. Red is only for 911.
 - No payments, accounts, sign-ins, or personal information. Every official action opens the official page. The city's request form has a robot check, so the app never fills it in or sends it.
 - No city seal or logo. "Unofficial" and "Not affiliated with the City of Buena Park" stay visible.
 - Don't scrape the city's site. Open a page to read it, and never copy pages in bulk.
-- The app doesn't send emergency alerts of its own.
+- The app never sends anything to a phone. It shows weather alerts only while Home is open, and About says not to count on it for a warning.
 - Civic groups are listed by need. The app doesn't rank or endorse anyone.
 - Old news takes itself down: anything that stops being true on its own has a last day in the city pack.
 
 ## Screens
 The top of every screen has "Unofficial," a button for larger text (A+), the three languages, and the screen's name. A bar stays at the bottom: Home, Bus, Phone, and Report. Every screen but Home also has a way back at the top left. On a bus screen it goes back to the stops.
-1. Home: a photo with the date and the app's name on it, search, 911, eight colored buttons, "This week" (any holiday trash delay, and one city alert), a card for the next bus, whose button looks for stops nearby right away, and, on a phone, a card that adds the app to its home screen.
+1. Home: a photo with the date and the app's name on it, search, 911, eight colored buttons, "This week" (any holiday trash delay, and the weather), a card for the next bus, whose button looks for stops nearby right away, and, on a phone, a card that adds the app to its home screen. A weather warning goes right under 911, above the buttons.
 2. Phone numbers: 11 non-emergency numbers and the three fire stations that serve the city.
 3. Report a problem: 10 choices that open to show who to contact.
 4. Getting around: bus times, the Metrolink station and the buses that stop there, and senior rides.
@@ -52,11 +52,24 @@ Both are from Flickr, under Creative Commons licenses that allow a changed copy.
 - The card goes away once the app is on the phone, and comes back when Chrome offers it again. In Safari on an iPhone, nothing tells the page that the app was added, so the card stays there.
 
 ## Opening without internet
-- `sw.js` keeps a copy of the app in the browser from the first visit, whether or not someone adds the icon. The copy has everything in the app: the facts, the bus times, the photos, and the lettering. Links to other sites still need internet.
+- `sw.js` keeps a copy of the app in the browser from the first visit, whether or not someone adds the icon. The copy has everything in the app: the facts, the bus times, the photos, and the lettering. Weather alerts and links to other sites still need internet.
 - Each time the app opens, it looks for the newest version first. If all of it arrives within 4 seconds, that one opens, so a correction shows right away. If not, the last whole version opens, and the new one is there the next time.
 - A copy is a whole version or nothing. The last one stays until all of the new one is in, even on a phone with no room left, and a page that's still open during an update keeps its own files.
 - The copy can only help. If a phone has no room for one, or can't read it, the app opens from the internet as usual.
 - To take the app down one day, publish a page that says so in its place. If the page were only deleted, phones would keep opening their copy.
+
+## Weather alerts
+- They come from the National Weather Service's public feed, which needs no key. Every five minutes while Home is open, and when it comes back into view, the phone asks what covers a spot in the middle of the city (https://api.weather.gov/alerts/active?point=33.8675,-117.9981), and what covers any part of Orange County (https://api.weather.gov/alerts/active?zone=CAC059). From the county's answer the app takes only storms whose shape touches the city, because a storm can cross one end of the city and miss the middle. Alerts for the coast alone are left out.
+- It asks about the city, never about the person or where they are, and it saves nothing.
+- A Warning goes right under the 911 bar, in amber, and 911 never moves. A Watch, an Advisory, a Statement, or an Alert goes first in "This week." A kind the app doesn't know goes on top, with its text already open.
+- Each card has the name, the time, the Weather Service's own short line (in English only), what the level means, a note if only part of the city is covered, and a fold-out with what to do and the full official text. The meanings follow the Weather Service's own: https://www.weather.gov/safety/flood-watch-warning.
+- The app gives an end time only when the Weather Service gives one. Some alerts have none, just the time the message itself runs out, and that's often not the time in its words. For those, the app says when it was issued, as the Weather Service does, and shows the official headline.
+- Tests, outlooks, and forecasts are left out, and so is anything canceled, replaced, or over.
+- "No weather alerts" is never more than ten minutes old. If the app can't ask, or the answer makes no sense, or the Weather Service's own list is more than an hour old, Home says it couldn't check and links to the forecast page. It tries again in a minute, and any alert it already knows stays until it ends.
+- An end at midnight shows as 11:59 p.m. the day before, because "until Thursday, 12:00 a.m." reads like Thursday night. Noon says noon.
+- Spanish uses the Weather Service's own names: its dictionary (https://www.weather.gov/mfl/EngSpaDict), its one-page list for wind, temperature, and visibility (https://www.weather.gov/media/hazardsimplification/HazSimp%201-Pager%20NPW%20Spanish.pdf), its pages about tornadoes, heat, and hurricanes (https://www.weather.gov/wrn/tornado-espanol-sm, https://www.weather.gov/wrn/heat-espanol-sm, and https://www.weather.gov/wrn/hurricane-espanol-sm), its translation site (https://www.weather.gov/translate/), and its office in Mobile, Alabama (https://www.weather.gov/mob/translation). No Korean names were found on its pages, so Korean says what kind of weather it is.
+- In both, the English name comes too, because official Spanish isn't the same everywhere. The Weather Service says "aviso" for a warning and "advertencia" for an advisory. The federal wording for alerts sent to phones says "advertencia" for a warning (https://www.govinfo.gov/content/pkg/FR-2025-12-10/pdf/2025-22434.pdf, page 57335).
+- The city pack's `weather` part has the spot, the county's code, the public forecast page for the same spot, and the corners of the city's edge, from the Census Bureau's 2025 map.
 
 ## Bus times
 - 381 OC Bus stops in and near Buena Park, up to half a mile past the city's edges, from OCTA's public schedule file, https://octa.net/current/google_transit.zip, linked from https://octa.net/about/about-octa/open-data.
@@ -70,9 +83,10 @@ Both are from Flickr, under Creative Commons licenses that allow a changed copy.
 - `views` has one function per screen. `render()` draws the screen named after the `#` in the address, like `#numbers` or `#stop/0784`, and the top, the bar, and the bottom around it. A screen can set `top` to change its name and its way back.
 - `t("key")` gets interface text, and `L(object)` picks the language from `{en, es, ko}`. Both fall back to English. In the page's HTML, `data-t="key"` fills in the text, and `data-a="key"` fills in the label a screen reader says. `esc()` makes text from a city pack safe to put on the page: always use it.
 - `from(url, day)` prints the small "From: site, checked date" line. Without a day it uses the pack's own `checked` date. `credit(photo)` prints a photo's credit.
-- `still(item)` is true through the item's `until` day. The alert and city news use it.
+- `still(item)` is true through the item's `until` day. City news uses it.
 - `cityNow()` reads the clock in Buena Park, wherever the phone is. A bus at 12:24 a.m. belongs to the day before, so it's stored as minute 1464.
-- `keepUp()` runs every 20 seconds and whenever the app comes back into view. It updates the bus times, and draws Home again when the date has changed.
+- `keepUp()` runs every 20 seconds and whenever the app comes back into view. It updates the bus times, asks about the weather if it's time to, and draws Home again when the date has changed.
+- `askWeather()` asks the Weather Service, `readWarning()` takes what a card needs from one alert, and `drawWeather()` puts the cards on Home, only when something changed. What's open or in use stays that way. `NAMES` has the Spanish and Korean for each kind. A kind that isn't there shows its official English name.
 - `seek` remembers that Home's bus card was tapped, so the bus screen starts looking for stops once its times have loaded.
 - `offer` holds Chrome's offer to add the app, until a tap uses it. `kept` is true once the app is on the phone. `showOffer()` shows or hides the card and the button to match.
 - Three settings are saved, in the visitor's browser: `mbp-lang` (language), `mbp-big` (larger text), and `mbp-kept` (the app is on this phone).
@@ -81,7 +95,6 @@ Both are from Flickr, under Creative Commons licenses that allow a changed copy.
 Run the checks: `node my-buena-park/tests/check.mjs`. They print the last day each list covers. After that day the app leaves the item out and keeps the link to the official page, so nothing old shows. To add more:
 - Library events: open https://www.buenaparklibrary.org/calendar?month=2027-02 (with the month you need) and add each event's page and title, except closures and board meetings.
 - City news: open https://www.buenapark.com/newslist.php and add the newest items, each with the last day it matters as `until`.
-- City alert: replace it, or let it run out.
 - Links: open every one in a real browser and read what it says. A dead page can still answer as if it were fine: the city's own request page still links to an old planning form that opens and says it "does not exist."
 - Change the pack's `checked` date only after reading every page in the pack again.
 - After changing any file, run `node my-buena-park/scripts/stamp.mjs`. It puts a stamp after the name of every file that the app names, like `buena-park.js?v=a9db3351`, worked out from what's in the file. Phones that keep a copy ask for a file again only when its stamp has changed, and they use the stamp to tell whether the right file arrived. The checks fail until the stamps are right.
@@ -97,4 +110,4 @@ Once OCTA's next schedule has started (the current one ends February 13, 2027):
 6. Open the OCTA pages linked under `transit.bus` in the city pack again, then change the `checked` date there.
 
 ## Not in it
-No AI, no polls, no accounts, no live bus times, no map, no saved stops.
+No AI, no polls, no accounts, no alerts sent to phones, no live bus times, no map, no saved stops.
