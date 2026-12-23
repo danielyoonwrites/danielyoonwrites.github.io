@@ -939,8 +939,10 @@ let asked=""; // what's in the search box
 const forCity=()=>lang==="es"||/\p{sc=Hangul}/u.test(asked)?"":encodeURIComponent(asked.trim());
 function showResults(){
   const hits=search(asked),none=!hits?.length;
-  $("sres").innerHTML=!hits?"":section(t("results"),`${none?"":`<ul class="rows">${hits.map(entry).join("")}</ul>`}<div class="card">${none?`<p class="say">${esc(t("noResults"))}</p>`:""}<p>${esc(t(none?"noneHelp":"moreHelp"))} ${esc(hall().say)}</p>
-    <div class="acts">${callBtn(C.cityHall.phone,L(number("cityHall").label))}${goLink(C.cityHall.search+forCity(),t("citySearch"))}</div></div>`);
+  // Where to ask next. Not for someone who needs the crisis line: nothing should come after that number.
+  const next=hits?.[0]?.first?"":`<div class="card">${none?`<p class="say">${esc(t("noResults"))}</p>`:""}<p>${esc(t(none?"noneHelp":"moreHelp"))} ${esc(hall().say)}</p>
+    <div class="acts">${callBtn(C.cityHall.phone,L(number("cityHall").label))}${goLink(C.cityHall.search+forCity(),t("citySearch"))}</div></div>`;
+  $("sres").innerHTML=!hits?"":section(t("results"),`${none?"":`<ul class="rows">${hits.map(entry).join("")}</ul>`}${next}`);
   $("found").textContent=!hits?"":none?t("noResults"):T[lang].found(hits.length); // a screen reader says this instead of the whole list
 }
 // A phone's keyboard covers the lower half of the screen, so the search box moves to the top and the results show under it.

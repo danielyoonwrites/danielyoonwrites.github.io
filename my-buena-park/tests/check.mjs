@@ -572,7 +572,7 @@ for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire",
 // Someone who may be thinking of suicide sees the crisis line first, and it's on top of the phone numbers.
 const CRISIS = "988 Suicide and Crisis Lifeline";
 for (const [lang, words] of Object.entries({ en: ["suicide", "I want to die", "I want to kill myself", "my friend is suicidal", "depressed", "mental health", "988"], es: ["suicidio", "quiero morir", "mi amigo quiere matarse", "depresión", "salud mental"], ko: ["자살", "죽고 싶어요", "죽고싶다", "우울증", "정신건강"] })) job(() => open("#home", async p => {
-  for (const typed of words) same(`"${typed}" puts 988 first in ${lang}`, [(await found(p, typed))[0], await p.locator("#sres .entry .call").first().getAttribute("href")], [CRISIS, "tel:988"]);
+  for (const typed of words) same(`"${typed}" puts 988 first in ${lang}, and nobody is sent to City Hall`, [(await found(p, typed))[0], await p.locator("#sres .call").evaluateAll(all => all.map(a => a.getAttribute("href")))], [CRISIS, ["tel:988"]]);
   await p.evaluate(() => { location.hash = "#numbers"; }); await p.waitForSelector(".rows a[href='tel:988']");
   same(`988 is the first phone number in ${lang}, and says when to call 911 instead`, await p.locator(".rows li").first().evaluate(li => [li.querySelector(".call").getAttribute("href"), li.querySelector("p").textContent.includes("911"), li.querySelector(".from a").hostname]), ["tel:988", true, "www.usa.gov"]);
 }, { lang }));
