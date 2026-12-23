@@ -52,7 +52,7 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 - "Tear out this page" deletes a page for good, with its older versions, after asking once. A backup file saved before still has it.
 - The diary is never in "How this novel was written," in a novel's word counts, or in its text file. It has its own text file, and it is in the backup.
 - Opening a backup puts each page back on its day. If that day already has other words, they stay, and the page from the backup becomes an older version of it.
-- There's no lock, and the app says so under "Settings and backup."
+- It can have a lock (see "The diary's lock"). Without one, the app says so under "Settings and backup."
 
 ## How this novel (or document) was written
 - Days, time at the page, words typed, words that came in at once, words cut, drafts. It can be saved as a text file.
@@ -61,13 +61,27 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 - It says what it can't show: who thought of the words. The writer can turn it off, and then it says that it was off.
 
 ## Saving
-- In this browser only (IndexedDB, database `writer-app`; settings in `localStorage`). Half a second after the last key, and at once when the app is put away. A second copy of the open page goes to `localStorage` then. At the next start it goes back to its own page first, if it's newer, whichever page opens.
+- In this browser only (IndexedDB, database `writer-app`; settings in `localStorage`). Half a second after the last key, and at once when the app is put away. A second copy of the open page goes to `localStorage` then. At the next start it goes back to its own page first, if it's newer, whichever page opens. If the saved page says something else, that stays as an older version.
 - The app asks the browser for lasting storage after the first words are saved.
 - A backup is one file with everything in it. Opening one never writes over anything: a novel or document that's already here word for word is skipped, and one that has changed since comes in beside it as "(from a backup)." Opening the same file twice adds nothing twice. Once a day at most, the app reminds you when words older than 12 hours aren't in a backup.
+- With the diary's lock on, its pages are saved scrambled, in a store of their own (`sealed`), and so is the second copy (`writer-app:last-diary`). The rest of the app asks `src/store.js` for pages the same way either way.
+- The database is at version 2 since the lock. Never lower the number: the browser would refuse to open it.
 - What the first versions saved still opens: their books are novels, and their scenes are chapters.
-- One tab at a time. A second one takes over, after the first has saved.
-- If saving fails, a line at the top says so, with a button to copy the page.
+- One tab at a time. A second one takes over, after the first has saved. Each tab writes down that it has the turn, and every save checks it, so an old tab that a phone left asleep can't save over newer words.
+- If saving fails, a line at the top says so, with a button to copy the page, and the app tries again every three seconds.
+- If a tab with a version from before the lock is in the way, the new one says so, and opens once it's closed.
 - It opens without internet after the first visit.
+
+## The diary's lock
+Turned on from the diary's "More," or from "Settings and backup." It covers the diary only: novels, notes and documents open with one tap as before.
+- **Setting it up:** a passcode, typed twice; a recovery code of 16 letters and numbers to write on paper; then the code typed back from the paper. Only then does anything change. A passcode needs 8 letters or more and can't be only numbers. Capitals and extra spaces don't count, because phone keyboards add them.
+- **What it does:** every diary page and older version is scrambled with one long random key, and that key is saved only scrambled, once with the passcode and once with the recovery code (`src/lock.js`). Not even the dates show, only how many pages there are and about how long they are. Before the readable pages are taken away, every scrambled one is opened again and compared.
+- **When it locks:** when the app is closed or loaded again, after "Lock now," and after five minutes in another app or with the screen off. While the app is out of sight, the diary's page is blank. On a computer it doesn't lock while its window is showing, so "Lock now" is there for walking away.
+- **Forgot the passcode:** the recovery code sets a new one. Lost both: nobody can open the diary, and the only thing left is to delete it.
+- **The backup file** holds the diary still scrambled, and saving one doesn't need the passcode. Opening one asks for the passcode (or code) that file had, or leaves the diary out. In a browser with no lock, the file's lock comes along. Files saved before the lock was on can still be read by anyone, and the app says so until a new one is saved.
+- **"Save the diary as a text file"** isn't locked, and says so.
+- **What it can't do:** help while the diary is open on the screen; stop a phone's keyboard from learning the words you type; hide which days you opened from the browser's history (the address has the date, never a word); or clean Chrome's own files at once. In a test, words written before the lock were still in Chrome's files on disk right after locking (somebody would need the phone unlocked and special tools), and words written after it weren't.
+- Rules for the code: a diary page never goes into `scenes`, `drafts`, `localStorage` or a file in the clear while there's a lock. Everything goes through `save` and `get` in `src/store.js`. If scrambling or saving fails, the page stays open and says so. The second copy has to be scrambled on the spot while the app is closing, so it's mixed with noise made ahead of time from the same key (`newPad` in `src/lock.js`), and each pad is used once.
 
 ## The look
 "A, the typewriter" (Dan's choice, December 23, 2026): a real-looking typewriter, in three paints: red for a novel, blue for a document, yellow for the diary, so nobody types a diary page into their novel by mistake. Home and the settings are red.
@@ -80,4 +94,6 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 
 
 ## Not in it yet
-A lock on the diary, looking for a word in the diary, photos, a mark for "check this later," tapping a name to see where it appears, moving between a phone and a computer without a backup file, word goals, a Word file, comments from an editor. Not planned: AI writing, a social feed, planning boards, plot templates.
+Opening the lock with a fingerprint, looking for a word in the diary, photos, a mark for "check this later," tapping a name to see where it appears, moving between a phone and a computer without a backup file, word goals, a Word file, comments from an editor. Not planned: AI writing, a social feed, planning boards, plot templates.
+
+An idea of Dan's for later (December 23, 2026): "what if the version control was the saved key strokes? So they can replay it from the beginning each keystroke typed and see their book being written?" In his words, "Just an idea might not even be a good idea or worth the effort." Claude's reading: worth a small test one day, beside the drafts and never in their place. Only words typed after it's built could be replayed. It would show how a book was written, not prove that no AI was used. Keep it out of the diary.

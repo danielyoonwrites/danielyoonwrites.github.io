@@ -8,43 +8,136 @@
 //           or a document. A diary page is { id: "diary 2026-12-22", book: "diary", date: "2026-12-22" }.
 //   drafts  { id, scene: its page, book, at, text, marks, number (a draft you finished) or auto: true, name }
 //   days    { id: book + date, book, date, typed, pasted, cut, ms }
+//
+// With the diary's lock on, no diary page or older version of one is in those four. They're in here instead:
+//   sealed  { id, box }  one scrambled thing each; not even its date can be read
+//   lock    two records: `diary`, the scrambled keys (see lock.js), and `turn`, which tab may save
+// Everybody else asks for pages the same way as before. While the diary is open they get the pages back in
+// the clear, from memory; while it's shut they get no diary pages at all, and saving one is an error.
 import { NOTES, hasWords, kindOf } from './kinds.js';
+import * as locks from './lock.js';
 const NAME = 'writer-app', STORES = ['books', 'scenes', 'drafts', 'days'];
-let db;
+let db, lock = null, keys = null;
+const clear = new Map(); // the diary while it's open: "scenes diary 2026-12-22" and so on, each { store, value, id: its name in `sealed` }
 
 const done = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const me = crypto.randomUUID(); // this tab
+export const STALE = 'another tab has the turn';
+// Does it all, or none of it. Only the tab that opened last may save. A phone can leave an old tab asleep for days,
+// and what that tab remembers (a page, or that there's no lock) may no longer be true when it wakes up.
+const write = does => new Promise((ok, no) => {
+  const t = db.transaction([...STORES, 'sealed', 'lock'], 'readwrite', { durability: 'strict' }); let stale = false;
+  t.oncomplete = () => ok();
+  t.onerror = t.onabort = () => no(stale ? new Error(STALE) : t.error || new Error('not saved'));
+  const turn = t.objectStore('lock').get('turn');
+  turn.onsuccess = () => { if (turn.result && turn.result.tab !== me) { stale = true; t.abort(); } };
+  does(name => t.objectStore(name));
+});
 
-export async function open() {
-  const r = indexedDB.open(NAME, 1);
+// Version 2 added the lock. Never go back to a lower number: a browser won't open it. `waits` is told when an old
+// tab is in the way (true), and when it no longer is (false).
+export async function open(waits = () => {}) {
+  const r = indexedDB.open(NAME, 2);
+  r.onblocked = () => waits(true);
   r.onupgradeneeded = () => {
-    for (const s of STORES) r.result.createObjectStore(s, { keyPath: 'id' });
-    r.transaction.objectStore('drafts').createIndex('scene', 'scene');
+    const have = r.result.objectStoreNames;
+    for (const s of [...STORES, 'sealed', 'lock']) if (!have.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' });
+    const drafts = r.transaction.objectStore('drafts');
+    if (!drafts.indexNames.contains('scene')) drafts.createIndex('scene', 'scene');
   };
-  db = await done(r);
+  db = await done(r); waits(false);
   db.onversionchange = () => db.close();
+  lock = await done(db.transaction('lock').objectStore('lock').get('diary')) || null;
+  await new Promise(ok => { const t = db.transaction('lock', 'readwrite'); t.oncomplete = t.onabort = () => ok(); t.objectStore('lock').put({ id: 'turn', tab: me }); });
 }
 
-// Writes everything in one go: all of it is saved, or none of it.
-export function save(items) {
-  return new Promise((ok, no) => {
-    const t = db.transaction(STORES, 'readwrite', { durability: 'strict' });
-    t.oncomplete = () => ok();
-    t.onerror = t.onabort = () => no(t.error || new Error('not saved'));
-    for (const [store, value] of items) t.objectStore(store).put(value);
-  });
+const ofDiary = (store, value) => store !== 'books' && value.book === 'diary';
+const idOfDiary = (store, id) => store !== 'books' && typeof id === 'string' && (id.startsWith('diary ') || clear.has(`${store} ${id}`));
+const copy = v => v && structuredClone(v);
+const shut = () => new Error('the diary is locked');
+
+export async function save(items) {
+  const hidden = lock ? items.filter(([s, v]) => ofDiary(s, v)) : [], plain = lock ? items.filter(([s, v]) => !ofDiary(s, v)) : items;
+  if (hidden.length && !keys) throw shut();
+  const with_ = keys, sealed = await Promise.all(hidden.map(async ([s, v]) => { const value = copy(v); return { store: s, value, ...await locks.seal(with_, s, value) }; }));
+  await write(at => { for (const [s, v] of plain) at(s).put(v); for (const { id, box } of sealed) at('sealed').put({ id, box }); });
+  if (keys === with_) for (const { store, value, id } of sealed) clear.set(`${store} ${value.id}`, { store, value, id });
 }
-export function remove(items) {
-  return new Promise((ok, no) => {
-    const t = db.transaction(STORES, 'readwrite');
-    t.oncomplete = () => ok();
-    t.onerror = t.onabort = () => no(t.error);
-    for (const [store, id] of items) t.objectStore(store).delete(id);
-  });
+export async function remove(items) {
+  const hidden = lock ? items.filter(([s, id]) => idOfDiary(s, id)) : [], plain = lock ? items.filter(([s, id]) => !idOfDiary(s, id)) : items;
+  if (hidden.length && !keys) throw shut();
+  const with_ = keys, names = await Promise.all(hidden.map(([s, id]) => locks.nameFor(with_, s, id)));
+  await write(at => { for (const [s, id] of plain) at(s).delete(id); for (const id of names) at('sealed').delete(id); });
+  for (const [s, id] of hidden) clear.delete(`${s} ${id}`);
 }
-export const get = (store, id) => done(db.transaction(store).objectStore(store).get(id));
-export const all = store => done(db.transaction(store).objectStore(store).getAll());
+const inClear = store => [...clear.values()].filter(x => x.store === store).map(x => copy(x.value));
+const saved = store => done(db.transaction(store).objectStore(store).getAll());
+export async function get(store, id) {
+  if (!lock || !idOfDiary(store, id)) return done(db.transaction(store).objectStore(store).get(id));
+  if (!keys) throw shut();
+  const x = clear.get(`${store} ${id}`); return x && copy(x.value);
+}
+export const all = async store => [...await saved(store), ...inClear(store)];
 export const draftsOf = async page =>
-  (await done(db.transaction('drafts').objectStore('drafts').index('scene').getAll(page))).sort((a, b) => b.at - a.at);
+  (lock && dateOf(page) ? inClear('drafts').filter(d => d.scene === page) : await done(db.transaction('drafts').objectStore('drafts').index('scene').getAll(page))).sort((a, b) => b.at - a.at);
+
+// ---- The diary's lock ----
+export const hasLock = () => !!lock;
+export const isShut = () => !!lock && !keys;
+export const lockMade = () => lock ? lock.made : 0;
+export function shutDiary() { keys = null; clear.clear(); }
+// Opens the diary with the passcode or the recovery code. Says how many saved things wouldn't open (damaged
+// ones stay where they are), or null when that isn't the passcode.
+export async function openDiary(secret) {
+  const k = await locks.unlock(lock, secret);
+  return k ? openWith(k) : null;
+}
+async function openWith(k) {
+  const all = await saved('sealed'), open = await Promise.all(all.map(x => locks.unseal(k, x)));
+  clear.clear(); keys = k; let bad = 0;
+  all.forEach(({ id }, i) => { if (open[i]) { const [store, value] = open[i]; clear.set(`${store} ${value.id}`, { store, value, id }); } else bad++; });
+  return bad;
+}
+// Scrambles the whole diary and takes the readable pages away, in one go. Before anything is taken away, every
+// scrambled page has to open again and say the same.
+export async function turnOn(made, k) {
+  const plain = []; for (const s of STORES) for (const v of await saved(s)) if (ofDiary(s, v)) plain.push([s, v]);
+  const sealed = await Promise.all(plain.map(([s, v]) => locks.seal(k, s, v)));
+  const back = await Promise.all(sealed.map(x => locks.unseal(k, x)));
+  if (back.some((x, i) => JSON.stringify(x) !== JSON.stringify(plain[i]))) throw new Error('a page didn’t come back the same');
+  await write(at => { at('lock').put(made); for (const x of sealed) at('sealed').put(x); for (const [s, v] of plain) at(s).delete(v.id); });
+  lock = made; await openWith(k);
+}
+// Takes the lock off: every page goes back in the clear, in one go. True when it's off, false when that isn't the
+// passcode, or how many pages are damaged: those stop it, because without the lock nothing could ever open them.
+export async function turnOff(secret) {
+  const bad = await openDiary(secret);
+  if (bad === null) return false;
+  if (bad) return bad;
+  await write(at => { for (const { store, value } of clear.values()) at(store).put(value); at('sealed').clear(); at('lock').delete('diary'); });
+  lock = null; shutDiary();
+  return true;
+}
+const putLock = async next => { await write(at => at('lock').put(next)); lock = next; };
+export async function changePasscode(secret, passcode) {
+  const next = await locks.withPasscode(lock, secret, passcode);
+  if (next) await putLock(next);
+  return !!next;
+}
+// A new recovery code counts only once it's on paper: `keep` puts it in place of the old one.
+export async function newCode(secret) {
+  const next = await locks.withNewCode(lock, secret);
+  return next && { code: next.code, keep: () => putLock({ ...lock, code: next.lock.code }) };
+}
+// For somebody who lost both. Deletes the locked diary, and the lock with it.
+export async function deleteDiary() {
+  await write(at => { at('sealed').clear(); at('lock').delete('diary'); });
+  lock = null; shutDiary();
+}
+// The emergency copy of the page you're on, scrambled, as text (see "The emergency copy" in lock.js).
+export const newPad = size => locks.newPad(keys, size);
+export const copyWith = (pad, page) => pad && keys && pad.keys === keys ? locks.mixIn(pad, page) : null;
+export async function openCopy(raw) { const page = await locks.unmix(keys, raw); return page && dateOf(page.id) ? page : null; }
 
 export const newId = () => crypto.randomUUID();
 
@@ -58,10 +151,27 @@ export const diaryPages = async () => (await all('scenes')).filter(s => s.date &
 // ---- The backup file ----
 
 export async function backup() {
-  const out = { app: 'writer-app', version: 1, saved: new Date().toISOString() };
-  for (const s of STORES) out[s] = await all(s);
+  const out = { app: 'writer-app', version: lock ? 2 : 1, saved: new Date().toISOString() };
+  for (const s of STORES) out[s] = await saved(s);
+  if (lock) { out.lock = locks.lockText(lock); out.sealed = (await saved('sealed')).map(locks.sealedText); } // still scrambled, so it doesn't matter whether the diary is open
   return JSON.stringify(out);
 }
+// A backup file, and its locked diary if it has one. `keys` are this browser's when it's the same lock.
+export function lookIn(raw) {
+  let file; try { file = JSON.parse(raw); } catch { file = null; }
+  if (!file || file.app !== 'writer-app' || !Array.isArray(file.books)) throw new Error('not a backup');
+  const its = file.lock ? locks.lockFrom(file.lock) : null, sealed = its ? list(file.sealed).map(locks.sealedFrom).filter(Boolean) : [];
+  const bad = list(file.sealed).length - sealed.length; // nothing in the file says how to open these
+  return { file, lock: its, sealed, bad, diary: sealed.length > 0 || list(file.scenes).some(s => s && s.book === 'diary'), same: !!its && !!lock && its.key === lock.key };
+}
+// The same file with its diary in the clear, or without any diary. Null when the passcode isn't the one.
+export async function withDiary(b, secret) {
+  const k = b.same && keys ? keys : await locks.unlock(b.lock, secret);
+  if (!k) return null;
+  const open = (await Promise.all(b.sealed.map(x => locks.unseal(k, x)))), bad = b.bad + open.filter(x => !x).length, more = s => open.filter(x => x && x[0] === s).map(x => x[1]);
+  return { ...b, keys: k, bad, file: { ...b.file, scenes: [...list(b.file.scenes), ...more('scenes')], drafts: [...list(b.file.drafts), ...more('drafts')] } };
+}
+export const withoutDiary = b => ({ ...b, sealed: [], bad: 0, file: { ...b.file, scenes: list(b.file.scenes).filter(s => s && s.book !== 'diary') } });
 
 const text = (v, max = 5e6) => typeof v === 'string' ? v.slice(0, max) : '';
 const num = v => Number.isFinite(v) ? v : 0;
@@ -88,8 +198,8 @@ const cleanDraft = (d, scene, book) => {
 //   - a diary page goes back to its day; if that day has other words now, it becomes an older version of the page
 // `here` is what this browser has: { books, pages, drafts }.
 export function readBackup(raw, here = {}) {
-  let file;
-  try { file = JSON.parse(raw); } catch { file = null; }
+  let file = raw;
+  if (typeof raw === 'string') try { file = JSON.parse(raw); } catch { file = null; }
   if (!file || file.app !== 'writer-app' || !Array.isArray(file.books)) throw new Error('not a backup');
   const ours = { books: list(here.books), pages: list(here.pages), drafts: list(here.drafts) };
   const taken = new Set([...ours.books, ...ours.pages, ...ours.drafts].map(x => x.id)), items = [], added = { novels: 0, documents: 0, days: 0 };

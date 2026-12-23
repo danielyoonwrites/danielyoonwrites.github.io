@@ -4,6 +4,7 @@ import * as store from './store.js';
 import * as app from './app.js';
 import { cur } from './app.js';
 import * as route from './route.js';
+import { newLock, weak, samePasscode, asCode, showCode } from './lock.js';
 import { KINDS, NOTES, isNote, isUsed, kindOf, pageKind, pageName, bookName, hasWords, links } from './kinds.js';
 import { compare, paragraphHistory, countWords } from './words.js';
 import { $, h, n, when, longDate, fullDate, shortDate, dateKey, fromKey, download, fileName, toast } from './dom.js';
@@ -33,14 +34,18 @@ async function drawNow(fresh) {
   const want = first === 'page' ? id : first === 'diary' ? id === 'today' ? app.todayId() : store.pageId(id) : '';
 
   // Put down the page that was open. If it can't be saved, stay on it: its words are only here.
-  if (cur.view && cur.page.id !== want && !await app.putDown()) { route.swap(app.base()); last = now(); return showPage(); }
+  if (cur.view && cur.page.id !== want && !await app.putDown()) { if (!cur.view) return; route.swap(app.base()); last = now(); return showPage(); }
   last = at;
+  if (!/^#\/lock\/(code|check)$/.test(location.hash)) making = null;
+  if (location.hash !== '#/backup') waiting = null;
+  if (first === 'diary' && store.isShut()) return showScreen(door(), fresh, was);
   const opened = onPage && !(cur.view && cur.page.id === want);
   if (onPage && !await app.openPage(want, id === 'today')) return showScreen(gone(), fresh, was);
   if (onPage) {
     dress(pageKind(cur.page, cur.book));
     if (!name) return showPage(fresh && opened);
     await app.flush();
+    if (!cur.view) return; // another tab took over
     const s = overPage[name] && await overPage[name](which);
     if (s) return showOver(s, fresh, was);
     route.swap(app.base()); last = now(); return showPage(); // that screen isn't for this kind of page
@@ -74,13 +79,13 @@ function fill(kind, kids, fresh) {
   box.scrollTop = fresh ? 0 : places.get(now()) || 0;
 }
 // A screen by itself.
-function showScreen({ kind, back, more, title, body, look, after }, fresh, was) {
+function showScreen({ kind, back, more, title, body, look, after, focus }, fresh, was) {
   dress(kind);
   $('stage').hidden = true; document.body.classList.remove('open'); document.body.classList.add('full'); opener = null;
   fill('screen', [
     h('nav', { class: 'bar' }, h('a', { class: 'up', href: back[0] }, h('span', {}, back[1])), more && h('a', { href: more }, 'More')),
     h('div', { class: `in ${look || ''}` }, h('h1', { id: 'heading', tabindex: '-1' }, title), body), ...(after ? [after] : [])], fresh);
-  if (was !== now()) $('heading').focus({ preventScroll: true });
+  if (was !== now()) (focus || $('heading')).focus({ preventScroll: true });
 }
 // A screen over the page: all of a phone, or a column beside the page on a computer.
 function showOver({ back, title, body }, fresh, was) {
@@ -153,7 +158,7 @@ async function cover() {
     h('div', { class: 'kinds' },
       choice('document', 'Document', documents.length ? n(documents.length, 'document') : 'One page', documents.length ? '#/documents' : null, () => start('document')),
       choice('novel', 'Novel', novels.length > 1 ? n(novels.length, 'novel') : novels.length ? `${bookName(novels[0])}: ${chapters(novels[0]).toLowerCase()}` : 'Chapters and notes', novels.length > 1 ? '#/novels' : novels.length ? `#/novel/${novels[0].id}` : null, () => start('novel')),
-      choice('diary', 'Diary', today ? `Today: ${n(countWords(today.text), 'word')}` : days.length ? `${n(days.length, 'day')} so far` : 'A page a day', '#/diary/today')),
+      choice('diary', 'Diary', store.isShut() ? 'Locked' : today ? `Today: ${n(countWords(today.text), 'word')}` : days.length ? `${n(days.length, 'day')} so far` : 'A page a day', '#/diary/today')),
     home && h('a', { class: 'resume', href: `#/page/${latest.id}`, 'data-kind': kindOf(home) }, h('span', {}, 'Keep writing'), h('strong', {}, pageName(latest, home)), kindOf(home) === 'novel' && h('span', {}, `in ${bookName(home)}`)),
     h('p', { class: 'foot' }, h('a', { href: '#/settings' }, 'Settings and backup'))),
   h('div', { class: 'machine', 'aria-hidden': 'true' })];
@@ -219,11 +224,157 @@ const screens = {
       flip('sound', 'Key sounds', 'Keys, and a bell near the end of a line.'),
       h('h2', {}, 'Keep it safe'),
       h('p', {}, 'Everything you write stays in this browser, on this device. It’s never sent to anyone, so nobody can get it back for you if it’s lost. A backup is one file with everything in it: novels, notes, documents, drafts and your diary.'),
-      h('p', {}, 'There’s no lock. Anyone who can use this browser, or who gets the backup file, can read what you wrote.'),
+      h('p', {}, store.hasLock() ? 'The diary is locked, here and in the backup file. Your novels, notes and documents aren’t: anyone who can use this browser, or who gets the file, can read those.' : 'The diary has no lock yet. Anyone who can use this browser, or who gets the backup file, can read everything in it.'),
+      link('#/lock', store.hasLock() ? 'The diary’s lock' : 'Lock the diary'),
+      oldBackup(),
       small(app.settings.backedUp ? `Last backup: ${when(app.settings.backedUp)}` : 'No backup yet.'),
       acts(button('Save a backup', saveBackup, 'main'), button('Open a backup', () => file.click()), file)] };
   },
+
+  lock(step) { const start = store.hasLock() ? 'on' : 'new', s = step && lockScreens[step] && lockScreens[step](); if (step && !s) route.swap('#/lock'); return s || lockScreens[start](); },
+  backup: () => waiting && backupScreen(),
 };
+
+// ---- The diary's lock ----
+let making = null; // a new lock, or a new recovery code, until it's on paper
+let waiting = null; // a backup with a diary in it, until its passcode is typed
+// A form that says what's wrong right under it. `does` gives back what's wrong, or nothing.
+function ask(label, fields, does) {
+  const wrong = h('p', { class: 'wrong', role: 'alert' }), send = h('button', { class: 'main', type: 'submit' }, label);
+  return h('form', { class: 'ask', novalidate: true, onsubmit: async e => {
+    e.preventDefault();
+    if (busy) return;
+    busy = true; send.disabled = true; wrong.textContent = '';
+    let no = '';
+    try { no = await does(...fields.map(f => f.box.value)); } catch (err) { console.error(err); no = 'That didn’t work, and nothing changed. Try once more.'; }
+    busy = false; send.disabled = false;
+    if (no) { wrong.textContent = no; fields[0].box.focus(); }
+  } }, fields.map(f => f.row), wrong, acts(send));
+}
+// "Show" puts what's typed under the box. The box itself stays a passcode box, so the phone's keyboard
+// doesn't learn the words. "one-time-code" is there to keep Chrome from offering to save it. That's from memory and
+// not checked on a phone, so the screen says to say no.
+let fields = 0;
+function secret(label, hint) {
+  const id = `secret${++fields}`, seen = h('output', { for: id, hidden: true }), tell = () => { seen.textContent = box.value || ' '; };
+  const box = h('input', { id, type: 'password', autocomplete: 'one-time-code', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 200, enterkeyhint: 'done', oninput: tell });
+  const eye = h('button', { type: 'button', 'aria-pressed': 'false', 'aria-label': `Show ${label.toLowerCase()}`, onmousedown: e => e.preventDefault(), onclick: () => { seen.hidden = !seen.hidden; eye.setAttribute('aria-pressed', String(!seen.hidden)); eye.textContent = seen.hidden ? 'Show' : 'Hide'; tell(); } }, 'Show');
+  return { box, row: h('div', { class: 'field secret' }, h('label', { for: id }, label), h('div', {}, box, eye), seen, hint && small(hint)) };
+}
+function codeBox(label = 'Recovery code') {
+  const id = `secret${++fields}`, box = h('input', { id, type: 'text', class: 'code', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', maxlength: 40, enterkeyhint: 'done', placeholder: 'XXXX XXXX XXXX XXXX' });
+  return { box, row: h('div', { class: 'field' }, h('label', { for: id }, label), box) };
+}
+const twice = (one, two) => weak(one) || (samePasscode(one, two) ? '' : 'The two passcodes aren’t the same. Tap “Show” to compare them.');
+const NOTIT = 'That isn’t the passcode. Capitals don’t matter, but every letter does.';
+const oldBackup = () => store.hasLock() && app.settings.backedUp > 0 && app.settings.backedUp < store.lockMade() && h('p', { class: 'warn' }, `Your last backup, from ${when(app.settings.backedUp)}, isn’t locked. Anyone who opens that file can read the diary in it. Save a new backup, then delete the older files.`);
+const toDiary = async () => { await go('#/'); await go('#/diary/today'); };
+
+function door() {
+  const box = secret('Passcode');
+  return { kind: 'diary', back: ['#/', 'Home'], title: 'Your diary is locked', focus: box.box, body: [
+    ask('Open the diary', [box], async typed => { if (!await app.openDiary(typed)) return NOTIT; await draw(true); }),
+    link('#/lock/forgot', 'Forgot the passcode?')] };
+}
+const lockScreen = (title, body, more = {}) => ({ kind: 'diary', back: ['#/lock', 'The lock'], title, body, ...more });
+const upFromLock = () => { const from = route.before(); return from.startsWith('#/diary') ? [from, 'Diary'] : ['#/settings', 'Settings']; };
+const lockScreens = {
+  new() {
+    if (store.hasLock()) return lockScreens.on();
+    const one = secret('Passcode', 'A few words that don’t go together are easy to remember and hard to guess.'), two = secret('The same passcode again');
+    return lockScreen('Lock the diary', [
+      h('p', {}, 'Your passcode scrambles the diary. Without it, nobody can read your pages, here or in a backup file.'),
+      h('p', { class: 'warn' }, 'Next you get a recovery code to write down. If you ever lose both the passcode and the code, the diary is gone for good. Nobody can bring it back.'),
+      ask('Next', [one, two], async (a, b) => { const no = twice(a, b); if (no) return no; making = await newLock(a); await go('#/lock/code'); }),
+      small('If Chrome offers to save the passcode, say no. Anyone holding your phone could open the diary with it.')], { back: upFromLock() });
+  },
+  code() {
+    if (!making) return null;
+    return lockScreen('Write this down', [
+      h('p', {}, 'This is your recovery code. If you forget the passcode, it opens the diary.'),
+      h('p', { class: 'bigcode' }, showCode(making.code).split(' ').map(x => h('span', {}, x))),
+      h('p', {}, 'Write it on paper, and keep the paper somewhere safe at home. Don’t keep it on this phone.'),
+      acts(button('I wrote it down', () => go('#/lock/check'), 'main'))]);
+  },
+  check() {
+    if (!making) return null;
+    const box = codeBox('The code, from your paper');
+    return lockScreen('Check your paper', [
+      h('p', {}, 'Type the code from your paper, to be sure that it’s right. Spaces and capitals don’t matter.'),
+      ask(making.keep ? 'Use this code' : 'Lock the diary', [box], async typed => {
+        if (asCode(typed) !== making.code) return 'That isn’t the same code. Check each group of four, or go back and look at it again.';
+        const m = making;
+        if (m.keep) { await m.keep(); making = null; await go('#/lock'); return void toast('The new code works now. Throw the old one away.'); }
+        await app.turnOnLock(m.lock, m.keys); making = null; await toDiary(); toast('The diary is locked. Open it with your passcode.');
+      })], { back: ['#/lock/code', 'The code'], focus: box.box });
+  },
+  on() {
+    if (!store.hasLock()) return lockScreens.new();
+    return lockScreen('The diary’s lock', [
+      h('p', {}, 'The lock is on. The diary locks by itself when you close the app, or after five minutes in another app or with the screen off.'),
+      !store.isShut() && acts(button('Lock now', lockNow, 'main')),
+      oldBackup(),
+      link('#/lock/passcode', 'Change the passcode'), link('#/lock/renew', 'Get a new recovery code'), link('#/lock/forgot', 'Forgot the passcode?'), link('#/lock/off', 'Take the lock off')], { back: upFromLock() });
+  },
+  passcode() {
+    if (!store.hasLock()) return null;
+    const old = secret('Passcode now'), one = secret('New passcode'), two = secret('The new one again');
+    return lockScreen('Change the passcode', [
+      ask('Change it', [old, one, two], async (o, a, b) => { const no = twice(a, b); if (no) return no; if (!await store.changePasscode(o, a)) return NOTIT; await go('#/lock'); toast('The passcode is changed. Your recovery code still works.'); }),
+      small('Backup files you saved before still open with the old passcode.')]);
+  },
+  renew() {
+    if (!store.hasLock()) return null;
+    const box = secret('Passcode');
+    return lockScreen('A new recovery code', [
+      h('p', {}, 'Get a new one if you lost the paper, or if somebody saw it. The old code stops working here, but it still opens backup files you saved before.'),
+      ask('Next', [box], async typed => { const made = await store.newCode(typed); if (!made) return NOTIT; making = made; await go('#/lock/code'); })]);
+  },
+  off() {
+    if (!store.hasLock()) return null;
+    const box = secret('Passcode');
+    return lockScreen('Take the lock off?', [
+      h('p', {}, 'Your pages stay. But anyone who can use this browser can read them again, and so can anyone who gets a new backup file.'),
+      ask('Take it off', [box], async typed => { const off = await app.turnOffLock(typed); if (!off) return NOTIT; if (off !== true) return `${n(off, 'saved page')} couldn’t be opened, so the lock stays on. Nothing was deleted.`; await go('#/'); toast('The lock is off.'); })]);
+  },
+  forgot() {
+    if (!store.hasLock()) return null;
+    const code = codeBox(), one = secret('New passcode'), two = secret('The new one again');
+    return lockScreen('Forgot the passcode?', [
+      h('p', {}, 'Use the recovery code from your paper, and choose a new passcode.'),
+      ask('Open the diary', [code, one, two], async (c, a, b) => {
+        const no = twice(a, b); if (no) return no;
+        if (!await store.changePasscode(c, a)) return 'That isn’t the recovery code. Check each group of four.';
+        await app.openDiary(a); await toDiary(); toast('Your new passcode is set. The same recovery code still works.');
+      }),
+      h('details', {}, h('summary', {}, 'Lost the code too?'), h('p', {}, 'Then nobody can open this diary. You can delete it and start an empty one.'), link('#/lock/delete', 'Delete the locked diary'))],
+      { back: store.isShut() && route.before().startsWith('#/diary') ? ['#/diary/today', 'Diary'] : ['#/lock', 'The lock'] });
+  },
+  delete() {
+    if (!store.hasLock()) return null;
+    return lockScreen('', [], sure('#/lock/forgot', 'Delete the locked diary?', 'This deletes every page in the diary, for good. If you find the passcode or the code one day, a backup file you saved before can still bring the pages back.',
+      'Delete it', async () => { await app.deleteDiary(); await go('#/'); toast('The diary is deleted. A new one starts empty.'); }));
+  },
+};
+async function lockNow() {
+  if (await app.lockDiary()) { await go('#/'); return toast('The diary is locked.'); }
+  if (cur.view) await go(app.base());
+  toast('This page couldn’t be saved, so the diary is still open.');
+}
+
+// A backup whose diary needs a passcode before it can come in: this browser's, the backup's own, or one after the other.
+function backupScreen() {
+  const mine = store.isShut(), box = secret('Passcode'), leave = button('Leave the diary out', () => bringIn(store.withoutDiary(waiting)).catch(noLuck));
+  const next = async () => { if (waiting.sealed.length && !waiting.same && !waiting.keys) await draw(true); else return bringIn(waiting); };
+  return { kind: 'diary', back: ['#/settings', 'Settings'], title: mine ? 'Open your diary first' : 'This backup’s diary is locked', focus: box.box, body: [
+    h('p', {}, mine ? 'There are diary pages in this backup. Type the passcode you use here now.' : 'Type the passcode it had when you saved this file. Its recovery code works too.'),
+    ask(mine ? 'Open the diary' : 'Open the backup', [box], async typed => {
+      if (mine) { if (!await app.openDiary(typed)) return NOTIT; return next(); }
+      const open = await store.withDiary(waiting, typed);
+      if (!open) return 'That doesn’t open this file. Try the passcode you had back then, or the recovery code.';
+      return bringIn(open);
+    }), acts(leave)] };
+}
 
 const inNovel = {
   chapters({ book, chapters, out }) {
@@ -350,7 +501,7 @@ const overPage = {
   // ---- The ways out ----
   more() {
     const { page, book } = cur, kind = pageKind(page, book), at = app.base(), settings = link('#/settings', 'Settings and backup'), versions = link(`${at}/drafts`, 'Older versions of this page');
-    if (kind === 'diary') return { title: 'More', body: [versions, settings, acts(button('Save the diary as a text file', exportDiary)), page.edited > 0 && link(`${at}/tear`, 'Tear out this page')] };
+    if (kind === 'diary') return { title: 'More', body: [store.hasLock() && acts(button('Lock now', lockNow, 'main')), versions, link('#/lock', store.hasLock() ? 'The diary’s lock' : 'Lock the diary'), settings, acts(button('Save the diary as a text file', exportDiary)), page.edited > 0 && link(`${at}/tear`, 'Tear out this page')] };
     if (isNote(page)) return { title: 'More', body: [versions, settings, link(`${at}/delete`, `Delete this ${kind}`)] };
     if (kind === 'document') return { title: 'More', body: [link(`${at}/record`, 'How this document was written'), settings, acts(button('Save it as a text file', exportDocument)), link(`${at}/delete`, 'Delete this document')] };
     return { title: 'More', body: [link(`#/novel/${book.id}/chapters`, 'All chapters'), link(`#/novel/${book.id}/record`, 'How this novel was written'), settings, acts(button('Save the novel as a text file', () => exportNovel(book.id)))] };
@@ -433,6 +584,7 @@ async function exportDiary() {
   const pages = (await store.diaryPages()).filter(p => p.text.trim()).reverse();
   if (!pages.length) return toast('Your diary is empty so far.');
   download(`Diary ${dateKey()}.txt`, pages.map(p => `${fullDate(fromKey(p.date))}\n\n${spaced(p.text)}\n`).join('\n\n'), 'text/plain');
+  if (store.hasLock()) toast('This text file isn’t locked. Anyone who opens it can read your diary.');
 }
 const monthOf = key => fromKey(`${key}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 async function saveBackup() {
@@ -442,12 +594,24 @@ async function saveBackup() {
 }
 async function restore(file) {
   if (!file) return;
-  try {
-    const { items, added, empty } = store.readBackup(await file.text(), { books: await store.all('books'), pages: await store.all('scenes'), drafts: await store.all('drafts') });
-    if (!items.length) return toast(empty ? 'There’s nothing in that backup.' : 'Everything in that backup is already here.');
-    await store.save(items);
-    const came = [[added.novels, 'novel'], [added.documents, 'document'], [added.days, 'diary page']].filter(([many]) => many).map(([many, name]) => n(many, name));
-    await go('#/');
-    toast(`Added from the backup: ${came.length > 1 ? `${came.slice(0, -1).join(', ')} and ${came[came.length - 1]}` : came[0]}.`);
-  } catch { toast('That file isn’t a backup from this app, so nothing changed.'); }
+  try { waiting = store.lookIn(await file.text()); } catch { return toast('That file isn’t a backup from this app, so nothing changed.'); }
+  if (waiting.diary && (store.isShut() || waiting.sealed.length && !waiting.same)) return go('#/backup');
+  await bringIn(waiting).catch(noLuck);
+}
+const noLuck = () => toast('That backup couldn’t be saved here, and nothing changed.');
+// Adds what's in a backup. A locked diary keeps its lock: if this browser has none, the lock comes along.
+async function bringIn(b) {
+  if (b.sealed.length && !b.keys) b = await store.withDiary(b);
+  const { items, added, empty } = store.readBackup(b.file, { books: await store.all('books'), pages: await store.all('scenes'), drafts: await store.all('drafts') });
+  const lockToo = !!b.keys && !store.hasLock() && items.some(([, v]) => v.book === 'diary');
+  if (lockToo) await app.turnOnLock({ ...b.lock, made: Date.now() }, b.keys, true); // the date tells which backup files are older than the lock here
+  if (items.length) try { await store.save(items); } catch (e) {
+    if (!lockToo) throw e;
+    return 'The backup’s pages couldn’t be saved, but the diary here is locked now, with the backup’s passcode. Try once more.';
+  }
+  waiting = null;
+  await go(items.length ? '#/' : '#/settings');
+  const came = [[added.novels, 'novel'], [added.documents, 'document'], [added.days, 'diary page']].filter(([many]) => many).map(([many, name]) => n(many, name));
+  toast([items.length ? `Added from the backup: ${came.length > 1 ? `${came.slice(0, -1).join(', ')} and ${came[came.length - 1]}` : came[0]}.` : empty ? 'There’s nothing in that backup.' : 'Everything in that backup is already here.',
+    lockToo && 'The diary is locked with the backup’s passcode.', b.bad > 0 && `${n(b.bad, 'saved page')} in it couldn’t be opened.`].filter(Boolean).join(' '));
 }
