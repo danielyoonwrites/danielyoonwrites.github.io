@@ -1,7 +1,7 @@
 # Where it stands (December 23, 2026)
 
 - The page for parents is built in the Quiet look, on the branch `claude/festive-goldberg-dt82tj`. No pull request yet, so nothing is live.
-- 69 checks pass, with the preview's ratings and with the real ones. The TMDB token works: 289 titles looked up in 3 seconds, and all 50 that could be compared with another source had the same rating. Of 310 titles, 189 can show, 70 or so are hidden for their rating, and about 50 have none, so they stay hidden.
+- 69 checks pass, with the preview's ratings and with the real ones. The TMDB token works: 289 titles looked up in 3 seconds, and all 50 that could be compared with another source had the same rating. Of the 289, 184 can show, 54 are hidden for their rating, and 51 have none, so they stay hidden too.
 - Not seen yet: real posters (that site is blocked here), a real phone, Safari, the daily run on GitHub, Movie of the Night's Terms & Conditions, TMDB's live pages.
 
 ## Waiting on Dan
