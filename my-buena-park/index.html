@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=4649380c"></script>
+<script src="cities/buena-park.js?v=d08f7255"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -308,7 +308,7 @@ const T = {
     upcoming:(d,w)=>`Next trash holiday: ${d}, ${w}.`},
   es:{skip:"Ir al contenido",unofficial:"No oficial",bigText:"A+, letra más grande",languages:"Idioma",emergency:"Emergencia",menu:"Menú principal",sos:"¿Emergencia? Policía, bomberos o ayuda médica.",sosCall:"Llamar al 911",
     home:"Inicio",back:"Volver al inicio",tabBus:"Autobús",tabCall:"Teléfono",tabReport:"Reportar",numbers:"Teléfonos",report:"Reportar un problema",groups:"Grupos cívicos",events:"Eventos y noticias",transit:"Transporte",library:"Biblioteca",services:"Todos los servicios",about:"Acerca de esta app",
-    search:"Buscar (ej.: pagar el agua)",today:"Esta semana",trash:"Recolección de basura",noDelay:"Esta semana no hay retraso por días festivos.",
+    search:"Buscar (ej.: basura)",today:"Esta semana",trash:"Recolección de basura",noDelay:"Esta semana no hay retraso por días festivos.",
     weather:"El tiempo",nws:"Servicio Nacional de Meteorología",wxAsk:"Revisando si hay alertas del tiempo…",wxNone:(c)=>`No hay alertas del tiempo para ${c} en este momento.`,wxMissed:"No se pudo revisar si hay alertas del tiempo.",wxRetry:"La app seguirá intentándolo. También puede ver la página del pronóstico (en inglés).",forecast:"Página del pronóstico",
     wxLevels:["Está ocurriendo o se espera pronto. Tome acción para protegerse.","Es posible, pero no hay certeza. Prepárese.","Es menos grave que un aviso (Warning), pero puede ser peligroso si no tiene cuidado."],wxPart:(c)=>`Cubre solo una parte de ${c}.`,wxUntil:(d)=>`Vigente hasta: ${d}`,wxNoEnd:"sin hora de fin anunciada",wxIssued:(d)=>`Se emitió: ${d}`,exact:{720:"12:00 del mediodía"},wxFull:"Qué hacer y texto completo (todo en inglés)",wxText:"El texto completo (en inglés)",
     call:"Llamar",open:"Abrir página",from:"Fuente",checked:(d)=>`consultado: ${d}`,dash:"–",results:"Resultados",found:(n)=>`Resultados: ${n}`,noResults:"Nada en esta app coincide con eso.",noneHelp:"Llame al Ayuntamiento o busque en el sitio de la ciudad (en inglés).",moreHelp:"¿No es lo que necesita? Llame al Ayuntamiento o busque en el sitio de la ciudad (en inglés).",citySearch:"Buscar en el sitio de la ciudad",
@@ -830,7 +830,7 @@ const WEAK=set(`license licenses permit permits pay payment payments bill bills 
   주민 거리 도로 길 동네 집 주택 마당 이웃 이웃집 차 차량 자동차 주차 주차장 신고 문제 고장 고장난 파손 보수 수리 큰 무료 카드 사람 불법 무단 위반 의료 교통 검사
   갱신 발급 연장 관리 시설 지원 교육 활동 회사 업체 계획 참여 공사 건물 보호소 쉼터 쉘터 단체 고지서 청구서 개통 제거 기록 병원 설치 물질 틀린 잘못된 상황 검색 코드`);
 // Common words for things this app doesn't have, which look like words it knows
-const OTHER=set(`park parks cat cats rat rats medi gas pest pests insect insects garage garages flight cal concern concerns concerned concept convert converter concrete
+const OTHER=set(`park parks cat cats rat rats medi gas pest pests insect insects garage garages flight cal concern concerns concerned concept convert converter concrete addiction addict
   fuegos voto votos vote gato gatos 개 벌 술 약 쥐 시민권 영주권 주사기 어린이집 자동차 필요`);
 const KOREAN=/^\p{sc=Hangul}+$/u,CITY=new RegExp([...Object.values(C.name),...C.alsoCalled].join("|").toLowerCase(),"g");
 // Korean, letter by letter, the way it's typed: 쓰렉, on the way to 쓰레기, is ㅆㅡㄹㅔㄱ.
@@ -855,11 +855,12 @@ function slips(a,b){
   }
   return old[b.length];
 }
-// Is one a typing mistake for the other? Endings don't count, and a short word is let through only when two letters traded places
-// or one is missing, because too many short words are one letter apart ("stone" and "stove").
+// Is one a typing mistake for the other? Endings don't count, because "cooking" is only one letter away from "choking." A short word
+// is let through only when two letters traded places, or when one was added or dropped before the same ending ("recyling").
 function mistyped(typed,word,l){
   const [a,b]=[typed,word].map(w=>heard(one(w).replace(/(ing|ed|er|or|ion|ar|ir)$/,""),l)),size=a.length,swapped=size===b.length&&[...a].sort().join()===[...b].sort().join();
-  return size>3&&a[0]===b[0]&&slips(a,b)<=(l==="ko"?(size>11?2:size>7?1:0):size>9?2:size>6||size>5&&b.length>size||size>4&&swapped?1:0);
+  const near=size>4&&typed.length>7&&size!==b.length&&typed.length-size===word.length-b.length;
+  return size>3&&a[0]===b[0]&&slips(a,b)<=(l==="ko"?(size>11?2:size>7?1:0):size>9?2:size>6||size>5&&b.length>size||size>4&&swapped||near?1:0);
 }
 // Everything that can be found, and every word that finds something, by language. Made the first time someone searches.
 let things;const WORDS={en:new Set(),es:new Set(),ko:new Set()};
