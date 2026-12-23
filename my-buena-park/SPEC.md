@@ -19,13 +19,13 @@ It's built as a template. A later city gets its own "city pack" (one file of fac
 ## Screens
 The top of every screen has "Unofficial," a button for larger text (A+), the three languages, and the screen's name. A bar stays at the bottom: Home, Bus, Phone, and Report. Every screen but Home also has a way back at the top left. On a bus screen it goes back to the stops.
 1. Home: a photo with the date and the app's name on it, search, 911, eight colored buttons, "This week" (any holiday trash delay, and the weather), a card for the next bus, whose button looks for stops nearby right away, and, on a phone, a card that adds the app to its home screen. A weather warning goes right under 911, above the buttons.
-2. Phone numbers: 11 non-emergency numbers and the three fire stations that serve the city.
-3. Report a problem: 10 choices that open to show who to contact.
+2. Phone numbers: 988, the Suicide and Crisis Lifeline, then 11 local numbers, City Hall's with its hours or the day it opens again after a holiday, and the three fire stations that serve the city.
+3. Report a problem: 11 choices that open to show who to contact.
 4. Getting around: bus times, the Metrolink station and the buses that stop there, and senior rides.
 5. Library: where it is during the renovation, hours, the next five holiday changes, catalog, and calendar.
 6. Events and news: the next five library events, a link to the city's calendar, and recent city news.
 7. Civic groups: under five needs (have a say, be ready for disasters, food and housing help, students and families, service clubs and veterans).
-8. All services: 20 services, from A to Z.
+8. All services: 20 services, from A to Z in each language.
 9. About this app: unofficial notice, who made it, how to report a mistake, sources, photos, accessibility, and languages.
 
 Add to home screen, with the steps for iPhones and Android phones, opens from Home's last card and from About.
@@ -37,6 +37,25 @@ Bus times opens from the bar, from Home's bus card, and from Getting around. It'
 - On a phone held sideways, 911 moves beside the search box and the bar gets thinner, so nothing covers 911.
 - White words on a photo need a contrast of at least 4.5 to 1. The dark fade behind them is sized to the words, so it follows larger text and longer languages.
 - On a computer, the photo is a card with rounded corners, and the bar floats.
+
+## Search
+- The box at the top of Home finds 50 things by everyday words, in English, Spanish, and Korean: the app's own screens, services, problems to report, civic groups, and phone numbers. "Couch" finds the pickup for large items, "pothole" finds the street department, and "쓰레기 버리는 날" finds trash day.
+- It runs on the phone, with no AI and no outside search service. So it works without internet, and what someone types stays on the phone. One link can take the words along, "Search the city's website," and only when someone taps it.
+- How the words count:
+  - One word that points to something is enough. "How much is a passport for a baby" finds passports.
+  - Words the app doesn't know count for nothing, so a long question still works.
+  - General words, like "license" and "broken," count only when everything typed fits. "License" finds the business license, and "dog license" doesn't.
+  - Small words, like "how" and "my," count only inside a phrase, like "things to do."
+  - A few words are about something the app doesn't have, like "airport." They count against, so "airport ride" doesn't find the senior rides.
+- What it forgives: small typing mistakes, spelling by ear ("bibienda," "umo"), missing accents, one or many ("computer," "computers"), other endings ("inspectors," "quemando"), and Korean words that run together, end in "을" or "에," or show respect ("넘어지셨어요"). While someone is still typing, the beginning of a word is enough. Words in another language work too, whatever language the app is in.
+- Someone in trouble comes first:
+  - 911 is on top when someone types what it's for, like a fire or a heart attack. 988 is on top for suicide and depression, and the gas company for a smell of gas, with nothing after 988 or the gas company, not even City Hall. The red 911 bar stays above them all.
+  - Whatever else is typed, those three stay on the list. "I can't find my son at the library" shows 911 and then the library, and "fire at the airport" shows 911, although the app has nothing about airports.
+  - Anyone can be the one in trouble: "mom fell," "he fell," and "my roommate fell" are the same.
+  - Word order counts where it has to. "I lost my son" is 911, and "my son lost his library card" is the library.
+  - Everyday phrases that only sound like an emergency don't count, like a water gun, a flu shot, or fighting a parking ticket. Some others still show 911, like "stroke rehab." That's on purpose: missing a real one is worse.
+- When nothing fits, the app says so. It says when to call 911 and 988 first, because no word list has every way to say that something is wrong. Then come City Hall's number, its hours or the day it opens again after a holiday, and the link to the city's search. Under other results there's the same card without 911 and 988. The city's search finds next to nothing in Spanish or Korean, so for those words its box opens empty, ready for English ones.
+- A service or an office has the name that an official page in that language gives it, when there is one. The English name is under it, because the page it opens is in English.
 
 ## The photos
 Both are from Flickr, under Creative Commons licenses that allow a changed copy. The license asks for credit, a link to the license, and a note of what was changed. That's at the bottom of Home and in About. On the website, every page that shows the app's picture credits the lake photo too, because the picture shows it: Home, the Projects page, and the three themes.
@@ -82,9 +101,12 @@ Both are from Flickr, under Creative Commons licenses that allow a changed copy.
 - `index.html` is the whole app. `C` is the city pack. `T` holds the interface text in three languages. `SCREENS` lists the eight buttons, with each one's icon and color, and `TABS` lists the bar at the bottom.
 - `views` has one function per screen. `render()` draws the screen named after the `#` in the address, like `#numbers` or `#stop/0784`, and the top, the bar, and the bottom around it. A screen can set `top` to change its name and its way back.
 - `t("key")` gets interface text, and `L(object)` picks the language from `{en, es, ko}`. Both fall back to English. In the page's HTML, `data-t="key"` fills in the text, and `data-a="key"` fills in the label a screen reader says. `esc()` makes text from a city pack safe to put on the page: always use it.
+- Everything that can be found has `find`: its everyday words in each language, with commas between them. A `+` joins words that count only together, in any order, so "lot+size" isn't found by "size." A `>` joins words that come one right after the other, like "lost>WHO." `WHO` in a phrase stands for any person: mom, he, a friend. The app's own screens have their words in `OWN`, and the rest is in the city pack.
+- `search()` decides what fits and puts it in order, by the rules under "Search" above. `meant()` works out which listed words a typed one stands for: the same word, another form of it, one that it's the beginning of, or one with a small mistake. `pick()` finds the listed words inside a Korean word, and `asPast()` turns the respectful form of a Korean verb into the plain one. `SMALL` has the small words, `WEAK` the general ones, `OTHER` the ones that count against, and `EVERYDAY` the phrases that only sound like an emergency.
+- `hall()` gives City Hall's hours, or the day it opens again after a holiday.
 - `from(url, day)` prints the small "From: site, checked date" line. Without a day it uses the pack's own `checked` date. `credit(photo)` prints a photo's credit.
 - `still(item)` is true through the item's `until` day. City news uses it.
-- `cityNow()` reads the clock in Buena Park, wherever the phone is. A bus at 12:24 a.m. belongs to the day before, so it's stored as minute 1464.
+- `cityNow()` reads the clock in Buena Park, wherever the phone is, and `today()` is the date there. A bus at 12:24 a.m. belongs to the day before, so it's stored as minute 1464.
 - `keepUp()` runs every 20 seconds and whenever the app comes back into view. It updates the bus times, asks about the weather if it's time to, and draws Home again when the date has changed.
 - `askWeather()` asks the Weather Service, `readWarning()` takes what a card needs from one alert, and `drawWeather()` puts the cards on Home, only when something changed. What's open or in use stays that way. `NAMES` has the Spanish and Korean for each kind. A kind that isn't there shows its official English name.
 - `seek` remembers that Home's bus card was tapped, so the bus screen starts looking for stops once its times have loaded.
@@ -95,6 +117,9 @@ Both are from Flickr, under Creative Commons licenses that allow a changed copy.
 Run the checks: `node my-buena-park/tests/check.mjs`. They print the last day each list covers. After that day the app leaves the item out and keeps the link to the official page, so nothing old shows. To add more:
 - Library events: open https://www.buenaparklibrary.org/calendar?month=2027-02 (with the month you need) and add each event's page and title, except closures and board meetings.
 - City news: open https://www.buenapark.com/newslist.php and add the newest items, each with the last day it matters as `until`.
+- City Hall's holidays: its hours are on https://www.buenapark.com/residents/contact_city_hall.php. That page also says "2027 City Hall Schedule," but on December 22, 2026, those words had no link, and https://www.buenapark.com/city_departments/human_resources/employee_labor_relations/current_calendars.php had only the 2026 calendar. When the 2027 one is there, add each time that City Hall closes on a Monday, Tuesday, Wednesday, or Thursday to `closed` under `cityHall` in the city pack.
+- Search words: anything new needs `find` words in all three languages, unless something with the same phone number or page already has them. The checks say what's missing. When a search leads to the wrong thing, add the typed words to the right one. If one ordinary word inside a longer phrase leads there, join the phrase with `+`, or with `>` if the order matters. If a word looks like one the app knows but means something it doesn't have, add it to `OTHER`.
+- Before keeping a change to the search words, run the checks. `tests/searches.json` has about 2,800 searches in three groups: "trouble" has to lead to help, "everyday" mustn't lead to 911 or 988, and "first" lists what each search has to find first (under "", nothing). A word that's added for one thing can hide or move another, and these show it. When a search that someone really typed goes wrong, fix it, and add it there.
 - Links: open every one in a real browser and read what it says. A dead page can still answer as if it were fine: the city's own request page still links to an old planning form that opens and says it "does not exist."
 - Change the pack's `checked` date only after reading every page in the pack again.
 - After changing any file, run `node my-buena-park/scripts/stamp.mjs`. It puts a stamp after the name of every file that the app names, like `buena-park.js?v=a9db3351`, worked out from what's in the file. Phones that keep a copy ask for a file again only when its stamp has changed, and they use the stamp to tell whether the right file arrived. The checks fail until the stamps are right.
