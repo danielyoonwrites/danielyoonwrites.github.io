@@ -447,7 +447,7 @@ const QUIET=/(Outlook|Forecast|Administrative Message|Test|Test Message)$/; // n
 // A kind that isn't here stays in English.
 const NAMES={
   "Tornado Warning":["Aviso de Tornado","토네이도"],"Tornado Watch":["Vigilancia de Tornado","토네이도"],
-  "Severe Thunderstorm Warning":["Aviso de Tormentas Eléctricas Severas","강한 뇌우"],"Severe Thunderstorm Watch":["Vigilancia de Tormentas Eléctricas Severas","강한 뇌우"],
+  "Severe Thunderstorm Warning":["Aviso de Tormentas Eléctricas Severas","심각한 뇌우"],"Severe Thunderstorm Watch":["Vigilancia de Tormentas Eléctricas Severas","심각한 뇌우"],
   "Flash Flood Warning":["Aviso de Inundaciones Repentinas","돌발 홍수"],"Flash Flood Watch":["Vigilancia de Inundaciones Repentinas","돌발 홍수"],
   "Flood Warning":["Aviso de Inundaciones","홍수"],"Flood Watch":["Vigilancia de Inundaciones","홍수"],"Flood Advisory":["Advertencia de Inundaciones","홍수"],
   "High Wind Warning":["Aviso de Vientos Fuertes","강풍"],"High Wind Watch":["Vigilancia de Vientos Fuertes","강풍"],"Wind Advisory":["Advertencia de Viento","강풍"],
@@ -852,9 +852,8 @@ const WEAK=set(`license licenses permit permits pay payment payments bill bills 
   갱신 발급 연장 가스 관리 시설 지원 교육 활동 회사 업체 계획 참여 공사 건물 보호소 쉼터 쉘터 단체 고지서 청구서 개통 제거 기록 병원 설치 물질 틀린 잘못된 상황 검색 코드
   into drugs drogas venta ventas descompuesto descompuesta español 힘들 copy copies copia copias 복사`);
 // Common words for things this app doesn't have, which look like words it knows
-const OTHER=set(`park parks cat cats rat rats medi pest pests insect insects garage garages flight cal concern concerns concerned concept convert converter concrete addiction addict
-  fuegos voto votos vote gato gatos 개 벌 술 약 쥐 시민권 영주권 주사기 어린이집 자동차 필요
-  guard guards airport aeropuerto 공항 파티 wheels fireworks scan fingerprint fingerprints huellas 지문 church churches christian iglesia cristiana 교회 아이디 아이스`);
+const OTHER=set(`cat cats rat rats insect insects concern concerns concerned concept convert converter addiction vote guard guards airport scan christian
+  fuegos aeropuerto 개 벌 술 약 공항 파티 시민권 주사기 어린이집 아이디 아이스 cal`);
 const KOREAN=/^\p{sc=Hangul}+$/u,CITY=new RegExp([...Object.values(C.name),...C.alsoCalled].join("|").toLowerCase(),"g");
 // Korean, letter by letter, the way it's typed: 쓰렉, on the way to 쓰레기, is ㅆㅡㄹㅔㄱ.
 const FIRST=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],MIDDLE="ㅏ,ㅐ,ㅑ,ㅒ,ㅓ,ㅔ,ㅕ,ㅖ,ㅗ,ㅗㅏ,ㅗㅐ,ㅗㅣ,ㅛ,ㅜ,ㅜㅓ,ㅜㅔ,ㅜㅣ,ㅠ,ㅡ,ㅡㅣ,ㅣ".split(","),LAST=",ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ".split(",");
