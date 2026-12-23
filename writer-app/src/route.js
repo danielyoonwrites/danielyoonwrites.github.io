@@ -8,6 +8,8 @@
 //                               /more /record /delete its other screens
 //   #/page/ID  #/diary/today    a page to write on; /notes /drafts /more and others open over it
 //   #/settings
+//   #/lock                      the diary's lock; /new /code /check turn it on, /passcode /renew /forgot /off /delete change it
+//   #/backup                    a backup file whose diary needs a passcode
 let draw = async () => {}, arrived = null;
 export const now = () => location.hash || '#/';
 const trail = () => history.state && Array.isArray(history.state.trail) ? history.state.trail : [];

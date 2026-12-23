@@ -4,7 +4,8 @@ import { EditorState } from '@codemirror/state';
 import { history, undo, redo } from '@codemirror/commands';
 import { marks, marksExtension, outside } from '../src/marks.js';
 import { compare, changesBetween, countWords, paragraphHistory } from '../src/words.js';
-import { readBackup } from '../src/store.js';
+import { readBackup, lookIn, withDiary, withoutDiary } from '../src/store.js';
+import * as locks from '../src/lock.js';
 import { KINDS, pageKind, pageName, bookName, kindOf, links } from '../src/kinds.js';
 let good = 0, bad = 0;
 const is = (name, got, want) => { const a = JSON.stringify(got), b = JSON.stringify(want); if (a === b) good++; else { bad++; console.log(`FAILED ${name}\n  got  ${a}\n  want ${b}`); } };
@@ -95,13 +96,51 @@ is('links in a page', links('See https://a.example/b_(c)?d=1, (www.b.example/x) 
 is('every kind has its words', Object.values(KINDS).every(k => k.many && k.hint && k.start), true);
 // The diary in a backup: pages go back to their days, and never over other words.
 const dp = (date, text, more = {}) => ({ id: `diary ${date}`, book: 'diary', date, title: '', text, marks: { ghosts: [], added: [], count: {} }, draft: 1, edited: 9, removed: 0, ...more });
-const withDiary = { ...file, scenes: [...file.scenes, dp('2026-12-20', 'One'), dp('2026-12-21', 'Two'), dp('2026-13', 'Bad date'), { id: 'x', book: 'diary', text: 'No date' }], drafts: [...file.drafts, { id: 'q', scene: 'diary 2026-12-21', book: 'diary', at: 4, text: 'Tw', auto: true }, { id: 'q2', scene: 'diary 2026-12-21', book: 'diary', at: 5, text: 'Two', auto: true }] };
-const read = here => { const r = readBackup(JSON.stringify(withDiary), here); return [r.added.days, r.items.filter(i => i[1].book === 'diary').map(([s, v]) => `${s}: ${v.id.startsWith('diary') ? v.id.slice(6) : v.scene.slice(6)} ${v.text}`)]; };
+const alsoDiary = { ...file, scenes: [...file.scenes, dp('2026-12-20', 'One'), dp('2026-12-21', 'Two'), dp('2026-13', 'Bad date'), { id: 'x', book: 'diary', text: 'No date' }], drafts: [...file.drafts, { id: 'q', scene: 'diary 2026-12-21', book: 'diary', at: 4, text: 'Tw', auto: true }, { id: 'q2', scene: 'diary 2026-12-21', book: 'diary', at: 5, text: 'Two', auto: true }] };
+const read = here => { const r = readBackup(JSON.stringify(alsoDiary), here); return [r.added.days, r.items.filter(i => i[1].book === 'diary').map(([s, v]) => `${s}: ${v.id.startsWith('diary') ? v.id.slice(6) : v.scene.slice(6)} ${v.text}`)]; };
 is('a diary comes back to an empty app', read({}), [2, ['scenes: 2026-12-20 One', 'scenes: 2026-12-21 Two', 'drafts: 2026-12-21 Tw']]);
 is('a page with other words is left alone', read({ pages: [dp('2026-12-20', 'Mine'), dp('2026-12-21', 'Two')], drafts: [] }), [2, ['drafts: 2026-12-20 One', 'drafts: 2026-12-21 Tw']]);
 is('and nothing comes in twice', read({ pages: [dp('2026-12-20', 'Mine'), dp('2026-12-21', 'Two')], drafts: [{ scene: 'diary 2026-12-20', text: 'One' }, { scene: 'diary 2026-12-21', text: 'Tw' }] }), [0, []]);
 is('an emptied page takes its words back', read({ pages: [dp('2026-12-20', '')], drafts: [] })[1][0], 'scenes: 2026-12-20 One');
-is('the diary never comes in as a book', after(withDiary).books.map(b => b.title), ['T']);
+is('the diary never comes in as a book', after(alsoDiary).books.map(b => b.title), ['T']);
 is('an empty backup', [readBackup('{"app":"writer-app","books":[null]}').items, readBackup('{"app":"writer-app","books":[]}').empty, readBackup(JSON.stringify(file)).empty], [[], true, false]);
 for (const f of ['', 'hello', '{}', '[]', '{"app":"writer-app"}']) { let no = false; try { readBackup(f); } catch { no = true; } is(`not a backup: ${f}`, no, true); }
+// The diary's lock: what opens it, what doesn't, and what a scrambled page gives away.
+{
+  const { lock, keys, code } = await locks.newLock('River stone  Lamp'), opens = async (l, x) => !!await locks.unlock(l, x), shown = locks.showCode(code);
+  is('the passcode opens it, whatever the capitals and spaces', await Promise.all(['river stone lamp', ' RIVER stone lamp ', 'River\u00a0stone lamp'].map(x => opens(lock, x))), [true, true, true]);
+  is('nothing close to it does', await Promise.all(['river stone lam', 'riverstonelamp', 'river stone lamps', '', ' '].map(x => opens(lock, x))), [false, false, false, false, false]);
+  is('the code: four groups of four, with no letters that look like others', /^[0-9A-HJKMNP-TV-Z]{4}( [0-9A-HJKMNP-TV-Z]{4}){3}$/.test(shown), true);
+  is('the code opens it, however it’s written', await Promise.all([shown, code.toLowerCase(), shown.replace(/ /g, '-'), code.replace(/0/g, 'O').replace(/1/g, 'l')].map(x => opens(lock, x))), [true, true, true, true]);
+  is('a code with one wrong letter doesn’t', await opens(lock, (code[0] === '7' ? '8' : '7') + code.slice(1)), false);
+  const made = await Promise.all(Array.from({ length: 6 }, () => locks.newLock('river stone lamp'))); is('no two locks are alike, even with the same passcode', new Set(made.flatMap(m => [m.code, m.lock.key, ...['passcode', 'code'].flatMap(w => [m.lock[w].salt, m.lock[w].iv, m.lock[w].box].map(String))])).size, 48);
+  is('a new passcode: the old one stops, the code still works', await (async () => { const l = await locks.withPasscode(lock, 'river stone lamp', 'paper boat noon'); return [await opens(l, 'paper boat noon'), await opens(l, 'river stone lamp'), await opens(l, code)]; })(), [true, false, true]);
+  is('a new code: the old one stops, the passcode still works', await (async () => { const l = await locks.withNewCode(lock, 'river stone lamp'); return [await opens(l.lock, l.code), await opens(l.lock, code), await opens(l.lock, 'river stone lamp')]; })(), [true, false, true]);
+  is('neither can be changed without one that works', [await locks.withPasscode(lock, 'nope', 'paper boat noon'), await locks.withNewCode(lock, 'nope')], [null, null]);
+  is('the browser won’t give the keys away', await Promise.all([keys.words, keys.names].map(k => crypto.subtle.exportKey('raw', k).then(() => 'gave it', () => 'no'))), ['no', 'no']);
+  is('what’s too easy to guess', ['short', '12345678901', '1234 5678 90', 'aaaaaaaaaa', 'Password123', 'iloveyou!', 'river stone lamp', '강과 돌과 등불입니다'].map(x => !!locks.weak(x)), [true, true, true, true, true, true, false, false]);
+
+  const v = { id: 'diary 2026-12-23', book: 'diary', date: '2026-12-23', text: 'Marigold. 비가 왔다. 🌧 “hard”\n\nend', marks: { ghosts: [{ pos: 2, text: 'crossed' }], added: [], count: { typed: 3 } }, edited: 5 };
+  const one = await locks.seal(keys, 'scenes', v), two = await locks.seal(keys, 'scenes', v), raw = Buffer.from(one.box);
+  is('a page comes back exactly', await locks.unseal(keys, one), ['scenes', v]);
+  is('scrambled, no word or date shows', ['Marigold', 'crossed', '2026', 'diary', 'scenes'].filter(w => raw.includes(w) || one.id.includes(w)), []);
+  is('the same page twice looks different, in the same place', [one.id === two.id, Buffer.from(two.box).equals(raw)], [true, false]);
+  const other = await locks.seal(keys, 'scenes', { ...v, id: 'diary 2026-12-22' }), bent = Uint8Array.from(one.box); bent[40] ^= 1;
+  is('a changed page, two pages swapped, and another lock’s page don’t open', [await locks.unseal(keys, { id: one.id, box: bent }), await locks.unseal(keys, { id: other.id, box: one.box }), await locks.unseal(made[0].keys, one), await locks.unseal(keys, { id: one.id, box: new Uint8Array(3) })], [null, null, null, null]);
+
+  // The emergency copy: mixed with a pad on the spot, opened with the key.
+  const pad = await locks.newPad(keys, 4000), copy = locks.mixIn(pad, v); is('the emergency copy comes back exactly, and shows nothing', [await locks.unmix(keys, copy), /Marigold|2026/.test(copy + Buffer.from(JSON.parse(copy).box, 'base64'))], [v, false]);
+  is('another lock can’t open it, and a pad that’s too small says so', [await locks.unmix(made[1].keys, copy), locks.mixIn(await locks.newPad(keys, 20), v)], [null, null]);
+
+  // In a backup file.
+  const draft = { id: 'q9', scene: 'diary 2026-12-23', book: 'diary', at: 3, text: 'Mari', auto: true };
+  const raw2 = JSON.stringify({ ...file, version: 2, lock: locks.lockText(lock), sealed: [one, await locks.seal(keys, 'drafts', draft)].map(locks.sealedText) }), b = lookIn(raw2);
+  is('a locked diary in a file', [b.sealed.length, b.diary, b.same, /Marigold|2026-12-23/.test(raw2)], [2, true, false, false]);
+  is('the wrong passcode doesn’t open the file', await withDiary(b, 'nope'), null);
+  const got = x => { const r = readBackup(x.file); return [r.added, r.items.filter(i => i[1].book === 'diary').map(i => i[1].text.slice(0, 8))]; };
+  is('the passcode does, and so does the code', [got(await withDiary(b, 'River Stone Lamp')), got(await withDiary(b, shown))], Array(2).fill([{ novels: 1, documents: 0, days: 1 }, ['Marigold', 'Mari']]));
+  is('or the diary stays out, and the rest comes', got(withoutDiary(b)), [{ novels: 1, documents: 0, days: 0 }, []]);
+  is('a page nothing can open is counted', (await withDiary(lookIn(JSON.stringify({ ...file, lock: locks.lockText(lock), sealed: [locks.sealedText(one), { id: 'x', box: 'AAAA' }, { id: 'y' }] })), code)).bad, 2);
+  is('a file whose lock is broken', (x => [x.sealed.length, x.bad])(lookIn(JSON.stringify({ ...file, lock: { passcode: 'x' }, sealed: [locks.sealedText(one)] }))), [0, 1]);
+}
 console.log(`${good} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

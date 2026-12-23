@@ -7,7 +7,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { extname } from 'node:path';
 const { chromium } = createRequire('/')('playwright');
 const root = new URL('..', import.meta.url).pathname, shots = process.argv[2];
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const server = createServer((q, r) => { const p = new URL(q.url, 'http://x').pathname, f = root + (p === '/' ? 'index.html' : p.slice(1)); if (!existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': types[extname(f)] || 'text/plain' }); r.end(readFileSync(f)); }).listen(0);
 await new Promise(ok => server.on('listening', ok));
 const URL_ = `http://localhost:${server.address().port}/`;
@@ -32,8 +32,8 @@ const tap = (p, what) => goes(p, () => (typeof what === 'string' ? p.locator(wha
 const back = p => goes(p, () => p.evaluate(() => history.back()));
 const button = (p, name) => p.locator('#panel').getByRole('button', { name, exact: true });
 const link = (p, name) => p.locator('#panel').getByRole('link', { name });
-const machine = kind => `.machine[data-kind=${kind}]`;
-const newNovel = async p => { await tap(p, machine('novel')); await tap(p, button(p, 'Add chapter')); };
+const choice = kind => `.kind[data-kind=${kind}]`, RESUME = '.resume, .chapters [aria-current=true]'; // where you stopped: on the cover, and on the novel's front page
+const newNovel = async p => { await tap(p, choice('novel')); await tap(p, button(p, 'Add chapter')); };
 const home = async p => { while (await p.evaluate(() => (location.hash || '#/') !== '#/')) { if (await p.locator('#panel').isHidden()) await tap(p, '#up'); else if (await p.locator('.over').count()) await tap(p, '.close'); else await tap(p, '.bar .up'); } };
 const page = p => p.evaluate(() => [...document.querySelectorAll('.cm-line')].map(l => { let t = ''; const walk = e => e.childNodes.forEach(c => { if (c.nodeType === 3) t += c.data; else if (c.classList.contains('ghost')) t += `[${c.textContent}]`; else if (!c.classList.contains('cm-placeholder')) walk(c); }); walk(l); return t; }).join('\n').replace(/\u200b/g, ''));
 const shot = async (p, name) => { if (shots) { await p.waitForTimeout(250); await p.screenshot({ path: `${shots}/${name}.png` }); } };
@@ -43,32 +43,43 @@ const rows = p => p.locator('#panel .rows strong').allTextContents();
 const type = async (p, t) => { for (const [i, l] of t.split('\n').entries()) { if (i) { await p.keyboard.press('Enter'); await p.waitForTimeout(60); } await p.keyboard.type(l); } };
 const press = async (p, k, n) => { while (n--) await p.keyboard.press(k); };
 const end = async p => { await p.locator('.cm-content').click(); await p.keyboard.press('Control+End'); };
-const parts_ = p => p.locator('.part .open').evaluateAll(a => a.map(x => x.children[1].textContent));
+const parts_ = p => p.evaluate(() => [document.querySelectorAll('.chapters li').length, ...[...document.querySelectorAll('.card .open span')].map(x => x.textContent)]);
 // Everything that's saved.
 const saved = p => p.evaluate(() => new Promise(ok => { const r = indexedDB.open('writer-app'); r.onsuccess = () => { const s = ['books', 'scenes', 'drafts', 'days'], t = r.result.transaction(s), out = {}; for (const x of s) t.objectStore(x).getAll().onsuccess = e => { out[x] = e.target.result; }; t.oncomplete = () => { r.result.close(); ok(out); }; }; }));
 // Moves every saved time back, as if the writing had happened earlier.
 const older = (p, ms) => p.evaluate(ms => new Promise(ok => { const r = indexedDB.open('writer-app'); r.onsuccess = () => { const t = r.result.transaction(['scenes', 'drafts', 'days'], 'readwrite'); for (const [s, k] of [['scenes', 'edited'], ['drafts', 'at']]) { const c = t.objectStore(s).openCursor(); c.onsuccess = () => { if (c.result) { const v = c.result.value; if (v[k]) v[k] -= ms; c.result.update(v); c.result.continue(); } }; } t.oncomplete = () => { r.result.close(); ok(); }; }; }), ms);
 const file = async (p, name) => { const [d] = await Promise.all([p.waitForEvent('download'), button(p, name).click()]); return [d.suggestedFilename(), readFileSync(await d.path(), 'utf8')]; };
-const cutOff = p => p.evaluate(() => [...document.querySelectorAll('#top a, #strip > *, .bar a, .bar button, .machine, .machine span, .machine strong, .part *, .acts button, .resume')].filter(e => e.getClientRects().length && !(e instanceof SVGElement)).filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + .5 || r.left < -.5 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'; }).map(e => e.id || e.className || e.textContent));
+const cutOff = p => p.evaluate(() => [...document.querySelectorAll('.bigcode, .bigcode span, .secret div, .secret button, .field input:not([type=password]), #top a, #strip > *, .bar a, .bar button, .cover h1, .kind, .kind *, .card, .card *, .chapters *, #name, .acts button, .resume')].filter(e => e.getClientRects().length).filter(e => { const r = e.getBoundingClientRect(); return r.right > innerWidth + .5 || r.left < -.5 || e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'; }).map(e => e.id || e.className || e.textContent));
+
+// Words that are too close in color to what's behind them (WCAG AA: 4.5 to 1, or 3 to 1 for big letters).
+const faint = p => p.evaluate(() => {
+  const see = c => { const [r, g, b, a = 1] = c.match(/[\d.]+/g).map(Number); return [r, g, b, a]; }, light = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((t, v, i) => t + v * [.2126, .7152, .0722][i], 0);
+  const behind = e => { for (; e; e = e.parentElement) { const c = see(getComputedStyle(e).backgroundColor); if (c[3] === 1) return c; } return [255, 255, 255, 1]; };
+  return [...document.querySelectorAll('body *')].filter(e => e.getClientRects().length && !e.closest('[aria-hidden=true], [hidden], :disabled') && [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim())).map(e => {
+    const css = getComputedStyle(e), a = light(see(css.color)), b = light(behind(e)), ratio = (Math.max(a, b) + .05) / (Math.min(a, b) + .05), big = parseFloat(css.fontSize) >= 24 || parseFloat(css.fontSize) >= 18.66 && css.fontWeight >= 700;
+    return ratio < (big ? 3 : 4.5) && `${e.textContent.trim().slice(0, 20)}: ${ratio.toFixed(1)}`;
+  }).filter(Boolean);
+});
 
 const parts = {
 async cover() {
 // ---- The first visit, on a phone ----
 let p = await fresh(); await shot(p, '01-cover');
-is('the app opens on a cover', [await text(p, 'h1'), await p.locator('.machine strong').allInnerTexts()], ['What are you writing?', ['Document', 'Novel', 'Diary']]);
-is('three machines, three colors', await p.evaluate(() => new Set([...document.querySelectorAll('.keys')].map(k => getComputedStyle(k).backgroundColor)).size), 3);
+is('the app opens on a cover', [await text(p, 'h1'), await p.locator('.kind strong').allInnerTexts()], ['What are you writing?', ['Document', 'Novel', 'Diary']]);
+is('three kinds, three paints', await p.evaluate(() => new Set([...document.querySelectorAll('.kind i')].map(k => getComputedStyle(k).backgroundColor)).size), 3);
+is('the sheet runs into the paper in the machine', await p.evaluate(() => { const a = document.querySelector('.page').getBoundingClientRect(), b = document.querySelector('.machine'), wide = parseFloat(getComputedStyle(b).backgroundSize); return [Math.abs(a.width - wide * .5684) < 1, Math.abs(a.bottom - b.getBoundingClientRect().top - 14) < 1, b.clientHeight > 100]; }), [true, true, true]);
 is('nothing to keep writing yet', await p.locator('.resume').count(), 0);
 is('nothing is saved just by looking', (await saved(p)).books, []);
 is('it all fits on one screen', await p.evaluate(() => { const b = document.getElementById('panel'); return b.scrollHeight <= b.clientHeight && document.documentElement.scrollWidth <= innerWidth; }));
 
 // ---- A document ----
-await tap(p, machine('document')); is('a document opens on an empty page, ready to type', [await page(p), await p.evaluate(() => document.activeElement.className.includes('cm-content')), await p.locator('#title').getAttribute('placeholder')], ['', true, 'Title']);
+await tap(p, choice('document')); is('a document opens on an empty page, ready to type', [await page(p), await p.evaluate(() => document.activeElement.className.includes('cm-content')), await p.locator('#title').getAttribute('placeholder')], ['', true, 'Title']);
 is('the page starts at the top of the screen', await p.evaluate(() => document.querySelector('.cm-line').getBoundingClientRect().top - document.getElementById('desk').getBoundingClientRect().top < 80));
-await home(p); is('an untouched one isn’t counted', [await text(p, `${machine('document')} .sheet span`), await p.locator('.resume').count()], ['One page, for anything', 0]);
-await tap(p, machine('document')); is('and is used the next time', (await saved(p)).books.length, 1);
+await home(p); is('an untouched one isn’t counted', [await text(p, `${choice('document')} small`), await p.locator('.resume').count()], ['One page', 0]);
+await tap(p, choice('document')); is('and is used the next time', (await saved(p)).books.length, 1);
 await type(p, 'Dear neighbors,\nThe street will be closed on Saturday.'); await shot(p, '02-document');
 is('words on the page', await text(p, '#today'), '9 words');
-await home(p); is('back on the cover', [await text(p, `${machine('document')} .sheet span`), (await text(p, '.resume')).replace(/\s+/g, ' ')], ['1 document', 'Keep writing Dear neighbors,']);
+await home(p); is('back on the cover', [await text(p, `${choice('document')} small`), (await text(p, '.resume')).replace(/\s+/g, ' ')], ['1 document', 'Keep writing Dear neighbors,']);
 await tap(p, '.resume'); is('one tap back to the words', (await page(p)).slice(0, 15), 'Dear neighbors,');
 await p.locator('#title').fill('Letter to the street'); await tap(p, '#up'); is('the documents', await rows(p), ['Letter to the street']);
 await tap(p, button(p, 'New document')); await p.keyboard.type('Second.'); await tap(p, '#up'); is('newest first', await rows(p), ['Second.', 'Letter to the street']); await shot(p, '03-documents');
@@ -79,7 +90,7 @@ await tap(p, link(p, 'How this document was written')); is('and its record', [aw
 await tap(p, link(p, 'Delete this document')); is('it asks before deleting', [await text(p, 'h1'), await p.locator('.acts .main').innerText()], ['Delete this document?', 'Keep it']);
 await goes(p, () => button(p, 'Keep it').click()); is('Keep it keeps it', await text(p, 'h1'), 'More'); await tap(p, link(p, 'Delete this document'));
 await tap(p, button(p, 'Delete it')); { const s = await saved(p); is('gone for good, with its drafts and record, and the other one stays', [await text(p, 'h1'), await text(p, '#toast'), s.books.length, s.scenes.map(x => x.text), s.drafts.length, new Set(s.days.map(d => d.book)).size], ['What are you writing?', 'The document is deleted.', 1, ['Second.'], 0, 1]); }
-await p.reload(); await ready(p); is('and stays gone', await text(p, `${machine('document')} .sheet span`), '1 document');
+await p.reload(); await ready(p); is('and stays gone', await text(p, `${choice('document')} small`), '1 document');
 await p.context().close();
 },
 async page() {
@@ -148,13 +159,13 @@ await p.context().close();
 },
 async novel() {
 // ---- A novel's front page ----
-let p = await fresh(); await tap(p, machine('novel')); await shot(p, '12-novel-new');
-is('everything you can add', await p.locator('.part button').allInnerTexts(), ['Add chapter', 'Add idea', 'Add research', 'Add character', 'Add place']);
+let p = await fresh(); await tap(p, choice('novel')); await shot(p, '12-novel-new');
+is('everything you can add', await p.locator('.in button, .card button').allInnerTexts(), ['Add chapter', 'Add idea', 'Add research', 'Add character', 'Add place']);
 is('on one screen', await p.evaluate(() => { const b = document.getElementById('panel'); return b.scrollHeight <= b.clientHeight; }));
 await p.locator('#name').fill('Harbor'); await tap(p, button(p, 'Add chapter')); await p.keyboard.type('The rope was wet.');
 is('chapter 1, in this novel', [await p.locator('#title').getAttribute('placeholder'), await text(p, '#where'), await text(p, '#today')], ['Chapter 1', 'Harbor', '4 words today']);
 await tap(p, '#drafts'); await button(p, 'Finish draft 1').tap(); await p.locator('#panel .rows').waitFor(); await tap(p, '.close');
-await tap(p, '#up'); is('back at the front, with a way on', [await p.locator('#name').inputValue(), (await text(p, '.resume')).split('\n').pop(), await parts_(p)], ['Harbor', 'Chapter 1', ['1', 'Lines, scenes, what-ifs', 'Facts and links', 'Who’s in it', 'Where it happens']]);
+await tap(p, '#up'); is('back at the front, with a way on', [await p.locator('#name').inputValue(), await text(p, RESUME), await parts_(p)], ['Harbor', 'Chapter 1\n4 words', [1, 'Lines, scenes, what-ifs', 'Facts and links', 'Who’s in it', 'Where it happens']]);
 await tap(p, button(p, 'Add chapter')); is('a new chapter is empty, and the next one', [await page(p), await p.locator('#title').getAttribute('placeholder')], ['', 'Chapter 2']);
 await back(p); await tap(p, button(p, 'Add chapter')); is('an empty chapter is used, not piled up', (await saved(p)).books[0].order.length, 2);
 await p.locator('#title').fill('The locked door'); await p.locator('#title').press('Enter'); await p.keyboard.type('Nobody had the key.'); await tap(p, '#up');
@@ -166,23 +177,23 @@ await note('research', '', 'Two turns, then a figure eight: https://www.example.
 is('a link in it opens', await p.locator('#ghost a').evaluate(a => [a.href, a.target, a.rel]), ['https://www.example.com/cleat-hitch', '_blank', 'noopener noreferrer']); await shot(p, '14-research'); await tap(p, '#up');
 await note('character', 'Mara', 'Always checks the ropes.'); is('a character starts with a name', await p.locator('#title').inputValue(), 'Mara'); await tap(p, '#up');
 await note('character', 'Ben', 'Never asks.'); await tap(p, '#up'); await note('place', 'The pier', 'Tar and gulls.'); await tap(p, '#up');
-is('each has its count, and a double tap makes only one', await parts_(p), ['2', '1', '1', '2', '1']); await shot(p, '15-novel');
-is('notes aren’t in the novel’s words', (await text(p, '#panel .small')), '8 words in the chapters.');
-await button(p, 'Add idea').click(); await p.waitForFunction(() => location.hash.startsWith('#/page') && document.body.dataset.at === location.hash); await tap(p, '#up'); is('an idea nobody typed isn’t counted', (await parts_(p))[1], '1');
+is('each has its count, and a double tap makes only one', await parts_(p), [2, '1 card', '1 card', '2 cards', '1 card']); await shot(p, '15-novel');
+is('notes aren’t in the novel’s words', await text(p, '.words'), '8 words');
+await button(p, 'Add idea').click(); await p.waitForFunction(() => location.hash.startsWith('#/page') && document.body.dataset.at === location.hash); await tap(p, '#up'); is('an idea nobody typed isn’t counted', (await parts_(p))[1], '1 card');
 await tap(p, link(p, /^Characters/)); is('the characters, by name', await rows(p), ['Ben', 'Mara']); await tap(p, link(p, /^Mara/)); is('and each one opens', await page(p), 'Always checks the ropes.');
-await tap(p, '#more'); await tap(p, link(p, 'Delete this character')); await shot(p, '16-delete'); await tap(p, button(p, 'Delete it')); is('a note can be deleted', [(await parts_(p))[3], await text(p, '#toast')], ['1', 'The character is deleted.']);
-for (let i = 0; i < 2; i++) await goes(p, () => p.evaluate(() => history.forward())); is('and its old address says so', await text(p, 'h1'), 'Not here any more'); await home(p); await tap(p, machine('novel')); await p.waitForTimeout(150); is('Novel opens the one you have, and doesn’t start another', [await p.locator('#name').inputValue(), (await saved(p)).books.length], ['Harbor', 1]);
+await tap(p, '#more'); await tap(p, link(p, 'Delete this character')); await shot(p, '16-delete'); await tap(p, button(p, 'Delete it')); is('a note can be deleted', [(await parts_(p))[3], await text(p, '#toast')], ['1 card', 'The character is deleted.']);
+for (let i = 0; i < 2; i++) await goes(p, () => p.evaluate(() => history.forward())); is('and its old address says so', await text(p, 'h1'), 'Not here any more'); await home(p); await tap(p, choice('novel')); await p.waitForTimeout(150); is('Novel opens the one you have, and doesn’t start another', [await p.locator('#name').inputValue(), (await saved(p)).books.length], ['Harbor', 1]);
 
 // ---- Notes next to the chapter ----
-await tap(p, '.resume'); is('Keep writing goes to the last chapter', await p.locator('#title').inputValue(), 'The locked door'); await tap(p, '#notes'); await shot(p, '17-notes');
+await tap(p, RESUME); is('the marked chapter is the one you were in', await p.locator('#title').inputValue(), 'The locked door'); await tap(p, '#notes'); await shot(p, '17-notes');
 is('the notes, folded up', await p.locator('summary').allInnerTexts(), ['Ideas (1)', 'Research (1)', 'Characters (1)', 'Places (1)']);
-await p.locator('summary').nth(1).click(); await p.locator('details').nth(1).getByRole('link').waitFor(); is('one fold open at a time', await p.locator('details[open]').count(), 1);
+await p.locator('summary').nth(1).click(); await p.locator('details').nth(1).getByRole('link').waitFor(); await p.waitForTimeout(80); is('one fold open at a time', await p.locator('details[open]').count(), 1);
 await tap(p, p.locator('details[open] .rows a')); is('a note to read, with its link', [await p.locator('.sheet a').getAttribute('href'), await text(p, '.sheet')], ['https://www.example.com/cleat-hitch', 'Two turns, then a figure eight: https://www.example.com/cleat-hitch.']);
 await back(p); is('back to the same fold', await p.locator('details[open] summary').innerText(), 'Research (1)');
 await tap(p, '.close'); is('and the chapter is where it was', await page(p), 'Nobody had the key.');
 
 // ---- The chapters ----
-await tap(p, '#up'); await tap(p, link(p, /^Chapters/)); is('chapters', await rows(p), ['Chapter 1', 'The locked door']);
+await tap(p, '#up'); await tap(p, link(p, 'All chapters')); is('chapters', await rows(p), ['Chapter 1', 'The locked door']);
 await button(p, 'Move or take out').tap(); await p.getByRole('button', { name: 'Move The locked door up' }).tap(); await p.waitForFunction(() => document.querySelector('.rows strong').textContent === 'The locked door'); await shot(p, '18-chapters');
 is('any order', await rows(p), ['The locked door', 'Chapter 2']);
 await p.getByRole('button', { name: 'Take out The locked door' }).tap(); await p.locator('summary').waitFor();
@@ -204,18 +215,26 @@ await tap(p, '.bar .up'); is('the novel’s own menu', await text(p, 'h1'), 'Thi
 
 // ---- The backup ----
 const settings = async () => { await home(p); await tap(p, link(p, 'Settings and backup')); };
-const open = async (raw, t = p) => { await t.locator('#file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(raw) }); await t.waitForFunction(() => !document.getElementById('toast').hidden && /backup/.test(document.getElementById('toast').textContent) && !/downloads/.test(document.getElementById('toast').textContent)); return text(t, '#toast'); };
+const open = async (raw, t = p) => { await t.evaluate(() => { document.getElementById('toast').hidden = true; }); await t.locator('#file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(raw) }); await t.waitForFunction(() => !document.getElementById('toast').hidden && /backup/.test(document.getElementById('toast').textContent) && !/downloads/.test(document.getElementById('toast').textContent)); return text(t, '#toast'); };
 await settings(); await shot(p, '20-settings'); const [, backup] = await file(p, 'Save a backup');
 is('the same backup adds nothing', await open(backup), 'Everything in that backup is already here.'); is('another file changes nothing', (await open('nope')).includes('nothing changed'));
-await home(p); await tap(p, machine('novel')); await p.locator('#name').fill('Harbor lights'); await settings();
-is('an older one comes in beside what you have', [await open(backup), await text(p, `${machine('novel')} .sheet span`)], ['Added from the backup: 1 novel.', '2 novels']);
-await tap(p, machine('novel')); is('with its own name', (await rows(p)).sort(), ['Harbor (from a backup)', 'Harbor lights']);
-{ const q = await fresh(); await tap(q, link(q, 'Settings and backup')); is('on a new phone, the novel comes back whole', [await open(backup, q), await text(q, `${machine('novel')} .sheet span`)], ['Added from the backup: 1 novel.', 'Harbor: 2 chapters']); await tap(q, machine('novel')); is('notes and all', await parts_(q), ['2', '1', '1', '1', '1']); await tap(q, '.resume'); is('and its words', await page(q), 'Nobody had the key. Five words from somewhere else.'); await q.context().close(); }
+await home(p); await tap(p, choice('novel')); await p.locator('#name').fill('Harbor lights'); await settings();
+is('an older one comes in beside what you have', [await open(backup), await text(p, `${choice('novel')} small`)], ['Added from the backup: 1 novel.', '2 novels']);
+await tap(p, choice('novel')); is('with its own name', (await rows(p)).sort(), ['Harbor (from a backup)', 'Harbor lights']);
+{ const q = await fresh(); await tap(q, link(q, 'Settings and backup')); is('on a new phone, the novel comes back whole', [await open(backup, q), await text(q, `${choice('novel')} small`)], ['Added from the backup: 1 novel.', 'Harbor: 2 chapters']); await tap(q, choice('novel')); is('notes and all', await parts_(q), [2, '1 card', '1 card', '1 card', '1 card']); await tap(q, RESUME); is('and its words', await page(q), 'Nobody had the key. Five words from somewhere else.'); await q.context().close(); }
 
 // ---- More than one novel, and deleting one ----
 await tap(p, button(p, 'New novel')); await p.locator('#name').fill('Second'); await tap(p, button(p, 'Add chapter')); await p.keyboard.type('Other words.'); await tap(p, '#up'); await tap(p, link(p, 'More')); await tap(p, link(p, 'All novels, and a new one')); is('novels, newest first', (await rows(p))[0], 'Second');
 await tap(p, link(p, /from a backup/)); await tap(p, link(p, 'More')); await tap(p, link(p, 'Delete this novel')); is('it says what would go', (await text(p, '#panel .in p')).startsWith('This deletes 2 chapters and 4 notes, with every draft, for good.')); await tap(p, button(p, 'Delete it'));
 { const s = await saved(p); is('only that novel is gone', [s.books.map(b => b.title).sort(), s.scenes.filter(x => x.text.startsWith('Nobody')).length, await text(p, '#toast')], [['Harbor lights', 'Second'], 1, 'The novel is deleted.']); }
+
+// ---- A long novel, with a long name ----
+{ const q = await fresh(), many = 20, book = { id: 'long', kind: 'novel', title: 'The Very Long Winter of the Lighthouse Keeper’s Daughter', order: Array.from({ length: many }, (_, i) => `c${i + 1}`), last: 'c9', made: 1 };
+  const scenes = book.order.map((id, i) => ({ id, book: 'long', title: i % 2 ? 'What the harbormaster saw from his window that night' : '', text: 'Five words from somewhere else.', marks: {}, draft: 1, edited: 1 + i, made: 1 }));
+  await tap(q, link(q, 'Settings and backup')); await open(JSON.stringify({ app: 'writer-app', version: 1, books: [book], scenes, drafts: [], days: [] }), q); await tap(q, choice('novel')); await shot(q, '22-long-novel');
+  is('a long novel shows the chapters around the one you were in', await q.locator('.chapters a').evaluateAll(a => a.map(x => x.firstChild.textContent.match(/\d+/)[0])), ['7', '8', '9', '10', '11']);
+  is('nothing is cut off, not even its name', [await cutOff(q), await q.locator('#name').evaluate(e => e.scrollHeight <= e.clientHeight + 1 && e.clientHeight > 60)], [[], true]);
+  await tap(q, link(q, 'All 20 chapters')); is('and all of them one tap away', (await rows(q)).length, 20); await q.context().close(); }
 
 // ---- Closing the app in the middle of a word ----
 await tap(p, '.resume'); await end(p); await p.keyboard.type(' Not lost');
@@ -231,14 +250,14 @@ async around() {
 // ---- The phone's Back button goes one step back, and a link to where you came from doesn't pile up ----
 let p = await fresh(); const at = () => p.evaluate(() => (location.hash || '#/').replace(/[\w-]{36}/g, 'ID')), steps = () => p.evaluate(() => history.length);
 await newNovel(p); await p.keyboard.type('One.'); await tap(p, '#more'); const n0 = await steps(); await tap(p, link(p, 'Settings and backup')); is('Settings knows where you came from', await text(p, '.bar .up'), 'Back'); await tap(p, '.bar .up'); is('and goes back there', [await at(), await text(p, 'h1')], ['#/page/ID/more', 'More']);
-await back(p); is('Back: the page', [await at(), await page(p)], ['#/page/ID', 'One.']); await back(p); is('Back: the novel', await at(), '#/novel/ID'); await back(p); is('Back: the cover', [await at(), await p.locator('.machines').count()], ['#/', 1]);
+await back(p); is('Back: the page', [await at(), await page(p)], ['#/page/ID', 'One.']); await back(p); is('Back: the novel', await at(), '#/novel/ID'); await back(p); is('Back: the cover', [await at(), await p.locator('.kinds').count()], ['#/', 1]);
 await p.evaluate(() => history.forward()); await p.waitForFunction(() => location.hash.startsWith('#/novel') && document.body.dataset.at === location.hash); await tap(p, '.bar .up'); is('Home goes back too', await at(), '#/'); is('nothing piled up', await steps() <= n0 + 1);
 // Undo works after a visit to another screen.
-await tap(p, '.resume'); await end(p); await p.keyboard.type(' Two.'); await tap(p, '#up'); await tap(p, '.resume'); await p.locator('#undo').tap(); is('undo still works after leaving the page', await page(p), 'One.');
+await tap(p, '.resume'); await end(p); await p.keyboard.type(' Two.'); await tap(p, '#up'); await tap(p, RESUME); await p.locator('#undo').tap(); is('undo still works after leaving the page', await page(p), 'One.');
 // Two quick taps, Back before a page is open, and typing right up to leaving.
 await p.locator('#redo').tap(); await home(p); await p.evaluate(() => { document.querySelector('.resume').click(); history.back(); }); await p.waitForTimeout(400); await settled(p); is('Back before a page is open', [await at(), await p.locator('#stage').isVisible()], ['#/', false]);
-await tap(p, '.resume'); await end(p); await p.keyboard.type(' Three.'); await p.locator('#up').click(); await p.keyboard.type('x'); await settled(p); await tap(p, '.resume'); is('the last words before leaving are kept', (await page(p)).startsWith('One. Two. Three.'));
-await p.evaluate(() => { const real = history.go; history.go = () => { history.go = real; }; }); await tap(p, '#up'); is('if the browser doesn’t go back, the app still does', [await at(), await p.locator('.part').count()], ['#/novel/ID', 5]); await home(p);
+await tap(p, '.resume'); await end(p); await p.keyboard.type(' Three.'); await p.locator('#up').click(); await p.keyboard.type('x'); await settled(p); await tap(p, RESUME); is('the last words before leaving are kept', (await page(p)).startsWith('One. Two. Three.'));
+await p.evaluate(() => { const real = history.go; history.go = () => { history.go = real; }; }); await tap(p, '#up'); is('if the browser doesn’t go back, the app still does', [await at(), await p.locator('.card').count()], ['#/novel/ID', 4]); await home(p);
 // Addresses that aren't there.
 for (const [hash, heading] of [['#/page/nope', 'Not here any more'], ['#/novel/nope', 'Not here any more'], ['#/diary/tomorrow', 'Not here any more'], ['#/scenes', 'What are you writing?'], ['#/more', 'What are you writing?']]) { await p.goto('about:blank'); await p.goto(URL_ + hash); await ready(p); is(`an address that isn’t there: ${hash}`, await text(p, 'h1'), heading); }
 // The keyboard alone.
@@ -279,14 +298,15 @@ await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction((
 await newNovel(p); await p.keyboard.type('Written on a train.'); await p.waitForTimeout(700);
 await p.context().setOffline(true); await p.goto(URL_); await ready(p); await tap(p, '.resume');
 is('it opens without internet, fonts and all', [await page(p), await p.evaluate(() => document.fonts.check('17px "Courier Prime"'))], ['Written on a train.', true]);
+is('and its pictures', await p.evaluate(async () => { const seen = []; for (const f of ['cover-red', 'cover-red-night', 'roller-red', 'roller-blue', 'roller-yellow', 'wide-red']) { const i = new Image(); i.src = `images/${f}.webp`; await i.decode(); seen.push(i.naturalWidth > 1000); } return seen.every(Boolean); }));
 const long = Array.from({ length: 400 }, (_, i) => `Paragraph ${i + 1}. She waited on the pier until the light changed, and the rope was still wet, and somebody had tied it well.`).join('\n');
 await end(p); await p.evaluate(t => navigator.clipboard.writeText(t), long); await p.keyboard.press('Control+v'); await p.waitForTimeout(300);
 const inSight = () => p.evaluate(() => { const l = [...document.querySelectorAll('.cm-line')].pop().getBoundingClientRect(), d = document.getElementById('desk').getBoundingClientRect(); return l.bottom <= d.bottom && l.bottom > d.top + 60; });
-await tap(p, '#up'); await tap(p, '.resume'); await p.waitForTimeout(250); is('a long chapter opens where you stopped', [await inSight(), (await text(p, '.cm-content')).includes('Paragraph 400.')], [true, true]);
+await tap(p, '#up'); await tap(p, RESUME); await p.waitForTimeout(250); is('a long chapter opens where you stopped', [await inSight(), (await text(p, '.cm-content')).includes('Paragraph 400.')], [true, true]);
 await end(p); await p.setViewportSize({ width: 360, height: 340 }); await p.waitForTimeout(200);
 const slow = await p.evaluate(async () => { const t = []; const c = document.querySelector('.cm-content').editContext; for (let i = 0; i < 40; i++) { const at = c.text.length, a = performance.now(); c.updateText(at, at, 'a'); c.updateSelection(at + 1, at + 1); c.dispatchEvent(new TextUpdateEvent('textupdate', { updateRangeStart: at, updateRangeEnd: at, text: 'a', selectionStart: at + 1, selectionEnd: at + 1 })); await new Promise(requestAnimationFrame); t.push(performance.now() - a); } return t.sort((x, y) => x - y)[20]; });
 is('typing at the end of 9,000 words keeps up', slow < 60); if (slow >= 60) console.log(`  ${slow} ms a letter`);
-is('with the keyboard open, the line being typed is in sight', await inSight()); await shot(p, '21-keyboard');
+is('with the keyboard open, the line being typed is in sight, and most of the screen is for words', [await inSight(), await p.evaluate(() => document.getElementById('desk').clientHeight / innerHeight > .55)], [true, true]); await shot(p, '21-keyboard');
 await p.context().close();
 },
 async before() {
@@ -297,10 +317,10 @@ await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('writer-app'
   put('scenes', { id: 's1', book: 'b1', title: '', text: 'Old words.', marks: m(3, [{ pos: 4, text: 'lost ' }]), draft: 2, made: at, edited: at + 9, removed: 0, caret: 3 }); put('scenes', { id: 's2', book: 'b1', title: 'The end', text: 'More.', marks: m(1), draft: 1, made: at, edited: at + 1, removed: 0 }); put('scenes', { id: 's3', book: 'b1', title: '', text: 'Cut scene.', marks: m(2), draft: 1, made: at, edited: at, removed: at }); put('scenes', { id: 's4', book: 'b2', title: '', text: '', marks: m(0), draft: 1, made: at, edited: 0, removed: 0 });
   put('scenes', { id: 'diary 2026-12-20', book: 'diary', date: '2026-12-20', title: '', text: 'Old day.', marks: m(2), draft: 1, made: at, edited: at + 2, removed: 0 }); put('drafts', { id: 'd1', scene: 's1', book: 'b1', at, text: 'Old lost words.', marks: m(3), number: 1, name: '' }); put('days', { id: 'b1 2026-12-22', book: 'b1', date: '2026-12-22', typed: 3, pasted: 0, cut: 1, ms: 5000 });
   t.oncomplete = () => { r.result.close(); localStorage.setItem('writer-app:book', 'b1'); localStorage.setItem('writer-app:diary', 'open'); localStorage.setItem('writer-app:last', JSON.stringify({ id: 's1', text: 'Old words. Typed as it closed.', marks: m(7, [{ pos: 4, text: 'lost ' }]), edited: at + 5000 })); ok(); }; }; }));
-await p.goto(URL_); await ready(p); is('a book from before is a novel, and an empty one isn’t shown', [await p.locator('.machine .sheet span').allInnerTexts(), (await text(p, '.resume')).replace(/\s+/g, ' ')], [['One page, for anything', 'Untitled novel: 2 chapters', '1 day so far'], 'Keep writing Chapter 1 in Untitled novel']);
+await p.goto(URL_); await ready(p); is('a book from before is a novel, and an empty one isn’t shown', [await p.locator('.kind small').allInnerTexts(), (await text(p, '.resume')).replace(/\s+/g, ' ')], [['One page', 'Untitled novel: 2 chapters', '1 day so far'], 'Keep writing Chapter 1 in Untitled novel']);
 await tap(p, '.resume'); is('with its words, its marks, its draft, and what was typed as it closed', [await page(p), await text(p, '#draftno')], ['Old [lost ]words. Typed as it closed.', 'Draft 2']); await tap(p, '#drafts'); is('its older draft', await rows(p), ['Draft 1']); await tap(p, '.close');
-await tap(p, '#up'); await tap(p, link(p, /^Chapters/)); is('its scenes are chapters, the one that was taken out too', [await p.locator('ol strong').allTextContents(), await text(p, 'summary')], [['Chapter 1', 'The end'], 'Taken out (1)']); await tap(p, '.bar .up'); await tap(p, link(p, 'More')); await tap(p, link(p, 'How this novel was written')); is('its record', (await p.locator('table').first().innerText()).includes('Words typed'));
-await home(p); await tap(p, machine('diary')); await tap(p, '#days'); await tap(p, p.locator('#panel .rows a')); is('and the diary', await page(p), 'Old day.');
+await tap(p, '#up'); await tap(p, link(p, 'All chapters')); is('its scenes are chapters, the one that was taken out too', [await p.locator('ol strong').allTextContents(), await text(p, 'summary')], [['Chapter 1', 'The end'], 'Taken out (1)']); await tap(p, '.bar .up'); await tap(p, link(p, 'More')); await tap(p, link(p, 'How this novel was written')); is('its record', (await p.locator('table').first().innerText()).includes('Words typed'));
+await home(p); await tap(p, choice('diary')); await tap(p, '#days'); await tap(p, p.locator('#panel .rows a')); is('and the diary', await page(p), 'Old day.');
 is('nothing left behind from before', await p.evaluate(() => Object.keys(localStorage).filter(k => /book|diary/.test(k))), []);
 await p.context().close();
 },
@@ -310,18 +330,18 @@ const at = t => new Date(`2026-12-${t}:00`);
 let p = await fresh({ width: 360, height: 640 }, { timezoneId: 'America/Los_Angeles', acceptDownloads: true });
 const clock = t => p.clock.setFixedTime(at(t)), comeBack = async () => { await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(250); };
 const diaryOf = async () => { const s = await saved(p); return { pages: s.scenes.filter(x => x.date).map(x => [x.date, x.text]), drafts: s.drafts.filter(x => x.book === 'diary').map(x => x.scene), days: s.days.map(x => x.book), all: JSON.stringify(s) }; };
-await clock('22T21:00'); await p.reload(); await ready(p); await tap(p, machine('diary'));
+await clock('22T21:00'); await p.reload(); await ready(p); await tap(p, choice('diary'));
 is('the diary opens on today, ready to type', [await text(p, '#date'), await text(p, '#where'), await page(p), await p.evaluate(() => document.activeElement.className.includes('cm-content'))], ['Tuesday, December 22, 2026', 'Home', '', true]);
 is('with no draft number and no title', [await p.locator('#drafts').isVisible(), await p.locator('#title').isVisible()], [false, false]);
 await p.waitForTimeout(700); is('looking at an empty day doesn’t make a page', (await diaryOf()).pages, []);
 await p.keyboard.type('We ate dinner on the floor and laughed.'); await press(p, 'Backspace', 12); await p.keyboard.type('because the chairs were gone.');
 is('Backspace crosses out here too', await page(p), 'We ate dinner on the floor [and ]because the chairs were gone.');
 is('the words on this page', await text(p, '#today'), '11 words'); await shot(p, '22-diary');
-await home(p); is('the cover says so', [await text(p, `${machine('diary')} .sheet span`), await p.locator('.resume').count()], ['Today’s page is started', 0]);
+await home(p); is('the cover says so', [await text(p, `${choice('diary')} small`), await p.locator('.resume').count()], ['Today: 11 words', 0]);
 is('the diary is in no record', (await diaryOf()).days, []);
 
 // ---- Midnight, and the next days ----
-await tap(p, machine('diary')); await clock('22T23:50'); await end(p); await p.keyboard.type(' It is late.');
+await tap(p, choice('diary')); await clock('22T23:50'); await end(p); await p.keyboard.type(' It is late.');
 await clock('23T00:05'); await comeBack(); is('just past midnight, the page you were on stays', await text(p, '#date'), 'Tuesday, December 22, 2026');
 await clock('23T08:00'); await comeBack(); is('in the morning, it’s a new page', [await text(p, '#date'), await page(p)], ['Wednesday, December 23, 2026', '']);
 await p.locator('.cm-content').tap(); await p.keyboard.type('Rain all morning.');
@@ -354,36 +374,174 @@ await p.reload(); await ready(p); is('and stays gone', [await page(p), await p.e
 await p.locator('.cm-content').tap(); await p.keyboard.type('Something else about today.');
 const restore = async t => { await home(p); await tap(p, link(p, 'Settings and backup')); await p.locator('#file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(t) }); await p.locator('#toast', { hasText: 'backup' }).waitFor(); return text(p, '#toast'); };
 is('what came back is said', await restore(backup), 'Added from the backup: 1 diary page.');
-await tap(p, machine('diary')); is('the page you have stays', await page(p), 'Something else about today.');
+await tap(p, choice('diary')); is('the page you have stays', await page(p), 'Something else about today.');
 await tap(p, '#more'); await tap(p, link(p, 'Older versions of this page')); is('and the one from the backup is an older version of it', (await rows(p)).sort(), ['From a backup', 'Kept by itself']);
 const had = (await diaryOf()).drafts.length; is('opening it twice adds nothing twice', [await restore(backup), (await diaryOf()).drafts.length], ['Everything in that backup is already here.', had]);
 const other = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, userAgent: phoneUA, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' }), was = p;
-p = await other.newPage(); watch(p); await clock('23T13:00'); await p.goto(URL_); await ready(p); await restore(backup); await tap(p, machine('diary')); is('on a new phone, today’s page is there', await page(p), 'Rain all morning. Then sun.');
+p = await other.newPage(); watch(p); await clock('23T13:00'); await p.goto(URL_); await ready(p); await restore(backup); await tap(p, choice('diary')); is('on a new phone, today’s page is there', await page(p), 'Rain all morning. Then sun.');
 await tap(p, '#days'); is('and the whole diary', await rows(p), ['Today', 'Tue, Dec 22', 'Mon, Nov 30']); await tap(p, '.close');
 await end(p); await p.keyboard.type(' Home.'); await p.waitForTimeout(700); is('and it saves from there', (await diaryOf()).pages.find(x => x[0] === '2026-12-23')[1], 'Rain all morning. Then sun. Home.');
 
 // ---- Closed in the middle of a word, and not opened again until the next day ----
 await p.goto(URL_ + 'manifest.webmanifest'); await p.evaluate(at => localStorage.setItem('writer-app:last', JSON.stringify({ id: 'diary 2026-12-23', text: 'Rain all morning. Then sun. Home. Not lost', marks: { ghosts: [], added: [], count: {} }, edited: at })), at('23T13:01').getTime() + 864e5);
-await clock('24T09:00'); await p.goto(URL_); await ready(p); await tap(p, machine('diary'));
+await clock('24T09:00'); await p.goto(URL_); await ready(p); await tap(p, choice('diary'));
 is('the last words go back to their own day', [await text(p, '#date'), await page(p), (await diaryOf()).pages.find(x => x[0] === '2026-12-23')[1].slice(-14)], ['Thursday, December 24, 2026', '', 'Home. Not lost']);
 await other.close(); await was.context().close();
+},
+async lock() {
+// ---- The diary's lock ----
+const at = t => new Date(`2026-12-${t}:00`), PASS = 'river stone lamp', SECRET = /Marigold|persimmon|비밀|harmonica/i;
+let p = await fresh({ width: 360, height: 640 }, { timezoneId: 'America/Los_Angeles', acceptDownloads: true }), c = p.context();
+// A clock that starts where it's told and then runs, because the app compares the times of its saves.
+const shift = by => { if (!window.setBy) { const Real = Date; window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + window.by); } static now() { return Real.now() + window.by; } }; window.setBy = b => { window.by = b; }; } window.setBy(by); };
+let by = 0; const keepTime = async () => { await p.addInitScript(shift, by); await p.evaluate(shift, by); }, clock = async t => { by = at(t).getTime() - Date.now(); await keepTime(); }, again = async (sudden = false) => { await p.close({ runBeforeUnload: !sudden }); await new Promise(ok => setTimeout(ok, 250)); p = await c.newPage(); watch(p); await keepTime(); await p.goto(URL_); await ready(p); };
+let now = '22T21:00'; await clock(now); await p.reload(); await ready(p);
+// Every place a browser app can keep something, as one long text: scrambled bytes come out as they are, and base64 is undone.
+const everywhere = () => p.evaluate(async () => {
+  const out = [], put = v => out.push(JSON.stringify(v, (k, x) => x instanceof Uint8Array ? new TextDecoder().decode(x) : x)), un64 = t => t.replace(/[A-Za-z0-9+/]{24,}={0,2}/g, b => { try { return b + ' ' + new TextDecoder().decode(Uint8Array.from(atob(b), x => x.charCodeAt(0))); } catch { return b; } });
+  for (const { name } of await indexedDB.databases()) await new Promise(ok => { const r = indexedDB.open(name); r.onsuccess = () => { const s = [...r.result.objectStoreNames], t = r.result.transaction(s); for (const x of s) t.objectStore(x).getAll().onsuccess = e => put([x, e.target.result]); t.oncomplete = () => { r.result.close(); ok(); }; }; });
+  for (const s of [localStorage, sessionStorage]) for (let i = 0; i < s.length; i++) put([s.key(i), s.getItem(s.key(i))]);
+  put([document.documentElement.outerHTML, document.title, history.state, [...document.querySelectorAll('input')].map(i => i.value)]);
+  return un64(out.join('\n'));
+});
+const leaks = async () => { const all = await everywhere(); return [...new Set(all.match(new RegExp(SECRET, 'gi')) || []), ...(all.match(/diary 2026-\d\d-\d\d/g) || [])]; };
+const boxes = () => p.locator('#panel form input'), fill = async (...words) => { for (const [i, w] of words.entries()) await boxes().nth(i).fill(w); };
+const send = () => p.locator('#panel form .main').click(), wrong = async () => { await send(); await p.waitForFunction(() => document.querySelector('.wrong').textContent); return text(p, '.wrong'); };
+const enter = async (pass = PASS) => { await fill(pass); await send(); await p.waitForSelector('.cm-content'); await settled(p); };
+const all = async () => { const s = await saved(p); return { plain: [...s.scenes, ...s.drafts, ...s.days].filter(x => x.book === 'diary').length, novels: s.scenes.filter(x => x.book !== 'diary').map(x => x.text) }; };
+const sealedCount = () => p.evaluate(() => new Promise(ok => { const r = indexedDB.open('writer-app'); r.onsuccess = () => { r.result.transaction('sealed').objectStore('sealed').getAll().onsuccess = e => { r.result.close(); ok(e.target.result.length); }; }; }));
+const diaryIn = async () => { const s = await saved(p); return JSON.stringify([s.scenes, s.drafts].map(x => x.filter(v => v.book === 'diary').sort((a, b) => a.id < b.id ? -1 : 1))); };
+
+await newNovel(p); await p.keyboard.type('The boat came in at dawn.'); await home(p);
+await tap(p, choice('diary')); await type(p, 'Marigold in the kitchen window. 비밀.\nThen persimmon tea.'); await press(p, 'Backspace', 14); await p.keyboard.type('harmonica music.'); await tap(p, '#more'); await tap(p, link(p, 'Older versions')); if (await button(p, 'Keep this version').count()) await button(p, 'Keep this version').click(); await p.waitForTimeout(700);
+now = '23T08:00'; await clock(now); await home(p); await tap(p, choice('diary')); await p.keyboard.type('Another Marigold morning.'); await p.waitForTimeout(700); const before = await diaryIn();
+is('without a lock, the words can be read', (await leaks()).length > 3);
+
+// Turning it on.
+await tap(p, '#more'); await tap(p, link(p, 'Lock the diary')); await fill('12345678', '12345678'); is('numbers aren’t enough', /numbers/.test(await wrong())); await fill(PASS, 'river stone lamb'); is('the two have to match', /aren’t the same/.test(await wrong()));
+await p.locator('.secret button').first().click(); is('“Show” shows it, and the box stays a passcode box', [await p.locator('.secret output').first().innerText(), await boxes().first().getAttribute('type')], [PASS, 'password']); await shot(p, '40-lock');
+is('nothing is locked yet', (await all()).plain > 0); await fill(PASS, PASS); await goes(p, send); const code = (await text(p, '.bigcode')).replace(/\s+/g, ' ').trim(); is('the code is four groups of four', /^\w{4}( \w{4}){3}$/.test(code)); await shot(p, '41-code');
+await tap(p, button(p, 'I wrote it down')); await fill('AAAA BBBB CCCC DDDD'); is('the wrong code doesn’t lock it', [/isn’t the same code/.test(await wrong()), (await all()).plain > 0], [true, true]); await fill(code.toLowerCase().replace(/ /g, '')); await goes(p, send);
+is('the diary is locked, and asks for the passcode', [await text(p, '#heading'), await boxes().count(), await p.locator('.cm-content').count()], ['Your diary is locked', 1, 0]); await shot(p, '42-locked');
+const dated = () => p.evaluate(() => (document.documentElement.outerHTML.match(/2026-\d\d-\d\d|\w+day, \w+ \d+, 2026/g) || [])); is('nor a date, in the page that’s hidden behind it', await dated(), []);
+is('no word of it can be read anywhere', await leaks(), []); is('nothing of it is left in the clear, and the novel is as it was', await all(), { plain: 0, novels: ['The boat came in at dawn.'] });
+
+// Opening it.
+is('a wrong passcode', /isn’t the passcode/.test(await wrong.call(null, await fill('river stone')))); await enter(' River Stone LAMP '); is('the right one, on today’s page', await page(p), 'Another Marigold morning.');
+await tap(p, '#days'); await tap(p, p.locator('#panel .rows a').nth(1)); is('the day before, with its crossed-out words', await page(p), 'Marigold in the kitchen window. 비밀.\nThen [persimmon ]harmonica music.');
+await tap(p, '#up'); await tap(p, choice('diary')); is('it stays open while you move around', await page(p), 'Another Marigold morning.');
+await end(p); await p.keyboard.type(' More persimmon.'); await p.waitForTimeout(700); is('new words are saved scrambled', [(await all()).plain, /persimmon/i.test(await p.evaluate(() => JSON.stringify(localStorage)))], [0, false]);
+
+// Closing the app, also in the middle of a word.
+await again(); is('closing the app locks it', [await text(p, `${choice('diary')} small`), await leaks()], ['Locked', []]); await shot(p, '43-cover-locked');
+await tap(p, choice('novel')); await tap(p, p.locator('.resume, .chapters a, .rows a').first()); is('novels open as before', /The boat/.test(await p.locator('#panel, #editor').allInnerTexts().then(x => x.join()))); await home(p);
+await tap(p, choice('diary')); await enter(); // The worst case: nothing gets saved any more, and then the phone closes the app.
+const noSaving = () => p.evaluate(() => { const t = IDBDatabase.prototype.transaction; IDBDatabase.prototype.transaction = function (s, how, ...more) { if (how === 'readwrite') throw new Error('full'); return t.call(this, s, how, ...more); }; });
+await noSaving(); await end(p); await p.keyboard.type(' Cut off harmo'); await p.waitForTimeout(60); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); dispatchEvent(new Event('pagehide')); }); is('the emergency copy is scrambled', await p.evaluate(() => [Object.keys(localStorage).filter(k => /last/.test(k)), /harmo/.test(JSON.stringify(localStorage))]), [['writer-app:last-diary'], false]);
+await again(true); await tap(p, choice('diary')); await enter(); is('and nothing typed is lost', await page(p), 'Another Marigold morning. More persimmon. Cut off harmo');
+is('the copy is gone once it’s back on its page', await p.evaluate(() => Object.keys(localStorage).filter(k => /last/.test(k))), []);
+
+// Away for a while.
+const away = async to => { await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(250); const seen = await p.evaluate(() => getComputedStyle(document.getElementById('stage')).opacity); now = to; await clock(to); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(400); return seen; };
+is('the page is blank while the app is out of sight', await away('23T08:04'), '0'); is('four minutes away: still open', [await page(p), await p.evaluate(() => getComputedStyle(document.getElementById('stage')).opacity)], ['Another Marigold morning. More persimmon. Cut off harmo', '1']);
+await end(p); await away('23T08:05'); await p.keyboard.type(' Still here.'); is('what you type after coming back lands on the page, with no tap first', await page(p), 'Another Marigold morning. More persimmon. Cut off harmo Still here.'); await press(p, 'Backspace', 12); await p.waitForTimeout(700);
+await away('23T08:12'); is('six minutes away: locked', [await text(p, '#heading'), await p.locator('.cm-content').count(), await leaks()], ['Your diary is locked', 0, []]);
+await enter(); await home(p); await tap(p, choice('novel')); await tap(p, p.locator('.resume, .chapters a').first()); await end(p); await p.keyboard.type(' Empty.'); await away('23T08:30'); is('six minutes away from a novel: the novel stays open, the diary locks', [await page(p), await p.locator('#stage').isVisible()], ['The boat came in at dawn. Empty.', true]); await p.waitForTimeout(700); await home(p); is('and the cover says so', await text(p, `${choice('diary')} small`), 'Locked');
+
+// Lock now.
+await tap(p, choice('diary')); await enter(); await tap(p, '#more'); await goes(p, () => button(p, 'Lock now').click()); is('“Lock now”', [await text(p, `${choice('diary')} small`), await leaks(), await dated()], ['Locked', [], []]); await p.evaluate(() => history.forward()); await p.waitForTimeout(400); is('the browser’s own buttons don’t open it', [await text(p, '#heading'), await leaks()], ['Your diary is locked', []]);
+
+// A backup of a locked diary, saved without opening it.
+await p.goto(`${URL_}#/settings`); await settled(p); is('Settings says what’s locked', [/The diary is locked, here and in the backup file/.test(await text(p, '#panel')), await link(p, 'The diary’s lock').count()], [true, 1]);
+const [, backup] = await file(p, 'Save a backup'); is('no diary word in the backup file, and the novel is there', [SECRET.test(backup), /diary 2026/.test(backup), /The boat came in/.test(backup), JSON.parse(backup).sealed.length], [false, false, true, await sealedCount()]);
+const pick = async (raw, t = p) => { await t.goto(`${URL_}#/settings`); await settled(t); await t.locator('#file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(raw) }); await t.waitForFunction(() => location.hash === '#/backup' && document.body.dataset.at === '#/backup' || !document.getElementById('toast').hidden && /backup/.test(document.getElementById('toast').textContent) && !/downloads|Save it/.test(document.getElementById('toast').textContent)); };
+const mine = [p, c, now];
+
+// On a new phone.
+c = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, userAgent: phoneUA, timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' }); p = await c.newPage(); watch(p); await clock(now); await p.goto(URL_); await ready(p);
+await tap(p, choice('diary')); await p.keyboard.type('Typed here first, harmonica.'); await p.waitForTimeout(700); await pick(backup); is('the file asks for its passcode', await text(p, '#heading'), 'This backup’s diary is locked'); await shot(p, '44-backup');
+await fill('nope'); is('a wrong one changes nothing', [/doesn’t open this file/.test(await wrong()), (await all()).novels], [true, []]);
+await goes(p, () => button(p, 'Leave the diary out').click()); is('without the diary, the novel comes', [await text(p, '#toast'), (await all()).novels.length, await sealedCount()], ['Added from the backup: 1 novel.', 1, 0]);
+await p.goto(`${URL_}#/settings`); await settled(p); await file(p, 'Save a backup');
+await pick(backup); await fill(code); await goes(p, send); is('its code opens it, and the lock comes along', await text(p, '#toast'), 'Added from the backup: 2 diary pages. The diary is locked with the backup’s passcode.');
+await p.goto(`${URL_}#/settings`); await settled(p); is('the backup you saved before the lock came: a warning', /isn’t locked\. Anyone who opens that file/.test(await text(p, '#panel'))); await home(p);
+is('the pages that were here are locked too', [(await all()).plain, /harmonica|Marigold/.test(await everywhere())], [0, false]);
+await tap(p, choice('diary')); is('what you had typed here stays on its page', await page(p), 'Typed here first, harmonica.'); await tap(p, '#more'); await tap(p, link(p, 'Older versions')); is('and the backup’s page is an older version of it', /Cut off harmo|Another Marigold/.test((await p.locator('#panel').innerText()) + await (async () => { await p.locator('#panel .rows a').first().click(); await p.waitForTimeout(300); return p.locator('#panel').innerText(); })()));
+await again(); await tap(p, choice('diary')); await enter(); await tap(p, '#days'); is('opened with the passcode it had', await rows(p), ['Today', 'Tue, Dec 22']);
+await pick(backup); is('the same file again: no question, nothing new', await text(p, '#toast'), 'Everything in that backup is already here.');
+
+// Changing the passcode, a new code, and forgetting.
+const lockTo = async name => { await p.goto(`${URL_}#/lock`); await settled(p); await tap(p, link(p, name)); };
+await lockTo('Change the passcode'); await fill('nope nope', 'paper boat noon', 'paper boat noon'); is('changing it needs the old one', /isn’t the passcode/.test(await wrong())); await fill(PASS, 'paper boat noon', 'paper boat noon'); await goes(p, send); is('changed', /passcode is changed/.test(await text(p, '#toast')));
+await again(); await tap(p, choice('diary')); await fill(PASS); is('the old passcode stops working', /isn’t the passcode/.test(await wrong())); await enter('paper boat noon');
+await lockTo('Get a new recovery code'); await fill('paper boat noon'); await goes(p, send); const code2 = (await text(p, '.bigcode')).replace(/\s+/g, ' ').trim(); is('a new code', code2 !== code); await tap(p, button(p, 'I wrote it down')); await fill(code2); await goes(p, send); await p.waitForFunction(() => location.hash === '#/lock');
+await again(); await tap(p, choice('diary')); await tap(p, link(p, 'Forgot the passcode?')); await fill(code, 'tin moon ladder', 'tin moon ladder'); is('the old code stops working', /isn’t the recovery code/.test(await wrong())); await shot(p, '45-forgot'); await fill(code2.toLowerCase(), 'tin moon ladder', 'tin moon ladder'); await goes(p, send); is('the new one opens it', await page(p), 'Typed here first, harmonica.');
+await again(); await tap(p, choice('diary')); await enter('tin moon ladder'); is('and the new passcode works', await page(p), 'Typed here first, harmonica.');
+
+// Two locks: this phone's own, and the one in a file. Then a file from before there was a lock.
+await again(); const [, theirs] = await (async () => { await p.goto(`${URL_}#/settings`); await settled(p); return file(p, 'Save a backup'); })();
+await c.close(); [p, c, now] = mine;
+const old = JSON.stringify({ app: 'writer-app', version: 1, books: [], scenes: [{ id: 'diary 2026-11-30', book: 'diary', date: '2026-11-30', title: '', text: 'An old persimmon page.', marks: { ghosts: [], added: [], count: {} }, draft: 1, edited: 5, removed: 0 }], drafts: [], days: [] });
+await pick(old); is('an older, unlocked file: open your own diary first', await text(p, '#heading'), 'Open your diary first'); await fill(PASS); await goes(p, send); is('then its page comes in, scrambled', [await text(p, '#toast'), (await all()).plain, /persimmon/.test(await everywhere())], ['Added from the backup: 1 diary page.', 0, false]);
+await pick(theirs); is('a file with the same lock but a newer passcode needs no question', /Added from the backup|already here/.test(await text(p, '#toast')));
+
+// Somebody leaves while the diary is still opening.
+await home(p); await tap(p, choice('diary')).catch(() => {}); if (await p.locator('.cm-content').count()) { await tap(p, '#more'); await goes(p, () => button(p, 'Lock now').click()); await tap(p, choice('diary')); }
+await fill(PASS); await p.evaluate(() => { document.querySelector('#panel form .main').click(); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('.cm-content', { state: 'attached' }); await away('23T09:40'); is('left while it was opening, back an hour later: locked', await text(p, '#heading'), 'Your diary is locked'); await enter();
+
+// Saving fails: "Lock now" says so, and the words stay.
+await end(p); await p.keyboard.type(' Kept.'); await tap(p, '#more'); await p.evaluate(() => { const t = IDBDatabase.prototype.transaction; window.fixSaving = () => { IDBDatabase.prototype.transaction = t; }; IDBDatabase.prototype.transaction = function (s, how, ...more) { if (how === 'readwrite') throw new Error('full'); return t.call(this, s, how, ...more); }; }); await goes(p, () => button(p, 'Lock now').click()); await p.locator('#toast', { hasText: 'still open' }).waitFor(); is('if the page can’t be saved, “Lock now” says so', [/ Kept\.$/.test(await page(p)), await p.locator('#trouble').isVisible()], [true, true]);
+await p.evaluate(() => window.fixSaving()); is('and it saves by itself once it can', await p.locator('#trouble').waitFor({ state: 'hidden', timeout: 4500 }).then(() => true, () => false)); await end(p); await press(p, 'Backspace', 6); await p.waitForTimeout(700);
+
+// Two tabs.
+await home(p); await tap(p, choice('diary')); await end(p); const p2 = await c.newPage(); watch(p2); await p2.goto(URL_); await ready(p2); await p.waitForFunction(() => !document.getElementById('elsewhere').hidden); is('another tab: this one forgets the diary', [await leaks(), await text(p2, `${choice('diary')} small`)], [[], 'Locked']); await p2.close(); await Promise.all([p.waitForNavigation(), p.locator('#here').click()]); await ready(p); is('“Use it here” comes back locked', await text(p, '#heading'), 'Your diary is locked');
+
+// Taking it off, with an unsaved copy still waiting.
+await enter(); await noSaving(); await end(p); await p.keyboard.type(' Last persimmon'); await p.waitForTimeout(60); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); dispatchEvent(new Event('pagehide')); }); await again(true);
+await lockTo('Take the lock off'); await shot(p, '46-off'); await fill('nope'); is('taking it off needs the passcode', [/isn’t the passcode/.test(await wrong()), (await all()).plain], [true, 0]); await fill(PASS); await goes(p, send); const off = await saved(p);
+is('every page is back in the clear, the last words too', [off.scenes.filter(s => s.date).map(s => [s.date, s.text]).sort(), await sealedCount()], [[['2026-11-30', 'An old persimmon page.'], ['2026-12-22', 'Marigold in the kitchen window. 비밀.\nThen harmonica music.'], ['2026-12-23', 'Another Marigold morning. More persimmon. Cut off harmo Last persimmon']], 0]);
+is('the first page is letter for letter what it was', JSON.stringify(off.scenes.find(s => s.date === '2026-12-22')), JSON.stringify(JSON.parse(before)[0].find(s => s.date === '2026-12-22')));
+is('back on the cover', await p.evaluate(() => location.hash || '#/'), '#/'); await tap(p, choice('diary')); is('and the diary opens with one tap', /Last persimmon$/.test(await page(p)));
+
+// Lost both.
+await tap(p, '#more'); await tap(p, link(p, 'Lock the diary')); await fill(PASS, PASS); await goes(p, send); const code3 = await text(p, '.bigcode'); await tap(p, button(p, 'I wrote it down')); await fill(code3); await goes(p, send); await tap(p, link(p, 'Forgot the passcode?')); await p.locator('summary').click(); await tap(p, link(p, 'Delete the locked diary')); await tap(p, button(p, 'Keep it')); is('nothing is deleted by mistake', await sealedCount() > 2);
+await p.locator('summary').click(); await tap(p, link(p, 'Delete the locked diary')); await tap(p, button(p, 'Delete it')); is('deleted: an empty diary, and the novel stays', [await sealedCount(), await text(p, `${choice('diary')} small`), (await all()).novels[0].slice(0, 8)], [0, 'A page a day', 'The boat']);
+await c.close();
+
+// An old tab that never heard about the new one, the way a phone can leave one asleep.
+{
+  const c = await browser.newContext({ viewport: { width: 360, height: 640 }, serviceWorkers: 'block' }), deaf = () => { delete window.BroadcastChannel; navigator.locks.request = (name, how, does) => { does(); return new Promise(() => {}); }; };
+  const tab = async () => { const t = await c.newPage(); watch(t); await t.addInitScript(deaf); await t.goto(URL_); await ready(t); return t; }, today = async () => (await saved(b)).scenes.filter(s => s.book === 'diary').map(s => s.text);
+  const a = await tab(); await tap(a, choice('diary')); await a.keyboard.type('From the first tab.'); await a.waitForTimeout(700);
+  const b = await tab(); await tap(b, choice('diary')); await end(b); await b.keyboard.type(' And the second.'); await b.waitForTimeout(700);
+  await a.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await a.waitForTimeout(400);
+  is('an old tab never saves over a newer one, and stops', [await today(), await a.locator('#elsewhere').isVisible(), await a.locator('.cm-content').count()], [['From the first tab. And the second.'], true, 0]);
+  await Promise.all([a.waitForNavigation(), a.locator('#here').click()]); await ready(a); if (await a.locator('.cm-content').count() === 0) await tap(a, choice('diary')); is('“Write here instead” has it all', await page(a), 'From the first tab. And the second.');
+  await tap(b, '#more').catch(() => {}); await b.reload(); await ready(b); await home(b); await tap(b, link(b, 'Settings and backup')); await tap(b, link(b, 'Lock the diary')); for (const i of [0, 1]) await b.locator('#panel form input').nth(i).fill(PASS); await goes(b, () => b.locator('#panel form .main').click()); const code = await text(b, '.bigcode'); await tap(b, button(b, 'I wrote it down')); await b.locator('#panel form input').fill(code); await goes(b, () => b.locator('#panel form .main').click());
+  await end(a); await a.keyboard.type(' Typed in the old one.'); await a.waitForTimeout(700); is('an old tab can’t put a readable page back after the lock is on', [await today(), await a.locator('#elsewhere').isVisible(), await a.locator('.cm-content').count()], [[], true, 0]);
+  await b.reload(); await ready(b); await home(b); await tap(b, choice('diary')); await b.locator('#panel form input').fill(PASS); await b.locator('#panel form .main').click(); await b.waitForSelector('.cm-content');
+  is('and what was typed there isn’t lost, or left lying around', [await page(b), await b.evaluate(() => /Typed in/.test(JSON.stringify(localStorage)))], ['From the first tab. And the second. Typed in the old one.', false]); await c.close();
+}
 },
 async sizes() {
 // ---- Small phone, computer, dark: every main screen ----
 for (const [name, size, scheme] of [['320', { width: 320, height: 560 }, 'light'], ['dark', { width: 360, height: 640 }, 'dark'], ['computer', { width: 1280, height: 800 }, 'light'], ['computer-dark', { width: 1280, height: 800 }, 'dark']]) {
-  const p = await fresh(size, { colorScheme: scheme }), check = async (screen, also = true) => { is(`${name}, ${screen}: nothing is cut off`, [await cutOff(p), await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)], [[], true]); if (also) await shot(p, `${name}-${screen}`); };
-  await check('cover'); await tap(p, machine('novel')); await p.locator('#name').fill('Harbor'); await check('novel'); await tap(p, button(p, 'Add research')); await p.keyboard.type('Cleats: https://www.example.com/cleat-hitch'); await tap(p, '#up'); await tap(p, button(p, 'Add chapter'));
+  const p = await fresh(size, { colorScheme: scheme }), check = async (screen, also = true) => { is(`${name}, ${screen}: nothing is cut off or faint`, [await cutOff(p), await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await faint(p)], [[], true, []]); if (also) await shot(p, `${name}-${screen}`); };
+  await check('cover'); await tap(p, choice('novel')); await p.locator('#name').fill('Harbor'); await check('novel'); await tap(p, button(p, 'Add research')); await p.keyboard.type('Cleats: https://www.example.com/cleat-hitch'); await tap(p, '#up'); await tap(p, button(p, 'Add chapter'));
   await type(p, 'The boat came in at dawn, empty.\nShe waited on the pier until the light changed. The rope was still wet, and somebody had tied it well.'); await check('chapter');
+  is(`${name}: the page runs into the roller`, await p.evaluate(() => { const paper = document.getElementById('paper').getBoundingClientRect(), roller = document.getElementById('roller'), box = roller.getBoundingClientRect(), art = getComputedStyle(roller, '::before'), share = /wide/.test(art.backgroundImage) ? .687 : .5684; return [Math.abs(parseFloat(art.backgroundSize) * share - paper.width) < 1.5, Math.abs((paper.left + paper.right) - (box.left + box.right)) < 2, Math.abs(document.getElementById('desk').getBoundingClientRect().bottom - box.top) <= 14.5]; }), [true, true, true]);
   await tap(p, '#drafts'); await button(p, 'Finish draft 1').click(); await p.locator('.carbon').waitFor(); await tap(p, '.close');
   await p.locator('.cm-content').click(); await p.keyboard.press('Control+Home'); await press(p, 'ArrowRight', 24); await press(p, 'Shift+ArrowRight', 7); await p.keyboard.type(' with nobody in it'); await p.waitForTimeout(80);
   await tap(p, '#drafts'); await tap(p, p.locator('#panel .rows a').first()); await check('compare');
   if (size.width > 700) is(`${name}: the page stays beside the drafts`, await p.evaluate(() => document.getElementById('paper').getBoundingClientRect().right <= document.getElementById('panel').getBoundingClientRect().left));
   await tap(p, '.close'); await tap(p, '#notes'); await p.locator('summary').nth(1).click(); await check('notes');
-  await home(p); await check('cover-later'); await tap(p, machine('diary')); await p.keyboard.type('We ate dinner on the floor and laughed.'); await press(p, 'Backspace', 12); await p.keyboard.type('because the chairs were gone.'); await check('diary');
-  await home(p); await tap(p, link(p, 'Settings and backup')); await check('settings'); await p.context().close();
+  await home(p); await check('cover-later'); await tap(p, choice('diary')); await p.keyboard.type('We ate dinner on the floor and laughed.'); await press(p, 'Backspace', 12); await p.keyboard.type('because the chairs were gone.'); await check('diary');
+  await tap(p, '#more'); await tap(p, link(p, 'Lock the diary')); await p.locator('.ask .main').click(); await check('lock'); for (const i of [0, 1]) await p.locator('#panel form input').nth(i).fill('river stone lamp'); await goes(p, () => p.locator('.ask .main').click()); await check('lock-code'); const code = await text(p, '.bigcode'); await tap(p, button(p, 'I wrote it down')); await p.locator('#panel form input').fill(code); await goes(p, () => p.locator('.ask .main').click()); await check('lock-door'); await tap(p, link(p, 'Forgot')); await check('lock-forgot', false);
+  await home(p); await tap(p, link(p, 'Settings and backup')); await check('settings'); await tap(p, link(p, 'The diary’s lock')); await check('lock-on'); await p.context().close();
 }
 },
 };
-await Promise.all(Object.entries(parts).map(([name, run]) => run().catch(e => { bad++; console.log(`STOPPED in ${name}: ${e.message.split('\n').slice(0, 4).join(' | ')} ${(e.stack.match(/app-test.mjs:\d+:\d+/g) || []).join(' ')}`); })));
+const only = (process.env.ONLY || '').split(',').filter(Boolean); // ONLY=lock,sizes tries just those
+await Promise.all(Object.entries(parts).filter(([name]) => !only.length || only.includes(name)).map(([name, run]) => run().catch(e => { bad++; console.log(`STOPPED in ${name}: ${e.message.split('\n').slice(0, 4).join(' | ')} ${(e.stack.match(/app-test.mjs:\d+:\d+/g) || []).join(' ')}`); })));
 is('no errors on the way', errors, []);
 console.log(`${good} passed, ${bad} failed`); await browser.close(); server.close(); process.exit(bad ? 1 : 0);
