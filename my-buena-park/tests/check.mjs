@@ -667,6 +667,15 @@ job(() => open("#home", async p => same("nothing is left out of search", await p
   const c = CITY_PACKS["buena-park"], all = [...c.services, ...c.report, ...c.groups, ...c.numbers], known = new Set([c.library.phone, c.trash.source, c.trash.hauler.phone, c.cityHall.phone, c.transit.bus.phone, ...all.filter(x => x.find).flatMap(x => [x.phone, x.url])]);
   return all.filter(x => !x.find && !known.has(x.phone) && !known.has(x.url)).map(x => (x.name || x.label).en || x.name);
 }), [])));
+// About 1,000 sentences the search has to keep getting right, written by Claude and two AI helpers who tried to fool it. One from
+// somebody in trouble leads to 911, the crisis line, or the gas company first. An everyday one shows neither 911 nor the crisis line.
+const SENTENCES = JSON.parse(await read("tests/searches.json"));
+for (const lang of LANGS) job(() => open("#home", async p => {
+  const calls = list => p.evaluate(list => { const box = document.getElementById("q"); return list.map(typed => { box.value = typed; box.dispatchEvent(new Event("input", { bubbles: true })); return [...document.querySelectorAll("#sres .entry .call")].map(a => a.getAttribute("href")); }); }, list);
+  const { trouble, everyday } = SENTENCES[lang], first = await calls(trouble), shown = await calls(everyday);
+  same(`every sentence from someone in trouble leads to help in ${lang}`, trouble.filter((_, i) => !["tel:911", "tel:988", "tel:8004272200"].includes(first[i][0])), []);
+  same(`no everyday sentence leads to 911 or 988 in ${lang}`, everyday.filter((_, i) => shown[i].some(to => to === "tel:911" || to === "tel:988")), []);
+}, { lang }));
 // An older iPhone can't read a page's code at all if it has a "lookbehind" in it, and the app would stay blank.
 job(async () => { for (const file of ["index.html", "sw.js", "cities/buena-park.js"]) check(`${file} has no lookbehind`, !/\(\?<[=!]/.test(await read(file))); });
 

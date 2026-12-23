@@ -253,7 +253,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=cbb596d3"></script>
+<script src="cities/buena-park.js?v=d9e08ab3"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -870,10 +870,17 @@ const WHO={en:`he she hes shes they someone somebody person people man men woman
 // Common words for things this app doesn't have, which look like words it knows
 const OTHER=set(`cat cats rat rats insect insects concern concerns concerned concept convert converter addiction vote guard guards airport scan christian
   fuegos aeropuerto 개 벌 술 약 공항 파티 시민권 주사기 어린이집 아이디 아이스 cal partida 주사 trap traps rap ticket tickets multa multas 딱지 벌금 진통제 flu`);
-// Everyday phrases with a word that sounds like an emergency, which are taken out first: a water gun, "how much in total" (총 is also
-// a gun), "I want to buy a car" (사고 is also an accident), "the light is out" (불 is also a fire), and "it's hard to walk" (힘들 is
-// also to struggle). XXX stands in for them, because it finds nothing.
-const EVERYDAY=/(water|squirt|nerf|glue|nail) guns?|(flu|covid|rabies|allergy|tetanus|booster) shots?|crash courses?|drowning in (bills|debt)|kni(fe|ves) sharpen\w*|sharpen\w* (my |a )?kni(fe|ves)|fight\w* (a |my |the )?(\w+ )?(ticket|citation|fine)s?|pelear (una|la|mi) multa|violaci[oó]n de (estacionamiento|tr[aá]nsito)|pistolas? de (agua|clavos|juguete)|pelea de(l canelo| box| gallos)|사고\s*(?=싶|팔)|총\s*(?=얼마)|칼\s*(?=갈|가는)|불[이을]?\s*(?=(안\s*)?켜|나갔)|담배\s*연기|연기\s*(?=학원|수업|레슨|클래스|하|해|되|됐)|도둑\s*고양이|(걷|오르|타|찾|구하|읽|듣|예약하)기[가도는에]?\s*((너무|많이|정말|좀)\s*)?힘들|(주사|벌금|티켓|딱지)[를을]?\s*맞|폭탄\s*맞/g;
+// Everyday phrases with a word that sounds like an emergency, which are taken out first: a water gun, a flu shot, "how much in total"
+// (총 is also a gun), "I want to buy a car" (사고 is also an accident), "the light is out" (불 is also a fire), and "it's hard to walk"
+// (힘들 is also to struggle). XXX stands in for them, because it finds nothing.
+const EVERYDAY=new RegExp(String.raw`
+  (water|squirt|nerf|glue|nail) guns?|(flu|covid|rabies|allergy|tetanus|booster) shots?|photo ?shoots?|crash courses?|drowning in (bills|debt)|
+  kni(fe|ves) sharpen\w*|sharpen\w* (my |a )?kni(fe|ves)|fight\w* (a |my |the )?(\w+ )?(ticket|citation|fine)s?|
+  (pistola|bomba)s? de (agua|clavos|juguete)|pelea de(l canelo| box| gallos)|pelear (una|la|mi) multa|violaci[oó]n de (estacionamiento|tr[aá]nsito)|
+  atrapad[oa] en el tr[aá]fico|quem[oó] (la|una|mi) (luz|l[aá]mpara|comida)|
+  se (me|te|le|nos|les) (cay|perdi)([oó]|eron) (el|la|los|las|un|una|su|sus|mi|mis) (cartera|bolsa|mochila|tel[eé]fono|cel\w*|llaves?|diente|lentes|anillo|tarjeta|pasaporte|licencia|gat[oa]|perr\w*)|
+  사고\s*(?=싶|팔|방식)|총\s*(?=얼마)|칼\s*(?=갈|가는|버리)|불[이을]?\s*(?=(안\s*)?켜|나갔)|담배\s*연기|연기\s*(?=학원|수업|레슨|클래스|하|해|되|됐)|도둑\s*고양이|
+  (걷|오르|타|찾|구하|읽|듣|예약하)기[가도는에]?\s*((너무|많이|정말|좀)\s*)?힘들|(주사|벌금|티켓|딱지|비)[를을]?\s*맞|(전기세|전기요금|가스비|난방비|세금|관리비|병원비)\s*폭탄|폭탄\s*맞`.replace(/\n\s*/g,""),"g");
 const KOREAN=/^\p{sc=Hangul}+$/u,CITY=new RegExp([...Object.values(C.name),...C.alsoCalled].join("|").toLowerCase(),"g");
 // Korean, letter by letter, the way it's typed: 쓰렉, on the way to 쓰레기, is ㅆㅡㄹㅔㄱ.
 const FIRST=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],MIDDLE="ㅏ,ㅐ,ㅑ,ㅒ,ㅓ,ㅔ,ㅕ,ㅖ,ㅗ,ㅗㅏ,ㅗㅐ,ㅗㅣ,ㅛ,ㅜ,ㅜㅓ,ㅜㅔ,ㅜㅣ,ㅠ,ㅡ,ㅡㅣ,ㅣ".split(","),LAST=",ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ".split(",");
@@ -906,12 +913,12 @@ function slips(a,b){
 // is let through only when two letters traded places, or when one was added or dropped before the same ending ("recyling").
 const trunk=remember((w,l)=>heard(one(w).replace(/(ing|ed|er|or|ion|ar|ir)$/,""),l));
 function mistyped(typed,word,l){
+  if(typed.length>2&&heard(one(typed),l)===heard(one(word),l))return true; // "umo" is "humo"
   const a=trunk(typed,l),b=trunk(word,l),size=a.length,longer=b.length-size;
-  if(size>2&&a===b)return true;
   if(size<4||a[0]!==b[0]||Math.abs(longer)>2)return false;
   const swapped=!longer&&[...a].sort().join()===[...b].sort().join(),near=longer&&size>4&&typed.length>7&&typed.length-size===word.length-b.length;
   const allowed=l==="ko"?(size>11?2:size>7||size>6&&longer>0?1:0):size>9||size>8&&longer?2:size>6||size>5&&longer>0||size>4&&swapped||near?1:0;
-  return allowed>0&&slips(a,b)<=allowed;
+  return a===b||allowed>0&&slips(a,b)<=allowed;
 }
 // Everything that can be found, and every word that finds something, by language. Made the first time someone searches.
 let things;const WORDS={en:new Set(),es:new Set(),ko:new Set()},isKnown=w=>Object.values(WORDS).some(known=>known.has(w));
@@ -969,9 +976,9 @@ function search(typed){
   const last=words[words.length-1];
   if(last?.blank&&(SMALL.has(last.w)||unfinished&&!/\d/.test(last.w)&&letters(last.w).length<3))words.pop();
   const main=words.filter(w=>!w.small),sum=list=>list.reduce((n,w)=>n+w.weight,0),urgent=x=>x.emergency?2:x.first?1:0,whole=sum(main),hits=[];
-  // With >, the words come one right after the other. Small words that aren't in the phrase may stand between them.
+  // With >, the words come one right after the other. Small words that aren't in the phrase may stand between them, and so may numbers.
   const inRow=list=>words.some((_,i)=>{
-    let n=0;for(const w of words.slice(i))if(w.means.includes(list[n])){if(++n===list.length)return true}else if(!n||!w.small)return false;
+    let n=0;for(const w of words.slice(i))if(w.means.includes(list[n])){if(++n===list.length)return true}else if(!n||!w.small&&!/^\d+$/.test(w.w))return false;
   });
   for(const {x,phrases,words:own} of things){
     const full=phrases.filter(p=>p.words.every(k=>words.some(w=>w.means.includes(k)))&&(!p.next||inRow(p.words))),mine=new Set([...own,...full.flatMap(p=>p.words)]);
