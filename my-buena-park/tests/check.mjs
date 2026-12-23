@@ -133,7 +133,7 @@ for (const lang of LANGS) job(() => open("#home", async p => {
   same(`eight buttons on Home in ${lang}`, got.tiles, "#numbers #report #transit #library #events #groups #services #about");
 }, { lang }));
 // The rest of About is in English, so what matters most is there in the reader's own language: no warnings are sent, and no native reader has checked the words.
-for (const [lang, says] of Object.entries({ en: ["The app can't send them to your phone", "need review by a native speaker"], es: ["La app no puede enviarlas a su teléfono", "no la ha revisado una persona cuya lengua materna sea el español"], ko: ["앱이 휴대전화로 경보를 보내 드리지는 않으니", "모국어인 사람의 검토를 받지 않았습니다"] })) job(() => open("#about", async p => { const all = await text(p); same(`About says what not to count on, in ${lang}`, says.filter(x => !all.includes(x)), []); }, { lang }));
+for (const [lang, says] of Object.entries({ en: ["The app can't send them to your phone", "need review by a native speaker"], es: ["La app no puede enviarlas a su teléfono", "no la ha revisado una persona cuya lengua materna sea el español"], ko: ["휴대폰으로 알림이 가지 않으니", "모국어인 사람의 검토를 받지 않았습니다"] })) job(() => open("#about", async p => { const all = await text(p); same(`About says what not to count on, in ${lang}`, says.filter(x => !all.includes(x)), []); }, { lang }));
 job(() => open("#about", async p => check("About credits both photos and says what was changed", await p.evaluate(() => Object.values(CITY_PACKS["buena-park"].photos).every(f => {
   const line = [...document.querySelectorAll("#view p")].find(x => x.innerText.includes(f.title));
   return line && [f.by, f.license, "It was cropped"].every(w => line.innerText.includes(w)) && [f.url, f.licenseUrl].every(u => [...line.querySelectorAll("a")].some(a => a.href === u));
@@ -601,21 +601,22 @@ for (const lang of LANGS) job(() => open("#home", async p => {
   await found(p, { en: "I need a place to sleep", es: "no tengo donde dormir", ko: "잘 곳이 없어요" }[lang]); const card = p.locator("#sres .entry").first();
   same(`the shelter's referral line in ${lang}`, [await card.locator(".call").getAttribute("href"), await card.locator(".call").getAttribute("aria-label").then(says => says.includes("Homeless Outreach Team")), await card.locator("a.go").getAttribute("href"), /Caballero/.test(await card.innerText())], ["tel:7142363877", true, "https://www.buenapark.com/residents/navigation_center.php", false]);
 }, { lang }));
-// What the app doesn't have: it says so, and offers City Hall and the city's own search. That search finds next to nothing in Spanish
-// or Korean, so only English words go along. For the rest, its search box opens empty.
+// What the app doesn't have: it says so, gives 911 and 988, because no list has every way to say that something is wrong, and then
+// offers City Hall and the city's own search. That search finds next to nothing in Spanish or Korean, so only English words go along.
+// For the rest, its search box opens empty.
 const CITY_SEARCH = "https://www.buenapark.com/search.php?q=", cityLink = p => p.locator("#sres .card a.go").getAttribute("href");
 for (const [lang, words] of Object.entries({ en: ["dog license", "marriage license", "voting", "airport ride", "flu shot", "the 91", "xyz"], es: ["licencia de perro", "acta de matrimonio", "votar", "viaje al aeropuerto", "se fue la luz"], ko: ["강아지 등록", "혼인 신고", "투표", "운전면허", "병원비"] })) job(() => open("#home", async p => {
   const none = { en: "Nothing in this app matches that.", es: "No hay resultados en esta app.", ko: "찾으시는 내용이 이 앱에 없습니다." }[lang];
   for (const typed of words) {
     same(`"${typed}" isn't here in ${lang}`, await found(p, typed), []);
     same(`and the app says where to ask about "${typed}"`, await p.evaluate(() => [document.querySelector("#sres .say").textContent, document.getElementById("found").textContent, ...[...document.querySelectorAll("#sres a")].map(a => a.getAttribute("href"))]),
-      [none, none, "tel:7145623500", CITY_SEARCH + (lang === "en" ? encodeURIComponent(typed) : "")]);
+      [none, none, "tel:911", "tel:988", "tel:7145623500", CITY_SEARCH + (lang === "en" ? encodeURIComponent(typed) : "")]);
   }
 }, { lang }));
 // City Hall's hours are there too, and on the Phone screen. On days it's closed, both say which day it opens again.
-const HALL = { en: ["City Hall is open Monday to Thursday, 7:00 a.m. to 6:00 p.m., except on holidays.", "City Hall is closed. It opens again on Monday, January 4."], es: ["El Ayuntamiento abre de lunes a jueves, de 7:00 a.m. a 6:00 p.m., excepto los días festivos.", "El Ayuntamiento está cerrado. Vuelve a abrir el lunes, 4 de enero."], ko: ["시청은 공휴일을 제외하고 월요일부터 목요일까지 오전 7시부터 오후 6시까지 문을 엽니다.", "시청은 지금 휴무이며, 1월 4일 월요일에 다시 엽니다."] };
+const HALL = { en: ["City Hall is open Monday to Thursday, 7:00 a.m. to 6:00 p.m., except on holidays.", "City Hall is closed. It opens again on Monday, January 4."], es: ["El Ayuntamiento abre de lunes a jueves, de 7:00 a.m. a 6:00 p.m., excepto los días festivos.", "El Ayuntamiento está cerrado. Vuelve a abrir el lunes 4 de enero."], ko: ["시청은 공휴일을 제외하고 월요일부터 목요일까지 오전 7시부터 오후 6시까지 문을 엽니다.", "시청은 지금 휴무이며, 1월 4일 월요일에 다시 엽니다."] };
 for (const [lang, [hours, closed]] of Object.entries(HALL)) for (const [day, want] of [["2026-12-22", hours], ["2026-12-23", closed], ["2027-01-03", closed], ["2027-01-04", hours]]) job(() => open("#home", async p => {
-  const last = async typed => { await found(p, typed); return (await p.locator("#sres .card p:not(.say)").textContent()).endsWith(want); };
+  const last = async typed => { await found(p, typed); return (await p.locator("#sres .card p").last().textContent()).endsWith(want); };
   same(`City Hall on ${day} in ${lang}`, [await last("xyz"), await last("911"), (await p.fill("#q", { en: "city hall", es: "ayuntamiento", ko: "시청" }[lang]), await p.locator("#sres .entry p").first().textContent())], [true, true, `6650 Beach Blvd., Buena Park, CA 90621. ${want}`]);
   await p.evaluate(() => { location.hash = "#numbers"; }); await p.waitForSelector(".rows a[href='tel:7145623500']");
   const row = p.locator(".rows li").filter({ has: p.locator("a[href='tel:7145623500']") });
@@ -650,7 +651,7 @@ for (const lang of LANGS) job(async () => {
   const own = [...(await read("index.html")).matchAll(/\{label:(?:said|number)\("(\w+)"\)[^\n]*?(?:to:"(#\w+)"[^\n]*?)?find:\{en:"([^"]*)",es:"([^"]*)",ko:"([^"]*)"\}/g)].map(([, key, to, ...words]) => ({ id: { library: LIBRARY, cityHall: "City Hall", trash: "trash pickup", weather: "weather" }[key] || to, words: words[LANGS.indexOf(lang)] }));
   const who = (await read("index.html")).match(/const WHO=\{[^}]*\}/)[0].match(new RegExp(lang + ":`([^`]*)`"))[1].split(/\s+/);
   await open("#home", async p => {
-    const pack = await p.evaluate(lang => { const c = CITY_PACKS["buena-park"]; return [...c.services, ...c.report, ...c.groups, ...c.numbers, c.transit.station].filter(x => x.find).map(x => ({ id: (x.name || x.label).en || x.name, words: x.find[lang] })); }, lang), lost = [], twice = [], missed = [], SAFETY = [DANGER, CRISIS, "Smell of gas"]; let turn = 0; const say = w => w.replace("WHO", () => who[turn++ % who.length]).replace(/\+/g, " ");
+    const pack = await p.evaluate(lang => { const c = CITY_PACKS["buena-park"]; return [...c.services, ...c.report, ...c.groups, ...c.numbers, c.transit.station].filter(x => x.find).map(x => ({ id: (x.name || x.label).en || x.name, words: x.find[lang] })); }, lang), lost = [], twice = [], missed = [], SAFETY = [DANGER, CRISIS, "Smell of gas"]; let turn = 0; const say = w => w.replace("WHO", () => who[turn++ % who.length]).replace(/[+>]/g, " ");
     for (const { id, words } of [...own, ...pack]) {
       const list = words.split(",").map(w => w.trim());
       if (new Set(list).size < list.length || list.some(w => !w)) twice.push(id);
