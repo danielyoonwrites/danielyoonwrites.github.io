@@ -571,7 +571,7 @@ for (const [lang, words] of Object.entries({
     "29번": "#bus", "월세 도와주세요": HELP, "지갑을 도둑맞았어요": OVER, "나무가 넘어졌어요": STREETS, "집에 물이 넘쳐요": LEAK }
 })) job(() => open("#home", async p => { for (const [typed, want] of Object.entries(words)) same(`"${typed}" finds the right thing first in ${lang}`, (await found(p, typed))[0], want); }, { lang }));
 // Someone in trouble sees 911 first, in red, and nothing else is red.
-for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire", "heart attack", "gun", "chocking", "he bleeds a lot", "call 911", "he hits me", "my son is missing", "she can't breathe", "power line down", "fire in the recycling bin", "a tree fell on my house", "I can't find my son at the library", "grandma fell"], es: ["incendio", "ataque al corazón", "auxilio", "me están robando", "nesesito alluda", "me quieren asaltar", "accidente de carro", "me pega", "mi hijo está perdido", "no está respirando", "se quemó mi casa", "me quiere matar", "cable caído", "fuego en el bote de basura", "se cayó mi esposo"], ko: ["화재", "불이 났어요", "심장마비", "구급차", "살려주세요", "911에 전화", "119", "아버지가 쓰러지셨어요", "아이가 없어졌어요", "숨쉬기 힘들어요", "도움이 필요해요", "남편이 때려요", "할머니가 넘어졌어요", "전선이 끊어졌어요", "아이가 안 보여요"] })) for (const dark of [false, true]) job(() => open("#home", async p => {
+for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire", "heart attack", "gun", "chocking", "he bleeds a lot", "call 911", "he hits me", "my son is missing", "she can't breathe", "power line down", "fire in the recycling bin", "a tree fell on my house", "I can't find my son at the library", "he passed out", "my son ate pills", "someone hit by a car", "call the police"], es: ["incendio", "ataque al corazón", "auxilio", "me están robando", "nesesito alluda", "me quieren asaltar", "accidente de carro", "me pega", "mi hijo está perdido", "no está respirando", "se quemó mi casa", "me quiere matar", "cable caído", "fuego en el bote de basura", "se cayó mi esposo"], ko: ["화재", "불이 났어요", "심장마비", "구급차", "살려주세요", "911에 전화", "119", "아버지가 쓰러지셨어요", "아이가 없어졌어요", "숨쉬기 힘들어요", "도움이 필요해요", "남편이 때려요", "할머니가 넘어졌어요", "전선이 끊어졌어요", "아이가 안 보여요", "우리딸이 없어졌어요"] })) for (const dark of [false, true]) job(() => open("#home", async p => {
   for (const typed of words) {
     const all = await found(p, typed), red = await p.evaluate(() => { const color = e => getComputedStyle(e).backgroundColor, red = color(document.querySelector(".sos")); return [...document.querySelectorAll("#sres *")].filter(e => color(e) === red).map(e => e.getAttribute("href")); });
     same(`"${typed}" puts 911 first in ${lang}${dark ? ", dark" : ""}`, [all[0], red], [DANGER, ["tel:911"]]);
@@ -579,7 +579,7 @@ for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire",
 }, { lang, dark }));
 // Someone who may be thinking of suicide sees the crisis line first, and it's on top of the phone numbers.
 const CRISIS = "988 Suicide and Crisis Lifeline";
-for (const [lang, words] of Object.entries({ en: ["suicide", "I want to die", "I want to kill myself", "my friend is suicidal", "depressed", "mental health", "988", "take my own life"], es: ["suicidio", "quiero morir", "mi amigo quiere matarse", "depresión", "salud mental", "me quiero quitar la vida", "mi hijo se quiere matar"], ko: ["자살", "죽고 싶어요", "죽고싶다", "우울증", "정신건강", "요즘 힘들어요", "아들이 힘들어해요"] })) job(() => open("#home", async p => {
+for (const [lang, words] of Object.entries({ en: ["suicide", "I want to die", "I want to kill myself", "my friend is suicidal", "depressed", "mental health", "988", "take my own life", "thinking about killing myself", "my daughter is cutting herself", "he doesn't want to live"], es: ["suicidio", "quiero morir", "mi amigo quiere matarse", "depresión", "salud mental", "me quiero quitar la vida", "mi hijo se quiere matar"], ko: ["자살", "죽고 싶어요", "죽고싶다", "우울증", "정신건강", "요즘 힘들어요", "아들이 힘들어해요"] })) job(() => open("#home", async p => {
   if (lang === "en") same("\"I can't go on\" keeps 988 first, whatever else is typed", await found(p, "I can't go on with these bills"), [CRISIS, WATER]);
   for (const typed of words) same(`"${typed}" puts 988 first in ${lang}, and nobody is sent to City Hall`, [(await found(p, typed))[0], await p.locator("#sres .call").evaluateAll(all => all.map(a => a.getAttribute("href")))], [CRISIS, ["tel:988"]]);
   same(`988 comes before other kinds of help in ${lang}`, await found(p, { en: "suicide counseling", es: "consejería depresión", ko: "자살 상담" }[lang]), [CRISIS, HELP]);
@@ -592,7 +592,7 @@ for (const [lang, words] of Object.entries({ en: ["I smell gas", "gas leak", "ga
   for (const typed of words) same(`"${typed}" leads to the gas company in ${lang}`, [(await found(p, typed))[0], await p.locator("#sres .call").evaluateAll(all => all.map(a => a.getAttribute("href"))), (await p.locator("#sres .entry p").first().textContent()).includes("911")], ["Smell of gas", ["tel:8004272200"], true]);
 }, { lang }));
 // A break-in may be going on or over, so both numbers show, 911 first. And some words look like an emergency but aren't one.
-for (const [lang, [both, neither]] of Object.entries({ en: [["somebody broke into my house", "someone hit my car"], ["rat trap", "I fell behind on rent", "my son lost his library card", "how to fight a parking ticket", "is trash going out on labor day"]], es: [["alguien entró a mi casa", "me chocaron el carro"], ["partida de nacimiento", "atrasado", "se metió el agua a mi casa", "se quemó el foco", "copia de un reporte de accidente"]], ko: [["집에 도둑이 들었어요", "누가 내 차를 박았어요"], ["주사 맞았어요", "아이 여권을 잃어버렸어요", "시의회 화상 회의", "교통사고 리포트 사본"]] })) job(() => open("#home", async p => {
+for (const [lang, [both, neither]] of Object.entries({ en: [["somebody broke into my house", "someone hit my car"], ["rat trap", "I fell behind on rent", "my son lost his library card", "how to fight a parking ticket", "is trash going out on labor day", "got a flu shot", "I want to live in Buena Park"]], es: [["alguien entró a mi casa", "me chocaron el carro"], ["partida de nacimiento", "atrasado", "se metió el agua a mi casa", "se quemó el foco", "copia de un reporte de accidente"]], ko: [["집에 도둑이 들었어요", "누가 내 차를 박았어요"], ["주사 맞았어요", "아이 여권을 잃어버렸어요", "시의회 화상 회의", "교통사고 리포트 사본"]] })) job(() => open("#home", async p => {
   for (const typed of both) same(`"${typed}" shows 911, then the police's everyday number, in ${lang}`, await found(p, typed), [DANGER, OVER]);
   for (const typed of neither) same(`"${typed}" isn't an emergency in ${lang}`, (await found(p, typed)).includes(DANGER), false);
 }, { lang }));
@@ -625,8 +625,8 @@ job(() => open("#home", async p => { await found(p, "투표"); same("Korean word
 job(() => open("#home", async p => { await found(p, " dog license "); same("English words do, even when the app is in Korean", await cityLink(p), CITY_SEARCH + "dog%20license"); }, { lang: "ko" }));
 job(() => open("#home", async p => {
   const box = () => p.inputValue("#q"), count = () => p.locator("#found").textContent(), said = { en: "Results: 2", es: "Resultados: 2", ko: "검색 결과: 2개" };
-  const quiet = []; for (const typed of ["", "  ", "t", "how", "how ", "how do I", "where is the "]) { await found(p, typed); quiet.push(await p.locator("#sres").innerHTML()); }
-  same("nothing shows before a word is typed, or for the start of a question", quiet, Array(7).fill(""));
+  const quiet = []; for (const typed of ["", "  ", "t", "how", "how ", "how do I", "where is the ", "my uncle"]) { await found(p, typed); quiet.push(await p.locator("#sres").innerHTML()); }
+  same("nothing shows before a word is typed, or for the start of a question", quiet, Array(8).fill(""));
   same("\"help me\" is 911, and nothing else", await found(p, "help me"), [DANGER]);
   same("a word the app doesn't know changes nothing", await found(p, "is the library open on sunday"), [LIBRARY]);
   const nasty = `<img src=x onerror="document.title='broken'">&"'`;
@@ -644,20 +644,22 @@ job(() => open("#home", async p => {
 }));
 // Every word in the lists finds what it's listed for. Something with no words of its own has a twin that has them. The words for 911,
 // 988, and a smell of gas work inside a sentence too, except a few that say too little there, like "gas" and "help." In a phrase, WHO
-// stands for "mom," "he," "somebody," and so on: each of them is tried alone, and a different one in each sentence.
+// stands for "mom," "he," "somebody," and so on: a different one is tried each time, and all of them with one phrase.
 const AROUND = { en: ["% in my house", "my neighbor %", "% what do I do"], es: ["% en mi casa", "mi vecino %", "% qué hago"], ko: ["집에서 %", "이웃이 %", "% 어떡해요"] }, ALONE = ["help", "help+now", "gun", "gas", "cant+go+on", "ayuda", "ayúdame", "ayúdeme", "ayúdenme", "가스", "힘들", "도움", "도와줘", "도와줘요", "도와주세요", "화상", "estrés", "스트레스"];
 for (const lang of LANGS) job(async () => {
   const own = [...(await read("index.html")).matchAll(/\{label:(?:said|number)\("(\w+)"\)[^\n]*?(?:to:"(#\w+)"[^\n]*?)?find:\{en:"([^"]*)",es:"([^"]*)",ko:"([^"]*)"\}/g)].map(([, key, to, ...words]) => ({ id: { library: LIBRARY, cityHall: "City Hall", trash: "trash pickup", weather: "weather" }[key] || to, words: words[LANGS.indexOf(lang)] }));
-  const who = (await read("index.html")).match(/const WHO=\{[^}]*\}/)[0].match(new RegExp(`${lang}:"([^"]*)"`))[1].split(" ");
+  const who = (await read("index.html")).match(/const WHO=\{[^}]*\}/)[0].match(new RegExp(lang + ":`([^`]*)`"))[1].split(/\s+/);
   await open("#home", async p => {
-    const pack = await p.evaluate(lang => { const c = CITY_PACKS["buena-park"]; return [...c.services, ...c.report, ...c.groups, ...c.numbers, c.transit.station].filter(x => x.find).map(x => ({ id: (x.name || x.label).en || x.name, words: x.find[lang] })); }, lang), lost = [], twice = [], missed = [], SAFETY = [DANGER, CRISIS, "Smell of gas"]; let turn = 0;
+    const pack = await p.evaluate(lang => { const c = CITY_PACKS["buena-park"]; return [...c.services, ...c.report, ...c.groups, ...c.numbers, c.transit.station].filter(x => x.find).map(x => ({ id: (x.name || x.label).en || x.name, words: x.find[lang] })); }, lang), lost = [], twice = [], missed = [], SAFETY = [DANGER, CRISIS, "Smell of gas"]; let turn = 0; const say = w => w.replace("WHO", () => who[turn++ % who.length]).replace(/\+/g, " ");
     for (const { id, words } of [...own, ...pack]) {
       const list = words.split(",").map(w => w.trim());
       if (new Set(list).size < list.length || list.some(w => !w)) twice.push(id);
-      for (const w of list) for (const one of w.includes("WHO") ? who : [""]) if (!(await found(p, w.replace("WHO", one).replace(/\+/g, " ") + " ")).includes(id)) lost.push(`${w} ${one} > ${id}`);
-      if (SAFETY.includes(id)) for (const w of list) if (!ALONE.includes(w)) for (const around of AROUND[lang]) { const typed = around.replace("%", w.replace("WHO", () => who[turn++ % who.length]).replace(/\+/g, " ")); if (!SAFETY.includes((await found(p, typed))[0])) missed.push(typed); }
+      for (const w of list) if (!(await found(p, say(w) + " ")).includes(id)) lost.push(`${w} > ${id}`);
+      if (SAFETY.includes(id)) for (const w of list) if (!ALONE.includes(w)) for (const around of AROUND[lang]) { const typed = around.replace("%", say(w)); if (!SAFETY.includes((await found(p, typed))[0])) missed.push(typed); }
     }
     same(`every word finds its thing in ${lang}`, [own.length, lost, twice], [12, [], []]); same(`every safety word works in a sentence in ${lang}`, missed, []);
+    const nobody = []; for (const one of who) if ((await found(p, { en: `${one} fell`, es: `se cayó ${one}`, ko: `${one} 없어졌어요` }[lang]))[0] !== DANGER) nobody.push(one);
+    same(`anyone can be the one in trouble in ${lang}`, nobody, []);
   }, { lang });
 });
 job(() => open("#home", async p => same("nothing is left out of search", await p.evaluate(() => {

@@ -253,7 +253,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=a07dc0af"></script>
+<script src="cities/buena-park.js?v=c34a1606"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -854,16 +854,21 @@ const WEAK=set(`license licenses permit permits pay payment payments bill bills 
   시작 중지 영업 운영 날 날짜 오늘 내일 주말 공휴일 휴일 휴관 전화 전화번호 번호 연락처 주소 위치 사무실 센터 부서 서비스 프로그램 공공 시 도시 카운티 지역 커뮤니티
   주민 거리 도로 길 동네 집 주택 마당 이웃 이웃집 차 차량 자동차 주차 주차장 신고 문제 고장 고장난 파손 보수 수리 큰 무료 카드 사람 불법 무단 위반 의료 교통 검사
   갱신 발급 연장 가스 관리 시설 지원 교육 활동 회사 업체 계획 참여 공사 건물 보호소 쉼터 쉘터 단체 고지서 청구서 개통 제거 기록 병원 설치 물질 틀린 잘못된 상황 검색 코드
-  into drugs drogas venta ventas descompuesto descompuesta español 힘들 copy copies copia copias 복사 estres 스트레스 화상 son`);
+  into drugs drogas venta ventas descompuesto descompuesta español 힘들 copy copies copia copias 복사 estres 스트레스 화상 son smell`);
 // "29" finds the buses, and so does "línea 29," but "42 inch tv" doesn't.
 for(const route of C.transit.bus.routes){WEAK.add(route.toLowerCase());for(const l in OWN[0].find)OWN[0].find[l]+=", "+route}
-// In a phrase, WHO stands for each of these: "WHO+fell" is "mom fell," "he fell," and so on.
-const WHO={en:"he she hes shes someone somebody person people man woman guy mom dad mother father husband wife son daughter baby kid child boy girl brother sister grandma grandpa grandmother grandfather",
-  es:"alguien persona hombre mujer señor señora mamá papá madre padre esposo esposa marido novio novia hijo hija bebé niño niña hermano hermana abuela abuelo abuelita abuelito",
-  ko:"사람 남자 여자 아저씨 아줌마 엄마 아빠 어머니 아버지 부모님 남편 아내 와이프 아들 딸 아기 애기 아이 오빠 누나 언니 동생 할머니 할아버지 친구"};
+// In a phrase, WHO stands for any of these: "WHO+fell" is "mom fell," "he fell," and so on.
+const WHO={en:`he she hes shes they someone somebody person people man men woman women guy lady boy girl child children kid baby toddler infant teenager
+    student worker mom dad mother father parent husband wife boyfriend girlfriend partner son daughter brother sister grandma grandpa grandmother
+    grandfather grandson granddaughter uncle aunt cousin niece nephew friend roommate`,
+  es:`alguien persona gente hombre mujer señor señora muchacho muchacha joven viejito viejita anciano anciana bebé niño niña nene nena mamá papá madre padre
+    esposo esposa marido novio novia pareja hijo hija hermano hermana abuela abuelo abuelita abuelito nieto nieta tío tía primo prima sobrino sobrina
+    suegro suegra cuñado cuñada amigo amiga ella`,
+  ko:`사람 남자 여자 아저씨 아줌마 아주머니 노인 어르신 학생 아기 애기 아이 아이들 애 애들 엄마 아빠 어머니 아버지 부모님 남편 아내 와이프 남친 여친 남자친구 여자친구
+    아들 딸 오빠 형 누나 언니 동생 할머니 할아버지 손자 손녀 조카 이모 고모 삼촌 시어머니 시아버지 장모님 장인어른 친구 룸메이트`};
 // Common words for things this app doesn't have, which look like words it knows
 const OTHER=set(`cat cats rat rats insect insects concern concerns concerned concept convert converter addiction vote guard guards airport scan christian
-  fuegos aeropuerto 개 벌 술 약 공항 파티 시민권 주사기 어린이집 아이디 아이스 cal partida 주사 trap traps rap ticket tickets multa multas 딱지 벌금 진통제`);
+  fuegos aeropuerto 개 벌 술 약 공항 파티 시민권 주사기 어린이집 아이디 아이스 cal partida 주사 trap traps rap ticket tickets multa multas 딱지 벌금 진통제 flu`);
 const KOREAN=/^\p{sc=Hangul}+$/u,CITY=new RegExp([...Object.values(C.name),...C.alsoCalled].join("|").toLowerCase(),"g");
 // Korean, letter by letter, the way it's typed: 쓰렉, on the way to 쓰레기, is ㅆㅡㄹㅔㄱ.
 const FIRST=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],MIDDLE="ㅏ,ㅐ,ㅑ,ㅒ,ㅓ,ㅔ,ㅕ,ㅖ,ㅗ,ㅗㅏ,ㅗㅐ,ㅗㅣ,ㅛ,ㅜ,ㅜㅓ,ㅜㅔ,ㅜㅣ,ㅠ,ㅡ,ㅡㅣ,ㅣ".split(","),LAST=",ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ".split(",");
@@ -875,6 +880,7 @@ const ear=w=>KOREAN.test(w)?"ko":lang==="es"?"es":"en"; // whose spelling a word
 const heard=remember((w,l)=>ALIKE[l].reduce((x,[from,to])=>x.replace(from,to),letters(w)));
 // A word without its ending, so "inspectors" and "inspections" are the same, and "autobuses" is "autobus"
 const one=w=>w.replace(/ies$/,"y").replace(/([^su])s$/,"$1");
+const PEOPLE=new Map(Object.keys(WHO).flatMap(l=>wordsIn(WHO[l]).map(w=>[one(w),"WHO "+l])));
 const stem=w=>[[/[aeo]$/,3],[/(ing|ed|er|or|ion|ar|ir)$/,5]].reduce((x,[end,least])=>{const cut=x.replace(end,"");return cut.length<least?x:cut},one(w));
 // A Spanish verb without its ending: "quemó" and "quemando" are the same.
 const verb=w=>{const cut=w.replace(/(ando|iendo|(a|ie)ron|[ai]d[ao]|[aei]r(me|se|te|l[aeo])?)$/,"");return cut!==w&&cut.length>3?cut:w.replace(/[aeo]$/,"")};
@@ -905,10 +911,10 @@ function mistyped(typed,word,l){
 let things;const WORDS={en:new Set(),es:new Set(),ko:new Set()},isKnown=w=>Object.values(WORDS).some(known=>known.has(w));
 function makeThings(){
   things=[...OWN,{...C.transit.station,to:"#transit"},...C.services,...C.report,...C.groups,...C.numbers].filter(x=>x.find).map(x=>{
-    const phrases=Object.keys(WORDS).flatMap(l=>[x.name&&(x.name[l]??x.name).replace(/\(.*\)/,""),...x.find[l].split(",").flatMap(p=>p.includes("WHO")?WHO[l].split(" ").map(who=>p.replace("WHO",who)):p)].filter(Boolean).map(p=>{
+    const phrases=Object.keys(WORDS).flatMap(l=>[x.name&&(x.name[l]??x.name).replace(/\(.*\)/,""),...x.find[l].split(",")].filter(Boolean).map(p=>{
       const all=wordsIn(p.toLowerCase().replace(CITY," ")),words=all.filter(w=>!SMALL.has(w));
-      const together=p.includes("+"),list=together||!words.length?all:words;list.forEach(w=>WORDS[l].add(w));
-      return {words:list,together};
+      const together=p.includes("+"),list=together||!words.length?all:words;
+      return {words:list.map(w=>{if(w==="who"&&p.includes("WHO"))return "WHO "+l;WORDS[l].add(w);return w}),together};
     }));
     return {x,phrases,words:new Set(phrases.flatMap(p=>p.together?[]:p.words))};
   });
@@ -917,16 +923,18 @@ function makeThings(){
 // What's left over counts too: 운전면허 (driver's license) isn't just any 면허 (license).
 const ENDINGS="은는이가을를의에로으와과도만서게께고며면지기요다나니까하해할합했한되돼된될됩있싶어아여줘주세시데인입습죠님좀들랑";
 function pick(word){
-  const known=w=>WORDS.ko.has(w)||SMALL.has(w)||OTHER.has(w),ending=w=>[...w].every(c=>ENDINGS.includes(c)),found=[];let left="";
-  for(let n=word.length;n;n--)if(ending(word.slice(n))&&known(word.slice(0,n)))return [word.slice(0,n)];
+  const known=w=>WORDS.ko.has(w)||SMALL.has(w)||OTHER.has(w)||PEOPLE.has(w),ending=w=>[...w].every(c=>ENDINGS.includes(c))&&!PEOPLE.has(w.slice(0,2)); // 아들 (son) isn't an ending
+  const whole=w=>{for(let n=w.length;n;n--)if(ending(w.slice(n))&&known(w.slice(0,n)))return w.slice(0,n)},found=[],one=whole(word);let left="";
+  if(one)return [one];
   if([...WORDS.ko].some(w=>w.length>1&&(heard(w,"ko")===heard(word,"ko")||mistyped(word,w,"ko"))))return [word]; // spelled by ear, or a typing mistake
   const keep=()=>{if(left&&!ending(left))found.push(left);left=""};
   for(let i=0,n;i<word.length;i+=n){
+    const last=SMALL.has(word.slice(0,i))&&whole(word.slice(i));if(PEOPLE.has(last)){keep();found.push(last);left="";break} // 우리딸이: our 딸 (daughter)
     for(n=word.length-i;n>1&&!known(word.substr(i,n));)n--;
     if(n>1){keep();found.push(word.substr(i,n))}else left+=word[i];
   }
   keep();
-  return found.some(w=>w.length>1)?found.filter(w=>w.length>1||w!=="비"&&WORDS.ko.has(w)):found; // at the end of a word, 비 is a cost, not the rain
+  return found.some(w=>w.length>1)?found.filter(w=>w.length>1||PEOPLE.has(w)||w!=="비"&&WORDS.ko.has(w)):found; // at the end of a word, 비 is a cost, not the rain
 }
 // The known words that a typed one stands for: the same word, another form of it, one that it's the beginning of while it's being
 // typed, or one that sounds or looks nearly the same. The first of these that finds anything is used, and the app's language comes first.
@@ -946,29 +954,31 @@ function meant(typed,unfinished){
 function search(typed){
   if(!things)makeThings();
   const all=wordsIn(typed.toLowerCase().replace(CITY," ").replace(/([a-z0-9])(에서|에|으로|로|을|를|이|가|은|는|의|와|과|도|만|번)(?=\s|$)/g,"$1 ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),unfinished=!/\s$/.test(typed);
-  const sounds=new Map([...SMALL].map(w=>[heard(w,ear(w)),w])),byEar=w=>SMALL.has(w)?w:!isKnown(w)&&sounds.get(heard(w,ear(w))); // "alluda" is "ayuda"
+  const sounds=new Map([...SMALL].map(w=>[heard(w,ear(w)),w])),byEar=w=>SMALL.has(w)?w:!isKnown(w)&&!PEOPLE.has(one(w))&&sounds.get(heard(w,ear(w))); // "alluda" is "ayuda"
   const words=all.map((w,i)=>{
-    const small=all.length>1&&byEar(w),means=small?[small]:meant(w,unfinished&&i===all.length-1);
-    return {w,small,means,weight:small?0:OTHER.has(w)?1:!means.length?0:WEAK.has(w)||means.every(x=>WEAK.has(x))?.25:1};
+    const small=all.length>1&&byEar(w),who=PEOPLE.get(one(w)),known=small?[small]:who&&!isKnown(w)?[]:meant(w,unfinished&&i===all.length-1);
+    return {w,small,who,blank:!known.length,means:who?[...known,who]:known,weight:small?0:OTHER.has(w)?1:!known.length?0:WEAK.has(w)||known.every(x=>WEAK.has(x))?.25:1};
   });
   const last=words[words.length-1];
-  if(last&&!last.means.length&&(SMALL.has(last.w)||unfinished&&!/\d/.test(last.w)&&letters(last.w).length<3))words.pop();
+  if(last?.blank&&(SMALL.has(last.w)||unfinished&&!/\d/.test(last.w)&&letters(last.w).length<3))words.pop();
   const main=words.filter(w=>!w.small),sum=list=>list.reduce((n,w)=>n+w.weight,0),urgent=x=>x.emergency?2:x.first?1:0,whole=sum(main),hits=[];
   for(const {x,phrases,words:own} of things){
     const full=phrases.filter(p=>p.words.every(k=>words.some(w=>w.means.includes(k)))),mine=new Set([...own,...full.flatMap(p=>p.words)]);
     const got=main.filter(w=>w.means.some(k=>mine.has(k))),against=main.filter(w=>OTHER.has(w.w)&&!got.includes(w)).length;
     if(!full.some(p=>p.together||!main.length)&&!got.some(w=>w.weight===1)&&(!got.length||got.length<main.length)||against&&sum(got)<=against)continue;
-    hits.push({x,got,fit:Math.max(0,...full.map(p=>p.words.length)),share:whole?sum(got)/whole:1,exact:full.some(p=>main.every(w=>!w.weight||w.means.some(k=>p.words.includes(k))))});
+    const fit=Math.max(0,...full.map(p=>p.words.length)),exact=full.some(p=>main.every(w=>!w.weight||w.means.some(k=>p.words.includes(k))));
+    hits.push({x,got,fit,exact,top:exact||urgent(x)&&fit>2,share:whole?sum(got)/whole:1});
   }
-  if(!main.length&&!hits.length)return null; // "Where is" waits for more, and "Help me" finds 911
-  const best=Math.max(...hits.map(h=>h.share)),least=hits.some(h=>h.exact)?1:.6*best;
+  if(!hits.length&&main.every(w=>w.who&&w.blank))return null; // "Where is" and "my mom" wait for more, and "help me" finds 911
+  const most=Math.max(...hits.map(h=>h.share)),least=hits.some(h=>h.exact)?1:.6*most;
   // "Fire at the bus stop" is more about a bus, but 911 stays on the list. It leaves when what fits best has its words too, like
-  // the fire department for a smoke detector, unless a phrase of three words or more fits, like "I can't go on" for the crisis line.
-  const stays=h=>urgent(h.x)&&(h.fit>2||!hits.some(top=>top.share===best&&h.got.every(w=>top.got.includes(w))));
-  // What has every word in one phrase comes first, and the longer phrase before the shorter: "no emergencia" is the police's everyday
-  // number, not 911. Then 911, when someone types what it's for, because the fire department's everyday number would be on top
-  // otherwise, and then the crisis line and the gas company. Then what has more of the words, and then the longer phrase.
-  return hits.filter(h=>h.share>=least||stays(h)).sort((a,b)=>b.exact-a.exact||a.exact&&b.fit-a.fit||urgent(b.x)-urgent(a.x)||b.share-a.share||b.fit-a.fit).slice(0,6).map(h=>h.x);
+  // the fire department for a smoke detector.
+  const stays=h=>urgent(h.x)&&(h.top||!hits.some(best=>best.share===most&&h.got.every(w=>best.got.includes(w))));
+  // On top is what has every word in one phrase, or a safety phrase of three words or more, like "I can't go on," whatever else is
+  // typed. The longer phrase goes before the shorter: "no emergencia" is the police's everyday number, not 911. Then 911, when someone
+  // types what it's for, because the fire department's everyday number would be on top otherwise, and then the crisis line and the gas
+  // company. Then what has more of the words, and then the longer phrase.
+  return hits.filter(h=>h.share>=least||stays(h)).sort((a,b)=>b.top-a.top||a.top&&b.fit-a.fit||urgent(b.x)-urgent(a.x)||b.share-a.share||b.fit-a.fit).slice(0,6).map(h=>h.x);
 }
 let asked=""; // what's in the search box
 // The city's own search finds next to nothing in Spanish or Korean, so words go along only when they can be English. Otherwise its
