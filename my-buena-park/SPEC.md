@@ -53,7 +53,7 @@ Bus times opens from the bar, from Home's bus card, and from Getting around. It'
   - Whatever else is typed, those three stay on the list. "I can't find my son at the library" shows 911 and then the library, and "fire at the airport" shows 911, although the app has nothing about airports.
   - Anyone can be the one in trouble: "mom fell," "he fell," and "my roommate fell" are the same.
   - Word order counts where it has to. "I lost my son" is 911, and "my son lost his library card" is the library.
-  - Everyday phrases that only sound like an emergency don't count, like a water gun, a flu shot, or fighting a parking ticket. A few others still show 911, like "stroke rehab." That's on purpose: missing a real one is worse.
+  - Everyday phrases that only sound like an emergency don't count, like a water gun, a flu shot, or fighting a parking ticket. Some others still show 911, like "stroke rehab." That's on purpose: missing a real one is worse.
 - When nothing fits, the app says so. It says when to call 911 and 988 first, because no word list has every way to say that something is wrong. Then come City Hall's number, its hours or the day it opens again after a holiday, and the link to the city's search. Under other results there's the same card without 911 and 988. The city's search finds next to nothing in Spanish or Korean, so for those words its box opens empty, ready for English ones.
 - A service or an office has the name that an official page in that language gives it, when there is one. The English name is under it, because the page it opens is in English.
 

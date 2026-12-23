@@ -66,3 +66,51 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 - No native reader has checked either language yet.
 - Untested: whether people read the card, or act on it.
 - Thrown away: the typed-in El Niño card, with its link to the city's page about sandbags.
+
+### December 23, 2026: search that works in all three languages (pull request 189)
+- This is the last of the three things Dan ordered on December 22: "let's do B then C. Let's leave out A because i don't have language checkers, unless you do the language checking virgously yourself." It replaces the first search, which only looked for a name with the typed letters in it.
+- How it was measured: a separate AI helper wrote 690 searches that people might type, with the right answers. It knew what the app has, and not the app's words. Claude improved the search with one half, and scored the other half once, at the end, before reading any of it (`PROGRESS.md` has the numbers). Only then did it read what that half missed, and add the words whose answer is in the app already. So these 690 can't measure the search again: the next score needs new ones.
+- One word that points to something is enough, and words the app doesn't know count for nothing. People type whole questions, and a search that wants every word to fit finds nothing for most of them.
+- The words are written by hand, topic by topic, in all three languages, with slang and everyday words and nothing insulting. No AI and no outside search service: the search works without internet, and what someone types stays on the phone.
+- 911 comes first when someone types what it's for, even if a few ordinary words lead there too. Missing a real emergency is worse than showing 911 once too often. "Help" alone means 911, and "help with the rent" doesn't.
+- The crisis line, 988, is new, and Dan didn't ask for it. Before, "suicide" led only to 911. USAGov says, "If you or someone you know is suicidal or in emotional distress, contact the 988 Suicide & Crisis Lifeline immediately," and to call 911 if it's life-threatening (https://www.usa.gov/features/the-988-lifeline-and-other-mental-health-services, updated December 22, 2025). It's first for suicide and depression, and first among the phone numbers.
+- A smell of gas is new too, for safety. The gas company's number is in the city's own phone directory (https://www.buenapark.com/residents/phone_numbers.php), and what to do is from https://www.ready.gov/safety-skills. A strange smell leads there. A bad smell or a skunk doesn't.
+- When nothing fits, the app says when to call 911 and 988 before anything else. No list has every way to say that something is wrong: of the last sentences Claude made up about real trouble, the search understood about 6 in 10 the first time. For the Korean checker's last 32, it was 25. It replaces an earlier plan to leave that line out.
+- Words about something else, like "airport," never hide 911, 988, or the gas company. One of the checkers found that "fire at the airport" showed nothing.
+- Somebody who hasn't come home or doesn't answer the phone shows 911, and under it the police's everyday number. The first words for a missing person knew "missing" and "lost," and not "my kid didn't come back from school," which showed events and classes.
+- Everyday phrases that only sound like an emergency are taken out before the words are read. That list grew the most in the last round, because the checkers wrote everyday questions that wrongly showed 911 or the crisis line, like "렌트비 더는 못내요" (I can't pay the rent any longer). In Spanish, wrong turns on their hardest 289 questions fell from 234 to 42, and in Korean on 32 new ones from 20 to 8.
+- About 2,800 searches are saved with the checks (`tests/searches.json`), because a word that's added for one thing can break another. One change for Korean sent every "I want to" to the crisis line, and one for Spanish hid "mi vecino prendió la casa" (my neighbor set the house on fire). Only comparisons like these showed it, before either went out.
+- The shelter was wrong, and people without a home could have gone there for nothing. The app gave the Buena Park Navigation Center's address, and the city's page says "walk-ins are not permitted" (https://www.buenapark.com/residents/navigation_center.php). Now it gives the Homeless Outreach Team's number, which is on that page, and no address.
+- City Hall's hours, or the day it opens again after a holiday, show wherever the app says to call it. It's closed on some Mondays to Thursdays too, so the hours say "except on holidays."
+- The date in the app is the date in Buena Park now, wherever the phone is. Before, a phone set to another time zone could be a day ahead, so an event or a trash delay could disappear a day early.
+- When nothing fits, the app also offers the city's own search, with the typed words only when they can be English. Of 12 Spanish and Korean searches Claude tried there on things the app doesn't have, one found something.
+- The names of services are in Spanish and Korean now, with the English under them, because the page they open is in English.
+- Untested: whether people use the search, and whether they find what they need with it.
+- Thrown away: the first search, the shelter's address, and the small "Pay on the city's site" tag.
+- Turned down:
+  - An AI, or an outside search service: it would send what people type somewhere else, and it needs internet.
+  - Ignoring numbers the app doesn't know: "traffic on the 5" found the street crews. The numbers of the bus routes find the bus times instead.
+  - Taking the tense off Korean verbs: it fixed 1 of 32 sentences, and sent "맞아요" (that's right) to 911.
+  - Taking apart Korean that's typed with no spaces at all, like "집에불이났어요." The line with 911 and 988 is there for it.
+  - Lost bags, phones, and wallets for the police's everyday number: no city page was found that says who takes lost property.
+  - A fever for 911: that's a doctor's call.
+
+### December 23, 2026: how the Spanish and Korean were checked (pull request 189)
+- Claude looked for the name of every service and office on official pages in that language: the city's own notices and flyers, other California cities and counties, the state, and federal agencies. Then two AI checkers, one for each language, translated all 259 phrases back into English before they saw the original, compared the two, and read the Spanish or Korean again as someone who never sees the English. They read every changed line again, in four rounds in all, and wrote hundreds of sentences to fool the search.
+- What they found: 77 things in Spanish and 89 in Korean, most of them small. None had the wrong meaning, and 21 and 17 could mislead. Nearly all are fixed, most of them in the checkers' own words.
+- This isn't a native reader. Nobody who grew up with either language has checked it, and About says so in all three languages.
+- Names taken from official Spanish pages:
+  - "Concejo Municipal" (City Council), "Ayuntamiento" (City Hall), and "Comisión de Planificación" (Planning Commission): the city's own flyers, from 2021 and June 2022. The city's water policy says "Consejo de la Ciudad," so the search knows both.
+  - "Secretaría Municipal" (City Clerk): the city's election notice from June 18, 2026, calls the clerk "Secretaria municipal" (https://www.buenapark.com/Notice%20of%20Election_Spanish.pdf).
+  - "Artículos voluminosos" (large items) and "desechos domésticos peligrosos" (household hazardous waste): Garden Grove (https://ggcity.org/sites/default/files/garden-grove_rec-waste-news_spanish_spring-2025.pdf) and San Diego (https://www.sandiego.gov/sites/default/files/2025-12/esd_curbsider-2026_spanish_online.pdf).
+  - "Licencia comercial" (business license): Long Beach (https://longbeach.gov/globalassets/edo/media-library/documents/business-development/bizcare/starting-a-business-in-long-beach_spanish).
+  - "Línea de Prevención del Suicidio y Crisis 988": New York City (https://www.nyc.gov/assets/endgbv/downloads/pdf/understanding_strangulation_choking_spanish.pdf). Seattle's guide has it in another order, and the national site's wording was seen only in search results.
+- Names taken from official Korean pages:
+  - "비응급" (non-emergency), "교육구" (school district), "가정 유해 폐기물" (household hazardous waste), and "대형 폐기물" (large items): Garden Grove (https://ggcity.org/sites/default/files/garden-grove_rec-waste-news_summer-2026_korean.pdf).
+  - "사업자 등록증" (business license): Seattle (https://www.seattle.gov/documents/Departments/economicDevelopment/SmallBusinessSupport/BackToBusiness/ApplicationGuide/BackToBusiness_ApplicationGuide_Korean.pdf). "면허" alone sounds like a driver's license.
+  - "시 서기실" (City Clerk) and "공공 기록" (public records): San Diego (https://www.sandiego.gov/cityclerk/participate/korean).
+  - "내비게이션 센터" (navigation center): the state (https://www.hcd.ca.gov/sites/default/files/docs/planning-and-community/housing-law-fact-sheets-korean.pdf).
+  - "소개를 받다" (to be referred to a shelter): Seattle's guide from December 2025, pages 27 and 28 (https://www.seattle.gov/documents/Departments/HumanServices/Homeless%20services%20resources/DON_2025-12-10_CIDResourceGuide_ko.pdf).
+  - "소방국" (fire authority) was seen only in search results.
+- Two Korean words were changed on the checker's judgment, without a page: "지역 단체" (local groups) replaces "시민 단체," which sounds like activists, and "길 이름" (street name) replaces "거리," which also means distance.
+- Two things about safety were left out, because no page that Claude could open says them for Buena Park: that pressing 2 on 988 gets a Spanish speaker (New York City says it about its own line), and that the gas company's Spanish number, 1-800-342-4545, takes emergencies.
