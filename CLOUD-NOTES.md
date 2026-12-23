@@ -128,6 +128,7 @@ Cloudflare's pages, opened December 22, 2026: [Artifacts](https://developers.clo
 TMDB's site is blocked in Claude's cloud sessions, so names come from Dan's screen (typed by him, December 23, 2026) or from search results.
 
 - Asking for a key opens with "Is the intended use of our API for personal use?" The answers: "No," "I am building a commercial application," and "Yes," "This is for my own personal use only."
+- After "Yes" comes a page to confirm: the use "is non-commercial and generates no revenue," no "business or commercial environment without prior approval from TMDB," and one box to check, "I fully understand and certify that my API usage is exclusively for personal, non-commercial purposes."
 - Claude told him to pick "Yes": the site is public, but it's free and earns nothing. In TMDB's forum somebody asked exactly this, and the answer was that a personal/developer key is fine "if you are not monetizing our content in any way" (https://www.themoviedb.org/talk/6a37cad7bb2a89e12c80dc6e, seen only in search results; not known whether staff wrote it).
 - If the site ever has ads or earns money, ask TMDB first. Its API terms also restrict using its data with AI (search results only), so no AI feature on that page without reading them.
 
