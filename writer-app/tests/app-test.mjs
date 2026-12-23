@@ -190,9 +190,92 @@ const v = await p.evaluate(() => { const l = [...document.querySelectorAll('.cm-
 is('with the keyboard open, the line being typed is in sight', v); await shot(p, '14-keyboard');
 await p.context().close();
 },
+async diary() {
+// ---- The diary: one page for each day ----
+const at = t => new Date(`2026-12-${t}:00`), day = '#panel .rows strong';
+let p = await fresh({ width: 360, height: 640 }, { timezoneId: 'America/Los_Angeles', acceptDownloads: true });
+const clock = t => p.clock.setFixedTime(at(t)), comeBack = () => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+const saved = () => p.evaluate(() => new Promise(ok => { const r = indexedDB.open('writer-app'); r.onsuccess = () => { const t = r.result.transaction(['scenes', 'drafts', 'days']), g = s => new Promise(y => { t.objectStore(s).getAll().onsuccess = e => y(e.target.result); }); Promise.all([g('scenes'), g('drafts'), g('days')]).then(([a, b, c]) => { r.result.close(); ok({ pages: a.filter(x => x.date).map(x => [x.date, x.text]), drafts: b.filter(x => x.book === 'diary').map(x => x.scene), days: c.map(x => x.book), all: JSON.stringify([a, b, c]) }); }); }; }));
+const close = async () => { await p.locator('.bar .close').tap(); await p.waitForTimeout(150); };
+await clock('22T21:00'); await p.reload(); await p.waitForSelector('body.ready');
+const teal = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+await p.locator('.cm-content').tap(); await p.keyboard.type('The rope was wet.');
+await p.locator('#other').tap(); await p.waitForSelector('body.diary');
+is('the diary opens on today', [await text(p, '#date'), await text(p, '#where'), await text(p, '#other'), await page(p)], ['Tuesday, December 22, 2026', 'Tue, Dec 22', 'Book', '']);
+is('on a machine of another color', teal !== await p.evaluate(() => getComputedStyle(document.body).backgroundColor));
+is('with no draft number and no scene title', [await p.locator('#drafts').isVisible(), await p.locator('#title').isVisible()], [false, false]);
+await p.waitForTimeout(700); is('looking at an empty day doesn’t make a page', (await saved()).pages, []);
+await p.keyboard.type('We ate dinner on the floor and laughed.'); await press(p, 'Backspace', 12); await p.keyboard.type('because the chairs were gone.');
+is('you can type right away, and Backspace crosses out here too', await page(p), 'We ate dinner on the floor [and ]because the chairs were gone.');
+is('the words on this page', await text(p, '#today'), '11 words'); await shot(p, '15-diary');
+await p.waitForTimeout(700); await p.reload(); await p.waitForSelector('body.ready');
+is('the app opens where you left off, in the diary', [await text(p, '#where'), (await page(p)).slice(0, 13)], ['Tue, Dec 22', 'We ate dinner']);
+await p.locator('#other').tap(); await p.waitForFunction(() => !document.body.classList.contains('diary'));
+is('Book goes back to the book, which counts only its own words', [await page(p), await text(p, '#today'), await text(p, '#draftno')], ['The rope was wet.', '4 words today', 'Draft 1']);
+is('and the diary is in no record', (await saved()).days.includes('diary'), false);
+
+// ---- Midnight, and the next days ----
+await p.locator('#other').tap(); await p.waitForSelector('body.diary'); await clock('22T23:50'); await p.locator('.cm-content').tap(); await p.keyboard.press('Control+End'); await p.keyboard.type(' It is late.');
+await clock('23T00:05'); await comeBack(); await p.waitForTimeout(200); is('just past midnight, the page you were on stays', await text(p, '#where'), 'Tue, Dec 22');
+await clock('23T08:00'); await comeBack(); await p.waitForTimeout(250); is('in the morning, it’s a new page', [await text(p, '#where'), await page(p)], ['Wed, Dec 23', '']);
+await p.locator('.cm-content').tap(); await p.keyboard.type('Rain all morning.'); await p.waitForTimeout(100);
+await p.locator('#scenes').tap(); await p.locator('#panel .rows').waitFor(); is('the days, newest first', await p.locator(day).allInnerTexts(), ['Today', 'Tue, Dec 22']);
+await p.locator('#panel input[type=date]').fill('2026-11-30'); await p.waitForFunction(() => document.getElementById('panel').hidden); await p.waitForTimeout(150);
+is('any other day', await text(p, '#date'), 'Monday, November 30, 2026'); await p.locator('.cm-content').tap(); await p.keyboard.type('What I should have said.'); await p.waitForTimeout(100);
+await comeBack(); await p.waitForTimeout(150); is('an older page stays open when you come back', await text(p, '#where'), 'Mon, Nov 30');
+await p.locator('#scenes').tap(); await p.locator('#panel summary').waitFor(); await shot(p, '16-days');
+is('older months fold up, except the one you’re in', [await p.locator('#panel h3').allInnerTexts(), await p.locator('#panel summary').allInnerTexts(), await p.locator('#panel details').getAttribute('open')], [['December 2026'], ['November 2026 (1)'], '']);
+const future = await p.evaluate(() => { const i = document.querySelector('#panel input[type=date]'); i.value = '2027-01-05'; i.dispatchEvent(new Event('change')); return new Promise(ok => setTimeout(() => ok(document.getElementById('panel').hidden), 200)); }); is('but not a day that hasn’t come', future, false);
+await button(p, 'Go to today’s page').tap(); await p.waitForFunction(() => document.getElementById('panel').hidden); await p.waitForTimeout(100); is('and back to today', await page(p), 'Rain all morning.');
+
+// ---- Older versions of a page ----
+await clock('23T12:00'); await p.locator('.cm-content').tap(); await p.keyboard.press('Control+End'); await p.keyboard.type(' Then sun.'); await p.waitForTimeout(700);
+await p.getByRole('link', { name: 'More' }).tap(); await button(p, 'Tear out this page').waitFor(); await shot(p, '17-diary-more'); is('no record of how it was written here', await p.locator('#panel').getByText('How this book was written').count(), 0);
+await p.locator('#panel').getByText('Older versions of this page').tap(); await p.locator('#panel .rows a').tap(); await p.locator('#panel .sheet').waitFor();
+is('a page keeps its older versions', await p.locator('.sheet ins').allInnerTexts(), [' Then sun.']); is('in the diary’s words', await p.locator('#panel .acts button').allInnerTexts(), ['Bring this version back']);
+await close();
+for (const [hash, title] of [['#/scenes', 'Diary'], ['#/record', 'More']]) { await p.evaluate(x => { location.hash = x; }, hash); await p.waitForFunction(t => !document.getElementById('panel').hidden && document.getElementById('heading').textContent === t, title); good++; await close(); }
+
+// ---- The files ----
+const file = async name => { await p.evaluate(() => { location.hash = '#/more'; }); await button(p, name).waitFor(); const [d] = await Promise.all([p.waitForEvent('download'), button(p, name).tap()]); const t = readFileSync(await d.path(), 'utf8'); await close(); return [d.suggestedFilename(), t]; };
+is('the diary as a text file, oldest first', await file('Save the diary as a text file'), ['Diary 2026-12-23.txt', 'Monday, November 30, 2026\n\nWhat I should have said.\n\n\nTuesday, December 22, 2026\n\nWe ate dinner on the floor because the chairs were gone. It is late.\n\n\nWednesday, December 23, 2026\n\nRain all morning. Then sun.\n']);
+const [, backup] = await file('Save a backup'); is('the backup has the diary in it', backup.includes('What I should have said.'));
+await p.locator('#other').tap(); await p.waitForFunction(() => !document.body.classList.contains('diary')); is('the book’s own file doesn’t', (await file('Save the book as a text file'))[1].includes('Rain'), false);
+
+// ---- Tearing out a page ----
+await p.locator('#other').tap(); await p.waitForSelector('body.diary'); await p.evaluate(() => document.dispatchEvent(new Event('pagehide'))); await p.evaluate(() => { window.dispatchEvent(new Event('pagehide')); });
+const tear = async () => { await p.evaluate(() => { location.hash = '#/more'; }); await button(p, 'Tear out this page').tap(); await button(p, 'Keep it').waitFor(); };
+await tear(); await shot(p, '18-tear'); await button(p, 'Keep it').tap(); await button(p, 'Save a backup').waitFor(); await close(); is('Keep it keeps it', await page(p), 'Rain all morning. Then sun.');
+await tear(); await button(p, 'Tear it out').tap(); await p.waitForFunction(() => document.getElementById('panel').hidden); await p.waitForTimeout(700);
+{ const s = await saved(); is('a torn-out page is gone, with its older versions', [await page(p), s.pages.map(x => x[0]).sort(), s.drafts.filter(x => x.includes('12-23')).length, s.all.includes('Rain')], ['', ['2026-11-30', '2026-12-22'], 0, false]); }
+await p.reload(); await p.waitForSelector('body.ready'); is('and stays gone', [await page(p), await p.evaluate(() => JSON.stringify(localStorage).includes('Rain'))], ['', false]);
+
+// ---- A backup never writes over a day ----
+await p.locator('.cm-content').tap(); await p.keyboard.type('Something else about today.'); await p.waitForTimeout(100);
+const restore = async t => { await p.evaluate(() => { location.hash = '#/more'; }); await button(p, 'Save a backup').waitFor(); await p.locator('#file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(t) }); await p.waitForFunction(() => ['#/days', '#/books'].includes(location.hash)); await p.waitForTimeout(200); };
+await restore(backup); is('what came back is said', await text(p, '#toast'), 'Added from the backup: 1 book and 1 diary page.'); await close();
+is('the page you have stays', await page(p), 'Something else about today.');
+await p.evaluate(() => { location.hash = '#/drafts'; }); await p.locator('#panel .rows').waitFor(); is('and the one from the backup is an older version of it', (await p.locator(day).allInnerTexts()).sort(), ['From a backup', 'Kept by itself']); await close();
+const had = (await saved()).drafts.length; await restore(backup); is('opening it twice adds nothing twice', [await text(p, '#toast'), (await saved()).drafts.length], ['Added from the backup: 1 book.', had]); await close();
+const other = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, userAgent: phoneUA, serviceWorkers: 'block', timezoneId: 'America/Los_Angeles' }), was = p;
+p = await other.newPage(); p.setDefaultTimeout(8000); watch(p); await clock('23T13:00'); await p.goto(URL_); await p.waitForSelector('body.ready'); await p.locator('#other').tap(); await p.waitForSelector('body.diary');
+await restore(backup); is('on a new phone, the whole diary comes back', await p.locator(day).allTextContents(), ['Today', 'Tue, Dec 22', 'Mon, Nov 30']);
+await close(); is('even the page that was open', await page(p), 'Rain all morning. Then sun.');
+await p.locator('.cm-content').tap(); await p.keyboard.press('Control+End'); await p.keyboard.type(' Home.'); await p.waitForTimeout(700); is('and it saves from there', (await saved()).pages.find(x => x[0] === '2026-12-23')[1], 'Rain all morning. Then sun. Home.');
+
+// ---- Closed in the middle of a word, and not opened again until the next day ----
+await p.goto(URL_ + 'manifest.webmanifest'); await p.evaluate(at => localStorage.setItem('writer-app:last', JSON.stringify({ id: 'diary 2026-12-23', text: 'Rain all morning. Then sun. Home. Not lost', marks: { ghosts: [], added: [], count: {} }, edited: at })), at('23T13:01').getTime() + 864e5);
+await clock('24T09:00'); await p.goto(URL_); await p.waitForSelector('body.ready');
+is('the last words go back to their own day', [await text(p, '#where'), await page(p), (await saved()).pages.find(x => x[0] === '2026-12-23')[1].slice(-14)], ['Thu, Dec 24', '', 'Home. Not lost']);
+await other.close(); await was.context().close();
+// The same words must fit on the smallest phones, and the other machine at night.
+p = await fresh({ width: 320, height: 560 }); await p.locator('#other').tap(); await p.waitForSelector('body.diary');
+is('nothing is cut off at 320 in the diary', await p.evaluate(() => [...document.querySelectorAll('#top a, #top button, #strip > *')].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.right <= innerWidth + .5 && r.left >= -.5 && e.scrollWidth <= e.clientWidth + 1; }))); await p.context().close();
+p = await fresh({ width: 360, height: 640 }, { colorScheme: 'dark' }); await p.locator('#other').tap(); await p.waitForSelector('body.diary'); await p.locator('.cm-content').tap(); await p.keyboard.type('We ate dinner on the floor and laughed.'); await press(p, 'Backspace', 12); await p.keyboard.type('because the chairs were gone.'); await shot(p, '19-diary-dark'); await p.context().close();
+},
 async sizes() {
 // ---- Small phone, computer, dark ----
-let p = await fresh({ width: 320, height: 560 }); is('nothing is cut off at 320', await p.evaluate(() => [...document.querySelectorAll('#top a, #strip > *')].every(e => { const r = e.getBoundingClientRect(); return r.right <= innerWidth + .5 && r.left >= -.5 && e.scrollWidth <= e.clientWidth + 1; }))); await p.context().close();
+let p = await fresh({ width: 320, height: 560 }); is('nothing is cut off at 320', await p.evaluate(() => [...document.querySelectorAll('#top a, #top button, #strip > *')].every(e => { const r = e.getBoundingClientRect(); return r.right <= innerWidth + .5 && r.left >= -.5 && e.scrollWidth <= e.clientWidth + 1; }))); await p.context().close();
 for (const [name, scheme] of [['12-computer', 'light'], ['13-dark', 'dark']]) {
   p = await fresh({ width: 1280, height: 800 }, { colorScheme: scheme }); await p.locator('.cm-content').click();
   await p.keyboard.type('The boat came in at dawn, empty.\nShe waited on the pier until the light changed. The rope was still wet, and somebody had tied it well.');

@@ -3,13 +3,13 @@ import * as store from './store.js';
 import * as app from './app.js';
 import { marks } from './marks.js';
 import { compare, paragraphHistory, countWords } from './words.js';
-import { $, h, n, when, longDate, dateKey, fromKey, download, fileName, toast } from './dom.js';
+import { $, h, n, when, longDate, fullDate, shortDate, dateKey, fromKey, download, fileName, toast } from './dom.js';
 import * as sound from './sound.js';
 
 const go = where => { location.hash = where; };
 // How many screens deep we are is kept with each step of the browser's history, so Close goes all the way
 // back to the page, and the phone's Back button never opens a screen that was just closed.
-let fromApp = false, depth = 0, turn = 0, tab = 'scene', moving = false, itself = false;
+let fromApp = false, depth = 0, turn = 0, tab = 'scene', moving = false, itself = false, tearing = false;
 
 export function startPanels() {
   addEventListener('hashchange', () => {
@@ -35,7 +35,12 @@ function hide() {
 
 let focusBack = null;
 export async function drawPanel() {
-  const [, name, id] = location.hash.split('/'), box = $('panel'), draw = screens[name];
+  let [, name, id] = location.hash.split('/');
+  const box = $('panel'), diary = app.inDiary();
+  // The diary has days where a book has scenes, so an address from the other one opens its twin.
+  name = (diary ? { scenes: 'days', record: 'more' } : { days: 'scenes', tear: 'more' })[name] || name;
+  const draw = screens[name];
+  if (name !== 'tear') tearing = false;
   const wasOpen = !box.hidden;
   if (box.dataset.name !== location.hash && !fromApp) $('toast').hidden = true;
   fromApp = false;
@@ -45,7 +50,8 @@ export async function drawPanel() {
   await app.flush();
   const [title, ...body] = await draw(id) || ['Not here any more', h('p', {}, 'This was taken out.')];
   if (mine !== turn) return;
-  const back = ['draft', 'record', 'books'].includes(name) ? { draft: ['#/drafts', 'Drafts'], record: ['#/more', 'More'], books: ['#/scenes', 'Scenes'] }[name] : null;
+  const more = ['#/more', 'More'];
+  const back = { draft: ['#/drafts', diary ? 'Older versions' : 'Drafts'], drafts: diary && more, record: more, tear: more, books: diary ? more : ['#/scenes', 'Scenes'] }[name];
   const at = box.dataset.name === location.hash ? box.scrollTop : 0;
   box.replaceChildren(
     h('div', { class: 'bar' }, back ? h('a', { class: 'back', href: back[0], onclick: e => { if (depth > 1) { e.preventDefault(); history.back(); } } }, back[1]) : h('span'), h('button', { class: 'close', onclick: closeAll }, 'Close')),
@@ -63,6 +69,28 @@ const nameOf = d => d.name || (d.number ? `Draft ${d.number}` : 'Kept by itself'
 const button = (label, does, kind = '') => h('button', { class: kind, onclick: does }, label);
 
 const screens = {
+  // ---- The diary ----
+  async days() {
+    const pages = await store.diaryPages(), today = dateKey(), open = app.cur.scene.date, months = new Map();
+    for (const p of pages) { const m = p.date.slice(0, 7); months.set(m, [...(months.get(m) || []), p]); }
+    const turn = async date => { await app.openDiary(date); closeAll(); if (!app.cur.scene.text) app.cur.view.focus(); };
+    const row = p => h('li', { class: 'row', 'aria-current': p.date === open && 'true' }, h('button', { class: 'open', onclick: () => turn(p.date) },
+      h('strong', {}, p.date === today ? 'Today' : shortDate(fromKey(p.date))), h('span', { class: 'peek' }, p.text.trim().slice(0, 90) || 'Everything is crossed out')));
+    const list = (m, i) => { const [key, mine] = m, rows = h('ol', { class: 'rows' }, mine.map(row)); return i ? h('details', { open: open.startsWith(key) }, h('summary', {}, `${monthOf(key)} (${mine.length})`), rows) : [h('h3', {}, monthOf(key)), rows]; };
+    return ['Diary',
+      open !== today && h('div', { class: 'acts' }, button('Go to today’s page', () => turn(today), 'main')),
+      pages.length ? [...months].map(list) : h('p', {}, 'Your pages show up here once you’ve written on them, one for each day.'),
+      h('label', { class: 'field' }, 'Open the page for another day', h('input', { type: 'date', min: '1900-01-01', max: today, onchange: e => { if (e.target.value && e.target.validity.valid) turn(e.target.value); } }))];
+  },
+  async tear() {
+    const { scene } = app.cur, day = fullDate(fromKey(scene.date));
+    return ['Tear out this page?',
+      h('p', {}, `This deletes the page for ${day}, with its crossed-out words and older versions, for good. Nobody can bring it back, except from a backup file you saved before.`),
+      h('div', { class: 'acts' },
+        button('Keep it', () => history.back(), 'main'),
+        button('Tear it out', async () => { if (tearing) return; tearing = true; await app.tearOut(); closeAll(); toast(`The page for ${day} is gone.`); }))];
+  },
+
   // ---- Scenes ----
   async scenes() {
     const every = (await store.all('scenes')).filter(s => s.book === app.cur.book.id), byId = new Map(every.map(s => [s.id, s]));
@@ -107,16 +135,16 @@ const screens = {
 
   // ---- Drafts ----
   async drafts() {
-    const now = app.cur.view.state.doc.toString(), older = app.cur.drafts;
+    const now = app.cur.view.state.doc.toString(), older = app.cur.drafts, diary = app.inDiary(), heading = diary ? 'Older versions' : 'Drafts';
     const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'What to compare' },
-      ['scene', 'paragraph'].map(t => h('button', { 'aria-pressed': String(tab === t), onclick: () => { tab = t; drawPanel(); } }, t === 'scene' ? 'Whole scene' : 'One paragraph')));
-    if (tab === 'paragraph') return ['Drafts', tabs, ...paragraph(older)];
-    return ['Drafts', tabs,
-      h('div', { class: 'now' }, h('strong', {}, `Draft ${app.cur.scene.draft}, what’s on the page now`), h('span', {}, n(countWords(now), 'word')),
+      ['scene', 'paragraph'].map(t => h('button', { 'aria-pressed': String(tab === t), onclick: () => { tab = t; drawPanel(); } }, t === 'paragraph' ? 'One paragraph' : diary ? 'Whole page' : 'Whole scene')));
+    if (tab === 'paragraph') return [heading, tabs, ...paragraph(older)];
+    return [heading, tabs,
+      !diary && h('div', { class: 'now' }, h('strong', {}, `Draft ${app.cur.scene.draft}, what’s on the page now`), h('span', {}, n(countWords(now), 'word')),
         button(`Finish draft ${app.cur.scene.draft}`, async () => { await app.finishDraft(); drawPanel(); }, 'main'),
         h('p', { class: 'small' }, `This keeps the page as it is, with everything you crossed out, and gives you a clean copy to work on as draft ${app.cur.scene.draft + 1}.`)),
       older.length ? h('ol', { class: 'rows carbon' }, older.map(d => h('li', { class: `row${d.number ? '' : ' auto'}` }, h('a', { class: 'open', href: `#/draft/${d.id}` }, h('strong', {}, nameOf(d)), h('span', {}, `${when(d.at)}, ${n(countWords(d.text), 'word')}`)))))
-        : h('p', {}, 'No older drafts yet. The app also keeps one by itself whenever you come back after half an hour or more.')];
+        : h('p', {}, diary ? 'None yet. The app keeps one by itself whenever you come back to a page after half an hour or more.' : 'No older drafts yet. The app also keeps one by itself whenever you come back after half an hour or more.')];
   },
 
   async draft(id) {
@@ -124,17 +152,17 @@ const screens = {
     if (!d) return null;
     const now = app.cur.view.state.doc.toString(), parts = compare(d.text, now);
     const sum = kind => countWords(parts.filter(p => p.kind === kind).map(p => p.text).join(' ')), cut = sum('cut'), fresh = sum('new');
-    const same = d.text === now;
+    const same = d.text === now, diary = app.inDiary(), what = diary ? 'version' : 'draft';
     return [nameOf(d),
       h('p', { class: 'small' }, `${when(d.at)}, ${n(countWords(d.text), 'word')}`),
-      h('div', { class: 'tabs', role: 'group', 'aria-label': 'What to show' }, [[false, 'What changed since'], [true, 'This draft']].map(([v, label]) => h('button', { 'aria-pressed': String(itself === v), onclick: () => { itself = v; drawPanel(); } }, label))),
-      !itself && h('p', { class: 'small' }, same ? 'Nothing. The page still says the same as this draft.' : ['Since this draft: ', h('ins', {}, n(fresh, 'word') + ' new'), ' and ', h('del', {}, n(cut, 'word') + ' cut'), '.']),
+      h('div', { class: 'tabs', role: 'group', 'aria-label': 'What to show' }, [[false, 'What changed since'], [true, `This ${what}`]].map(([v, label]) => h('button', { 'aria-pressed': String(itself === v), onclick: () => { itself = v; drawPanel(); } }, label))),
+      !itself && h('p', { class: 'small' }, same ? `Nothing. The page still says the same as this ${what}.` : [`Since this ${what}: `, h('ins', {}, n(fresh, 'word') + ' new'), ' and ', h('del', {}, n(cut, 'word') + ' cut'), '.']),
       h('div', { class: `sheet${itself ? ' copy' : ''}` }, itself ? d.text : marked(parts)),
-      h('div', { class: 'acts' }, !same && button('Bring this draft back', async () => {
+      h('div', { class: 'acts' }, !same && button(`Bring this ${what} back`, async () => {
         await app.bringBack(d.text); closeAll();
-        toast(`${nameOf(d)} is back on the page. What you had is kept in Drafts.`);
+        toast(diary ? 'It’s back on the page. What you had is kept in the older versions.' : `${nameOf(d)} is back on the page. What you had is kept in Drafts.`);
       }, 'main')),
-      h('label', { class: 'field' }, 'Name this draft', h('input', { value: d.name, placeholder: 'For example, the sad ending', maxlength: 200, onchange: async e => { d.name = e.target.value.trim(); await store.save([['drafts', d]]); drawPanel(); } }))];
+      h('label', { class: 'field' }, `Name this ${what}`, h('input', { value: d.name, placeholder: diary ? '' : 'For example, the sad ending', maxlength: 200, onchange: async e => { d.name = e.target.value.trim(); await store.save([['drafts', d]]); drawPanel(); } }))];
   },
 
   // ---- Settings and the ways out ----
@@ -145,11 +173,15 @@ const screens = {
     return ['More',
       flip('typewriter', 'Typewriter page', 'The line you’re typing stays in one place, and the paper moves up.'),
       flip('sound', 'Key sounds', 'Keys, and a bell near the end of a line.'),
-      h('h3', {}, 'The book'),
-      h('p', {}, h('a', { href: '#/record' }, 'How this book was written')),
-      h('div', { class: 'acts' }, button('Save the book as a text file', exportBook)),
+      app.inDiary() ? [h('h3', {}, 'The diary'),
+        h('p', {}, h('a', { href: '#/drafts' }, 'Older versions of this page')),
+        h('div', { class: 'acts' }, button('Save the diary as a text file', exportDiary), app.cur.scene.edited > 0 && button('Tear out this page', () => go('#/tear')))]
+        : [h('h3', {}, 'The book'),
+          h('p', {}, h('a', { href: '#/record' }, 'How this book was written')),
+          h('div', { class: 'acts' }, button('Save the book as a text file', exportBook))],
       h('h3', {}, 'Keep it safe'),
-      h('p', {}, 'Everything you write stays in this browser, on this device. Nobody else can see it, and nobody can get it back for you if it’s lost. A backup is one file with every book, draft and mark in it.'),
+      h('p', {}, 'Everything you write stays in this browser, on this device. It’s never sent to anyone, so nobody can get it back for you if it’s lost. A backup is one file with every book, draft and mark in it, and your diary.'),
+      h('p', {}, 'There’s no lock. Anyone who can use this browser, or who gets the backup file, can read what you wrote.'),
       h('p', { class: 'small' }, app.settings.backedUp ? `Last backup: ${when(app.settings.backedUp)}` : 'No backup yet.'),
       h('div', { class: 'acts' }, button('Save a backup', saveBackup, 'main'), button('Open a backup', () => file.click()), file)];
   },
@@ -183,7 +215,7 @@ function paragraph(older) {
       list.map(o => h('div', { class: 'older' }, h('div', { class: 'sheet copy' }, compare(o.text, line.text).filter(p => p.kind !== 'new').map(p => p.kind === 'cut' ? h('u', {}, p.text) : p.text)),
         h('p', { class: 'small' }, `${nameOf(o.draft)}, ${when(o.draft.at)}`),
         h('div', { class: 'acts' }, button('Bring this version back', async () => { await app.bringBack(o.text, line.from, line.to); closeAll(); toast('It’s back on the page, with the changes marked.'); }))))]
-      : h('p', {}, older.length ? 'No older version of this paragraph. It hasn’t changed, or it isn’t in any draft you’ve kept.' : 'Nothing to compare yet. Older versions show up here once you’ve finished a draft, or come back after half an hour or more.')];
+      : h('p', {}, older.length ? `No older version of this paragraph. It hasn’t changed, or it isn’t in any ${app.inDiary() ? 'older version of the page' : 'draft you’ve kept'}.` : `Nothing to compare yet. Older versions show up here once you’ve ${app.inDiary() ? '' : 'finished a draft, or '}come back after half an hour or more.`)];
 }
 
 async function facts() {
@@ -213,6 +245,13 @@ async function exportBook() {
   if (!body) return toast('This book is empty so far.');
   download(`${fileName(app.cur.book.title)}.txt`, `${app.cur.book.title.trim() || 'Untitled book'}\n\n\n${body}\n`, 'text/plain');
 }
+async function exportDiary() {
+  await app.flush();
+  const pages = (await store.diaryPages()).filter(p => p.text.trim()).reverse();
+  if (!pages.length) return toast('Your diary is empty so far.');
+  download(`Diary ${dateKey()}.txt`, pages.map(p => `${fullDate(fromKey(p.date))}\n\n${p.text.trim().replace(/\n+/g, '\n\n')}\n`).join('\n\n'), 'text/plain');
+}
+const monthOf = key => fromKey(`${key}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 async function saveBackup() {
   await app.flush();
   download(`writer-backup-${dateKey()}.json`, await store.backup(), 'application/json');
@@ -222,8 +261,12 @@ async function saveBackup() {
 async function restore(file) {
   if (!file) return;
   try {
-    const taken = (await store.all('books')).map(b => b.id), { items, books } = store.readBackup(await file.text(), taken);
+    const raw = await file.text(), inBook = !app.inDiary();
+    await app.flush();
+    const here = { books: (await store.all('books')).map(b => b.id), pages: await store.diaryPages(), drafts: await store.all('drafts') };
+    const { items, books, pages } = store.readBackup(raw, here);
     await store.save(items);
-    toast(`${n(books.length, 'book')} added from the backup.`); fromApp = true; go('#/books');
+    if (!inBook) await app.reopen(); // the page that's open may have just come back
+    toast(`Added from the backup: ${n(books.length, 'book')}${pages ? ` and ${n(pages, 'diary page')}` : ''}.`); fromApp = true; go(inBook ? '#/books' : '#/days');
   } catch { toast('That file isn’t a backup from this app, so nothing changed.'); }
 }

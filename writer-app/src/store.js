@@ -2,6 +2,7 @@
 //
 //   books   { id, title, order: [scene ids], made, last: scene id, paused: true if the record was ever off }
 //   scenes  { id, book, title, text, marks, draft: the number you're on, edited, removed }
+//           A diary page is one too: { id: "diary 2026-12-22", book: "diary", date: "2026-12-22" }, one for each day.
 //   drafts  { id, scene, book, at, text, marks, number (a draft you finished) or auto: true, name }
 //   days    { id: book + date, book, date, typed, pasted, cut, ms }
 const NAME = 'writer-app', STORES = ['books', 'scenes', 'drafts', 'days'];
@@ -43,6 +44,14 @@ export const draftsOf = async scene =>
 
 export const newId = () => crypto.randomUUID();
 
+// ---- The diary ----
+export const pageId = date => `diary ${date}`;
+const isDate = d => /^\d{4}-\d\d-\d\d$/.test(d);
+export const dateOf = id => typeof id === 'string' && id.startsWith('diary ') && isDate(id.slice(6)) ? id.slice(6) : '';
+const hasWords = s => !!s && (!!s.text.trim() || s.marks.ghosts.some(g => g.text.trim()));
+// Every day with something on its page, the newest first.
+export const diaryPages = async () => (await all('scenes')).filter(s => s.date && hasWords(s)).sort((a, b) => b.date.localeCompare(a.date));
+
 // ---- The backup file ----
 
 export async function backup() {
@@ -65,8 +74,18 @@ function cleanMarks(m, length) {
   };
 }
 
+const cleanDraft = (d, scene, book) => {
+  const t = text(d.text), one = { id: newId(), scene, book, at: num(d.at), text: t, marks: cleanMarks(d.marks, t.length), name: text(d.name, 200) };
+  if (d.number) one.number = num(d.number); else one.auto = true;
+  return one;
+};
+
 // Reads a backup and gives back what to save. Books always come in as new ones, so nothing here is overwritten.
-export function readBackup(raw, taken = []) {
+// There's only one diary, so its pages go back to their days. Where a day already has other words on its
+// page, the page stays as it is, and the one from the backup becomes an older version of it.
+// `here` is what this browser has: { books: their ids, pages, drafts }.
+export function readBackup(raw, here = {}) {
+  const taken = list(here.books);
   let file;
   try { file = JSON.parse(raw); } catch { file = null; }
   if (!file || file.app !== 'writer-app' || !Array.isArray(file.books) || !file.books.length) throw new Error('not a backup');
@@ -90,15 +109,27 @@ export function readBackup(raw, taken = []) {
     }
     for (const d of list(file.drafts)) {
       if (!d || d.book !== b.id || !known.has(d.scene)) continue;
-      const t = text(d.text), one = { id: newId(), scene: fresh(d.scene), book: book.id, at: num(d.at), text: t, marks: cleanMarks(d.marks, t.length), name: text(d.name, 200) };
-      if (d.number) one.number = num(d.number); else one.auto = true;
-      items.push(['drafts', one]);
+      items.push(['drafts', cleanDraft(d, fresh(d.scene), book.id)]);
     }
     for (const d of list(file.days)) {
-      if (!d || d.book !== b.id || !/^\d{4}-\d\d-\d\d$/.test(d.date)) continue;
+      if (!d || d.book !== b.id || !isDate(d.date)) continue;
       items.push(['days', { id: `${book.id} ${d.date}`, book: book.id, date: d.date, typed: num(d.typed), pasted: num(d.pasted), cut: num(d.cut), ms: num(d.ms) }]);
     }
   }
   if (!books.length) throw new Error('not a backup');
-  return { items, books };
+  let pages = 0;
+  for (const s of list(file.scenes)) {
+    if (!s || s.book !== 'diary' || !dateOf(s.id)) continue;
+    const id = s.id, t = text(s.text), theirs = { ...s, marks: cleanMarks(s.marks, t.length), text: t };
+    const mine = list(here.pages).find(p => p.id === id), known = new Set(list(here.drafts).filter(d => d.scene === id).map(d => d.text));
+    const add = d => { if (!d.text.trim() || known.has(d.text)) return 0; known.add(d.text); items.push(['drafts', d]); return 1; };
+    let came = 0;
+    if (!hasWords(mine)) {
+      if (hasWords(theirs)) { came = 1; items.push(['scenes', { id, book: 'diary', date: dateOf(id), title: '', text: t, marks: theirs.marks, draft: 1, edited: num(s.edited) || 1, removed: 0 }]); }
+    } else if (mine.text !== t) came = add({ ...cleanDraft({ ...theirs, at: s.edited, number: 0 }, id, 'diary'), name: 'From a backup' });
+    known.add(mine ? mine.text : t);
+    for (const d of list(file.drafts)) if (d && d.scene === id) came = Math.max(came, add(cleanDraft(d, id, 'diary')));
+    pages += came;
+  }
+  return { items, books, pages };
 }
