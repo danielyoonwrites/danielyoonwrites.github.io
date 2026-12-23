@@ -32,6 +32,10 @@ window.CITY_PACKS["buena-park"] = {
     address: "6650 Beach Blvd., Buena Park, CA 90621",
     phone: "(714) 562-3500",
     source: "https://www.buenapark.com/",
+    // From https://www.buenapark.com/city_departments/community_development/planning_division/index.php
+    hours: { en: "City Hall is open Monday to Thursday, 7:00 a.m. to 6:00 p.m.", es: "El Ayuntamiento abre de lunes a jueves, de 7:00 a.m. a 6:00 p.m.", ko: "시청 운영 시간은 월요일~목요일 오전 7시부터 오후 6시까지입니다." },
+    // When it closes, and the day it opens again. From https://www.buenapark.com/city_departments/city_clerk/access_to_public_records.php
+    closed: [{ from: "2026-12-23", opens: "2027-01-04" }],
     search: "https://www.buenapark.com/search.php?q=" // where the search box on the city's own site leads
   },
 

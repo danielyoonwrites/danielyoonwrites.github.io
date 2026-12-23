@@ -466,14 +466,15 @@ job(() => open("#home", async p => {
   const real = s => /^\d{4}-\d\d-\d\d$/.test(s) && new Date(s).toISOString().startsWith(s);
   const inOrder = list => list.every((x, i) => !i || list[i - 1] <= x);
   const days = C.events.library.map(([page]) => page.slice(0, 10)), spans = C.library.changes.flatMap(c => [c.from, c.to]);
-  same("every date is real and in order", [[...days, ...spans, C.checked, ...C.news.flatMap(n => [n.date, n.until])].filter(d => !real(d)), inOrder(days), inOrder(spans)], [[], true, true]);
+  const closed = C.cityHall.closed.flatMap(c => [c.from, c.opens]);
+  same("every date is real and in order", [[...days, ...spans, C.checked, ...C.news.flatMap(n => [n.date, n.until]), ...closed].filter(d => !real(d)), inOrder(days), inOrder(spans), inOrder(closed)], [[], true, true, true]);
   same("every phone number to report a problem says where it came from", C.report.filter(r => r.phone && !r.emergency && !r.url && !r.source).map(r => r.key), []);
   same("the city's name in each language", Object.keys(C.name), LANGS);
   const w = C.weather, [lat, lon] = w.spot.split(","), odd = ([x, y]) => w.edge.filter(([x2, y2], i) => { const [x1, y1] = w.edge.at(i - 1); return (y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1; }).length % 2 === 1;
   same("the weather is for a spot inside the city, and the public page is for the same spot", [odd([+lon, +lat]), w.page.endsWith(`?lat=${lat}&lon=${lon}`), /^CAC\d{3}$/.test(w.county), w.edge.length > 20], [true, true, true, true]);
   const links = JSON.stringify(C).match(/https?:[^"\\]+/g);
   same("every link is secure", links.filter(u => !u.startsWith("https://")), []);
-  for (const [what, end] of [["library events", days.at(-1)], ["library closures", spans.at(-1)], ["city news", C.news.map(n => n.until).sort().at(-1)]]) {
+  for (const [what, end] of [["library events", days.at(-1)], ["library closures", spans.at(-1)], ["city news", C.news.map(n => n.until).sort().at(-1)], ["City Hall's holiday closure", closed.at(-1)]]) {
     const left = Math.round((new Date(end) - Date.now()) / 864e5);
     console.log(`${left < 0 ? "RAN OUT" : "Note"}: ${what}, shown through ${end} (${left} days from today). After that the app leaves them out.`);
   }
@@ -579,6 +580,12 @@ for (const [lang, words] of Object.entries({ en: ["dog license", "marriage licen
       [none, none, "tel:7145623500", CITY_SEARCH + (lang === "en" ? encodeURIComponent(typed) : "")]);
   }
 }, { lang }));
+// City Hall's hours are there too, and on days it's closed, the day it opens again.
+const HALL = { en: ["City Hall is open Monday to Thursday, 7:00 a.m. to 6:00 p.m.", "City Hall is closed. It opens again on Monday, January 4."], es: ["El Ayuntamiento abre de lunes a jueves, de 7:00 a.m. a 6:00 p.m.", "El Ayuntamiento está cerrado. Vuelve a abrir el lunes, 4 de enero."], ko: ["시청 운영 시간은 월요일~목요일 오전 7시부터 오후 6시까지입니다.", "시청은 지금 휴무이며, 1월 4일 월요일에 다시 엽니다."] };
+for (const [lang, [hours, closed]] of Object.entries(HALL)) for (const [day, want] of [["2026-12-22", hours], ["2026-12-23", closed], ["2027-01-03", closed], ["2027-01-04", hours]]) job(() => open("#home", async p => {
+  const last = async typed => { await found(p, typed); return (await p.locator("#sres .card p:not(.say)").textContent()).endsWith(want); };
+  same(`City Hall on ${day} in ${lang}`, [await last("xyz"), await last("911"), (await p.fill("#q", { en: "city hall", es: "ayuntamiento", ko: "시청" }[lang]), await p.locator("#sres .entry p").first().textContent())], [true, true, `6650 Beach Blvd., Buena Park, CA 90621. ${want}`]);
+}, { lang, at: day + "T12:00" }));
 job(() => open("#home", async p => { await found(p, "투표"); same("Korean words don't go to the city's search", await cityLink(p), CITY_SEARCH); }));
 job(() => open("#home", async p => { await found(p, " dog license "); same("English words do, even when the app is in Korean", await cityLink(p), CITY_SEARCH + "dog%20license"); }, { lang: "ko" }));
 job(() => open("#home", async p => {

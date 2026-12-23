@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=4cc878e7"></script>
+<script src="cities/buena-park.js?v=95c376c0"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -277,13 +277,15 @@ const ICON={
   out:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>'
 };
 const svg=(k)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+// The ending on a Korean name depends on its last letter: 독립기념일은, but 크리스마스는
+const about=w=>w+((w.charCodeAt(w.length-1)-0xac00)%28?"은":"는");
 const T = {
   en:{skip:"Skip to main content",unofficial:"Unofficial",bigText:"A+, larger text",languages:"Language",emergency:"Emergency",menu:"Main menu",sos:"Emergency? Police, fire, or medical help.",sosCall:"Call 911",
     home:"Home",back:"Back to home",tabBus:"Bus",tabCall:"Phone",tabReport:"Report",numbers:"Phone numbers",report:"Report a problem",groups:"Civic groups",events:"Events and news",transit:"Getting around",library:"Library",services:"All services",about:"About this app",
     search:"Search (try: water bill)",today:"This week",trash:"Trash pickup",noDelay:"No holiday delay this week.",
     weather:"Weather",nws:"National Weather Service",wxAsk:"Checking for weather alerts…",wxNone:(c)=>`No weather alerts for ${c} right now.`,wxMissed:"Couldn't check for weather alerts.",wxRetry:"The app will keep trying. You can also look at the forecast page.",forecast:"Forecast page",
     wxLevels:["It's happening now, or expected soon. Take action to stay safe.","It's possible, but not certain. Be prepared.","It's less serious than a warning, but it can be dangerous if you aren't careful."],wxPart:(c)=>`It covers only part of ${c}.`,wxUntil:(d)=>`Until ${d}`,wxNoEnd:"until further notice",wxIssued:(d)=>`Issued ${d}`,exact:{720:"12:00 noon"},wxFull:"What to do, and the full text",wxText:"The full text",
-    call:"Call",open:"Open page",from:"From",checked:(d)=>`checked ${d}`,dash:"–",results:"Results",found:(n)=>`Results: ${n}`,noResults:"Nothing in this app matches that.",noneHelp:"Call City Hall, or search the city's website.",moreHelp:"Not what you need? Call City Hall, or search the city's website.",citySearch:"Search the city's website",
+    call:"Call",open:"Open page",from:"From",checked:(d)=>`checked ${d}`,dash:"–",results:"Results",found:(n)=>`Results: ${n}`,noResults:"Nothing in this app matches that.",noneHelp:"Call City Hall, or search the city's website.",moreHelp:"Not what you need? Call City Hall, or search the city's website.",citySearch:"Search the city's website",hallClosed:(d)=>`City Hall is closed. It opens again on ${d}.`,
     numbersLead:"For emergencies, use the red 911 button above. These numbers are for everything else.",fire:"Fire stations serving the city",
     reportLead:"Tap the problem that fits best to see who to contact.",
     groupsLead:"Groups you can join or turn to, by what you need.",needSay:"Have a say in city decisions",needPrepare:"Be ready for disasters",needHelp:"Food and housing help",needFamilies:"Students and families",needClubs:"Service clubs and veterans",
@@ -311,7 +313,7 @@ const T = {
     search:"Buscar (ej.: basura)",today:"Esta semana",trash:"Recolección de basura",noDelay:"Esta semana no hay retraso por días festivos.",
     weather:"El tiempo",nws:"Servicio Nacional de Meteorología",wxAsk:"Revisando si hay alertas del tiempo…",wxNone:(c)=>`No hay alertas del tiempo para ${c} en este momento.`,wxMissed:"No se pudo revisar si hay alertas del tiempo.",wxRetry:"La app seguirá intentándolo. También puede ver la página del pronóstico (en inglés).",forecast:"Página del pronóstico",
     wxLevels:["Está ocurriendo o se espera pronto. Tome acción para protegerse.","Es posible, pero no hay certeza. Prepárese.","Es menos grave que un aviso (Warning), pero puede ser peligroso si no tiene cuidado."],wxPart:(c)=>`Cubre solo una parte de ${c}.`,wxUntil:(d)=>`Vigente hasta: ${d}`,wxNoEnd:"sin hora de fin anunciada",wxIssued:(d)=>`Se emitió: ${d}`,exact:{720:"12:00 del mediodía"},wxFull:"Qué hacer y texto completo (todo en inglés)",wxText:"El texto completo (en inglés)",
-    call:"Llamar",open:"Abrir página",from:"Fuente",checked:(d)=>`consultado: ${d}`,dash:"–",results:"Resultados",found:(n)=>`Resultados: ${n}`,noResults:"Nada en esta app coincide con eso.",noneHelp:"Llame al Ayuntamiento o busque en inglés en el sitio de la ciudad.",moreHelp:"¿No es lo que necesita? Llame al Ayuntamiento o busque en inglés en el sitio de la ciudad.",citySearch:"Buscar en el sitio de la ciudad",
+    call:"Llamar",open:"Abrir página",from:"Fuente",checked:(d)=>`consultado: ${d}`,dash:"–",results:"Resultados",found:(n)=>`Resultados: ${n}`,noResults:"Nada en esta app coincide con eso.",noneHelp:"Llame al Ayuntamiento o busque en inglés en el sitio de la ciudad.",moreHelp:"¿No es lo que necesita? Llame al Ayuntamiento o busque en inglés en el sitio de la ciudad.",citySearch:"Buscar en el sitio de la ciudad",hallClosed:(d)=>`El Ayuntamiento está cerrado. Vuelve a abrir el ${d}.`,
     numbersLead:"Para emergencias, use el botón rojo del 911. Estos números son para todo lo demás.",fire:"Estaciones de bomberos de la ciudad",
     reportLead:"Toque el problema que mejor corresponda para ver a quién contactar.",
     groupsLead:"Grupos a los que puede unirse o pedir ayuda, según lo que necesite.",needSay:"Participar en decisiones de la ciudad",needPrepare:"Prepararse para desastres",needHelp:"Ayuda con comida y vivienda",needFamilies:"Estudiantes y familias",needClubs:"Clubes de servicio y veteranos",
@@ -339,7 +341,7 @@ const T = {
     search:"검색 (예: 수도 요금)",today:"이번 주",trash:"쓰레기 수거",noDelay:"이번 주에는 공휴일로 인한 수거 지연이 없습니다.",
     weather:"날씨",nws:"미국 국립기상청(NWS)",wxAsk:"기상 특보를 확인하는 중…",wxNone:(c)=>`현재 ${c}에 발효 중인 기상 특보가 없습니다.`,wxMissed:"기상 특보가 있는지 확인하지 못했습니다.",wxRetry:"앱이 계속 다시 확인합니다. 일기예보 페이지(영어)에서도 볼 수 있습니다.",forecast:"일기예보 페이지",
     wxLevels:["현재 발생하고 있거나 곧 발생할 것으로 예상됩니다. 안전을 위해 바로 행동하세요.","발생할 가능성이 있지만 확실하지는 않습니다. 미리 대비하세요.","경보(Warning)보다는 덜 심각하지만, 조심하지 않으면 위험할 수 있습니다."],wxPart:(c)=>`${c} 일부 지역에만 해당합니다.`,wxUntil:(d)=>`${d}까지`,wxNoEnd:"별도 안내가 있을 때까지",wxIssued:(d)=>`${d} 발표`,exact:{0:"오전 0:00",720:"낮 12:00"},wxFull:"행동 요령과 전체 내용 (영어)",wxText:"전체 내용 (영어)",
-    call:"전화",open:"페이지 열기",from:"출처",checked:(d)=>`${d}\u00a0확인`,dash:"~",results:"검색 결과",found:(n)=>`검색 결과: ${n}개`,noResults:"이 앱에는 맞는 내용이 없습니다.",noneHelp:"시청에 전화하거나 시 웹사이트에서 영어로 검색하세요.",moreHelp:"찾으시는 내용이 아닌가요? 시청에 전화하거나 시 웹사이트에서 영어로 검색하세요.",citySearch:"시 웹사이트에서 검색",
+    call:"전화",open:"페이지 열기",from:"출처",checked:(d)=>`${d}\u00a0확인`,dash:"~",results:"검색 결과",found:(n)=>`검색 결과: ${n}개`,noResults:"이 앱에는 맞는 내용이 없습니다.",noneHelp:"시청에 전화하거나 시 웹사이트에서 영어로 검색하세요.",moreHelp:"찾으시는 내용이 아닌가요? 시청에 전화하거나 시 웹사이트에서 영어로 검색하세요.",citySearch:"시 웹사이트에서 검색",hallClosed:(d)=>`시청은 지금 휴무이며, ${d}에 다시 엽니다.`,
     numbersLead:"응급 상황에는 위의 빨간 911 버튼을 누르세요. 이 번호들은 그 밖의 모든 일을 위한 번호입니다.",fire:"시를 담당하는 소방서",
     reportLead:"가장 비슷한 문제를 누르면 연락할 곳이 나옵니다.",
     groupsLead:"필요한 것에 따라 참여하거나 도움을 받을 수 있는 단체입니다.",needSay:"시정에 의견 내기",needPrepare:"재난 대비",needHelp:"식품 및 주거 지원",needFamilies:"학생과 가족",needClubs:"봉사 단체와 재향군인",
@@ -360,7 +362,7 @@ const T = {
     wrong:"잘못된 내용이 있나요?",wrongText:"이 앱을 만든 사람에게 어느 화면인지 이메일로 알려 주세요. 이 이메일은 시청에 전달되지 않습니다. 시 서비스는 앱에 있는 전화번호로 문의하세요.",
     photos:(a,b)=>`사진 (자르고 색상을 조정함): ${a}, ${b}.`,photoBy:(p,by,l)=>`${by}의 ${p} (${l})`,
     footer:"My Buena Park는 비공식 앱이며 부에나파크시와 관련이 없습니다. 정보는 공식 페이지에서 날짜와 함께 옮겨 왔으니, 행동하기 전에 연결된 출처를 확인하세요.",
-    trashDelay:(d)=>`${d} 때문에 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 때문에 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${d}은(는) 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${d}은(는) 일요일이라 그 주 수거가 늦어집니다. 수거일은 시 쓰레기 안내 페이지에서 확인하세요.`,
+    trashDelay:(d)=>`${d} 때문에 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 때문에 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${about(d)} 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${about(d)} 일요일이라 그 주 수거가 늦어집니다. 수거일은 시 쓰레기 안내 페이지에서 확인하세요.`,
     upcoming:(d,w)=>`다음 쓰레기 수거 공휴일: ${d}, ${w}.`}
 };
 // The eight buttons on Home, in order: the screen, its icon, and its color
@@ -385,6 +387,8 @@ const goLink=(u,label)=>`<a class="go" href="${esc(u)}">${esc(label||t("open"))}
 const from=(u,day=C.checked)=>`<p class="from">${esc(t("from"))}: <a href="${esc(u)}">${esc(host(u))}</a>${/\.pdf$/.test(u)?" (PDF)":""}, ${esc(T[lang].checked(fmt(parse(day))))}</p>`;
 const icon=(k,color)=>`<span class="ic" style="--c:${color}">${svg(k)}</span>`;
 const longDate=d=>d.toLocaleDateString(loc(),{weekday:"long",month:"long",day:"numeric"});
+// When someone can reach City Hall: its hours, or the day it opens again after a holiday
+const hallHours=()=>{const c=C.cityHall.closed.find(c=>today()>=parse(c.from)&&today()<parse(c.opens));return c?T[lang].hallClosed(longDate(parse(c.opens))):L(C.cityHall.hours)};
 // Its name in the chosen language, with the English one under it when its page is in English
 const named=n=>`<b>${esc(L(n))}</b>${n.en&&L(n)!==n.en?`<span class="also" lang="en">${esc(n.en)}</span>`:""}`;
 // One thing, and what to do about it: in the lists of services and groups, and in what a search finds
@@ -788,7 +792,7 @@ const OWN=[
   {label:said("bus"),to:"#bus",find:{en:"bus, bus times, bus schedule, next bus, bus stop, bus route, route, oc bus, octa, public transportation, transit, getting+around",es:"autobús, bus, camión, horario de autobús, próximo+autobús, parada de autobús, parada, ruta, transporte+público, transporte, octa",ko:"버스, 버스 시간, 버스 시간표, 다음+버스, 버스 정류장, 정류장, 버스 노선, 노선, 대중교통, 교통, octa"}},
   {label:said("trash"),say:()=>trashNews().join(" "),url:C.trash.source,find:{en:"trash day, trash pickup, garbage day, garbage pickup, trash collection, trash holiday, trash delay, trash schedule, trash picked up, holiday schedule",es:"recolección de basura, recolección, día de basura, horario de basura, pasa la basura, recogen la basura, basura días festivos, retraso de basura",ko:"쓰레기 수거, 쓰레기 수거일, 쓰레기 날, 쓰레기 버리는 날, 쓰레기 공휴일, 쓰레기 시간표, 수거일"}},
   {label:number("library").label,text:C.library.temporary,phone:C.library.phone,to:"#library",link:"hours",find:{en:"library, library hours, library open, library card, library phone, library address, public library",es:"biblioteca, horario de la biblioteca, tarjeta de la biblioteca, biblioteca pública, librería",ko:"도서관, 도서관 시간, 도서관 운영 시간, 도서관 카드, 도서관 휴관, 라이브러리"}},
-  {label:number("cityHall").label,text:C.cityHall.address,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town hall, call+city, city hall address",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의"}},
+  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hallHours()}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town hall, call+city, city hall address",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의"}},
   {label:said("events"),to:"#events",find:{en:"events, city events, news, city news, calendar, things to do, festival, parade, concert, movie, tree+lighting, holiday events, storytime, story+time, kids, kids events, children",es:"eventos, noticias, calendario, qué hacer, festival, desfile, concierto, película, cuentos, eventos para niños, niños",ko:"행사, 이벤트, 소식, 뉴스, 달력, 축제, 페스티벌, 퍼레이드, 콘서트, 공연, 영화, 스토리타임, 어린이 행사, 어린이, 아이"}},
   {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather alert, weather warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개"}},
   {label:said("numbers"),to:"#numbers",find:{en:"phone numbers, phone, telephone, who to call, contact",es:"teléfonos, teléfono, números de teléfono, a quién llamar, contacto",ko:"전화번호, 전화, 연락처"}},
@@ -926,7 +930,7 @@ let asked=""; // what's in the search box
 const forCity=()=>lang==="es"||/\p{sc=Hangul}/u.test(asked)?"":encodeURIComponent(asked.trim());
 function showResults(){
   const hits=search(asked),none=!hits?.length;
-  $("sres").innerHTML=!hits?"":section(t("results"),`${none?"":`<ul class="rows">${hits.map(entry).join("")}</ul>`}<div class="card">${none?`<p class="say">${esc(t("noResults"))}</p>`:""}<p>${esc(t(none?"noneHelp":"moreHelp"))}</p>
+  $("sres").innerHTML=!hits?"":section(t("results"),`${none?"":`<ul class="rows">${hits.map(entry).join("")}</ul>`}<div class="card">${none?`<p class="say">${esc(t("noResults"))}</p>`:""}<p>${esc(t(none?"noneHelp":"moreHelp"))} ${esc(hallHours())}</p>
     <div class="acts">${callBtn(C.cityHall.phone,L(number("cityHall").label))}${goLink(C.cityHall.search+forCity(),t("citySearch"))}</div></div>`);
   $("found").textContent=!hits?"":none?t("noResults"):T[lang].found(hits.length); // a screen reader says this instead of the whole list
 }
