@@ -106,7 +106,7 @@ Both are from Flickr, under Creative Commons licenses that allow a changed copy.
 - `hall()` gives City Hall's hours, or the day it opens again after a holiday.
 - `from(url, day)` prints the small "From: site, checked date" line. Without a day it uses the pack's own `checked` date. `credit(photo)` prints a photo's credit.
 - `still(item)` is true through the item's `until` day. City news uses it.
-- `cityNow()` reads the clock in Buena Park, wherever the phone is. A bus at 12:24 a.m. belongs to the day before, so it's stored as minute 1464.
+- `cityNow()` reads the clock in Buena Park, wherever the phone is, and `today()` is the date there. A bus at 12:24 a.m. belongs to the day before, so it's stored as minute 1464.
 - `keepUp()` runs every 20 seconds and whenever the app comes back into view. It updates the bus times, asks about the weather if it's time to, and draws Home again when the date has changed.
 - `askWeather()` asks the Weather Service, `readWarning()` takes what a card needs from one alert, and `drawWeather()` puts the cards on Home, only when something changed. What's open or in use stays that way. `NAMES` has the Spanish and Korean for each kind. A kind that isn't there shows its official English name.
 - `seek` remembers that Home's bus card was tapped, so the bus screen starts looking for stops once its times have loaded.

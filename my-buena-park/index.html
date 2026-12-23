@@ -382,7 +382,7 @@ const tel=p=>p.replace(/[^0-9]/g,"");
 const loc=()=>lang==="ko"?"ko-KR":lang==="es"?"es-US":"en-US";
 const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const fmt=d=>d.toLocaleDateString(loc(),{weekday:"short",month:"short",day:"numeric"});
-const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const today=()=>parse(cityNow().day); // the date in the city, wherever the phone is
 const still=x=>parse(x.until)>=today(); // `until` in the city pack is the last day something shows
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}};
 const callBtn=(p,label)=>`<a class="call" href="tel:${tel(p)}" aria-label="${esc(t("call"))} ${esc(label||"")}, ${esc(p)}">${svg("phone")} ${esc(p)}</a>`;
@@ -392,7 +392,7 @@ const icon=(k,color)=>`<span class="ic" style="--c:${color}">${svg(k)}</span>`;
 const longDate=d=>d.toLocaleDateString(loc(),{weekday:"long",month:"long",day:"numeric"});
 // When someone can reach City Hall: its hours, or the day it opens again after a holiday
 const hall=()=>{
-  const {hours,source,closed}=C.cityHall,now=closed.find(c=>today()>=parse(c.from)&&today()<parse(c.opens));
+  const {hours,source,closed}=C.cityHall,day=today(),now=closed.find(c=>day>=parse(c.from)&&day<parse(c.opens));
   return now?{say:T[lang].hallClosed(longDate(parse(now.opens))),source:now.source}:{say:L(hours),source};
 };
 // Its name in the chosen language, with the English one under it when its page is in English
