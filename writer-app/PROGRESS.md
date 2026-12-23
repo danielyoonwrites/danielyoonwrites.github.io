@@ -8,8 +8,9 @@ The app, once it's merged: https://danielyoonwrites.github.io/writer-app. Read `
 - Not tested: a real phone, a real keyboard (Gboard, Samsung, a Korean one), Safari, the key sounds by ear.
 
 ## Waiting on Dan
-1. Try it on his phone, with a page he doesn't mind losing: type, go back a few words, finish a draft, change something, compare.
-2. The name. "Writer app" is only a working name.
+1. Merge pull request 187: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/187
+2. Try it on his phone, with words he doesn't mind losing. The seven steps are in that pull request, under "How to check it."
+3. The name. "Writer app" is only a working name.
 
 ## Next step
 What he finds on his phone. After that, the likely next piece is notes beside the page, or writing on both the phone and the computer (that needs a server and signing in). Dan chooses.
