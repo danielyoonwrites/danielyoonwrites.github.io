@@ -123,6 +123,14 @@ What Dan meets in Cloudflare, with the names on his own screens (his screenshots
 
 Cloudflare's pages, opened December 22, 2026: [Artifacts](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/artifacts-integration/) (its date: October 1, 2026), [branches](https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/) (December 9), [build settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), [folders](https://developers.cloudflare.com/workers/ci-cd/builds/advanced-setups/), [secrets](https://developers.cloudflare.com/workers/configuration/secrets/), and [the picture of the Settings page](https://developers.cloudflare.com/workers/previews/configuration/) (December 16).
 
+### TMDB's screens (for "What can the kids watch?")
+
+TMDB's site is blocked in Claude's cloud sessions, so names come from Dan's screen (typed by him, December 23, 2026) or from search results.
+
+- Asking for a key opens with "Is the intended use of our API for personal use?" The answers: "No," "I am building a commercial application," and "Yes," "This is for my own personal use only."
+- Claude told him to pick "Yes": the site is public, but it's free and earns nothing. In TMDB's forum somebody asked exactly this, and the answer was that a personal/developer key is fine "if you are not monetizing our content in any way" (https://www.themoviedb.org/talk/6a37cad7bb2a89e12c80dc6e, seen only in search results; not known whether staff wrote it).
+- If the site ever has ads or earns money, ask TMDB first. Its API terms also restrict using its data with AI (search results only), so no AI feature on that page without reading them.
+
 ## Dates, comparing branches, and what a long session costs
 
 Moved from `CLAUDE.md` ("Handoffs and decisions") on November 24, 2026, word for word.
