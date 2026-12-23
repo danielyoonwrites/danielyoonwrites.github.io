@@ -1,25 +1,30 @@
-/* The look: a painted typewriter. The machine is blue-green enamel, the paper is white, and there are two
-   inks: black for the words you keep and ribbon red for new ones. Older drafts are carbon copies, so
-   they're always carbon blue. Courier Prime is only for paper; Archivo is for the machine. */
+/* The look: painted typewriters, one for each kind of writing: teal for a novel, grey for a document, yellow
+   for the diary. The paper is white, and there are two inks: black for the words you keep and ribbon red for
+   new ones. Older drafts are carbon copies, so they're always carbon blue. Courier Prime is only for paper;
+   Archivo is for the machine. */
 @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime-latin-400-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Courier Prime'; font-weight: 700; src: url(fonts/courier-prime-latin-700-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime-latin-ext-400-normal.woff2) format('woff2'); font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
 @font-face { font-family: Archivo; font-weight: 100 900; src: url(fonts/archivo-latin-wght-normal.woff2) format('woff2'); font-display: swap; }
 :root {
-  --enamel: #8FBAB5; --machine: #1F4344; --on: #FFFFFF; --edge: #6F9D98;
-  --paper: #FFFFFF; --ink: #1C1E22; --soft: #5A6066; --line: #D5DAD9; --wash: #EDF3F2;
-  --ribbon: #B3182D; --carbon: #2C3E9E;
+  --paper: #FFFFFF; --ink: #1C1E22; --soft: #5A6066;
+  --ribbon: #B3182D; --carbon: #2C3E9E; --bright: #1F4344; --onbright: #FFFFFF;
   --type: 'Courier Prime', 'Courier New', 'Nanum Gothic Coding', monospace; --ui: Archivo, system-ui, sans-serif;
   color-scheme: light dark;
 }
-@media (prefers-color-scheme: dark) { :root {
-  --enamel: #1B2F30; --machine: #0F1E1F; --on: #E3ECEA; --edge: #35595A;
-  --paper: #24282B; --ink: #E8E6E1; --soft: #A9B0B3; --line: #434A4E; --wash: #2E3538;
-  --ribbon: #FF8C94; --carbon: #A9B6FF;
-} }
-/* The diary is a second machine, painted yellow, so you never type a diary page into your book by mistake. */
-.diary { --enamel: #D3B65C; --machine: #45370F; --edge: #A88C36; --wash: #F5F0E1; --line: #DEDACB; }
-@media (prefers-color-scheme: dark) { .diary { --enamel: #362C10; --machine: #1F1908; --edge: #63521F; --wash: #35322A; --line: #4B483F; } }
+/* The desk the three machines stand on, then the three machines. */
+body { --enamel: #E7EAE7; --machine: #34383A; --on: #FFFFFF; --edge: #B9BFBB; --line: #D5DAD9; --wash: #EFF1F0; }
+[data-kind=novel] { --enamel: #8FBAB5; --machine: #1F4344; --on: #FFFFFF; --edge: #6F9D98; --line: #D5DAD9; --wash: #EDF3F2; }
+[data-kind=document] { --enamel: #B4B8B6; --machine: #34383A; --on: #FFFFFF; --edge: #8F9592; --line: #D8DAD9; --wash: #F0F1F0; }
+[data-kind=diary] { --enamel: #D3B65C; --machine: #45370F; --on: #FFFFFF; --edge: #A88C36; --line: #DEDACB; --wash: #F5F0E1; }
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #24282B; --ink: #E8E6E1; --soft: #A9B0B3; --ribbon: #FF8C94; --carbon: #A9B6FF; }
+  body { --enamel: #15181A; --machine: #0E1011; --on: #E6E8E6; --edge: #3B4144; --line: #434A4E; --wash: #2E3538; --bright: #C9CDCB; --onbright: #1B1E20; }
+  [data-kind=novel] { --enamel: #1B2F30; --machine: #0F1E1F; --on: #E3ECEA; --edge: #35595A; --line: #434A4E; --wash: #2E3538; --bright: #8FBAB5; --onbright: #10201F; }
+  [data-kind=document] { --enamel: #2B2F31; --machine: #141718; --on: #E6E8E6; --edge: #4C5356; --line: #434A4E; --wash: #2F3437; --bright: #C9CDCB; --onbright: #1B1E20; }
+  [data-kind=diary] { --enamel: #362C10; --machine: #1F1908; --on: #F0EAD9; --edge: #63521F; --line: #4B483F; --wash: #35322A; --bright: #D3B65C; --onbright: #221B07; }
+}
+@media (prefers-color-scheme: light) { body, [data-kind] { --bright: var(--machine); --onbright: var(--on); } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -31,13 +36,13 @@ a { color: inherit; }
 #stage { height: var(--h, 100dvh); display: flex; flex-direction: column; }
 
 /* The machine: the bar on top, and the strip with the ruler below */
-#top, #strip { background: var(--machine); color: var(--on); display: flex; align-items: center; padding: 0 max(8px, env(safe-area-inset-left)); flex: none; }
-#top { padding-top: env(safe-area-inset-top); }
-#top a, #top button, #strip button { min-height: 44px; padding: 0 10px; display: flex; align-items: center; border: 0; background: none; color: inherit; text-decoration: none; font-weight: 550; font-size: .9375rem; white-space: nowrap; border-radius: 6px; }
-#top :focus-visible, #strip :focus-visible { outline-color: var(--on); outline-offset: -3px; }
-#scenes { flex: 1; min-width: 0; font-weight: 700 !important; }
-#where { overflow: hidden; text-overflow: ellipsis; }
-#scenes::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 4px 0 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#top, .screen .bar, #strip { background: var(--machine); color: var(--on); display: flex; align-items: center; flex: none; padding-inline: max(8px, env(safe-area-inset-left)); }
+#top, .bar { padding-top: env(safe-area-inset-top); }
+#top a, .bar a, .bar button, #strip button { min-height: 46px; padding: 0 9px; display: flex; align-items: center; border: 0; background: none; color: inherit; text-decoration: none; font-weight: 550; font-size: .9375rem; white-space: nowrap; border-radius: 6px; }
+#top :focus-visible, .screen .bar :focus-visible, #strip :focus-visible { outline-color: var(--on); outline-offset: -3px; }
+#up, .bar .up { flex: 1; min-width: 0; font-weight: 700; }
+#up span, .up span { overflow: hidden; text-overflow: ellipsis; }
+#up::before, .up::before { content: ''; flex: none; width: 8px; height: 8px; margin: 0 9px 0 4px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
 #strip { padding-bottom: env(safe-area-inset-bottom); }
 #strip button:disabled { opacity: .45; cursor: default; }
 #today { flex: 1; text-align: center; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
@@ -51,7 +56,7 @@ a { color: inherit; }
 /* The paper */
 :root { --size: 1.0625rem; }
 #desk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; }
-#paper { background: var(--paper); max-width: calc(66 * .6 * var(--size) + 96px); margin: 0 auto; min-height: 100%; padding: 22px 18px 46vh; cursor: text; box-shadow: 0 0 0 1px var(--edge); }
+#paper { background: var(--paper); max-width: calc(66 * .6 * var(--size) + 96px); margin: 0 auto; min-height: 100%; padding: 14px 18px 34vh; cursor: text; box-shadow: 0 0 0 1px var(--edge); }
 #title { display: block; width: 100%; border: 0; padding: 4px 0; margin: 0 0 8px; background: none; font: 700 var(--size)/1.5 var(--type); outline-offset: 4px; }
 #date { margin: 0 0 8px; padding: 4px 0; font: 700 var(--size)/1.5 var(--type); cursor: default; }
 #title::placeholder { color: var(--soft); opacity: 1; }
@@ -61,8 +66,9 @@ a { color: inherit; }
 #editor .cm-content { padding: 0; caret-color: var(--ribbon); }
 #editor .cm-line { padding: 0 0 .55em; }
 #editor .cm-placeholder { color: var(--soft); }
-.plain #editor .cm-scroller, .plain #title, .plain #date { font-family: Georgia, 'Iowan Old Style', 'Noto Serif', serif; }
+.plain #editor .cm-scroller, .plain #title, .plain #date, .plain #name { font-family: Georgia, 'Iowan Old Style', 'Noto Serif', serif; }
 .ghost { color: var(--soft); text-decoration: line-through 2px var(--ink); white-space: pre-wrap; cursor: pointer; padding: 3px 0; }
+.link { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .fresh, ins { color: var(--ribbon); text-decoration: none; }
 del { color: var(--soft); text-decoration: line-through 2px var(--ink); }
 
@@ -70,21 +76,23 @@ del { color: var(--soft); text-decoration: line-through 2px var(--ink); }
 #ghost { background: var(--paper); border-top: 1px solid var(--edge); padding: 10px 16px 12px; flex: none; }
 #ghost p { margin: 0 0 8px; font: 1rem/1.4 var(--type); max-height: 5.6em; overflow: auto; color: var(--soft); }
 #ghost div { display: flex; flex-wrap: wrap; gap: 8px; }
-#ghost button, .acts button, #here { min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1.5px solid var(--machine); background: none; font-weight: 600; }
-#ghost button:first-child, button.main { background: var(--machine); color: var(--on); }
-@media (prefers-color-scheme: dark) { #ghost button, .acts button, #here { border-color: var(--soft); } #ghost button:first-child, .acts .main, #here { background: #8FBAB5; border-color: #8FBAB5; color: #10201F; } .diary #ghost button:first-child, .diary .acts .main { background: #D3B65C; border-color: #D3B65C; color: #221B07; } }
+#ghost button, #ghost a, .acts button, .part button, #here { min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1.5px solid var(--bright); background: none; font-weight: 600; }
+#ghost a { display: flex; align-items: center; text-decoration: none; }
+#ghost button:first-child, #ghost a, .acts .main, .part .main, .now .main, #here { background: var(--bright); border-color: var(--bright); color: var(--onbright); }
 
-/* The screens over the page */
-#panel { position: fixed; inset: 0; height: var(--h, 100dvh); overflow-y: auto; overscroll-behavior: contain; background: var(--paper); padding: 0 20px calc(40px + env(safe-area-inset-bottom)); }
-#panel .bar { position: sticky; top: 0; z-index: 1; background: var(--paper); display: flex; justify-content: space-between; align-items: center; margin: 0 -10px; padding-top: env(safe-area-inset-top); }
-.bar a, .bar button { min-height: 48px; padding: 0 10px; display: flex; align-items: center; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-h2 { font: 700 1.625rem/1.2 var(--ui); margin: 4px 0 18px; outline: none; letter-spacing: -.01em; }
-h3 { font: 700 1.0625rem/1.3 var(--ui); margin: 30px 0 8px; }
+/* The other screens: one that's a page of its own (.screen), one over the page you're writing (.over), and the cover */
+#panel { position: fixed; inset: 0; height: var(--h, 100dvh); overflow-y: auto; overscroll-behavior: contain; background: var(--paper); }
+.in { padding: 20px 20px calc(40px + env(safe-area-inset-bottom)); }
+.bar { position: sticky; top: 0; z-index: 1; }
+.over .bar { background: var(--paper); display: flex; justify-content: space-between; align-items: center; padding-inline: 10px; }
+.over .bar .close { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+.over .in { padding-top: 6px; }
+h1, #elsewhere h2 { font: 700 1.625rem/1.2 var(--ui); margin: 0 0 18px; outline: none; letter-spacing: -.01em; overflow-wrap: anywhere; }
+h2 { font: 700 1.0625rem/1.3 var(--ui); margin: 30px 0 8px; }
 #panel p { margin: 0 0 14px; max-width: 36em; }
 #panel p > a { display: inline-block; padding: 9px 0; font-weight: 600; text-underline-offset: 3px; }
 .small, small { font-size: .875rem; color: var(--soft); }
 .field { display: block; font-size: .875rem; color: var(--soft); margin: 22px 0 18px; }
-h2 + .field { margin-top: 0; }
 .field input { display: block; width: 100%; margin-top: 4px; min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--soft); border-radius: 6px; background: var(--paper); color: var(--ink); font: 1.0625rem var(--type); }
 .field input::placeholder { color: var(--soft); opacity: 1; }
 .rows { list-style: none; margin: 0 0 18px; padding: 0; border-top: 1px solid var(--line); }
@@ -104,10 +112,10 @@ h2 + .field { margin-top: 0; }
 .tabs button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-weight: 600; }
 .tabs [aria-pressed=true] { color: var(--ink); border-color: var(--ribbon); }
 .now { margin-bottom: 20px; } .now button { display: block; margin: 12px 0 10px; min-height: 46px; padding: 8px 18px; border-radius: 6px; border: 0; font-weight: 600; }
-@media (prefers-color-scheme: dark) { .now .main { background: #8FBAB5; color: #10201F; } }
 .sheet { font: var(--size)/1.6 var(--type); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 16px; padding: 14px; background: var(--wash); max-width: calc(66 * .6 * var(--size) + 28px); }
 .sheet.copy { color: var(--carbon); margin-bottom: 8px; }
 .sheet u { text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.sheet a { text-underline-offset: 3px; }
 .older { margin-bottom: 22px; }
 .switch { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .switch strong, .switch small { display: block; }
@@ -121,17 +129,65 @@ td { font-weight: 600; } td:last-child, th:last-child { padding-right: 0; }
 thead th { color: var(--soft); font-size: .875rem; }
 summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
 details { margin: 0 0 16px; }
+.over details { margin: 0; border-bottom: 1px solid var(--line); } .over details .rows { border-top: 0; margin-bottom: 14px; } .over summary { padding: 13px 0; }
+
+/* The cover: three typewriters with the paper already in, and the name typed on it */
+.cover#panel { background: var(--enamel); padding: calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+.cover h1 { margin: 0 0 14px; text-align: center; }
+.cover .notice { margin: 0 0 16px; border: 0; }
+.machines { flex: 1 1 auto; max-height: 580px; display: grid; gap: 14px; align-content: space-evenly; }
+.machine { display: grid; grid-template: auto 10px auto / 1fr; justify-items: center; border: 0; padding: 0; background: none; text-decoration: none; color: var(--ink); text-align: center; border-radius: 12px; }
+.machine .sheet { display: block; margin: 0; width: 76%; max-width: none; padding: clamp(10px, 2.3vh, 28px) 10px clamp(8px, 1.9vh, 24px); background: var(--paper); box-shadow: 0 0 0 1px var(--edge); font: 1rem/1.35 var(--type); white-space: normal; }
+.machine strong { display: block; font-size: 1.625rem; line-height: 1.2; }
+.machine .sheet span { color: var(--soft); font-size: .9375rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.roller { width: 90%; border-radius: 5px; background: var(--machine); }
+.keys { width: 100%; border-radius: 5px 5px 14px 14px; box-shadow: inset 0 0 0 1px var(--edge); background: var(--enamel); }
+.keys svg { display: block; width: 100%; fill: var(--machine); }
+@media (prefers-color-scheme: dark) { .keys svg { fill: var(--on); opacity: .55; } .roller { background: var(--edge); } }
+.resume { display: block; margin: 18px 0 0; padding: 11px 16px 12px; border-radius: 8px; background: var(--bright); color: var(--onbright); text-decoration: none; }
+.resume span { display: block; font-size: .875rem; }
+.resume strong { display: block; font-size: 1.125rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover .resume { background: none; color: var(--ink); border: 1.5px solid var(--machine); padding: 8px 14px 9px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 7px; }
+.cover .resume strong { font-size: 1rem; }
+.foot { text-align: center; margin: auto 0 0 !important; max-width: none !important; padding-top: 8px; }
+.cover .foot a { padding: 11px 10px; font-weight: 550; }
+@media (prefers-color-scheme: dark) { .cover .resume { border-color: var(--soft); } }
+
+/* A novel's front page */
+#name { display: block; width: 100%; border: 0; background: none; padding: 2px 0; font: 700 1.625rem/1.25 var(--type); letter-spacing: 0; outline-offset: 4px; }
+#heading { outline: none; }
+#name:focus, #title:focus { outline: none; box-shadow: 0 2px 0 var(--carbon); }
+#name::placeholder { color: var(--soft); opacity: 1; }
+.in .resume { margin: 0 0 14px; }
+.parts { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--line); }
+.part { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.part .open { flex: 1; min-width: 0; min-height: 66px; padding: 10px 0; text-decoration: none; display: flex; flex-direction: column; justify-content: center; line-height: 1.3; }
+.part .open strong { font-weight: 650; }
+.part .open span { font-size: .875rem; color: var(--soft); }
+.part button { flex: none; min-width: 9.2em; padding-inline: 12px; }
 
 .notice { margin: 0; padding: 10px 16px; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--edge); font-size: .9375rem; flex: none; }
 .notice button { min-height: 40px; font-weight: 600; background: none; border: 0; text-decoration: underline; padding: 0 4px; }
 #toast { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); margin: 0 auto; width: fit-content; max-width: min(calc(100vw - 24px), 34em); background: var(--ink); color: var(--paper); padding: 12px 16px; border-radius: 6px; display: flex; gap: 14px; align-items: center; }
 #toast button { background: none; border: 0; font-weight: 700; text-decoration: underline; min-height: 32px; white-space: nowrap; }
-#elsewhere { position: fixed; inset: 0; background: var(--enamel); display: grid; place-items: center; padding: 20px; }
+#elsewhere { position: fixed; inset: 0; z-index: 2; background: var(--enamel); display: grid; place-items: center; padding: 20px; }
 #elsewhere div { background: var(--paper); padding: 24px; max-width: 26em; }
 
-@media (min-width: 700px) { :root { --size: 1.125rem; } #paper { padding: 34px 48px 46vh; } #top, #strip { padding-inline: 16px; } }
+@media (min-width: 700px) {
+  :root { --size: 1.125rem; }
+  #paper { padding: 34px 48px 34vh; } #top, .screen .bar, #strip { padding-inline: 16px; }
+  /* A screen is a sheet of paper on the machine, and the three machines stand side by side. */
+  .screen#panel { background: var(--enamel); display: flex; flex-direction: column; }
+  .screen .in { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 32px 48px 48px; background: var(--paper); box-shadow: 0 0 0 1px var(--edge); }
+  .cover#panel { justify-content: center; align-items: center; }
+  .cover h1 { font-size: 2rem; margin-bottom: 36px; }
+  .machines { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: end; width: 100%; max-width: 900px; }
+  .machine { grid-template-rows: auto 14px auto; } .machine .sheet { width: 84%; padding: 40px 10px 32px; } .machine strong { font-size: 2rem; } .keys { padding: 12px 0 14px; }
+  .cover .resume { margin-top: 40px; min-width: 320px; max-width: 480px; text-align: center; }
+  .foot { margin: 18px 0 0 !important; }
+}
 @media (min-width: 900px) {
-  #panel { left: auto; width: 440px; padding-inline: 28px; box-shadow: -1px 0 0 var(--edge); }
+  .over#panel { left: auto; width: 440px; box-shadow: -1px 0 0 var(--edge); } .over .in { padding-inline: 28px; } .over .bar { padding-inline: 18px; }
   .open #stage { width: calc(100% - 440px); }
   #toast { bottom: 84px; }
 }
