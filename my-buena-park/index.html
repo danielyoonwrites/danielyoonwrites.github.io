@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=d08f7255"></script>
+<script src="cities/buena-park.js?v=11a1b04f"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -329,10 +329,10 @@ const T = {
     keep:"Agregue esta app a su teléfono",keepText:"Se abre desde su propio ícono, incluso sin conexión a internet.",add:"Agregar a la pantalla de inicio",addNote:"Los nombres de los botones pueden ser un poco diferentes en su teléfono.",
     addApple:["Abra esta página en *Safari*.","Toque *Compartir*. Si no lo ve, toque primero el botón *Menú de página*, a la izquierda de la dirección web.","Desplácese hacia abajo y luego toque *Agregar a Inicio*.","Active *Abrir como app web* y luego toque *Agregar*."],
     addAndroid:["Abra esta página en *Chrome*.","Toque *Más* (⋮), a la derecha de la barra de direcciones.","Toque *Instalar y crear acceso directo* y luego toque *Instalar*.","Siga las instrucciones en pantalla."],
-    wrong:"¿Encontró un error?",wrongText:"Escriba a la persona que hizo esta app y diga en qué pantalla está. Este correo no llega a la ciudad. Para servicios de la ciudad, use los teléfonos que aparecen en la app.",
+    wrong:"¿Encontró un error?",wrongText:"Envíe un correo a la persona que hizo esta app y diga en qué pantalla está el error. Este correo no llega a la ciudad. Para servicios de la ciudad, use los teléfonos que aparecen en la app.",
     photos:(a,b)=>`Fotos, recortadas y con colores ajustados: ${a} y ${b}.`,photoBy:(p,by,l)=>`${p}, de ${by} (${l})`,
     footer:"My Buena Park es una app no oficial. No está afiliada con la Ciudad de Buena Park. Los datos se copiaron de páginas oficiales con fecha; revise la fuente antes de actuar.",
-    trashDelay:(d)=>`Por ${d}, la recolección desde ese día hasta el viernes se mueve un día.`,trashFri:(d,s)=>`Por ${d}, la recolección del viernes se mueve un día, al ${s}.`,trashSat:(d)=>`${d} cae en sábado, así que no hay retraso.`,trashSun:(d)=>`${d} cae en domingo, lo que retrasa la recolección el resto de la semana. Revise la página de basura de la ciudad.`,
+    trashDelay:(d)=>`Por ${d}, la recolección desde ese día hasta el viernes se retrasa un día.`,trashFri:(d,s)=>`Por ${d}, la recolección del viernes se mueve un día, al ${s}.`,trashSat:(d)=>`${d} cae en sábado, así que no hay retraso.`,trashSun:(d)=>`${d} cae en domingo, lo que retrasa la recolección el resto de la semana. Revise su día en la página de basura de la ciudad.`,
     upcoming:(d,w)=>`Próximo día festivo de basura: ${d}, ${w}.`},
   ko:{skip:"본문으로 건너뛰기",unofficial:"비공식",bigText:"A+, 글자 크게",languages:"언어",emergency:"응급",menu:"주요 메뉴",sos:"응급 상황인가요? 경찰, 화재, 의료 응급.",sosCall:"911에 전화",
     home:"홈",back:"홈으로 돌아가기",tabBus:"버스",tabCall:"전화",tabReport:"신고",numbers:"전화번호",report:"문제 신고",groups:"시민 단체",events:"행사와 소식",transit:"교통",library:"도서관",services:"전체 서비스",about:"앱 정보",
@@ -341,7 +341,7 @@ const T = {
     wxLevels:["현재 발생하고 있거나 곧 발생할 것으로 예상됩니다. 안전을 위해 바로 행동하세요.","발생할 가능성이 있지만 확실하지는 않습니다. 미리 대비하세요.","경보(Warning)보다는 덜 심각하지만, 조심하지 않으면 위험할 수 있습니다."],wxPart:(c)=>`${c} 일부 지역에만 해당합니다.`,wxUntil:(d)=>`${d}까지`,wxNoEnd:"별도 안내가 있을 때까지",wxIssued:(d)=>`${d} 발표`,exact:{0:"오전 0:00",720:"낮 12:00"},wxFull:"행동 요령과 전체 내용 (영어)",wxText:"전체 내용 (영어)",
     call:"전화",open:"페이지 열기",from:"출처",checked:(d)=>`${d}\u00a0확인`,dash:"~",results:"검색 결과",found:(n)=>`검색 결과: ${n}개`,noResults:"이 앱에는 맞는 내용이 없습니다.",noneHelp:"시청에 전화하거나 시 웹사이트(영어)에서 검색하세요.",moreHelp:"찾으시는 내용이 아닌가요? 시청에 전화하거나 시 웹사이트(영어)에서 검색하세요.",citySearch:"시 웹사이트에서 검색",
     numbersLead:"응급 상황에는 위의 빨간 911 버튼을 누르세요. 이 번호들은 그 밖의 모든 일을 위한 번호입니다.",fire:"시를 담당하는 소방서",
-    reportLead:"가장 가까운 문제를 누르면 연락할 곳이 나옵니다.",
+    reportLead:"가장 비슷한 문제를 누르면 연락할 곳이 나옵니다.",
     groupsLead:"필요한 것에 따라 참여하거나 도움을 받을 수 있는 단체입니다.",needSay:"시정에 의견 내기",needPrepare:"재난 대비",needHelp:"식품 및 주거 지원",needFamilies:"학생과 가족",needClubs:"봉사 단체와 재향군인",
     cityEvents:"시 행사",libEvents:"도서관 행사",news:"시 소식",allNews:"시 소식 모두 보기",hours:"도서관 운영 시간",changes:"공휴일 변경",catalog:"도서 검색",calendar:"도서관 달력",
     ride:"다음 버스는 언제 오나요?",bus:"버스 시간",busIntro:(n,c)=>`${c} 및 주변 정류장의 다음 ${n} 예정 시간을 확인하세요.`,busFind:"버스 시간 찾기",busTools:"경로 검색 및 실시간 위치",
@@ -360,7 +360,7 @@ const T = {
     wrong:"잘못된 내용이 있나요?",wrongText:"이 앱을 만든 사람에게 어느 화면인지 이메일로 알려 주세요. 이 이메일은 시청에 전달되지 않습니다. 시 서비스는 앱에 있는 전화번호로 문의하세요.",
     photos:(a,b)=>`사진 (자르고 색상을 조정함): ${a}, ${b}.`,photoBy:(p,by,l)=>`${by}의 ${p} (${l})`,
     footer:"My Buena Park는 비공식 앱이며 부에나파크시와 관련이 없습니다. 정보는 공식 페이지에서 날짜와 함께 옮겨 왔으니, 행동하기 전에 연결된 출처를 확인하세요.",
-    trashDelay:(d)=>`${d} 때문에 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 때문에 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${d}은(는) 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${d}은(는) 일요일이라 그 주 수거가 늦어집니다. 시 쓰레기 안내 페이지를 확인하세요.`,
+    trashDelay:(d)=>`${d} 때문에 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 때문에 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${d}은(는) 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${d}은(는) 일요일이라 그 주 수거가 늦어집니다. 수거일은 시 쓰레기 안내 페이지에서 확인하세요.`,
     upcoming:(d,w)=>`다음 쓰레기 수거 공휴일: ${d}, ${w}.`}
 };
 // The eight buttons on Home, in order: the screen, its icon, and its color
@@ -707,7 +707,7 @@ const views={
   transit(){
     const s=C.transit.station,sr=C.transit.senior;
     return section(BUS.name,`<div class="card"><p>${esc(T[lang].busIntro(BUS.name,L(C.name)))}</p><a class="call wide main" href="#bus">${svg("bus")} ${esc(t("busFind"))}</a><div class="acts">${callBtn(BUS.phone,BUS.name)}${goLink(BUS.tools,t("busTools"))}</div></div>`)
-      +section(L(s.name),`<div class="card"><p>${esc(s.address)}<br>${esc(s.lines)}</p><p>${esc(L(s.parking))}</p>${from(s.url)}<p class="after">${esc(T[lang].stationBuses(s.buses.join(", "),BUS.name))}</p><a class="go" href="${esc(busHref(s.busStop))}">${esc(t("stationTimes"))} ${svg("chev")}</a>${from(BUS.source,BUS.checked)}</div>`)
+      +section(L(s.name),`<div class="card"><p>${esc(s.address)}<br>${esc(L(s.lines))}</p><p>${esc(L(s.parking))}</p>${from(s.url)}<p class="after">${esc(T[lang].stationBuses(s.buses.join(", "),BUS.name))}</p><a class="go" href="${esc(busHref(s.busStop))}">${esc(t("stationTimes"))} ${svg("chev")}</a>${from(BUS.source,BUS.checked)}</div>`)
       +section(t("senior"),`<div class="card"><p>${esc(L(sr.text))}</p>${callBtn(sr.phone,t("senior"))}${from(sr.url)}</div>`);
   },
   bus(arg){

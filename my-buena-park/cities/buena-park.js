@@ -128,13 +128,13 @@ window.CITY_PACKS["buena-park"] = {
       action: { en: "Get your permit first. Then ask at least one day ahead: leave a message at this number, or request online from the city's page.", es: "Primero obtenga su permiso. Luego pida la inspección al menos un día antes: deje un mensaje en este número o solicítela en línea desde la página de la ciudad.", ko: "먼저 허가를 받으세요. 그다음 최소 하루 전에 이 번호로 메시지를 남기거나 시 페이지에서 온라인으로 요청하세요." }, phone: "(714) 562-3641", url: "https://www.buenapark.com/city_departments/community_development/building_division/inspection_information.php" },
     { key: "other",
       label: { en: "Something else", es: "Otra cosa", ko: "기타" },
-      action: { en: "Use the city's request form and pick the closest department, or call City Hall.", es: "Use el formulario de la ciudad y elija el departamento más cercano, o llame al Ayuntamiento.", ko: "시 요청 양식에서 가장 가까운 부서를 고르거나 시청에 전화하세요." }, phone: "(714) 562-3500", url: "https://www.buenapark.com/how_do_i/contact/index.php" }
+      action: { en: "Use the city's request form and pick the closest department, or call City Hall.", es: "Use el formulario de la ciudad y elija el departamento que más se relacione, o llame al Ayuntamiento.", ko: "시 요청 양식에서 가장 관련 있는 부서를 고르거나 시청에 전화하세요." }, phone: "(714) 562-3500", url: "https://www.buenapark.com/how_do_i/contact/index.php" }
   ],
 
   groups: [
     { need: "say", name: { en: "City commissions and committees", es: "Comisiones y comités de la ciudad", ko: "시 위원회" },
       find: { en: "commission, committee, planning commission, board, join a commission, advisory board, volunteer, get involved, serve", es: "comisión, comité, comisión de planificación, voluntario, voluntariado, participar", ko: "위원회, 커미션, 자문 위원회, 위원, 위원 지원, 자원봉사, 시정+참여" },
-      text: { en: "Seven resident advisory bodies: Climate Action, Cultural Engagement, Community Services, Navigation Center Oversight, Planning, and Traffic and Transportation Commissions, and the Community Development Block Grant Committee. Any resident can apply through the City Clerk.", es: "Siete grupos asesores de residentes. Cualquier residente puede solicitar a través de la Secretaría Municipal.", ko: "주민 자문 기구 7곳. 주민이라면 누구나 시 서기실을 통해 지원할 수 있습니다." },
+      text: { en: "Seven resident advisory bodies: Climate Action, Cultural Engagement, Community Services, Navigation Center Oversight, Planning, and Traffic and Transportation Commissions, and the Community Development Block Grant Committee. Any resident can apply through the City Clerk.", es: "Siete grupos asesores de residentes: las comisiones de Acción Climática, Participación Cultural, Servicios Comunitarios, Supervisión del Navigation Center, Planificación, y Tráfico y Transporte, y el comité de Subvenciones en Bloque para el Desarrollo Comunitario (CDBG). Cualquier residente puede postularse a través de la Secretaría Municipal.", ko: "주민 자문 기구 7곳: 기후 행동, 문화 참여, 지역사회 서비스, 내비게이션 센터 감독, 도시 계획, 교통 위원회와 지역사회개발 보조금(CDBG) 위원회. 주민이라면 누구나 시 서기실을 통해 지원할 수 있습니다." },
       url: "https://www.buenapark.com/city_departments/city_clerk/commissions_and_committees/index.php" },
     { need: "say", name: { en: "City Council agendas", es: "Agendas del Concejo Municipal", ko: "시의회 회의 안건" },
       find: { en: "city council, council, council agenda, agenda, council meeting, city council meeting, council member, councilmember, mayor, public comment, minutes, speak at council", es: "concejo, concejo municipal, consejo, consejo municipal, consejo de la ciudad, agenda, orden+día, reunión del concejo, junta del concejo, cabildo, concejal, alcalde, alcaldesa, comentario+público, actas, minutas", ko: "시의회, 시의회 안건, 시의회 회의, 의회, 안건, 의제, 회의, 회의록, 시의원, 시장, 공개+발언" },
@@ -142,7 +142,7 @@ window.CITY_PACKS["buena-park"] = {
       url: "https://www.buenapark.com/city_departments/city_council/council_agenda.php" },
     { need: "prepare", name: "West County CERT",
       find: { en: "cert, disaster, disaster preparedness, emergency+preparedness, preparedness, earthquake, emergency+kit, emergency+training, disaster training, volunteer", es: "cert, desastre, preparación para desastres, preparación+emergencias, terremoto, temblor, sismo, kit+emergencia, voluntario, voluntariado", ko: "cert, 재난, 재난 대비, 재해, 지진, 지진 대비, 비상+대비, 비상+용품, 재난 교육, 자원봉사" },
-      text: { en: "Trains volunteers in disaster response for Buena Park and five other cities. The city doesn't run its own CERT program.", es: "Capacita voluntarios para responder a desastres en Buena Park y otras cinco ciudades.", ko: "부에나파크와 다른 5개 도시의 재난 대응 자원봉사자를 교육합니다." },
+      text: { en: "Trains volunteers in disaster response for Buena Park and five other cities. The city doesn't run its own CERT program.", es: "Capacita a voluntarios para responder a desastres en Buena Park y otras cinco ciudades. La ciudad no tiene su propio programa CERT.", ko: "부에나파크와 다른 5개 도시의 재난 대응 자원봉사자를 교육합니다. 시에서 따로 운영하는 CERT 프로그램은 없습니다." },
       url: "https://www.buenapark.com/residents/disaster_preparedness/cert_training.php" },
     { need: "help", name: "Friendly Center",
       find: { en: "family resource center, family services, family help, families, food, food pantry, food+distribution, free food, counseling, parenting, basic needs, emergency+assistance, ged, high+school+equivalency, social+services", es: "centro+recursos+familiares, familia, ayuda familiar, comida, despensa, alimentos, comida gratis, consejería, crianza, servicios+sociales", ko: "프렌들리 센터, 가족 지원, 가족 센터, 상담, 가족 상담, 식품, 식료품, 무료+식품, 음식, 푸드 뱅크, 부모 교육, 생활+지원, 사회+복지, 복지" },
@@ -158,11 +158,11 @@ window.CITY_PACKS["buena-park"] = {
       url: "https://www.buenaparklibrary.org/community-resources-for-adults" },
     { need: "families", name: "Buena Park Collaborative",
       find: { en: "school, school district, students, student support, families", es: "escuela, distrito escolar, estudiantes, familias", ko: "학교, 학군, 교육구, 학생, 학생 지원, 학부모" },
-      text: { en: "Connects the school district with local agencies to support students and families. Its page lists no direct contact.", es: "Conecta al distrito escolar con agencias locales para apoyar a estudiantes y familias.", ko: "학군과 지역 기관을 연결해 학생과 가족을 지원합니다." },
+      text: { en: "Connects the school district with local agencies to support students and families. Its page lists no direct contact.", es: "Conecta al distrito escolar con agencias locales para apoyar a estudiantes y familias. Su página no da un contacto directo.", ko: "학군과 지역 기관을 연결해 학생과 가족을 지원합니다. 해당 페이지에 직접 연락처는 없습니다." },
       url: "https://emery.bpsd.us/community-engagement-clone/buena-park-collaborative" },
     { need: "clubs", name: { en: "Service clubs and veterans groups", es: "Clubes de servicio y grupos de veteranos", ko: "봉사 단체와 재향군인 단체" },
       find: { en: "club, service club, veterans, american legion, vfw, elks, boys+girls+club, womans club, historical society, history, volunteer", es: "club, veteranos, legión+americana, club+niños, sociedad histórica, voluntario", ko: "클럽, 동호회, 봉사 단체, 재향군인, 참전용사, 보훈, 역사+단체, 자원봉사" },
-      text: { en: "American Legion Post 354, Elks Lodge 2046, VFW Post 8954, Buena Park Woman's Club, Buena Park Historical Society, and Boys and Girls Club of Buena Park. Listed in the city's phone directory; not yet confirmed on their own sites.", es: "Clubes de servicio y de veteranos de la guía telefónica de la ciudad; aún no confirmados en sus propios sitios.", ko: "시 전화번호부에 있는 봉사 단체와 재향군인 단체. 각 단체 사이트에서는 아직 확인하지 않았습니다." },
+      text: { en: "American Legion Post 354, Elks Lodge 2046, VFW Post 8954, Buena Park Woman's Club, Buena Park Historical Society, and Boys and Girls Club of Buena Park. Listed in the city's phone directory; not yet confirmed on their own sites.", es: "American Legion Post 354, Elks Lodge 2046, VFW Post 8954, Buena Park Woman's Club, Buena Park Historical Society y Boys and Girls Club of Buena Park. Están en la guía telefónica de la ciudad; aún no se han confirmado en sus propios sitios.", ko: "American Legion Post 354, Elks Lodge 2046, VFW Post 8954, Buena Park Woman's Club, Buena Park Historical Society, Boys and Girls Club of Buena Park. 시 전화번호부에 있는 단체이며, 각 단체 사이트에서는 아직 확인하지 않았습니다." },
       url: "https://www.buenapark.com/residents/phone_numbers.php" }
   ],
 
@@ -262,7 +262,7 @@ window.CITY_PACKS["buena-park"] = {
     station: { name: { en: "Buena Park Metrolink station", es: "Estación de Metrolink de Buena Park", ko: "부에나파크 메트로링크역" },
       find: { en: "train, train station, metrolink, station parking, commuter train, rail", es: "tren, estación de tren, metrolink, estacionamiento de la estación", ko: "기차, 기차역, 전철, 전철역, 메트로링크, 역, 역 주차, 주차장" },
       address: "8400 Lakeknoll Dr., Buena Park, CA 90621",
-      lines: "91/Perris Valley and Orange County lines",
+      lines: { en: "91/Perris Valley and Orange County lines", es: "Líneas 91/Perris Valley y Orange County", ko: "91/Perris Valley 노선, Orange County 노선" },
       parking: { en: "Free parking for Metrolink riders: 302 spaces, 11 accessible. No parking 1 a.m. to 4 a.m.", es: "Estacionamiento gratis para pasajeros de Metrolink: 302 espacios, 11 accesibles. Prohibido estacionar de 1 a.m. a 4 a.m.", ko: "Metrolink 승객 무료 주차: 302면, 장애인 11면. 오전 1시부터 4시까지는 주차할 수 없습니다." },
       url: "https://www.metrolinktrains.com/stations/buena-park/",
       // Which buses stop here comes from OCTA's schedule file. Metrolink's page still says Route 25, but OCTA's Route 25 comes no closer than about 1.2 miles.
@@ -284,7 +284,7 @@ window.CITY_PACKS["buena-park"] = {
       tools: "https://octa.net/getting-around/bus/oc-bus/rider-tools/rider-tools-and-apps"
     },
     senior: {
-      text: { en: "Senior non-emergency rides to medical visits, grocery shopping, and pharmacy pickups, Tuesday to Thursday, 8:30 a.m. to 1 p.m., suggested $1 each way. The ST*R bus takes residents 60 and older to the Senior Activity Center, shopping, and monthly trips, Monday to Friday.", es: "Viajes para personas mayores a citas médicas, compras y farmacia, martes a jueves de 8:30 a.m. a 1 p.m., donación sugerida de $1 por trayecto. El autobús ST*R lleva a residentes de 60 años o más, de lunes a viernes.", ko: "병원, 장보기, 약국 방문을 위한 노인 비응급 교통편: 화~목 오전 8:30~오후 1시, 편도 1달러 기부 권장. ST*R 버스는 60세 이상 주민을 월~금 시니어 센터, 쇼핑, 월례 나들이에 모십니다." },
+      text: { en: "Senior non-emergency rides to medical visits, grocery shopping, and pharmacy pickups, Tuesday to Thursday, 8:30 a.m. to 1 p.m., suggested $1 each way. The ST*R bus takes residents 60 and older to the Senior Activity Center, shopping, and monthly trips, Monday to Friday.", es: "Viajes para personas mayores a citas médicas, compras y farmacia, martes a jueves de 8:30 a.m. a 1 p.m., donación sugerida de $1 por trayecto. El autobús ST*R lleva a residentes de 60 años o más al Centro de Actividades para Personas Mayores, de compras y a paseos mensuales, de lunes a viernes.", ko: "병원, 장보기, 약국 방문을 위한 노인 비응급 교통편: 화~목 오전 8:30~오후 1시, 편도 1달러 기부 권장. ST*R 버스는 60세 이상 주민을 월~금 시니어 센터, 쇼핑, 월례 나들이에 모십니다." },
       phone: "(714) 236-3870",
       url: "https://www.buenapark.com/city_departments/community_services/seniors___adults_50_plus/senior_transportation.php" }
   },
