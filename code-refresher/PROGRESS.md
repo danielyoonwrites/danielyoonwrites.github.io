@@ -8,7 +8,7 @@ The app, once it's merged: https://danielyoonwrites.github.io/code-refresher. Re
 - Not tested: a real phone and its keyboard, Safari, Firefox, a screen reader.
 
 ## Waiting on Dan
-1. Merge pull request NNN: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/NNN
+1. Merge pull request 190: https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/190
 2. Try the first lesson, on his computer or his phone. The steps are in that pull request, under "How to check it."
 3. The name. "Code refresher" is only a working name.
 
