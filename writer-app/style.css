@@ -17,6 +17,9 @@
   --paper: #24282B; --ink: #E8E6E1; --soft: #A9B0B3; --line: #434A4E; --wash: #2E3538;
   --ribbon: #FF8C94; --carbon: #A9B6FF;
 } }
+/* The diary is a second machine, painted yellow, so you never type a diary page into your book by mistake. */
+.diary { --enamel: #D3B65C; --machine: #45370F; --edge: #A88C36; --wash: #F5F0E1; --line: #DEDACB; }
+@media (prefers-color-scheme: dark) { .diary { --enamel: #362C10; --machine: #1F1908; --edge: #63521F; --wash: #35322A; --line: #4B483F; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -30,7 +33,7 @@ a { color: inherit; }
 /* The machine: the bar on top, and the strip with the ruler below */
 #top, #strip { background: var(--machine); color: var(--on); display: flex; align-items: center; padding: 0 max(8px, env(safe-area-inset-left)); flex: none; }
 #top { padding-top: env(safe-area-inset-top); }
-#top a, #strip button { min-height: 44px; padding: 0 10px; display: flex; align-items: center; border: 0; background: none; color: inherit; text-decoration: none; font-weight: 550; font-size: .9375rem; white-space: nowrap; border-radius: 6px; }
+#top a, #top button, #strip button { min-height: 44px; padding: 0 10px; display: flex; align-items: center; border: 0; background: none; color: inherit; text-decoration: none; font-weight: 550; font-size: .9375rem; white-space: nowrap; border-radius: 6px; }
 #top :focus-visible, #strip :focus-visible { outline-color: var(--on); outline-offset: -3px; }
 #scenes { flex: 1; min-width: 0; font-weight: 700 !important; }
 #where { overflow: hidden; text-overflow: ellipsis; }
@@ -50,6 +53,7 @@ a { color: inherit; }
 #desk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; }
 #paper { background: var(--paper); max-width: calc(66 * .6 * var(--size) + 96px); margin: 0 auto; min-height: 100%; padding: 22px 18px 46vh; cursor: text; box-shadow: 0 0 0 1px var(--edge); }
 #title { display: block; width: 100%; border: 0; padding: 4px 0; margin: 0 0 8px; background: none; font: 700 var(--size)/1.5 var(--type); outline-offset: 4px; }
+#date { margin: 0 0 8px; padding: 4px 0; font: 700 var(--size)/1.5 var(--type); cursor: default; }
 #title::placeholder { color: var(--soft); opacity: 1; }
 .cm-editor { font-size: var(--size); }
 .cm-editor.cm-focused { outline: none; }
@@ -57,7 +61,7 @@ a { color: inherit; }
 #editor .cm-content { padding: 0; caret-color: var(--ribbon); }
 #editor .cm-line { padding: 0 0 .55em; }
 #editor .cm-placeholder { color: var(--soft); }
-.plain #editor .cm-scroller, .plain #title { font-family: Georgia, 'Iowan Old Style', 'Noto Serif', serif; }
+.plain #editor .cm-scroller, .plain #title, .plain #date { font-family: Georgia, 'Iowan Old Style', 'Noto Serif', serif; }
 .ghost { color: var(--soft); text-decoration: line-through 2px var(--ink); white-space: pre-wrap; cursor: pointer; padding: 3px 0; }
 .fresh, ins { color: var(--ribbon); text-decoration: none; }
 del { color: var(--soft); text-decoration: line-through 2px var(--ink); }
@@ -68,7 +72,7 @@ del { color: var(--soft); text-decoration: line-through 2px var(--ink); }
 #ghost div { display: flex; flex-wrap: wrap; gap: 8px; }
 #ghost button, .acts button, #here { min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1.5px solid var(--machine); background: none; font-weight: 600; }
 #ghost button:first-child, button.main { background: var(--machine); color: var(--on); }
-@media (prefers-color-scheme: dark) { #ghost button, .acts button, #here { border-color: var(--soft); } #ghost button:first-child, .acts .main, #here { background: #8FBAB5; border-color: #8FBAB5; color: #10201F; } }
+@media (prefers-color-scheme: dark) { #ghost button, .acts button, #here { border-color: var(--soft); } #ghost button:first-child, .acts .main, #here { background: #8FBAB5; border-color: #8FBAB5; color: #10201F; } .diary #ghost button:first-child, .diary .acts .main { background: #D3B65C; border-color: #D3B65C; color: #221B07; } }
 
 /* The screens over the page */
 #panel { position: fixed; inset: 0; height: var(--h, 100dvh); overflow-y: auto; overscroll-behavior: contain; background: var(--paper); padding: 0 20px calc(40px + env(safe-area-inset-bottom)); }
@@ -89,6 +93,7 @@ h2 + .field { margin-top: 0; }
 .row strong, .now strong { display: block; font-weight: 650; overflow-wrap: anywhere; }
 .row span, .now span { font-size: .875rem; color: var(--soft); }
 .row[aria-current] { background: var(--wash); margin: 0 -12px; padding: 0 12px; }
+.peek { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .carbon .row strong { color: var(--carbon); }
 .carbon .auto strong { font-weight: 450; }
 .moves { display: flex; gap: 8px; padding-bottom: 12px; }

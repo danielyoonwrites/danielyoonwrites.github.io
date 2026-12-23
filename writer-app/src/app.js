@@ -3,7 +3,7 @@
 //   marks.js   crossed-out words and new words (the heart of the app)
 //   words.js   counting, comparing two drafts, following one paragraph back in time
 //   store.js   saving in this browser, and the backup file
-//   panels.js  every screen that opens over the page: scenes, drafts, the record, settings
+//   panels.js  every screen that opens over the page: scenes, the diary's days, drafts, the record, settings
 //   this file  the page itself: typing, the typewriter feel, saving while you write
 import { EditorState, Transaction } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
@@ -11,8 +11,8 @@ import { history, historyKeymap, standardKeymap, undo, redo, undoDepth, redoDept
 import * as store from './store.js';
 import * as sound from './sound.js';
 import { marks, marksExtension, setMarks, showMarks, broughtBack, outside, nothing, putBack, takeOff, ghostText } from './marks.js';
-import { changesBetween } from './words.js';
-import { $, h, n, dateKey, toast } from './dom.js';
+import { changesBetween, countWords } from './words.js';
+import { $, h, n, dateKey, fromKey, fullDate, shortDate, toast } from './dom.js';
 import { startPanels } from './panels.js';
 
 const BREAK = 30 * 60 * 1000;   // after a break this long, the page as it was is kept as a draft by itself
@@ -20,6 +20,11 @@ const TYPING = 2 * 60 * 1000;   // pauses up to this long still count as time at
 
 // ---- What's open ----
 export const cur = { book: null, scene: null, drafts: [], day: null, view: null };
+// The diary is like a book with one page for each day. The page is the same as a scene everywhere else, so
+// it's saved, backed up and crossed out the same way. It has no record, no finished drafts and no order.
+const DIARY = { id: 'diary', order: [], off: true };
+export const inDiary = () => cur.book === DIARY;
+let turned = ''; // the date, when the diary was opened on today's page
 let saved = nothing.count, savedOnce = false, lastKey = 0, saving = Promise.resolve(), timer = 0, asleep = false;
 const kept = new Map(); // each scene's undo history, for as long as the app is open
 
@@ -49,7 +54,7 @@ function newState(scene) {
       history(),
       keymap.of([...standardKeymap, ...historyKeymap]),
       EditorView.lineWrapping,
-      placeholder('Start typing. Backspace crosses words out instead of erasing them.'),
+      placeholder(scene.date ? 'Start typing.' : 'Start typing. Backspace crosses words out instead of erasing them.'),
       EditorView.contentAttributes.of({ 'aria-label': 'The page', spellcheck: 'true', autocorrect: 'on', autocapitalize: 'sentences' }),
       marksExtension(scene.marks, showing()),
       EditorView.updateListener.of(changed),
@@ -111,7 +116,9 @@ export function flush() {
   if (!cur.view || asleep) return saving;
   gather();
   const extra = pending.splice(0), stamp = cur.scene.edited;
-  const items = [...extra, ['scenes', { ...cur.scene }], ['books', { ...cur.book }]];
+  const items = [...extra];
+  if (!inDiary()) items.push(['scenes', { ...cur.scene }], ['books', { ...cur.book }]);
+  else if (cur.scene.edited) items.push(['scenes', { ...cur.scene }]); // looking at an empty day doesn't make a page
   if (cur.day.typed || cur.day.pasted || cur.day.cut || cur.day.ms) items.push(['days', { ...cur.day }]);
   saving = saving.then(() => store.save(items)).then(() => {
     $('trouble').hidden = true;
@@ -129,12 +136,26 @@ function putAway() {
   flush();
 }
 addEventListener('pagehide', putAway);
-document.addEventListener('visibilitychange', () => { if (document.hidden) putAway(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return putAway();
+  // A phone keeps the app open for days. Coming back on another day opens that day's page, unless
+  // you were writing in the last half hour (just past midnight, for example).
+  if (cur.view && !asleep && inDiary() && turned === cur.scene.date && turned !== dateKey() && !location.hash && Date.now() - cur.scene.edited > BREAK) openDiary();
+});
+// The second copy goes back to its page before anything opens, whichever page that was.
+async function rescue() {
+  try {
+    const l = JSON.parse(localStorage.getItem('writer-app:last') || 'null');
+    const s = l && (await store.get('scenes', l.id) || dayPage(l.id));
+    if (s && l.edited > s.edited) await store.save([['scenes', { ...s, text: l.text, marks: l.marks, edited: l.edited }]]);
+  } catch { /* no second copy */ }
+}
 
-const newDay = () => ({ id: `${cur.book.id} ${dateKey()}`, book: cur.book.id, date: dateKey(), typed: 0, pasted: 0, cut: 0, ms: 0 });
+const newDay = (book = cur.book) => ({ id: `${book.id} ${dateKey()}`, book: book.id, date: dateKey(), typed: 0, pasted: 0, cut: 0, ms: 0 });
 
 // ---- Opening ----
 const blank = book => ({ id: store.newId(), book: book.id, title: '', text: '', marks: { ghosts: [], added: [], count: nothing.count }, draft: 1, edited: 0, removed: 0 });
+const dayPage = id => store.dateOf(id) && { ...blank(DIARY), id, date: store.dateOf(id) };
 
 export async function newBook() {
   const book = { id: store.newId(), title: '', order: [], made: Date.now(), paused: false }, scene = blank(book);
@@ -150,25 +171,40 @@ export async function addScene() {
   await store.save([['scenes', scene], ['books', { ...cur.book }]]);
   await openScene(scene.id);
 }
+const remember = (key, value) => { try { value ? localStorage.setItem(key, value) : localStorage.removeItem(key); } catch { /* next time it opens the book written in last */ } };
 export async function openBook(id) {
   if (cur.view) await flush();
   const book = await store.get('books', id);
-  cur.book = book;
-  try { localStorage.setItem('writer-app:book', id); } catch { /* next time it opens the one written in last */ }
-  outside.recording = !book.off;
-  cur.day = (await store.get('days', `${id} ${dateKey()}`)) || newDay();
-  await openScene(book.order.includes(book.last) ? book.last : book.order[0], true);
+  await openScene(book.order.includes(book.last) ? book.last : book.order[0], book);
+  remember('writer-app:book', id); remember('writer-app:diary', '');
 }
-export async function openScene(id, fresh) {
-  if (cur.view && !fresh) await flush();
-  const scene = await store.get('scenes', id), drafts = await store.draftsOf(id);
+// The book you had open last, or else the one written in last.
+export async function openLastBook() {
+  const books = await store.all('books'), scenes = await store.all('scenes');
+  const written = b => Math.max(0, ...scenes.filter(x => x.book === b.id).map(x => x.edited));
+  books.sort((a, b) => written(b) - written(a));
+  let last = null;
+  try { last = localStorage.getItem('writer-app:book'); } catch { /* the one written in last, then */ }
+  if (!books.length) await newBook();
+  else await openBook(books.some(b => b.id === last) ? last : books[0].id);
+}
+export async function openDiary(date = dateKey()) {
+  await openScene(store.pageId(date), DIARY);
+  turned = date === dateKey() ? date : '';
+  remember('writer-app:diary', 'open');
+}
+export async function openScene(id, book = cur.book) {
+  let scene, drafts, day, stamp;
+  do { // once more if somebody typed while this was loading, so those letters are saved too
+    if (cur.view) { await flush(); stamp = cur.scene.edited; }
+    scene = await store.get('scenes', id) || dayPage(id); drafts = await store.draftsOf(id);
+    day = book === cur.book ? cur.day : await store.get('days', `${book.id} ${dateKey()}`) || newDay(book);
+  } while (cur.view && cur.scene.edited !== stamp);
   if (!scene) return;
-  try {
-    const l = JSON.parse(localStorage.getItem('writer-app:last') || 'null');
-    if (l && l.id === id && l.edited > scene.edited) { Object.assign(scene, { text: l.text, marks: l.marks, edited: l.edited }); setTimeout(saveSoon); }
-  } catch { /* no second copy */ }
   if (cur.scene && cur.view) kept.set(cur.scene.id, cur.view.state);
-  cur.scene = scene; cur.drafts = drafts; cur.book.last = id;
+  Object.assign(cur, { book, day, scene, drafts });
+  cur.book.last = id;
+  outside.recording = !book.off;
   lastKey = 0;
   let state = kept.get(id);
   if (!state || state.doc.toString() !== scene.text) state = newState(scene);
@@ -185,12 +221,33 @@ function show(state) {
   cur.view = new EditorView({ state, parent: $('editor') });
   if (had) cur.view.focus();
 }
-export const sceneName = (scene, book = cur.book) => scene.title.trim() || `Scene ${book.order.indexOf(scene.id) + 1}`;
+// Puts the page down without saving it: it's been torn out, or a backup has just changed it.
+function putDown() { clearTimeout(timer); kept.delete(cur.scene.id); pending.length = 0; cur.view.destroy(); cur.view = null; }
+export async function reopen() { putDown(); await openScene(cur.scene.id); }
+// Deletes a diary page for good, with its older versions.
+export async function tearOut() {
+  await flush();
+  const { id } = cur.scene, drafts = await store.draftsOf(id);
+  putDown();
+  await store.remove([['scenes', id], ...drafts.map(d => ['drafts', d.id])]);
+  remember('writer-app:last', '');
+  await openDiary();
+}
+export const sceneName = (scene, book = cur.book) => scene.date ? shortDate(fromKey(scene.date)) : scene.title.trim() || `Scene ${book.order.indexOf(scene.id) + 1}`;
 export function names() {
   $('title').value = cur.scene.title;
   $('title').placeholder = sceneName({ ...cur.scene, title: '' });
   $('where').textContent = sceneName(cur.scene);
   $('draftno').textContent = `Draft ${cur.scene.draft}`;
+  // The diary's machine is another color, so you always know which one you're typing in.
+  const diary = inDiary();
+  document.body.classList.toggle('diary', diary);
+  $('title').hidden = $('drafts').hidden = diary; $('date').hidden = !diary;
+  if (diary) $('date').textContent = fullDate(fromKey(cur.scene.date));
+  $('scenes').href = diary ? '#/days' : '#/scenes';
+  $('other').textContent = diary ? 'Book' : 'Diary';
+  const enamel = getComputedStyle(document.body).backgroundColor;
+  for (const m of document.querySelectorAll('meta[name=theme-color]')) if (matchMedia(m.media).matches) m.content = enamel;
 }
 
 // ---- Drafts ----
@@ -243,7 +300,7 @@ function closeGhost() { $('ghost').hidden = true; }
 const desk = $('desk'), LINE = 0.58;
 let rang = false;
 function layout() {
-  const title = $('title').offsetHeight + 34;
+  const title = (inDiary() ? $('date') : $('title')).offsetHeight + 34;
   $('lead').style.height = settings.typewriter ? `${Math.max(12, Math.round(desk.clientHeight * LINE - title))}px` : '12px';
   carriage();
 }
@@ -286,8 +343,8 @@ function typed(u) {
 }
 function showCount() {
   const c = cur.view.state.field(marks).count, d = cur.day;
-  const today = outside.recording ? Math.max(0, d.typed + c.typed - saved.typed) : null;
-  $('today').textContent = today === null ? 'Record is off' : `${n(today, 'word')} today`;
+  if (inDiary()) { const words = countWords(cur.view.state.doc.toString()); $('today').textContent = words ? n(words, 'word') : ''; }
+  else $('today').textContent = outside.recording ? `${n(Math.max(0, d.typed + c.typed - saved.typed), 'word')} today` : 'Record is off';
   $('undo').disabled = !undoDepth(cur.view.state); $('redo').disabled = !redoDepth(cur.view.state);
 }
 
@@ -297,6 +354,7 @@ for (const [id, does] of [['undo', undo], ['redo', redo]]) {
   $(id).addEventListener('mousedown', keep);
   $(id).addEventListener('click', () => { does(cur.view); toLine(false); });
 }
+$('other').addEventListener('click', async () => { await (inDiary() ? openLastBook() : openDiary()); if (!cur.scene.text) cur.view.focus(); });
 $('marks').addEventListener('mousedown', keep);
 $('marks').addEventListener('click', () => set({ marks: !settings.marks }));
 $('title').addEventListener('input', e => { cur.scene.title = e.target.value; $('where').textContent = sceneName(cur.scene); saveSoon(); });
@@ -337,13 +395,10 @@ async function start() {
   try { await store.open(); } catch {
     $('nosave').hidden = false; return;
   }
-  const books = await store.all('books'), scenes = await store.all('scenes');
-  const written = b => Math.max(0, ...scenes.filter(x => x.book === b.id).map(x => x.edited));
-  books.sort((a, b) => written(b) - written(a));
-  let last = null;
-  try { last = localStorage.getItem('writer-app:book'); } catch { /* the one written in last, then */ }
-  if (!books.length) await newBook();
-  else await openBook(books.some(b => b.id === last) ? last : books[0].id);
+  await rescue();
+  let diary = false;
+  try { diary = !!localStorage.getItem('writer-app:diary'); } catch { /* the book, then */ }
+  await (diary ? openDiary() : openLastBook());
   dress();
   startPanels();
   document.body.classList.add('ready');

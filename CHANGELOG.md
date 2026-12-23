@@ -94,6 +94,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 187: the writer app's first version (`writer-app/`, a working name; Dan, December 22, 2026: "let's make a new app, a writer app. I want it to be like a free version of scrivener for writing novels," then "drafts and history first, but keep the typewriter feel"): a typewriter page where Backspace crosses words out; drafts, finished or kept by the app after a break of half an hour, that can be compared and brought back; one paragraph's older versions; scenes and books; how the book was written, which never claims to prove that no AI was used; a text file and a backup; opens without internet; saved in the browser only, with nothing sent anywhere; built with CodeMirror, jsdiff and esbuild; 179 checks of the parts and 59 in the browser; a hidden page, not linked from the website and not listed in search engines.
 
+188: a diary in the writer app (`writer-app/`; Dan, December 22, 2026: "I want it to also have a diary or journal feature"): one page for each day, one tap from the book, on a yellow typewriter, with crossed-out words, older versions, its own text file and a place in the backup, kept out of the book's counts and record; "Tear out this page" deletes a page for good; no streaks, no prompts, no lock yet (Dan chose "A": open the pull request first, then decide about a lock).
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

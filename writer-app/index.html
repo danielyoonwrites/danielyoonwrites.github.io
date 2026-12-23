@@ -8,20 +8,21 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Writer app: a typewriter that keeps every draft</title>
-<meta name="description" content="Write a novel on a page that crosses words out instead of erasing them, and compare any two drafts.">
+<meta name="description" content="Write a novel or a diary on a page that crosses words out instead of erasing them, and compare any two drafts.">
 <meta name="theme-color" content="#8FBAB5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1B2F30" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=9cec2d66">
+<link rel="stylesheet" href="style.css?v=d23b74fb">
 </head>
 <body>
 <div id="stage">
   <header id="top">
     <a href="#/scenes" id="scenes"><span id="where"></span></a>
     <a href="#/drafts" id="drafts"><span id="draftno">Drafts</span></a>
+    <button id="other">Diary</button>
     <a href="#/more">More</a>
   </header>
   <p id="trouble" class="notice" role="alert" hidden>Couldn’t save just now. Copy your words before you close this. <button id="copyall">Copy this page</button></p>
@@ -31,6 +32,7 @@
     <div id="lead"></div>
     <div id="paper">
       <input id="title" aria-label="Scene title" maxlength="200" autocomplete="off" enterkeyhint="done">
+      <p id="date" hidden></p>
       <div id="editor"></div>
     </div>
   </main>
@@ -48,6 +50,6 @@
 <div id="toast" role="status" hidden></div>
 <div id="elsewhere" role="alertdialog" aria-label="Open in another tab" hidden><div><h2>You’re writing in another tab</h2><p>This one stopped so the two don’t save over each other. Everything typed here is saved.</p><button id="here" class="main">Write here instead</button></div></div>
 <noscript><p class="notice">This app needs JavaScript to keep your drafts.</p></noscript>
-<script type="module" src="app.js?v=e105ea29"></script>
+<script type="module" src="app.js?v=4275cea7"></script>
 </body>
 </html>

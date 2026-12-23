@@ -23,6 +23,9 @@ export function when(at) {
   return `${longDate(d)}, ${time}`;
 }
 export const longDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+// "Tuesday, December 22, 2026", at the top of a diary page, and "Tue, Dec 22" where there's less room.
+export const fullDate = d => d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+export const shortDate = d => `${d.toLocaleDateString('en-US', { weekday: 'short' })}, ${longDate(d)}`;
 export const dateKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const fromKey = k => new Date(+k.slice(0, 4), k.slice(5, 7) - 1, +k.slice(8));
 

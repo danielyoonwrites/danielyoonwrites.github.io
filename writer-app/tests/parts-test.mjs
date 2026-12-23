@@ -70,6 +70,15 @@ is('a paragraph is followed back through its drafts', paragraphHistory(p3, [{ at
 is('and never mixed up with another one', paragraphHistory('A new thought about the harbor.', [{ at: 1, text: p1 }]), []);
 
 const file = { app: 'writer-app', version: 1, books: [{ id: 'b', title: 'T', order: ['s', 'gone'], last: 's', made: 1 }], scenes: [{ id: 's', book: 'b', title: 'S', text: 'Hi', marks: { ghosts: [{ pos: 99, text: 'x' }], added: [[0, 50]], count: { typed: 1 } }, draft: 2, edited: 5 }], drafts: [{ id: 'd', scene: 's', book: 'b', at: 3, text: 'Ho', number: 1 }], days: [{ book: 'b', date: '2026-12-22', typed: 1 }] };
-{ const r = readBackup(JSON.stringify(file), ['b']); is('a backup comes in as a new book', [r.books[0].title, r.items.length, r.books[0].id === 'b', r.books[0].order.length], ['T (from a backup)', 4, false, 1]); is('and its marks stay on the page', r.items[1][1].marks.ghosts[0].pos, 2); }
+{ const r = readBackup(JSON.stringify(file), { books: ['b'] }); is('a backup comes in as a new book', [r.books[0].title, r.items.length, r.books[0].id === 'b', r.books[0].order.length], ['T (from a backup)', 4, false, 1]); is('and its marks stay on the page', r.items[1][1].marks.ghosts[0].pos, 2); }
+// The diary in a backup: pages go back to their days, and never over other words.
+const dp = (date, text, more = {}) => ({ id: `diary ${date}`, book: 'diary', date, title: '', text, marks: { ghosts: [], added: [], count: {} }, draft: 1, edited: 9, removed: 0, ...more });
+const withDiary = { ...file, scenes: [...file.scenes, dp('2026-12-20', 'One'), dp('2026-12-21', 'Two'), dp('2026-13', 'Bad date'), { id: 'x', book: 'diary', text: 'No date' }], drafts: [...file.drafts, { id: 'q', scene: 'diary 2026-12-21', book: 'diary', at: 4, text: 'Tw', auto: true }, { id: 'q2', scene: 'diary 2026-12-21', book: 'diary', at: 5, text: 'Two', auto: true }] };
+const read = here => { const r = readBackup(JSON.stringify(withDiary), here); return [r.pages, r.items.filter(i => i[1].book === 'diary').map(([s, v]) => `${s}: ${v.id.startsWith('diary') ? v.id.slice(6) : v.scene.slice(6)} ${v.text}`)]; };
+is('a diary comes back to an empty app', read({}), [2, ['scenes: 2026-12-20 One', 'scenes: 2026-12-21 Two', 'drafts: 2026-12-21 Tw']]);
+is('a page with other words is left alone', read({ pages: [dp('2026-12-20', 'Mine'), dp('2026-12-21', 'Two')], drafts: [] }), [2, ['drafts: 2026-12-20 One', 'drafts: 2026-12-21 Tw']]);
+is('and nothing comes in twice', read({ pages: [dp('2026-12-20', 'Mine'), dp('2026-12-21', 'Two')], drafts: [{ scene: 'diary 2026-12-20', text: 'One' }, { scene: 'diary 2026-12-21', text: 'Tw' }] }), [0, []]);
+is('an emptied page takes its words back', read({ pages: [dp('2026-12-20', '')], drafts: [] })[1][0], 'scenes: 2026-12-20 One');
+is('the diary never comes in as a book', readBackup(JSON.stringify(withDiary)).books.map(b => b.title), ['T']);
 for (const f of ['', 'hello', '{}', '[]', '{"app":"writer-app"}', '{"app":"writer-app","books":[null]}']) { let no = false; try { readBackup(f); } catch { no = true; } is(`not a backup: ${f}`, no, true); }
 console.log(`${good} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
