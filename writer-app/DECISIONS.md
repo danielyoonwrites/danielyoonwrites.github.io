@@ -40,4 +40,4 @@
 - Why: a scene can only be taken out and put back, but a diary is private, and somebody may need a page to be really gone. It asks once, and "Keep it" is the dark button.
 
 ### December 22, 2026: no lock yet, and the app says so (open, for Dan)
-- Why it isn't in yet: a lock that only covers the screen can be opened by somebody who knows how, and one that really scrambles the words means that a forgotten passcode loses the diary for good. That's Dan's choice.
+- Why it isn't in yet: a lock that only covers the screen can be opened by somebody who knows how, and one that really scrambles the words means that a forgotten passcode loses the diary for good. That's Dan's choice. On the same day he chose "A": open the pull request first and try the diary, then decide.
