@@ -128,6 +128,10 @@ for (const f of ['', 'hello', '{}', '[]', '{"app":"writer-app"}']) { let no = fa
   const other = await locks.seal(keys, 'scenes', { ...v, id: 'diary 2026-12-22' }), bent = Uint8Array.from(one.box); bent[40] ^= 1;
   is('a changed page, two pages swapped, and another lock’s page don’t open', [await locks.unseal(keys, { id: one.id, box: bent }), await locks.unseal(keys, { id: other.id, box: one.box }), await locks.unseal(made[0].keys, one), await locks.unseal(keys, { id: one.id, box: new Uint8Array(3) })], [null, null, null, null]);
 
+  // The emergency copy: mixed with a pad on the spot, opened with the key.
+  const pad = await locks.newPad(keys, 4000), copy = locks.mixIn(pad, v); is('the emergency copy comes back exactly, and shows nothing', [await locks.unmix(keys, copy), /Marigold|2026/.test(copy + Buffer.from(JSON.parse(copy).box, 'base64'))], [v, false]);
+  is('another lock can’t open it, and a pad that’s too small says so', [await locks.unmix(made[1].keys, copy), locks.mixIn(await locks.newPad(keys, 20), v)], [null, null]);
+
   // In a backup file.
   const draft = { id: 'q9', scene: 'diary 2026-12-23', book: 'diary', at: 3, text: 'Mari', auto: true };
   const raw2 = JSON.stringify({ ...file, version: 2, lock: locks.lockText(lock), sealed: [one, await locks.seal(keys, 'drafts', draft)].map(locks.sealedText) }), b = lookIn(raw2);

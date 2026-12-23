@@ -423,6 +423,7 @@ await p.locator('.secret button').first().click(); is('“Show” shows it, and 
 is('nothing is locked yet', (await all()).plain > 0); await fill(PASS, PASS); await goes(p, send); const code = (await text(p, '.bigcode')).replace(/\s+/g, ' ').trim(); is('the code is four groups of four', /^\w{4}( \w{4}){3}$/.test(code)); await shot(p, '41-code');
 await tap(p, button(p, 'I wrote it down')); await fill('AAAA BBBB CCCC DDDD'); is('the wrong code doesn’t lock it', [/isn’t the same code/.test(await wrong()), (await all()).plain > 0], [true, true]); await fill(code.toLowerCase().replace(/ /g, '')); await goes(p, send);
 is('the diary is locked, and asks for the passcode', [await text(p, '#heading'), await boxes().count(), await p.locator('.cm-content').count()], ['Your diary is locked', 1, 0]); await shot(p, '42-locked');
+const dated = () => p.evaluate(() => (document.documentElement.outerHTML.match(/2026-\d\d-\d\d|\w+day, \w+ \d+, 2026/g) || [])); is('nor a date, in the page that’s hidden behind it', await dated(), []);
 is('no word of it can be read anywhere', await leaks(), []); is('nothing of it is left in the clear, and the novel is as it was', await all(), { plain: 0, novels: ['The boat came in at dawn.'] });
 
 // Opening it.
@@ -443,11 +444,12 @@ is('the copy is gone once it’s back on its page', await p.evaluate(() => Objec
 // Away for a while.
 const away = async to => { await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(250); const seen = await p.evaluate(() => getComputedStyle(document.getElementById('stage')).opacity); now = to; await clock(to); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(400); return seen; };
 is('the page is blank while the app is out of sight', await away('23T08:04'), '0'); is('four minutes away: still open', [await page(p), await p.evaluate(() => getComputedStyle(document.getElementById('stage')).opacity)], ['Another Marigold morning. More persimmon. Cut off harmo', '1']);
-await away('23T08:10'); is('six minutes away: locked', [await text(p, '#heading'), await p.locator('.cm-content').count(), await leaks()], ['Your diary is locked', 0, []]);
-await enter(); await home(p); await tap(p, choice('novel')); await tap(p, p.locator('.resume, .chapters a').first()); await end(p); await p.keyboard.type(' Empty.'); await away('23T08:20'); is('six minutes away from a novel: the novel stays open, the diary locks', [await page(p), await p.locator('#stage').isVisible()], ['The boat came in at dawn. Empty.', true]); await p.waitForTimeout(700); await home(p); is('and the cover says so', await text(p, `${choice('diary')} small`), 'Locked');
+await end(p); await away('23T08:05'); await p.keyboard.type(' Still here.'); is('what you type after coming back lands on the page, with no tap first', await page(p), 'Another Marigold morning. More persimmon. Cut off harmo Still here.'); await press(p, 'Backspace', 12); await p.waitForTimeout(700);
+await away('23T08:12'); is('six minutes away: locked', [await text(p, '#heading'), await p.locator('.cm-content').count(), await leaks()], ['Your diary is locked', 0, []]);
+await enter(); await home(p); await tap(p, choice('novel')); await tap(p, p.locator('.resume, .chapters a').first()); await end(p); await p.keyboard.type(' Empty.'); await away('23T08:30'); is('six minutes away from a novel: the novel stays open, the diary locks', [await page(p), await p.locator('#stage').isVisible()], ['The boat came in at dawn. Empty.', true]); await p.waitForTimeout(700); await home(p); is('and the cover says so', await text(p, `${choice('diary')} small`), 'Locked');
 
 // Lock now.
-await tap(p, choice('diary')); await enter(); await tap(p, '#more'); await goes(p, () => button(p, 'Lock now').click()); is('“Lock now”', [await text(p, `${choice('diary')} small`), await leaks()], ['Locked', []]); await p.evaluate(() => history.forward()); await p.waitForTimeout(400); is('the browser’s own buttons don’t open it', [await text(p, '#heading'), await leaks()], ['Your diary is locked', []]);
+await tap(p, choice('diary')); await enter(); await tap(p, '#more'); await goes(p, () => button(p, 'Lock now').click()); is('“Lock now”', [await text(p, `${choice('diary')} small`), await leaks(), await dated()], ['Locked', [], []]); await p.evaluate(() => history.forward()); await p.waitForTimeout(400); is('the browser’s own buttons don’t open it', [await text(p, '#heading'), await leaks()], ['Your diary is locked', []]);
 
 // A backup of a locked diary, saved without opening it.
 await p.goto(`${URL_}#/settings`); await settled(p); is('Settings says what’s locked', [/The diary is locked, here and in the backup file/.test(await text(p, '#panel')), await link(p, 'The diary’s lock').count()], [true, 1]);
@@ -460,7 +462,9 @@ c = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: 
 await tap(p, choice('diary')); await p.keyboard.type('Typed here first, harmonica.'); await p.waitForTimeout(700); await pick(backup); is('the file asks for its passcode', await text(p, '#heading'), 'This backup’s diary is locked'); await shot(p, '44-backup');
 await fill('nope'); is('a wrong one changes nothing', [/doesn’t open this file/.test(await wrong()), (await all()).novels], [true, []]);
 await goes(p, () => button(p, 'Leave the diary out').click()); is('without the diary, the novel comes', [await text(p, '#toast'), (await all()).novels.length, await sealedCount()], ['Added from the backup: 1 novel.', 1, 0]);
+await p.goto(`${URL_}#/settings`); await settled(p); await file(p, 'Save a backup');
 await pick(backup); await fill(code); await goes(p, send); is('its code opens it, and the lock comes along', await text(p, '#toast'), 'Added from the backup: 2 diary pages. The diary is locked with the backup’s passcode.');
+await p.goto(`${URL_}#/settings`); await settled(p); is('the backup you saved before the lock came: a warning', /isn’t locked\. Anyone who opens that file/.test(await text(p, '#panel'))); await home(p);
 is('the pages that were here are locked too', [(await all()).plain, /harmonica|Marigold/.test(await everywhere())], [0, false]);
 await tap(p, choice('diary')); is('what you had typed here stays on its page', await page(p), 'Typed here first, harmonica.'); await tap(p, '#more'); await tap(p, link(p, 'Older versions')); is('and the backup’s page is an older version of it', /Cut off harmo|Another Marigold/.test((await p.locator('#panel').innerText()) + await (async () => { await p.locator('#panel .rows a').first().click(); await p.waitForTimeout(300); return p.locator('#panel').innerText(); })()));
 await again(); await tap(p, choice('diary')); await enter(); await tap(p, '#days'); is('opened with the passcode it had', await rows(p), ['Today', 'Tue, Dec 22']);
@@ -481,6 +485,14 @@ const old = JSON.stringify({ app: 'writer-app', version: 1, books: [], scenes: [
 await pick(old); is('an older, unlocked file: open your own diary first', await text(p, '#heading'), 'Open your diary first'); await fill(PASS); await goes(p, send); is('then its page comes in, scrambled', [await text(p, '#toast'), (await all()).plain, /persimmon/.test(await everywhere())], ['Added from the backup: 1 diary page.', 0, false]);
 await pick(theirs); is('a file with the same lock but a newer passcode needs no question', /Added from the backup|already here/.test(await text(p, '#toast')));
 
+// Somebody leaves while the diary is still opening.
+await home(p); await tap(p, choice('diary')).catch(() => {}); if (await p.locator('.cm-content').count()) { await tap(p, '#more'); await goes(p, () => button(p, 'Lock now').click()); await tap(p, choice('diary')); }
+await fill(PASS); await p.evaluate(() => { document.querySelector('#panel form .main').click(); Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('.cm-content', { state: 'attached' }); await away('23T09:40'); is('left while it was opening, back an hour later: locked', await text(p, '#heading'), 'Your diary is locked'); await enter();
+
+// Saving fails: "Lock now" says so, and the words stay.
+await end(p); await p.keyboard.type(' Kept.'); await tap(p, '#more'); await p.evaluate(() => { const t = IDBDatabase.prototype.transaction; window.fixSaving = () => { IDBDatabase.prototype.transaction = t; }; IDBDatabase.prototype.transaction = function (s, how, ...more) { if (how === 'readwrite') throw new Error('full'); return t.call(this, s, how, ...more); }; }); await goes(p, () => button(p, 'Lock now').click()); await p.locator('#toast', { hasText: 'still open' }).waitFor(); is('if the page can’t be saved, “Lock now” says so', [/ Kept\.$/.test(await page(p)), await p.locator('#trouble').isVisible()], [true, true]);
+await p.evaluate(() => window.fixSaving()); is('and it saves by itself once it can', await p.locator('#trouble').waitFor({ state: 'hidden', timeout: 4500 }).then(() => true, () => false)); await end(p); await press(p, 'Backspace', 6); await p.waitForTimeout(700);
+
 // Two tabs.
 await home(p); await tap(p, choice('diary')); await end(p); const p2 = await c.newPage(); watch(p2); await p2.goto(URL_); await ready(p2); await p.waitForFunction(() => !document.getElementById('elsewhere').hidden); is('another tab: this one forgets the diary', [await leaks(), await text(p2, `${choice('diary')} small`)], [[], 'Locked']); await p2.close(); await Promise.all([p.waitForNavigation(), p.locator('#here').click()]); await ready(p); is('“Use it here” comes back locked', await text(p, '#heading'), 'Your diary is locked');
 
@@ -495,6 +507,21 @@ is('back on the cover', await p.evaluate(() => location.hash || '#/'), '#/'); aw
 await tap(p, '#more'); await tap(p, link(p, 'Lock the diary')); await fill(PASS, PASS); await goes(p, send); const code3 = await text(p, '.bigcode'); await tap(p, button(p, 'I wrote it down')); await fill(code3); await goes(p, send); await tap(p, link(p, 'Forgot the passcode?')); await p.locator('summary').click(); await tap(p, link(p, 'Delete the locked diary')); await tap(p, button(p, 'Keep it')); is('nothing is deleted by mistake', await sealedCount() > 2);
 await p.locator('summary').click(); await tap(p, link(p, 'Delete the locked diary')); await tap(p, button(p, 'Delete it')); is('deleted: an empty diary, and the novel stays', [await sealedCount(), await text(p, `${choice('diary')} small`), (await all()).novels[0].slice(0, 8)], [0, 'A page a day', 'The boat']);
 await c.close();
+
+// An old tab that never heard about the new one, the way a phone can leave one asleep.
+{
+  const c = await browser.newContext({ viewport: { width: 360, height: 640 }, serviceWorkers: 'block' }), deaf = () => { delete window.BroadcastChannel; navigator.locks.request = (name, how, does) => { does(); return new Promise(() => {}); }; };
+  const tab = async () => { const t = await c.newPage(); watch(t); await t.addInitScript(deaf); await t.goto(URL_); await ready(t); return t; }, today = async () => (await saved(b)).scenes.filter(s => s.book === 'diary').map(s => s.text);
+  const a = await tab(); await tap(a, choice('diary')); await a.keyboard.type('From the first tab.'); await a.waitForTimeout(700);
+  const b = await tab(); await tap(b, choice('diary')); await end(b); await b.keyboard.type(' And the second.'); await b.waitForTimeout(700);
+  await a.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await a.waitForTimeout(400);
+  is('an old tab never saves over a newer one, and stops', [await today(), await a.locator('#elsewhere').isVisible(), await a.locator('.cm-content').count()], [['From the first tab. And the second.'], true, 0]);
+  await Promise.all([a.waitForNavigation(), a.locator('#here').click()]); await ready(a); if (await a.locator('.cm-content').count() === 0) await tap(a, choice('diary')); is('“Write here instead” has it all', await page(a), 'From the first tab. And the second.');
+  await tap(b, '#more').catch(() => {}); await b.reload(); await ready(b); await home(b); await tap(b, link(b, 'Settings and backup')); await tap(b, link(b, 'Lock the diary')); for (const i of [0, 1]) await b.locator('#panel form input').nth(i).fill(PASS); await goes(b, () => b.locator('#panel form .main').click()); const code = await text(b, '.bigcode'); await tap(b, button(b, 'I wrote it down')); await b.locator('#panel form input').fill(code); await goes(b, () => b.locator('#panel form .main').click());
+  await end(a); await a.keyboard.type(' Typed in the old one.'); await a.waitForTimeout(700); is('an old tab can’t put a readable page back after the lock is on', [await today(), await a.locator('#elsewhere').isVisible(), await a.locator('.cm-content').count()], [[], true, 0]);
+  await b.reload(); await ready(b); await home(b); await tap(b, choice('diary')); await b.locator('#panel form input').fill(PASS); await b.locator('#panel form .main').click(); await b.waitForSelector('.cm-content');
+  is('and what was typed there isn’t lost, or left lying around', [await page(b), await b.evaluate(() => /Typed in/.test(JSON.stringify(localStorage)))], ['From the first tab. And the second. Typed in the old one.', false]); await c.close();
+}
 },
 async sizes() {
 // ---- Small phone, computer, dark: every main screen ----

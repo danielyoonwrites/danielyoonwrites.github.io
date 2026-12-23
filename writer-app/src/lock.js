@@ -83,6 +83,26 @@ export async function unseal(keys, { id, box }) {
   try { return JSON.parse(dec(await subtle.decrypt({ name: 'AES-GCM', iv: box.subarray(0, 12), additionalData: enc(id) }, keys.words, box.subarray(12)))); } catch { return null; }
 }
 
+// ---- The emergency copy ----
+// When a phone closes the app, the page has to be scrambled on the spot, and the browser's own scrambling only
+// works in the background. So a pad of noise is made ahead of time, by scrambling zeros. Mixing the words into it
+// (XOR) takes no time, and it's what AES-GCM does inside. A pad is good for one copy, never two.
+export async function newPad(keys, size) {
+  const iv = bytes(12), noise = new Uint8Array(await subtle.encrypt({ name: 'AES-GCM', iv }, keys.words, new Uint8Array(size)));
+  return { keys, iv, noise, room: size };
+}
+const mix = (b, noise) => b.map((x, i) => x ^ noise[i]);
+export function mixIn(pad, value) {
+  const b = enc(JSON.stringify(value));
+  return b.length > pad.room ? null : JSON.stringify({ iv: text64(pad.iv), box: text64(mix(b, pad.noise)) });
+}
+export async function unmix(keys, raw) {
+  try {
+    const x = JSON.parse(raw), box = bytes64(x.box), noise = await subtle.encrypt({ name: 'AES-GCM', iv: bytes64(x.iv) }, keys.words, new Uint8Array(box.length));
+    return JSON.parse(dec(mix(box, new Uint8Array(noise))));
+  } catch { return null; }
+}
+
 // ---- As text, for the backup file and the emergency copy ----
 export function text64(b) { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); }
 export const bytes64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));

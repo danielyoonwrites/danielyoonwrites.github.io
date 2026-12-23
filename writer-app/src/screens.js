@@ -34,7 +34,7 @@ async function drawNow(fresh) {
   const want = first === 'page' ? id : first === 'diary' ? id === 'today' ? app.todayId() : store.pageId(id) : '';
 
   // Put down the page that was open. If it can't be saved, stay on it: its words are only here.
-  if (cur.view && cur.page.id !== want && !await app.putDown()) { route.swap(app.base()); last = now(); return showPage(); }
+  if (cur.view && cur.page.id !== want && !await app.putDown()) { if (!cur.view) return; route.swap(app.base()); last = now(); return showPage(); }
   last = at;
   if (!/^#\/lock\/(code|check)$/.test(location.hash)) making = null;
   if (location.hash !== '#/backup') waiting = null;
@@ -45,6 +45,7 @@ async function drawNow(fresh) {
     dress(pageKind(cur.page, cur.book));
     if (!name) return showPage(fresh && opened);
     await app.flush();
+    if (!cur.view) return; // another tab took over
     const s = overPage[name] && await overPage[name](which);
     if (s) return showOver(s, fresh, was);
     route.swap(app.base()); last = now(); return showPage(); // that screen isn't for this kind of page
@@ -355,19 +356,23 @@ const lockScreens = {
       'Delete it', async () => { await app.deleteDiary(); await go('#/'); toast('The diary is deleted. A new one starts empty.'); }));
   },
 };
-async function lockNow() { if (!await app.lockDiary()) return; await go('#/'); toast('The diary is locked.'); }
+async function lockNow() {
+  if (await app.lockDiary()) { await go('#/'); return toast('The diary is locked.'); }
+  if (cur.view) await go(app.base());
+  toast('This page couldn’t be saved, so the diary is still open.');
+}
 
 // A backup whose diary needs a passcode before it can come in: this browser's, the backup's own, or one after the other.
 function backupScreen() {
-  const mine = store.isShut(), box = secret('Passcode'), leave = button('Leave the diary out', () => bringIn(store.withoutDiary(waiting)));
-  const next = async () => { if (waiting.sealed.length && !waiting.same && !waiting.keys) await draw(true); else await bringIn(waiting); };
+  const mine = store.isShut(), box = secret('Passcode'), leave = button('Leave the diary out', () => bringIn(store.withoutDiary(waiting)).catch(noLuck));
+  const next = async () => { if (waiting.sealed.length && !waiting.same && !waiting.keys) await draw(true); else return bringIn(waiting); };
   return { kind: 'diary', back: ['#/settings', 'Settings'], title: mine ? 'Open your diary first' : 'This backup’s diary is locked', focus: box.box, body: [
     h('p', {}, mine ? 'There are diary pages in this backup. Type the passcode you use here now.' : 'Type the passcode it had when you saved this file. Its recovery code works too.'),
     ask(mine ? 'Open the diary' : 'Open the backup', [box], async typed => {
-      if (mine) { if (!await app.openDiary(typed)) return NOTIT; return void await next(); }
+      if (mine) { if (!await app.openDiary(typed)) return NOTIT; return next(); }
       const open = await store.withDiary(waiting, typed);
       if (!open) return 'That doesn’t open this file. Try the passcode you had back then, or the recovery code.';
-      await bringIn(open);
+      return bringIn(open);
     }), acts(leave)] };
 }
 
@@ -591,15 +596,19 @@ async function restore(file) {
   if (!file) return;
   try { waiting = store.lookIn(await file.text()); } catch { return toast('That file isn’t a backup from this app, so nothing changed.'); }
   if (waiting.diary && (store.isShut() || waiting.sealed.length && !waiting.same)) return go('#/backup');
-  await bringIn(waiting);
+  await bringIn(waiting).catch(noLuck);
 }
+const noLuck = () => toast('That backup couldn’t be saved here, and nothing changed.');
 // Adds what's in a backup. A locked diary keeps its lock: if this browser has none, the lock comes along.
 async function bringIn(b) {
   if (b.sealed.length && !b.keys) b = await store.withDiary(b);
   const { items, added, empty } = store.readBackup(b.file, { books: await store.all('books'), pages: await store.all('scenes'), drafts: await store.all('drafts') });
   const lockToo = !!b.keys && !store.hasLock() && items.some(([, v]) => v.book === 'diary');
-  if (lockToo) await app.turnOnLock(b.lock, b.keys, true);
-  if (items.length) await store.save(items);
+  if (lockToo) await app.turnOnLock({ ...b.lock, made: Date.now() }, b.keys, true); // the date tells which backup files are older than the lock here
+  if (items.length) try { await store.save(items); } catch (e) {
+    if (!lockToo) throw e;
+    return 'The backup’s pages couldn’t be saved, but the diary here is locked now, with the backup’s passcode. Try once more.';
+  }
   waiting = null;
   await go(items.length ? '#/' : '#/settings');
   const came = [[added.novels, 'novel'], [added.documents, 'document'], [added.days, 'diary page']].filter(([many]) => many).map(([many, name]) => n(many, name));

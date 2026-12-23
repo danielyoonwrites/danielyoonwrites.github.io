@@ -11,7 +11,7 @@
 //
 // With the diary's lock on, no diary page or older version of one is in those four. They're in here instead:
 //   sealed  { id, box }  one scrambled thing each; not even its date can be read
-//   lock    one record: the scrambled keys (see lock.js)
+//   lock    two records: `diary`, the scrambled keys (see lock.js), and `turn`, which tab may save
 // Everybody else asks for pages the same way as before. While the diary is open they get the pages back in
 // the clear, from memory; while it's shut they get no diary pages at all, and saving one is an error.
 import { NOTES, hasWords, kindOf } from './kinds.js';
@@ -21,26 +21,34 @@ let db, lock = null, keys = null;
 const clear = new Map(); // the diary while it's open: "scenes diary 2026-12-22" and so on, each { store, value, id: its name in `sealed` }
 
 const done = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-// Does it all, or none of it.
+const me = crypto.randomUUID(); // this tab
+export const STALE = 'another tab has the turn';
+// Does it all, or none of it. Only the tab that opened last may save. A phone can leave an old tab asleep for days,
+// and what that tab remembers (a page, or that there's no lock) may no longer be true when it wakes up.
 const write = does => new Promise((ok, no) => {
-  const t = db.transaction([...STORES, 'sealed', 'lock'], 'readwrite', { durability: 'strict' });
+  const t = db.transaction([...STORES, 'sealed', 'lock'], 'readwrite', { durability: 'strict' }); let stale = false;
   t.oncomplete = () => ok();
-  t.onerror = t.onabort = () => no(t.error || new Error('not saved'));
+  t.onerror = t.onabort = () => no(stale ? new Error(STALE) : t.error || new Error('not saved'));
+  const turn = t.objectStore('lock').get('turn');
+  turn.onsuccess = () => { if (turn.result && turn.result.tab !== me) { stale = true; t.abort(); } };
   does(name => t.objectStore(name));
 });
 
-// Version 2 added the lock. Never go back to a lower number: a browser won't open it.
-export async function open() {
+// Version 2 added the lock. Never go back to a lower number: a browser won't open it. `waits` is told when an old
+// tab is in the way (true), and when it no longer is (false).
+export async function open(waits = () => {}) {
   const r = indexedDB.open(NAME, 2);
+  r.onblocked = () => waits(true);
   r.onupgradeneeded = () => {
     const have = r.result.objectStoreNames;
     for (const s of [...STORES, 'sealed', 'lock']) if (!have.contains(s)) r.result.createObjectStore(s, { keyPath: 'id' });
     const drafts = r.transaction.objectStore('drafts');
     if (!drafts.indexNames.contains('scene')) drafts.createIndex('scene', 'scene');
   };
-  db = await done(r);
+  db = await done(r); waits(false);
   db.onversionchange = () => db.close();
   lock = await done(db.transaction('lock').objectStore('lock').get('diary')) || null;
+  await new Promise(ok => { const t = db.transaction('lock', 'readwrite'); t.oncomplete = t.onabort = () => ok(); t.objectStore('lock').put({ id: 'turn', tab: me }); });
 }
 
 const ofDiary = (store, value) => store !== 'books' && value.book === 'diary';
@@ -106,7 +114,7 @@ export async function turnOff(secret) {
   const bad = await openDiary(secret);
   if (bad === null) return false;
   if (bad) return bad;
-  await write(at => { for (const { store, value } of clear.values()) at(store).put(value); at('sealed').clear(); at('lock').clear(); });
+  await write(at => { for (const { store, value } of clear.values()) at(store).put(value); at('sealed').clear(); at('lock').delete('diary'); });
   lock = null; shutDiary();
   return true;
 }
@@ -123,15 +131,13 @@ export async function newCode(secret) {
 }
 // For somebody who lost both. Deletes the locked diary, and the lock with it.
 export async function deleteDiary() {
-  await write(at => { at('sealed').clear(); at('lock').clear(); });
+  await write(at => { at('sealed').clear(); at('lock').delete('diary'); });
   lock = null; shutDiary();
 }
-// The emergency copy of the page you're on, scrambled, as text.
-export async function sealCopy(page) { return JSON.stringify({ edited: page.edited, sealed: locks.sealedText(await locks.seal(keys, 'copy', page)) }); }
-export async function openCopy(raw) {
-  const x = locks.sealedFrom((JSON.parse(raw) || {}).sealed), open = x && await locks.unseal(keys, x);
-  return open && open[1];
-}
+// The emergency copy of the page you're on, scrambled, as text (see "The emergency copy" in lock.js).
+export const newPad = size => locks.newPad(keys, size);
+export const copyWith = (pad, page) => pad && keys && pad.keys === keys ? locks.mixIn(pad, page) : null;
+export async function openCopy(raw) { const page = await locks.unmix(keys, raw); return page && dateOf(page.id) ? page : null; }
 
 export const newId = () => crypto.randomUUID();
 

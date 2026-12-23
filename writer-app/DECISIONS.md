@@ -79,4 +79,5 @@
 - Thrown away: opening a locked diary with one tap, and the line "There's no lock."
 - Turned down: B; no lock; a passcode of only numbers (a computer guesses them fast); keeping the recovery code anywhere in the app.
 - Claude's choices, for Dan to look over: it locks after five minutes away, capitals don't count in the passcode, and it covers the diary but not novels.
+- A second reviewer (another Claude, which hadn't written it) read the code before Dan saw it and found eight problems at the edges: typing that went nowhere after coming back to the app, an old tab that could save over newer words, and wrong messages. All were fixed, and most have a check of their own in the tests.
 - Built with what the browser already has (Web Crypto), and nothing added: PBKDF2 with SHA-256 and 600,000 rounds, AES-GCM with 256 bits. OWASP, a security group, says "PBKDF2-HMAC-SHA256: 600,000 iterations (recommended)": https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/Password_Storage_Cheat_Sheet.md (read December 23, 2026).

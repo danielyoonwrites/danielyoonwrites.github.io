@@ -61,14 +61,15 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 - It says what it can't show: who thought of the words. The writer can turn it off, and then it says that it was off.
 
 ## Saving
-- In this browser only (IndexedDB, database `writer-app`; settings in `localStorage`). Half a second after the last key, and at once when the app is put away. A second copy of the open page goes to `localStorage` then. At the next start it goes back to its own page first, if it's newer, whichever page opens.
+- In this browser only (IndexedDB, database `writer-app`; settings in `localStorage`). Half a second after the last key, and at once when the app is put away. A second copy of the open page goes to `localStorage` then. At the next start it goes back to its own page first, if it's newer, whichever page opens. If the saved page says something else, that stays as an older version.
 - The app asks the browser for lasting storage after the first words are saved.
 - A backup is one file with everything in it. Opening one never writes over anything: a novel or document that's already here word for word is skipped, and one that has changed since comes in beside it as "(from a backup)." Opening the same file twice adds nothing twice. Once a day at most, the app reminds you when words older than 12 hours aren't in a backup.
 - With the diary's lock on, its pages are saved scrambled, in a store of their own (`sealed`), and so is the second copy (`writer-app:last-diary`). The rest of the app asks `src/store.js` for pages the same way either way.
 - The database is at version 2 since the lock. Never lower the number: the browser would refuse to open it.
 - What the first versions saved still opens: their books are novels, and their scenes are chapters.
-- One tab at a time. A second one takes over, after the first has saved.
-- If saving fails, a line at the top says so, with a button to copy the page.
+- One tab at a time. A second one takes over, after the first has saved. Each tab writes down that it has the turn, and every save checks it, so an old tab that a phone left asleep can't save over newer words.
+- If saving fails, a line at the top says so, with a button to copy the page, and the app tries again every three seconds.
+- If a tab with a version from before the lock is in the way, the new one says so, and opens once it's closed.
 - It opens without internet after the first visit.
 
 ## The diary's lock
@@ -80,7 +81,7 @@ Turned on from the diary's "More," or from "Settings and backup." It covers the 
 - **The backup file** holds the diary still scrambled, and saving one doesn't need the passcode. Opening one asks for the passcode (or code) that file had, or leaves the diary out. In a browser with no lock, the file's lock comes along. Files saved before the lock was on can still be read by anyone, and the app says so until a new one is saved.
 - **"Save the diary as a text file"** isn't locked, and says so.
 - **What it can't do:** help while the diary is open on the screen; stop a phone's keyboard from learning the words you type; hide which days you opened from the browser's history (the address has the date, never a word); or clean Chrome's own files at once. In a test, words written before the lock were still in Chrome's files on disk right after locking (somebody would need the phone unlocked and special tools), and words written after it weren't.
-- Rules for the code: a diary page never goes into `scenes`, `drafts`, `localStorage` or a file in the clear while there's a lock. Everything goes through `save` and `get` in `src/store.js`. If scrambling or saving fails, the page stays open and says so.
+- Rules for the code: a diary page never goes into `scenes`, `drafts`, `localStorage` or a file in the clear while there's a lock. Everything goes through `save` and `get` in `src/store.js`. If scrambling or saving fails, the page stays open and says so. The second copy has to be scrambled on the spot while the app is closing, so it's mixed with noise made ahead of time from the same key (`newPad` in `src/lock.js`), and each pad is used once.
 
 ## The look
 "A, the typewriter" (Dan's choice, December 23, 2026): a real-looking typewriter, in three paints: red for a novel, blue for a document, yellow for the diary, so nobody types a diary page into their novel by mistake. Home and the settings are red.
