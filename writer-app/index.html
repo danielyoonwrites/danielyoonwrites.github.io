@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover">
+<!-- The page may load only its own files, and may send nothing to anyone (connect-src 'none'). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Writer app: a typewriter that keeps every draft</title>
+<meta name="description" content="Write a novel on a page that crosses words out instead of erasing them, and compare any two drafts.">
+<meta name="theme-color" content="#8FBAB5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2F30" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=9cec2d66">
+</head>
+<body>
+<div id="stage">
+  <header id="top">
+    <a href="#/scenes" id="scenes"><span id="where"></span></a>
+    <a href="#/drafts" id="drafts"><span id="draftno">Drafts</span></a>
+    <a href="#/more">More</a>
+  </header>
+  <p id="trouble" class="notice" role="alert" hidden>Couldn’t save just now. Copy your words before you close this. <button id="copyall">Copy this page</button></p>
+  <p id="nosave" class="notice" role="alert" hidden>This browser won’t let the app save, so it can’t keep your words here. Open this page in Chrome or Safari, outside a private window.</p>
+  <p id="inapp" class="notice" hidden>You’re inside KakaoTalk’s browser. Open this page in Chrome instead, so your words are all kept in one place.</p>
+  <main id="desk">
+    <div id="lead"></div>
+    <div id="paper">
+      <input id="title" aria-label="Scene title" maxlength="200" autocomplete="off" enterkeyhint="done">
+      <div id="editor"></div>
+    </div>
+  </main>
+  <div id="ghost" role="dialog" aria-label="Crossed-out words" hidden></div>
+  <footer id="foot">
+    <div id="ruler" aria-hidden="true"><i id="pointer"></i></div>
+    <div id="strip">
+      <button id="undo">Undo</button><button id="redo">Redo</button>
+      <span id="today"></span>
+      <button id="marks" aria-pressed="true">Hide marks</button>
+    </div>
+  </footer>
+</div>
+<aside id="panel" role="dialog" aria-labelledby="heading" hidden></aside>
+<div id="toast" role="status" hidden></div>
+<div id="elsewhere" role="alertdialog" aria-label="Open in another tab" hidden><div><h2>You’re writing in another tab</h2><p>This one stopped so the two don’t save over each other. Everything typed here is saved.</p><button id="here" class="main">Write here instead</button></div></div>
+<noscript><p class="notice">This app needs JavaScript to keep your drafts.</p></noscript>
+<script type="module" src="app.js?v=e105ea29"></script>
+</body>
+</html>
