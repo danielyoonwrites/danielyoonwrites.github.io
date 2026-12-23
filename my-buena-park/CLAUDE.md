@@ -9,4 +9,4 @@ An unofficial guide to Buena Park, California, on one page: phone numbers, who t
 - Never write, here or anywhere in this repository, where the owner lives.
 - Use Oxford commas in everything written for this app (Dan's rule).
 - After any change, run `node my-buena-park/scripts/stamp.mjs`, and then `node my-buena-park/tests/check.mjs` (about 45 seconds; it needs Playwright and Chromium). The first one writes the stamp (`?v=`) after the name of every file. Without the right stamps, phones that keep a copy never get the change, and the checks fail. Never write a stamp by hand.
-- The words that the search knows are in three languages, and each new thing needs its own (`SPEC.md`, "Keep it current"). `tests/searches.json` has made-up sentences that must keep working, half of them from people in trouble. If one stops, fix the words, not the sentence.
+- The words that the search knows are in three languages, and each new thing needs its own (`SPEC.md`, "Keep it current"). `tests/searches.json` has about 2,800 made-up searches that must keep working, many of them from people in trouble. If one stops, fix the words, not the search.
