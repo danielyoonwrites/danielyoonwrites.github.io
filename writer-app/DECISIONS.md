@@ -71,3 +71,12 @@
 - Turned down: B and C.
 - Thrown away: the flat typewriters, the grey, teal and mustard colors, the list on the novel's page with its "Keep writing" button (the chapter you were in is underlined instead), and the letters called Archivo.
 - Untested: whether other writers like it. Only Dan has seen it.
+
+### December 23, 2026: a real lock on the diary (Dan's choice)
+- Dan: "I want to use it, especially the diary," and "Can we make it secure?" Claude offered A, a passcode that scrambles the diary, with a recovery code to write down, and B, a passcode that only covers the screen. Claude's pick was A. Dan: "A."
+- Why A: B can be opened by anybody who knows how, and the backup file would stay readable. All of Dan's apps share one web address, so they also share the browser's storage; scrambled pages can't be read by any of them.
+- What it costs: losing both the passcode and the recovery code loses the diary for good. The first screen says so, and the code has to be typed back from paper before anything is locked.
+- Thrown away: opening a locked diary with one tap, and the line "There's no lock."
+- Turned down: B; no lock; a passcode of only numbers (a computer guesses them fast); keeping the recovery code anywhere in the app.
+- Claude's choices, for Dan to look over: it locks after five minutes away, capitals don't count in the passcode, and it covers the diary but not novels.
+- Built with what the browser already has (Web Crypto), and nothing added: PBKDF2 with SHA-256 and 600,000 rounds, AES-GCM with 256 bits. OWASP, a security group, says "PBKDF2-HMAC-SHA256: 600,000 iterations (recommended)": https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/Password_Storage_Cheat_Sheet.md (read December 23, 2026).

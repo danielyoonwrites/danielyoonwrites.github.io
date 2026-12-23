@@ -4,6 +4,7 @@
 //   words.js    counting, comparing two drafts, following one paragraph back in time
 //   kinds.js    what a page can be (a chapter, an idea, a diary page…) and the words for it
 //   store.js    saving in this browser, and the backup file
+//   lock.js     the diary's lock: scrambling, the passcode and the recovery code
 //   route.js    where you are in the app, and how Back works
 //   screens.js  the cover, a novel's front page, the lists, and everything that opens over a page
 //   this file   the page itself: typing, the typewriter feel, saving while you write
@@ -20,6 +21,7 @@ import { go, redraw } from './route.js';
 import { startScreens } from './screens.js';
 
 const BREAK = 30 * 60 * 1000;   // after a break this long, the page as it was is kept as a draft by itself
+const AWAY = 5 * 60 * 1000;      // away from the app this long, the diary locks by itself (when it has a lock)
 const TYPING = 2 * 60 * 1000;   // pauses up to this long still count as time at the page
 
 // ---- What's open ----
@@ -90,6 +92,7 @@ function changed(u) {
     if (outside.recording && u.docChanged) { if (now - lastKey < TYPING) cur.day.ms += now - lastKey; lastKey = now; }
     s.edited = now;
     saveSoon();
+    if (s.date && store.hasLock()) copySoon();
     if (u.transactions.some(t => t.isUserEvent('input.type') || t.isUserEvent('delete'))) typed(u);
     showCount();
   }
@@ -132,6 +135,7 @@ export function flush() {
     $('trouble').hidden = true;
     if (!savedOnce && words) { savedOnce = true; if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
     try { const l = JSON.parse(localStorage.getItem('writer-app:last') || 'null'); if (l && l.edited <= stamp) forget(); } catch { /* nothing to tidy */ }
+    if (items.some(([s, v]) => s === 'scenes' && v.date) && sealedCopy && sealedCopy.edited <= stamp) forgetSealed();
     return true;
   }).catch(() => { pending.unshift(...extra); $('trouble').hidden = false; return false; });
   return saving;
@@ -142,23 +146,95 @@ const forget = () => { try { localStorage.removeItem('writer-app:last'); } catch
 function putAway() {
   if (!cur.view || asleep) return;
   gather();
+  if (cur.page.date && store.hasLock()) { writeSealed(); flush(); return; } // never a readable copy of a locked diary
   try { localStorage.setItem('writer-app:last', JSON.stringify({ id: cur.page.id, text: cur.page.text, marks: cur.page.marks, caret: cur.page.caret, edited: cur.page.edited })); } catch { /* too long for it: the real save is on its way */ }
   flush();
 }
+// With the diary's lock on, that copy has to be scrambled, and scrambling can't be done on the spot. So it's
+// made after every key, and it's ready when the phone closes the app.
+let sealedCopy = null, sealing = false, sealAgain = false;
+const SEALED = 'writer-app:last-diary';
+function writeSealed() { if (sealedCopy) try { localStorage.setItem(SEALED, sealedCopy.text); } catch { /* the real save is on its way */ } }
+function forgetSealed() { sealedCopy = null; try { localStorage.removeItem(SEALED); } catch { /* there is none */ } }
+async function copySoon() {
+  if (sealing) { sealAgain = true; return; }
+  sealing = true;
+  try {
+    do {
+      sealAgain = false;
+      if (!cur.view || !cur.page.date || store.isShut()) break;
+      gather();
+      const p = cur.page, edited = p.edited, text = await store.sealCopy({ id: p.id, text: p.text, marks: p.marks, caret: p.caret, edited });
+      sealedCopy = { edited, text };
+      if (document.hidden) writeSealed(); // the app was put away while this one was being made
+    } while (sealAgain);
+  } catch { /* the real save is on its way */ } finally { sealing = false; }
+}
 addEventListener('pagehide', putAway);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return putAway();
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { putAway(); return left(); }
+  if (await cameBack()) return;
   // A phone keeps the app open for days. Coming back to the diary on another day opens that day's page.
   if (cur.view && !asleep && location.hash === '#/diary/today' && todayId() !== cur.page.id) redraw();
 });
-// The second copy goes back to its page before anything opens, whichever page that was.
-async function rescue() {
-  try {
-    const l = JSON.parse(localStorage.getItem('writer-app:last') || 'null');
+// The second copy goes back to its page before anything opens, whichever page that was. A scrambled one waits
+// until the diary is opened.
+async function rescue() { try { await putBackCopy(JSON.parse(localStorage.getItem('writer-app:last') || 'null')); } catch { /* no second copy */ } }
+async function putBackCopy(l) {
     const p = l && (await store.get('scenes', l.id) || dayPage(l.id));
     if (p && l.edited > p.edited) await store.save([['scenes', { ...p, text: l.text, marks: l.marks, caret: l.caret, edited: l.edited }]]);
-  } catch { /* no second copy */ }
 }
+
+// ---- The diary's lock ----
+// Once it's opened, the diary stays open until the app is closed, or left for five minutes, or "Lock now."
+let leftAt = 0, awayTimer = 0;
+export async function openDiary(secret) {
+  const bad = await store.openDiary(secret);
+  if (bad !== null) $('toast').hidden = true; // it may still say that the diary is locked
+  if (bad === null) return false;
+  try { const raw = localStorage.getItem(SEALED); if (raw) { await putBackCopy(await store.openCopy(raw)); forgetSealed(); } } catch { /* the saved page is the newest */ }
+  if (bad) toast(`${n(bad, 'saved page')} in the diary couldn’t be opened. Nothing was deleted.`);
+  setTimeout(nudge, 1500);
+  return true;
+}
+// Forgets the key, and every diary word the app still had in memory. If the page can't be saved, it stays
+// open: those words are only here.
+export async function lockDiary() {
+  if (!store.hasLock() || store.isShut()) return true;
+  if (cur.view && cur.page.date && !await putDown()) return false;
+  store.shutDiary();
+  for (const id of [...kept.keys()]) if (store.dateOf(id)) kept.delete(id);
+  outside.copied = '';
+  $('ghost').replaceChildren();
+  if (location.hash.startsWith('#/diary')) { $('panel').replaceChildren(); $('stage').hidden = true; }
+  if (!cur.view) await redraw(); // a novel that's open stays as it is
+  return true;
+}
+const onDiary = () => store.hasLock() && !store.isShut();
+function left() {
+  if (!onDiary()) return;
+  leftAt = Date.now(); clearTimeout(awayTimer); awayTimer = setTimeout(lockDiary, AWAY);
+  if (location.hash.startsWith('#/diary')) document.body.classList.add('away'); // so its words don't flash up when somebody comes back late
+}
+async function cameBack() {
+  clearTimeout(awayTimer);
+  const late = onDiary() && leftAt && Date.now() - leftAt >= AWAY;
+  leftAt = 0;
+  if (late) await lockDiary();
+  document.body.classList.remove('away');
+  return late;
+}
+// Turning the lock on or off is done with no page open. Copies in the clear are thrown away with it.
+export async function turnOnLock(lock, keys, stayOpen = false) {
+  await flush(); await store.turnOn(lock, keys);
+  forget(); kept.clear(); outside.copied = '';
+  if (!stayOpen) store.shutDiary();
+}
+export async function turnOffLock(secret) {
+  if (!await openDiary(secret)) return false; // this puts an unsaved copy back on its page first
+  return store.turnOff(secret);
+}
+export async function deleteDiary() { await store.deleteDiary(); forgetSealed(); }
 
 const newDay = book => ({ id: `${book.id} ${dateKey()}`, book: book.id, date: dateKey(), typed: 0, pasted: 0, cut: 0, ms: 0 });
 
@@ -236,7 +312,7 @@ export async function remove(book, page) {
   const drafts = (await store.all('drafts')).filter(d => ids.has(d.scene)), days = page ? [] : (await store.all('days')).filter(d => d.book === book.id);
   await store.remove([...pages.map(p => ['scenes', p.id]), ...drafts.map(d => ['drafts', d.id]), ...days.map(d => ['days', d.id]), ...(page ? [] : [['books', book.id]])]);
   for (const id of ids) kept.delete(id);
-  forget();
+  forget(); forgetSealed();
 }
 // Always a new view, never a new state in the old one: Chrome on Android would go on typing into the last
 // page's text (it keeps its own copy for the keyboard, and the library doesn't reset it).
@@ -396,7 +472,7 @@ async function takeOver() {
   });
 }
 let release = null;
-function sleep() { if (asleep) return; asleep = true; $('elsewhere').hidden = false; document.body.classList.add('asleep'); }
+function sleep() { if (asleep) return; asleep = true; $('elsewhere').hidden = false; document.body.classList.add('asleep'); if (onDiary()) { writeSealed(); store.shutDiary(); $('editor').replaceChildren(); $('panel').replaceChildren(); } }
 if (channel) channel.onmessage = async e => { if (e.data !== 'mine' || asleep || !release) return; await flush(); sleep(); release(); };
 $('here').addEventListener('click', () => location.reload());
 
