@@ -6,10 +6,11 @@ Once merged: https://danielyoonwrites.github.io/streaming-calendar. A hidden pag
 - Built and tested in Chromium at phone and computer sizes, light and dark (`tests/check.mjs`), with real lists from December 23.
 - Not seen: the real posters (their address is blocked from Claude's session; the page shows a letter if one doesn't load), a real phone, Safari, the daily run on GitHub.
 
+- Changing direction since then: a site for parents, with notes that anyone can write (`DECISIONS.md`, December 23). The page here is still the first version. No pull request is open, so nothing is live.
+
 ## Waiting on Dan
-1. Look at the screenshots and say whether to open the pull request.
-2. Add the key on GitHub as the repository secret `STREAMING_API_KEY`. Without it the page works but its lists stay as of December 23.
-3. The name.
+1. Which look: Korean patchwork or Quiet (mock-ups shown in the chat).
+2. After that: who reads the notes before they show, whether people sign in to write one, the name.
 
 ## Next step
-After the first daily run, read its log and compare the live dates. Then, if Dan wants it, search for any movie or show and where it's streaming (TMDB, which needs its own key and a small server).
+Rebuild the page in the look he picks, with kids' titles only and an age for each. Then the server for notes. The daily updater stays (its GitHub secret, `STREAMING_API_KEY`, is still to be added).

@@ -18,3 +18,13 @@ GitHub refreshes the lists once a day as it publishes, so visitors never touch t
 
 ## December 23, 2026: Claude's choices, for Dan to look over
 The working name, the airport-sign look, the eight services, best rated first, opening with all services on.
+
+## December 23, 2026: it becomes a site for parents, and anyone can write a note
+- Dan's idea: "add a review or note feature. Kinda like letterbox, but the main thing is that what if this was for parents finding something for their kids to watch." Asked who should write the notes, he chose "C": anyone. Claude had recommended parents he invites. Turned down: only invited parents; only himself.
+- Known before he chose: Common Sense Media has parent reviews with filters for age, interest and streaming service (its App Store page), and TV Tantrum scores 950+ kids' shows for stimulation (seen in search results only). C starts out empty, and somebody has to read the notes.
+- So, Claude's suggestions, not decided: most of a note is taps, not writing; notes are read before they show; a child's age, never a name.
+- No stimulation score that sounds scientific: a 2024 review of 15 studies (PMC11044375) found conflicting results on pacing, and a study of 218 children aged 4 to 7 (PMC8392582) found no effect from pacing. Parents say what they saw instead.
+- The feed has no age ratings, so ages need a second source (TMDB has them, from its forum, seen in search results only).
+
+## December 23, 2026: the airport look goes
+Dan: "i don't know about the generic look and color." Two new looks were drawn for him to choose between, from the design notes in his wiki: Korean patchwork (jogakbo) and Quiet.
