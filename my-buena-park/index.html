@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=3221bbc7"></script>
+<script src="cities/buena-park.js?v=df66426e"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -297,7 +297,7 @@ const T = {
     toward:(s)=>`toward ${s}`,next:"Next",nextBuses:"Next scheduled buses",now:"now",inMin:(n)=>`in ${n} min`,tomorrow:"Tomorrow",stopNo:(n)=>`Stop number ${n}`,miles:(n)=>`${n} mi`,feet:(n)=>`${n} ft`,
     early:(a,n)=>`${a} says its times are estimates, and to be at the stop at least ${n} minutes early.`,holiday:(d)=>`${d}: buses run on the holiday schedule.`,
     live:"Get the live arrival time",liveText:(n,c,a)=>`Text ${n} to ${c}, and ${a} texts back real-time arrivals. Standard message and data rates apply.`,liveBtn:(a)=>`Text ${a}`,alerts:"Check for detours and changes",
-    allTimes:"See every time for a day",day:"Day",noBuses:"No buses are scheduled at this stop on this day.",nextDay:"next day",busRough:"Your phone shared only a rough location, so a closer stop may be missing from this list.",stationBuses:(r,n)=>`${n} routes at the station: ${r}`,stationTimes:"Bus times at the station",busOld:(a,b)=>`This app only has the bus schedule for ${a} to ${b}. For other days, use the trip planner or call.`,
+    allTimes:"See every time for a day",day:"Day",noBuses:"No buses are scheduled at this stop on this day.",nextDay:"next day",busRough:"Your phone shared only a rough location, so a closer stop may be missing from this list.",stationBuses:(r,n)=>`${n} routes at the station: ${r}`,stationTimes:"Bus times at the station",busOld:(a,b,n)=>`This app only has the bus schedule for ${a} to ${b}. For other days, use the trip planner or call ${n}.`,
     loading:"Loading bus times…",busFail:"The bus times didn't load. Check your connection, then try again.",retry:"Try again",
     senior:"Senior rides",
     keep:"Keep this app on your phone",keepText:"It opens from its own icon, even without internet.",add:"Add to home screen",addNote:"Button names may be a little different on your phone.",
@@ -325,7 +325,7 @@ const T = {
     toward:(s)=>`hacia ${s}`,next:"Próximo",nextBuses:"Próximos autobuses según el horario",now:"ahora",inMin:(n)=>`en ${n} min`,tomorrow:"Mañana",stopNo:(n)=>`Parada número ${n}`,miles:(n)=>`${n} mi`,feet:(n)=>`${n} pies`,
     early:(a,n)=>`${a} dice que sus horarios son estimados y que llegue a la parada al menos ${n} minutos antes.`,holiday:(d)=>`${d}: los autobuses siguen el horario de día festivo.`,
     live:"Ver la llegada en tiempo real",liveText:(n,c,a)=>`Envíe ${n} por mensaje de texto al ${c} y ${a} le responderá con las llegadas en tiempo real. Se aplican las tarifas estándar de mensajes y datos.`,liveBtn:(a)=>`Enviar texto a ${a}`,alerts:"Ver desvíos y cambios",
-    allTimes:"Ver todos los horarios de un día",day:"Día",noBuses:"No hay autobuses programados en esta parada ese día.",nextDay:"día siguiente",busRough:"Su teléfono compartió solo una ubicación aproximada, así que puede faltar una parada más cercana en esta lista.",stationBuses:(r,n)=>`Rutas de ${n} en la estación: ${r}`,stationTimes:"Horarios de autobús en la estación",busOld:(a,b)=>`Esta app solo tiene el horario de autobuses del ${a} al ${b}. Para otros días, use el planificador de viajes o llame.`,
+    allTimes:"Ver todos los horarios de un día",day:"Día",noBuses:"No hay autobuses programados en esta parada ese día.",nextDay:"día siguiente",busRough:"Su teléfono compartió solo una ubicación aproximada, así que puede faltar una parada más cercana en esta lista.",stationBuses:(r,n)=>`Rutas de ${n} en la estación: ${r}`,stationTimes:"Horarios de autobús en la estación",busOld:(a,b,n)=>`Esta app solo tiene el horario de autobuses del ${a} al ${b}. Para otros días, use el planificador de viajes o llame a ${n}.`,
     loading:"Cargando horarios…",busFail:"Los horarios no se cargaron. Revise su conexión e intente de nuevo.",retry:"Intentar de nuevo",
     senior:"Transporte para personas mayores",
     keep:"Agregue esta app a su teléfono",keepText:"Se abre desde su propio ícono, incluso sin conexión a internet.",add:"Agregar a la pantalla de inicio",addNote:"Los nombres de los botones pueden ser un poco diferentes en su teléfono.",
@@ -336,34 +336,34 @@ const T = {
     footer:"My Buena Park es una app no oficial. No está afiliada con la Ciudad de Buena Park. Los datos se copiaron de páginas oficiales con fecha; revise la fuente antes de actuar.",
     trashDelay:(d)=>`Por ${d}, la recolección desde ese día hasta el viernes se retrasa un día.`,trashFri:(d,s)=>`Por ${d}, la recolección del viernes se mueve un día, al ${s}.`,trashSat:(d)=>`${d} cae en sábado, así que no hay retraso.`,trashSun:(d)=>`${d} cae en domingo, lo que retrasa la recolección el resto de la semana. Revise su día en la página de basura de la ciudad.`,
     upcoming:(d,w)=>`Próximo día festivo de basura: ${d}, ${w}.`},
-  ko:{skip:"본문으로 건너뛰기",unofficial:"비공식",bigText:"A+, 글자 크게",languages:"언어",emergency:"응급",menu:"주요 메뉴",sos:"응급 상황인가요? 경찰, 화재, 의료 응급.",sosCall:"911에 전화",
-    home:"홈",back:"홈으로 돌아가기",tabBus:"버스",tabCall:"전화",tabReport:"신고",numbers:"전화번호",report:"문제 신고",groups:"시민 단체",events:"행사와 소식",transit:"교통",library:"도서관",services:"전체 서비스",about:"앱 정보",
+  ko:{skip:"본문으로 건너뛰기",unofficial:"비공식",bigText:"A+, 글자 크게",languages:"언어",emergency:"응급 상황",menu:"주요 메뉴",sos:"응급 상황인가요? 경찰, 소방차, 구급차",sosCall:"911에 전화",
+    home:"홈",back:"홈으로 돌아가기",tabBus:"버스",tabCall:"전화",tabReport:"신고",numbers:"전화번호",report:"문제 신고",groups:"지역 단체",events:"행사와 소식",transit:"교통",library:"도서관",services:"전체 서비스",about:"앱 정보",
     search:"검색 (예: 수도 요금)",today:"이번 주",trash:"쓰레기 수거",noDelay:"이번 주에는 공휴일로 인한 수거 지연이 없습니다.",
     weather:"날씨",nws:"미국 국립기상청(NWS)",wxAsk:"기상 특보를 확인하는 중…",wxNone:(c)=>`현재 ${c}에 발효 중인 기상 특보가 없습니다.`,wxMissed:"기상 특보가 있는지 확인하지 못했습니다.",wxRetry:"앱이 계속 다시 확인합니다. 일기예보 페이지(영어)에서도 볼 수 있습니다.",forecast:"일기예보 페이지",
-    wxLevels:["현재 발생하고 있거나 곧 발생할 것으로 예상됩니다. 안전을 위해 바로 행동하세요.","발생할 가능성이 있지만 확실하지는 않습니다. 미리 대비하세요.","경보(Warning)보다는 덜 심각하지만, 조심하지 않으면 위험할 수 있습니다."],wxPart:(c)=>`${c} 일부 지역에만 해당합니다.`,wxUntil:(d)=>`${d}까지`,wxNoEnd:"별도 안내가 있을 때까지",wxIssued:(d)=>`${d} 발표`,exact:{0:"오전 0:00",720:"낮 12:00"},wxFull:"행동 요령과 전체 내용 (영어)",wxText:"전체 내용 (영어)",
-    call:"전화",open:"페이지 열기",from:"출처",checked:(d)=>`${d}\u00a0확인`,dash:"~",results:"검색 결과",found:(n)=>`검색 결과: ${n}개`,noResults:"이 앱에는 맞는 내용이 없습니다.",noneHelp:"시청에 전화하거나 시 웹사이트에서 영어로 검색하세요.",moreHelp:"찾으시는 내용이 아닌가요? 시청에 전화하거나 시 웹사이트에서 영어로 검색하세요.",citySearch:"시 웹사이트에서 검색",hallClosed:(d)=>`시청은 지금 휴무이며, ${d}에 다시 엽니다.`,
-    numbersLead:"응급 상황에는 위의 빨간 911 버튼을 누르세요. 이 번호들은 그 밖의 모든 일을 위한 번호입니다.",fire:"시를 담당하는 소방서",
+    wxLevels:["현재 발생하고 있거나 곧 발생할 것으로 예상됩니다. 지금 바로 안전 조치를 취하세요.","발생할 가능성이 있지만 확실하지는 않습니다. 미리 대비하세요.","경보(Warning)보다는 덜 심각하지만, 조심하지 않으면 위험할 수 있습니다."],wxPart:(c)=>`${c} 일부 지역에만 해당합니다.`,wxUntil:(d)=>`${d}까지`,wxNoEnd:"별도 안내가 있을 때까지",wxIssued:(d)=>`${d} 발표`,exact:{0:"오전 0:00",720:"낮 12:00"},wxFull:"행동 요령과 전체 내용 (영어)",wxText:"전체 내용 (영어)",
+    call:"전화",open:"페이지 열기",from:"출처",checked:(d)=>`${d}\u00a0확인`,dash:"~",results:"검색 결과",found:(n)=>`검색 결과: ${n}개`,noResults:"찾으시는 내용이 이 앱에 없습니다.",noneHelp:"시청에 전화하거나 시 웹사이트에서 영어로 검색하세요.",moreHelp:"찾으시는 내용이 아닌가요? 시청에 전화하거나 시 웹사이트에서 영어로 검색하세요.",citySearch:"시 웹사이트에서 검색",hallClosed:(d)=>`시청은 지금 휴무이며, ${d}에 다시 엽니다.`,
+    numbersLead:"응급 상황에는 위의 빨간 911 버튼을 누르세요. 그 밖의 일은 아래 번호로 전화하세요.",fire:"시를 담당하는 소방서",
     reportLead:"가장 비슷한 문제를 누르면 연락할 곳이 나옵니다.",
-    groupsLead:"필요한 것에 따라 참여하거나 도움을 받을 수 있는 단체입니다.",needSay:"시정에 의견 내기",needPrepare:"재난 대비",needHelp:"식품 및 주거 지원",needFamilies:"학생과 가족",needClubs:"봉사 단체와 재향군인",
-    cityEvents:"시 행사",libEvents:"도서관 행사",news:"시 소식",allNews:"시 소식 모두 보기",hours:"도서관 운영 시간",changes:"공휴일 변경",catalog:"도서 검색",calendar:"도서관 달력",
-    ride:"다음 버스는 언제 오나요?",bus:"버스 시간",busIntro:(n,c)=>`${c} 및 주변 정류장의 다음 ${n} 예정 시간을 확인하세요.`,busFind:"버스 시간 찾기",busTools:"경로 검색 및 실시간 위치",
-    busLead:"휴대폰으로 가까운 정류장을 찾거나 거리를 선택하세요.",busNear:"내 주변 정류장 찾기",busPrivate:"이 앱은 위치 정보를 저장하거나 전송하지 않습니다.",busPick:"또는 거리 선택",busType:"거리 이름 또는 정류장 번호",busEx:(e)=>`예: ${e}`,busCross:"교차하는 거리를 선택하세요.",busSide:"버스가 가는 방향을 보고 정류장을 선택하세요.",
-    busLook:"주변 정류장을 찾는 중…",busDenied:"휴대폰이 위치를 공유하지 않았습니다. 거리를 선택하세요.",busLost:"위치를 찾지 못했습니다. 다시 시도하거나 거리를 선택하세요.",busFar:(c)=>`${c} 지역 밖에 계신 것 같습니다. 거리를 선택해 정류장을 확인하세요.`,busHere:"주변 정류장",busLine:"직선 거리이므로 실제로 걷는 거리는 더 길 수 있습니다.",
-    busFound:(n)=>`찾은 정류장: ${n}개`,busNone:"일치하는 정류장이 없습니다. 철자를 확인하거나 거리를 선택하세요.",busMore:(n)=>`정류장이 ${n}개 더 있습니다. 교차하는 거리도 입력하세요.`,busOnly:(n)=>`${n}만 표시되며 다른 기관의 버스는 포함되지 않습니다.`,stops:"정류장",busBack:"정류장 목록으로",busSpan:(a,b)=>`${a}~${b} 시간표`,
+    groupsLead:"참여하거나 도움을 받을 수 있는 단체를 필요에 따라 모았습니다.",needSay:"시정에 의견 내기",needPrepare:"재난 대비",needHelp:"식품 및 주거 지원",needFamilies:"학생과 가족",needClubs:"봉사 단체와 재향군인",
+    cityEvents:"시 행사",libEvents:"도서관 행사",news:"시 소식",allNews:"시 소식 모두 보기",hours:"도서관 운영 시간",changes:"공휴일 운영 시간 변경",catalog:"도서 검색",calendar:"도서관 행사 일정",
+    ride:"다음 버스는 언제 오나요?",bus:"버스 시간",busIntro:(n,c)=>`${c} 및 주변 정류장의 다음 ${n} 예정 시간을 확인하세요.`,busFind:"버스 시간 찾기",busTools:"경로 검색 및 실시간 버스 위치",
+    busLead:"휴대폰으로 가까운 정류장을 찾거나 길 이름을 선택하세요.",busNear:"내 주변 정류장 찾기",busPrivate:"이 앱은 위치 정보를 저장하거나 전송하지 않습니다.",busPick:"또는 길 이름 선택",busType:"길 이름 또는 정류장 번호",busEx:(e)=>`예: ${e}`,busCross:"교차하는 길을 선택하세요.",busSide:"버스가 가는 방향을 보고 정류장을 선택하세요.",
+    busLook:"주변 정류장을 찾는 중…",busDenied:"휴대폰에서 위치 사용이 허용되지 않았습니다. 길 이름을 선택하세요.",busLost:"위치를 찾지 못했습니다. 다시 시도하거나 길 이름을 선택하세요.",busFar:(c)=>`${c} 운행 지역 밖에 계신 것 같습니다. 길 이름을 선택해 정류장을 확인하세요.`,busHere:"주변 정류장",busLine:"직선거리이므로 실제로 걷는 거리는 더 길 수 있습니다.",
+    busFound:(n)=>`찾은 정류장: ${n}개`,busNone:"일치하는 정류장이 없습니다. 철자를 확인하거나 길 이름을 선택하세요.",busMore:(n)=>`정류장이 ${n}개 더 있습니다. 교차하는 길 이름도 입력하세요.`,busOnly:(n)=>`${n}만 표시되며 다른 기관의 버스는 포함되지 않습니다.`,stops:"정류장",busBack:"정류장 목록으로",busSpan:(a,b)=>`${a}~${b} 시간표`,
     toward:(s)=>`${s} 방향`,next:"다음",nextBuses:"다음 예정 버스",now:"지금",inMin:(n)=>`${n}분 후`,tomorrow:"내일",stopNo:(n)=>`정류장 번호 ${n}`,miles:(n)=>`${n}마일`,feet:(n)=>`${n}피트`,
-    early:(a,n)=>`${a} 안내: 버스 시간은 예상 시간이며, 최소 ${n}분 일찍 정류장에 도착하세요.`,holiday:(d)=>`${d}: 공휴일 시간표로 운행합니다.`,
-    live:"실시간 도착 시간 확인",liveText:(n,c,a)=>`${c}번으로 "${n}" 문자를 보내면 ${a}에서 실시간 도착 시간을 문자로 알려 줍니다. 일반 문자 및 데이터 요금이 적용됩니다.`,liveBtn:(a)=>`${a}에 문자 보내기`,alerts:"우회 및 변경 사항 확인",
-    allTimes:"하루 전체 시간 보기",day:"날짜",noBuses:"이 날에는 이 정류장에 예정된 버스가 없습니다.",nextDay:"다음 날",busRough:"휴대폰이 대략적인 위치만 공유하여 더 가까운 정류장이 목록에 없을 수 있습니다.",stationBuses:(r,n)=>`역에 서는 ${n} 노선: ${r}`,stationTimes:"역 버스 시간 보기",busOld:(a,b)=>`이 앱에는 ${a}부터 ${b}까지의 버스 시간표만 있습니다. 다른 날짜는 경로 검색을 이용하거나 전화하세요.`,
-    loading:"버스 시간을 불러오는 중…",busFail:"버스 시간을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",retry:"다시 시도",
+    early:(a,n)=>`${a} 안내: 버스 시간은 예상 시간입니다. 정류장에는 최소 ${n}분 일찍 도착하세요.`,holiday:(d)=>`${d}: 공휴일 시간표로 운행합니다.`,
+    live:"실시간 도착 시간 확인",liveText:(n,c,a)=>`${c}번으로 정류장 번호(${n})를 문자로 보내면 ${a}에서 실시간 도착 시간을 문자로 알려 줍니다. 일반 문자 및 데이터 요금이 적용됩니다.`,liveBtn:(a)=>`${a}에 문자 보내기`,alerts:"우회 및 변경 사항 확인",
+    allTimes:"하루 시간표 모두 보기",day:"날짜",noBuses:"선택한 날짜에는 이 정류장에 예정된 버스가 없습니다.",nextDay:"다음 날",busRough:"휴대폰이 대략적인 위치만 공유하여 더 가까운 정류장이 목록에 없을 수 있습니다.",stationBuses:(r,n)=>`역에 서는 ${n} 노선: ${r}`,stationTimes:"역 버스 시간 보기",busOld:(a,b,n)=>`이 앱에는 ${a}부터 ${b}까지의 버스 시간표만 있습니다. 다른 날짜는 경로 검색을 이용하거나 ${n}에 전화하세요.`,
+    loading:"버스 시간을 불러오는 중…",busFail:"버스 시간을 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.",retry:"다시 시도",
     senior:"시니어 교통 서비스",
     keep:"이 앱을 휴대폰에 추가하세요",keepText:"인터넷 연결이 없어도 홈 화면 아이콘으로 바로 열 수 있습니다.",add:"홈 화면에 추가",addNote:"휴대폰에 따라 버튼 이름이 조금 다를 수 있습니다.",
     addApple:["*Safari*에서 이 페이지를 여세요.","*공유*를 누르세요. 보이지 않으면 먼저 웹 주소 왼쪽에 있는 *페이지 메뉴* 버튼을 누르세요.","아래로 스크롤한 다음 *홈 화면에 추가*를 누르세요.","*웹 앱으로 열기*를 켠 다음 *추가*를 누르세요."],
     addAndroid:["*Chrome*에서 이 페이지를 여세요.","주소 표시줄 오른쪽에 있는 *더보기*(⋮)를 누르세요.","*설치 및 바로가기 만들기*를 누른 다음 *설치*를 누르세요.","화면에 표시된 안내를 따르세요."],
     wrong:"잘못된 내용이 있나요?",wrongText:"이 앱을 만든 사람에게 어느 화면인지 이메일로 알려 주세요. 이 이메일은 시청에 전달되지 않습니다. 시 서비스는 앱에 있는 전화번호로 문의하세요.",
     photos:(a,b)=>`사진 (자르고 색상을 조정함): ${a}, ${b}.`,photoBy:(p,by,l)=>`${by}의 ${p} (${l})`,
-    footer:"My Buena Park는 비공식 앱이며 부에나파크시와 관련이 없습니다. 정보는 공식 페이지에서 날짜와 함께 옮겨 왔으니, 행동하기 전에 연결된 출처를 확인하세요.",
-    trashDelay:(d)=>`${d} 때문에 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 때문에 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${about(d)} 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${about(d)} 일요일이라 그 주 수거가 늦어집니다. 수거일은 시 쓰레기 안내 페이지에서 확인하세요.`,
-    upcoming:(d,w)=>`다음 쓰레기 수거 공휴일: ${d}, ${w}.`}
+    footer:"My Buena Park는 비공식 앱이며 부에나파크시와 관련이 없습니다. 정보는 공식 페이지에서 옮겨 적었고, 확인한 날짜를 함께 표시했습니다. 이용하시기 전에 연결된 출처에서 다시 확인하세요.",
+    trashDelay:(d)=>`${d} 휴일로 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 휴일로 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${about(d)} 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${about(d)} 일요일이라 다음 날인 월요일부터 그 주 수거가 늦어집니다. 수거일은 시 쓰레기 안내 페이지에서 확인하세요.`,
+    upcoming:(d,w)=>`다음 쓰레기 수거 휴무일: ${d}, ${w}.`}
 };
 // The eight buttons on Home, in order: the screen, its icon, and its color
 const SCREENS=[["numbers","phone","#00529c"],["report","flag","#c2570c"],["transit","bus","#0f7a5a"],["library","book","#6b3fa0"],["events","cal","#b1348a"],["groups","people","#0d7f94"],["services","list","#4a5a6a"],["about","info","#8a6a00"]];
@@ -397,7 +397,7 @@ const named=n=>`<b>${esc(L(n))}</b>${n.en&&L(n)!==n.en?`<span class="also" lang=
 // One thing, and what to do about it: in the lists of services and groups, and in what a search finds
 const entry=x=>{
   const name=x.name||x.label,say=x.say?x.say():L(x.action||x.text),url=x.url||x.source,link=t(x.link||"open");
-  return `<li class="entry"${x.emergency?" data-sos":""}>${named(x.name||L(name))}${say?`<p>${esc(say)}</p>`:""}<div class="acts">${x.phone?callBtn(x.phone,L(name)):""}${x.to?`<a class="go" href="${x.to}">${esc(link)} ${svg("chev")}</a>`:url?goLink(url,link):""}</div></li>`;
+  return `<li class="entry"${x.emergency?" data-sos":""}>${named(x.name||L(name))}${say?`<p>${esc(say)}</p>`:""}<div class="acts">${x.phone?callBtn(x.phone,L(x.who||name)):""}${x.to?`<a class="go" href="${x.to}">${esc(link)} ${svg("chev")}</a>`:url?goLink(url,link):""}</div></li>`;
 };
 // A small card on Home: an icon, what it's about, and what it says
 const card=(ic,color,about,say,more,h="h3",kind="")=>`<section class="card ${kind}"><${h}>${icon(ic,color)}${esc(about)}</${h}><p class="say">${say}</p>${more}</section>`;
@@ -447,7 +447,7 @@ const QUIET=/(Outlook|Forecast|Administrative Message|Test|Test Message)$/; // n
 // A kind that isn't here stays in English.
 const NAMES={
   "Tornado Warning":["Aviso de Tornado","토네이도"],"Tornado Watch":["Vigilancia de Tornado","토네이도"],
-  "Severe Thunderstorm Warning":["Aviso de Tormentas Eléctricas Severas","심각한 뇌우"],"Severe Thunderstorm Watch":["Vigilancia de Tormentas Eléctricas Severas","심각한 뇌우"],
+  "Severe Thunderstorm Warning":["Aviso de Tormentas Eléctricas Severas","강한 뇌우"],"Severe Thunderstorm Watch":["Vigilancia de Tormentas Eléctricas Severas","강한 뇌우"],
   "Flash Flood Warning":["Aviso de Inundaciones Repentinas","돌발 홍수"],"Flash Flood Watch":["Vigilancia de Inundaciones Repentinas","돌발 홍수"],
   "Flood Warning":["Aviso de Inundaciones","홍수"],"Flood Watch":["Vigilancia de Inundaciones","홍수"],"Flood Advisory":["Advertencia de Inundaciones","홍수"],
   "High Wind Warning":["Aviso de Vientos Fuertes","강풍"],"High Wind Watch":["Vigilancia de Vientos Fuertes","강풍"],"Wind Advisory":["Advertencia de Viento","강풍"],
@@ -497,13 +497,14 @@ const inForce=()=>warnings.filter(w=>w.to>Date.now());
 // "5:45 p.m.", kept on one line, with its day in front unless the reader already knows it: today, or the day a range starts.
 // Noon has its own words, because 12:00 p.m. is easy to mix up with midnight.
 const moment=(ms,known=cityNow().day)=>{const {day,min}=cityNow(new Date(ms));return (day===known?"":fmt(parse(day))+(lang==="ko"?" ":", "))+(t("exact")[min]||clock(min)).replaceAll(" ","\u00a0")};
+const gap=()=>lang==="ko"?"":" "; // on both sides of the dash in "from – to": Korean has none
 // When it's on. An end at midnight is 11:59 p.m. the day before, because "until Thursday, 12:00 a.m." reads like Thursday night.
 // A range breaks between its start and its end, never in the middle of a date.
 const span=w=>{
   if(w.issued)return esc(T[lang].wxIssued(moment(w.issued)));
   const start=w.from>Date.now()?w.from:0,known=cityNow(start?new Date(start):undefined).day;
   const end=w.to===Infinity?t("wxNoEnd"):moment(cityNow(new Date(w.to)).min?w.to:w.to-60000,known);
-  return start?`<span class="whole">${esc(moment(start))} ${t("dash")}</span> <span class="whole">${esc(end)}</span>`:esc(w.to===Infinity?end:T[lang].wxUntil(end));
+  return start?`<span class="whole">${esc(moment(start))}${gap()}${t("dash")}</span>${gap()}<span class="whole">${esc(end)}</span>`:esc(w.to===Infinity?end:T[lang].wxUntil(end));
 };
 // The name, which goes to the next line in one piece
 const nameOf=w=>{const own=NAMES[w.name]?.[["es","ko"].indexOf(lang)],en=`<span lang="en">${esc(w.name)}</span>`;return own?`${esc(own)} <span class="whole">(${en})</span>`:en};
@@ -608,7 +609,7 @@ function signsAt(stop,day){
 const routeTags=r=>r.map(x=>`<span class="route">${esc(x)}</span>`).join("");
 const busLine=(routes,sign)=>`<span class="bus">${routeTags(routes)} ${esc(T[lang].toward(sign))}</span>`;
 const busFrom=()=>`<p class="from">${esc(t("from"))}: <a href="${esc(BUS.source)}">${esc(host(BUS.source))}</a>, ${esc(T[lang].busSpan(longDay(busData.from),longDay(busData.to)))}. ${esc(T[lang].busOnly(BUS.name))}</p>`;
-const busOld=()=>`<div class="card"><p>${esc(T[lang].busOld(longDay(busData.from),longDay(busData.to)))}</p><div class="acts">${callBtn(BUS.phone,BUS.name)}${goLink(BUS.tools,t("busTools"))}</div></div>`;
+const busOld=()=>`<div class="card"><p>${esc(T[lang].busOld(longDay(busData.from),longDay(busData.to),BUS.agency))}</p><div class="acts">${callBtn(BUS.phone,BUS.name)}${goLink(BUS.tools,t("busTools"))}</div></div>`;
 const chips=list=>`<ul class="chips">${list.map(([text,href])=>`<li><a href="${esc(href)}">${esc(text)}</a></li>`).join("")}</ul>`;
 const busHref=s=>"#bus/"+encodeURIComponent(s);
 const byName=(a,b)=>a.localeCompare(b,"en",{numeric:true});
@@ -698,7 +699,7 @@ const views={
   },
   report(){
     return `<p class="lead">${esc(t("reportLead"))}</p>
-    ${C.report.map(r=>`<details class="q" ${r.emergency?"data-sos open":""}><summary><span>${esc(L(r.label))}</span>${svg("chev")}</summary><div><p>${esc(L(r.action))}</p><div class="acts">${r.phone?callBtn(r.phone,L(r.label)):""}${r.url?goLink(r.url):""}</div>${r.source?from(r.source,r.checked):""}</div></details>`).join("")}`;
+    ${C.report.map(r=>`<details class="q" ${r.emergency?"data-sos open":""}><summary><span>${esc(L(r.label))}</span>${svg("chev")}</summary><div><p>${esc(L(r.action))}</p><div class="acts">${r.phone?callBtn(r.phone,L(r.who||r.label)):""}${r.url?goLink(r.url):""}</div>${r.source?from(r.source,r.checked):""}</div></details>`).join("")}`;
   },
   groups(){
     const needs=[["say","needSay"],["prepare","needPrepare"],["help","needHelp"],["families","needFamilies"],["clubs","needClubs"]];
@@ -764,7 +765,7 @@ const views={
     return `<p class="lead">${esc(l.name)}. ${esc(L(l.note))}</p>
     <div class="card"><p class="say">${esc(L(l.temporary))}</p>${callBtn(l.phone,t("library"))}</div>
     ${section(t("hours"),`<ul class="rows">${l.hours.map(h=>`<li class="row"><span>${esc(L(h.days))}</span><b>${esc(L(h.time))}</b></li>`).join("")}</ul>`)}
-    ${ch.length?section(t("changes"),`<ul class="rows">${ch.map(c=>`<li class="row"><span>${esc(fmt(parse(c.from)))}${c.from!==c.to?` ${t("dash")} `+esc(fmt(parse(c.to))):""}</span><b>${esc(L(c.text))}</b></li>`).join("")}</ul>`):""}
+    ${ch.length?section(t("changes"),`<ul class="rows">${ch.map(c=>`<li class="row"><span>${esc(fmt(parse(c.from)))}${c.from!==c.to?gap()+t("dash")+gap()+esc(fmt(parse(c.to))):""}</span><b>${esc(L(c.text))}</b></li>`).join("")}</ul>`):""}
     ${from(l.source)}
     <ul class="rows links after"><li><a class="line" href="${esc(l.catalog)}"><span>${esc(t("catalog"))}</span>${svg("out")}</a></li><li><a class="line" href="${esc(l.calendar)}"><span>${esc(t("calendar"))}</span>${svg("out")}</a></li></ul>`;
   },
@@ -795,18 +796,18 @@ const views={
 // English. The words that lead to each thing are its `find`: in the city pack, and here for what every city has.
 const said=k=>({en:T.en[k],es:T.es[k],ko:T.ko[k]}),number=k=>C.numbers.find(n=>n.key===k);
 const OWN=[
-  {label:said("bus"),to:"#bus",find:{en:"bus, bus times, bus schedule, next+bus, bus stop, bus route, route, oc+bus, octa, public transportation, transit, getting+around, buses, bus+pass, bus fare, bus+ticket, without+car, no+car",es:"autobús, bus, camión, horario de autobús, próximo+autobús, parada de autobús, parada, ruta, transporte+público, transporte, octa, autobuses, camiones, buses, pasaje, parada+camión, pasa+camión, boleto+autobús",ko:"버스, 버스 시간, 버스 시간표, 다음+버스, 버스 정류장, 정류장, 버스 노선, 노선, 대중교통, 교통, octa, 버스표, 버스 요금, 정거장, 시내버스, 막차, 첫차"}},
+  {label:said("bus"),to:"#bus",find:{en:"bus, bus times, bus schedule, next+bus, bus stop, bus route, route, oc+bus, octa, public transportation, transit, getting+around, buses, bus+pass, bus fare, bus+ticket, without+car, no+car",es:"autobús, bus, camión, horario de autobús, próximo+autobús, parada de autobús, parada, ruta, transporte+público, transporte, octa, autobuses, camiones, buses, pasaje, parada+camión, pasa+camión, boleto+autobús",ko:"버스, 버스 시간, 버스 시간표, 다음+버스, 버스 정류장, 정류장, 버스 노선, 노선, 대중교통, 교통, octa, 버스표, 버스 요금, 정거장, 시내버스, 막차, 첫차, 교통편, 배차, 환승, 차비"}},
   {label:said("trash"),say:()=>trashNews().join(" "),url:C.trash.source,find:{en:"trash day, trash pickup, garbage day, garbage pickup, trash collection, trash+holiday, trash+delay, trash+schedule, trash picked up, holiday+schedule, bin day, bins+out, trash+out, trash+truck, garbage+truck, trash+today, trash+tomorrow, trash+christmas, trash+thanksgiving, trash+new+year, trash+late",es:"recolección de basura, recolección, día de basura, horario+basura, pasa la basura, recogen la basura, basura días festivos, retraso+basura, sacar+basura, sacar+botes, camión+basura, basura+hoy, basura+mañana, basura+navidad, basura+año+nuevo, basura+acción+gracias, toca+basura",ko:"쓰레기 수거, 쓰레기 수거일, 쓰레기 날, 쓰레기 버리는 날, 쓰레기+공휴일, 쓰레기+시간표, 수거일, 쓰레기+언제, 쓰레기+요일, 수거+요일, 쓰레기+내놓, 쓰레기차+오는, 쓰레기+오늘, 쓰레기+내일, 쓰레기+크리스마스, 쓰레기+추수감사절, 쓰레기+새해, 쓰레기+명절, 쓰레기+연휴"}},
   {label:number("library").label,text:C.library.temporary,phone:C.library.phone,to:"#library",link:"hours",find:{en:"library, library hours, library open, library card, library phone, library address, public library, study+room, study, printer, printing, print, copies, copier, scanner, fax, computers, wifi, homework, librarian, reading",es:"biblioteca, horario de la biblioteca, tarjeta de la biblioteca, biblioteca pública, librería, bibliotecas, copias, imprimir, impresora, computadoras, wifi, tarea, estudiar, leer",ko:"도서관, 도서관 시간, 도서관 운영 시간, 도서관 카드, 도서관 휴관, 라이브러리, 복사, 복사기, 프린트, 프린터, 인쇄, 컴퓨터, 와이파이, 공부, 스터디룸, 열람실, 숙제, 사서, 팩스"}},
-  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hall().say}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town+hall, call+city, city hall address, city+open, city+closed, city+hours, city+offices, offices+open, talk+person, talk+someone, real+person, speak+person, live+person, front+desk+city",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad, oficinas+ciudad, abre+ciudad, abren+oficinas, hablar+persona, hablar+alguien, persona+real",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의, 시청 시간, 시청+휴무, 시청+문, 시청+오늘, 상담원, 사람+통화"}},
-  {label:said("events"),to:"#events",find:{en:"events, city events, news, city news, calendar, things+to+do, stuff+to+do, festival, parade, concert, movie, tree+lighting, holiday events, storytime, story+time, kids, kids events, children, weekend, this+weekend, happening, whats+going+on, fun, christmas, santa+claus, santa+visit, see+santa, holiday+lights, halloween, easter, egg+hunt, 4th+july, fourth+july, july+4th, lunar+new+year, fair, celebration",es:"eventos, noticias, calendario, qué hacer, festival, desfile, concierto, película, cuentos, eventos para niños, niños, fin+semana, navidad, santa+claus, halloween, pascua, 4+julio, feria, celebración, divertido, adónde+ir, actividades+niños",ko:"행사, 이벤트, 소식, 뉴스, 달력, 축제, 페스티벌, 퍼레이드, 콘서트, 공연, 영화, 스토리타임, 어린이 행사, 어린이, 아이, 주말, 갈만한, 놀거리, 볼거리, 나들이, 크리스마스, 산타, 할로윈, 부활절, 설날, 추석, 장터, 아이들, 애들, 아이랑"}},
-  {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather+alert, weather+warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog, raining, sunny, windy, umbrella",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina, llover, lloviendo, llueve, nublado",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개, 태풍, 소나기, 우산, 비+오"}},
+  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hall().say}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town+hall, call+city, city hall address, city+open, city+closed, city+hours, city+offices, offices+open, talk+person, talk+someone, real+person, speak+person, live+person, front+desk+city",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad, oficinas+ciudad, abre+ciudad, abren+oficinas, hablar+persona, hablar+alguien, persona+real",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의, 시청 시간, 시청+휴무, 시청+문, 시청+오늘, 상담원, 사람+통화, 업무+시간, 근무+시간"}},
+  {label:said("events"),to:"#events",find:{en:"events, city events, news, city news, calendar, things+to+do, stuff+to+do, festival, parade, concert, movie, tree+lighting, holiday events, storytime, story+time, kids, kids events, children, weekend, this+weekend, happening, whats+going+on, fun, christmas, santa+claus, santa+visit, see+santa, holiday+lights, halloween, easter, egg+hunt, 4th+july, fourth+july, july+4th, lunar+new+year, fair, celebration",es:"eventos, noticias, calendario, qué hacer, festival, desfile, concierto, película, cuentos, eventos para niños, niños, fin+semana, navidad, santa+claus, halloween, pascua, 4+julio, feria, celebración, divertido, adónde+ir, actividades+niños",ko:"행사, 이벤트, 소식, 뉴스, 달력, 축제, 페스티벌, 퍼레이드, 콘서트, 공연, 영화, 스토리타임, 어린이 행사, 어린이, 아이, 주말, 갈만한, 놀거리, 볼거리, 나들이, 크리스마스, 산타, 할로윈, 부활절, 설날, 추석, 장터, 아이들, 애들, 아이랑, 일정, 캘린더, 공지, 갈+만한, 가볼+만한"}},
+  {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather+alert, weather+warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog, raining, sunny, windy, umbrella",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina, llover, lloviendo, llueve, nublado",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개, 태풍, 소나기, 우산, 비+오, 경보, 주의보"}},
   {label:said("numbers"),to:"#numbers",find:{en:"phone numbers, phone, telephone, who to call, contact, directory, city directory, important+numbers, useful+numbers, list+numbers, hotline, city+phone+number",es:"teléfonos, teléfono, números de teléfono, a quién llamar, contacto, directorio, teléfonos+importantes, números+importantes, lista+teléfonos, número+ciudad, teléfono+ciudad",ko:"전화번호, 전화, 연락처, 번호, 시 연락처, 시 전화번호, 전화번호+목록, 연락처+목록, 안내 전화"}},
   {label:said("report"),to:"#report",find:{en:"report a problem, report, problem, issue",es:"reportar un problema, reportar, problema, reporte",ko:"문제 신고, 신고, 문제"}},
-  {label:said("groups"),to:"#groups",find:{en:"civic groups, groups, join a group, organizations, get involved, volunteer, meet+people, new+people, make+friends, volunteering, volunteers, volunteer+hours, service+hours, donate, donation, donations, help+others, give+back, nonprofit, charity",es:"grupos cívicos, grupos, organizaciones, voluntario, voluntariado, conocer+gente, ayudar, ayudar+comunidad, donar, donación, donaciones, participar, horas+servicio, voluntarios",ko:"시민 단체, 단체, 모임, 자원봉사, 봉사, 봉사활동, 한인회, 한인+단체, 사람+만나, 친목, 봉사 시간, 기부, 기부금, 동네+모임"}},
+  {label:said("groups"),to:"#groups",find:{en:"civic groups, groups, join a group, organizations, get involved, volunteer, meet+people, new+people, make+friends, volunteering, volunteers, volunteer+hours, service+hours, donate, donation, donations, help+others, give+back, nonprofit, charity",es:"grupos cívicos, grupos, organizaciones, voluntario, voluntariado, conocer+gente, ayudar, ayudar+comunidad, donar, donación, donaciones, participar, horas+servicio, voluntarios",ko:"시민 단체, 단체, 모임, 자원봉사, 봉사, 봉사활동, 한인회, 한인+단체, 사람+만나, 친목, 봉사 시간, 기부, 기부금, 동네+모임, 볼런티어, 발런티어, 비영리"}},
   {label:said("services"),to:"#services",find:{en:"all services, city services, services, what+city+offers, city+offers, offers, city+help, new+resident, new+residents, moved, just+moved, moving",es:"todos los servicios, servicios de la ciudad, servicios, ayuda+ciudad, ofrece+ciudad, trámites, trámite, mudar, mudarme, mudé, mudamos, nuevo+residente",ko:"전체 서비스, 시 서비스, 서비스, 이사, 이사+왔, 전입, 시+지원, 시+혜택, 혜택, 써비스"}},
-  {label:said("add"),to:"#add",find:{en:"add to home screen, install, install app, download app, app, icon, save+phone, save+app, bookmark, shortcut, offline",es:"agregar a la pantalla de inicio, instalar, descargar app, app, ícono, guardar, guardar+celular, guardar+app, acceso+directo, marcador, favoritos, bajar+app",ko:"홈 화면에 추가, 홈 화면, 설치, 앱 설치, 앱 다운로드, 앱, 아이콘, 즐겨찾기, 저장, 바로가기, 북마크, 오프라인, 다운로드"}},
-  {label:said("about"),to:"#about",find:{en:"about this app, who made this app, mistake, wrong information, feedback, privacy, official, unofficial, wrong+number, wrong+phone+number, wrong+info, outdated, incorrect, error, my+data, personal+information, developer",es:"acerca de esta app, quién hizo esta app, error, información incorrecta, privacidad, oficial, equivocado, equivocada, número+equivocado, incorrecto, está+mal, datos+personales, información+migra",ko:"앱 정보, 만든+사람, 오류, 잘못된 정보, 틀린 정보, 개인정보, 공식, 비공식, 틀려, 틀렸, 번호+틀, 만들었, 누가+만들, 안전한+앱, 앱+안전, 믿을+수"}}
+  {label:said("add"),to:"#add",find:{en:"add to home screen, install, install app, download app, app, icon, save+phone, save+app, bookmark, shortcut, offline",es:"agregar a la pantalla de inicio, instalar, descargar app, app, ícono, guardar, guardar+celular, guardar+app, acceso+directo, marcador, favoritos, bajar+app",ko:"홈 화면에 추가, 홈 화면, 설치, 앱 설치, 앱 다운로드, 앱, 아이콘, 즐겨찾기, 저장, 바로가기, 북마크, 오프라인, 다운로드, 깔기"}},
+  {label:said("about"),to:"#about",find:{en:"about this app, who made this app, mistake, wrong information, feedback, privacy, official, unofficial, wrong+number, wrong+phone+number, wrong+info, outdated, incorrect, error, my+data, personal+information, developer",es:"acerca de esta app, quién hizo esta app, error, información incorrecta, privacidad, oficial, equivocado, equivocada, número+equivocado, incorrecto, está+mal, datos+personales, información+migra",ko:"앱 정보, 만든+사람, 오류, 잘못된 정보, 틀린 정보, 개인정보, 공식, 비공식, 틀려, 틀렸, 번호+틀, 만들었, 누가+만들, 안전한+앱, 앱+안전, 믿을+수, 제작자, 개발자"}}
 ];
 const set=s=>new Set(s.trim().split(/\s+/));
 // Words that say nothing about what's wanted
@@ -849,11 +850,11 @@ const WEAK=set(`license licenses permit permits pay payment payments bill bills 
   시작 중지 영업 운영 날 날짜 오늘 내일 주말 공휴일 휴일 휴관 전화 전화번호 번호 연락처 주소 위치 사무실 센터 부서 서비스 프로그램 공공 시 도시 카운티 지역 커뮤니티
   주민 거리 도로 길 동네 집 주택 마당 이웃 이웃집 차 차량 자동차 주차 주차장 신고 문제 고장 고장난 파손 보수 수리 큰 무료 카드 사람 불법 무단 위반 의료 교통 검사
   갱신 발급 연장 가스 관리 시설 지원 교육 활동 회사 업체 계획 참여 공사 건물 보호소 쉼터 쉘터 단체 고지서 청구서 개통 제거 기록 병원 설치 물질 틀린 잘못된 상황 검색 코드
-  into drugs drogas venta ventas descompuesto descompuesta español`);
+  into drugs drogas venta ventas descompuesto descompuesta español 힘들 copy copies copia copias 복사`);
 // Common words for things this app doesn't have, which look like words it knows
 const OTHER=set(`park parks cat cats rat rats medi pest pests insect insects garage garages flight cal concern concerns concerned concept convert converter concrete addiction addict
   fuegos voto votos vote gato gatos 개 벌 술 약 쥐 시민권 영주권 주사기 어린이집 자동차 필요
-  guard guards airport aeropuerto 공항 파티 wheels fireworks scan fingerprint fingerprints huellas 지문 church churches christian iglesia cristiana 교회`);
+  guard guards airport aeropuerto 공항 파티 wheels fireworks scan fingerprint fingerprints huellas 지문 church churches christian iglesia cristiana 교회 아이디 아이스`);
 const KOREAN=/^\p{sc=Hangul}+$/u,CITY=new RegExp([...Object.values(C.name),...C.alsoCalled].join("|").toLowerCase(),"g");
 // Korean, letter by letter, the way it's typed: 쓰렉, on the way to 쓰레기, is ㅆㅡㄹㅔㄱ.
 const FIRST=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],MIDDLE="ㅏ,ㅐ,ㅑ,ㅒ,ㅓ,ㅔ,ㅕ,ㅖ,ㅗ,ㅗㅏ,ㅗㅐ,ㅗㅣ,ㅛ,ㅜ,ㅜㅓ,ㅜㅔ,ㅜㅣ,ㅠ,ㅡ,ㅡㅣ,ㅣ".split(","),LAST=",ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ".split(",");
@@ -914,16 +915,15 @@ function pick(word){
     if(n>1){keep();found.push(word.substr(i,n))}else left+=word[i];
   }
   keep();
-  return found.some(w=>w.length>1)?found.filter(w=>w.length>1||WORDS.ko.has(w)):found;
+  return found.some(w=>w.length>1)?found.filter(w=>w.length>1||w!=="비"&&WORDS.ko.has(w)):found; // at the end of a word, 비 is a cost, not the rain
 }
 // The known words that a typed one stands for: the same word, another form of it, one that it's the beginning of while it's being
 // typed, or one that sounds or looks nearly the same. The first of these that finds anything is used, and the app's language comes first.
 function meant(typed,unfinished){
   if(OTHER.has(typed))return isKnown(typed)?[typed]:[];
   const l=ear(typed),mine=[...WORDS[l]],rest=Object.keys(WORDS).filter(x=>x!==l).flatMap(x=>[...WORDS[x]]);
-  const spelled=letters(typed),size=spelled.length,begins=w=>unfinished&&!/\d/.test(typed)&&letters(w).startsWith(spelled); // the 91 is a freeway, not the beginning of 911
-  for(const [list,test] of [[mine,w=>w===typed],[rest,w=>w===typed],[mine,w=>stem(w)===stem(typed)],[mine,w=>size>1&&begins(w)],
-    [rest,w=>one(w)===one(typed)],[rest,w=>size>4&&begins(w)],[mine,w=>mistyped(typed,w,l)]]){
+  const same=w=>one(w)===one(typed),spelled=letters(typed),size=spelled.length,begins=w=>unfinished&&!/\d/.test(typed)&&letters(w).startsWith(spelled); // the 91 is a freeway, not the beginning of 911
+  for(const [list,test] of [[mine,same],[rest,same],[mine,w=>stem(w)===stem(typed)],[mine,w=>size>1&&begins(w)],[rest,w=>size>4&&begins(w)],[mine,w=>mistyped(typed,w,l)]]){
     const found=list.filter(test);if(found.length)return found;
   }
   return [];
@@ -933,26 +933,26 @@ function meant(typed,unfinished){
 // of a phrase, and words the app doesn't know not at all. Words about something else ("park") count against.
 function search(typed){
   if(!things)makeThings();
-  const all=wordsIn(typed.toLowerCase().replace(CITY," ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),unfinished=!/\s$/.test(typed);
+  const all=wordsIn(typed.toLowerCase().replace(CITY," ").replace(/([a-z0-9])(에서|에|으로|로|을|를|이|가|은|는|의|와|과|도|만|번)(?=\s|$)/g,"$1 ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),unfinished=!/\s$/.test(typed);
   const sounds=new Set([...SMALL].map(w=>heard(w,ear(w)))); // small words spelled by ear: aser, kiero
   const words=all.map((w,i)=>{
     const small=all.length>1&&(SMALL.has(w)||sounds.has(heard(w,ear(w)))&&!isKnown(w)),means=small?[w]:meant(w,unfinished&&i===all.length-1);
-    return {w,small,means,weight:small?0:OTHER.has(w)?1:!means.length?0:means.every(x=>WEAK.has(x))?.25:1};
+    return {w,small,means,weight:small?0:OTHER.has(w)?1:!means.length?0:WEAK.has(w)||means.every(x=>WEAK.has(x))?.25:1};
   });
   const last=words[words.length-1];
   if(last&&!last.means.length&&(SMALL.has(last.w)||unfinished&&!/\d/.test(last.w)&&letters(last.w).length<3))words.pop();
-  const main=words.filter(w=>!w.small),sum=list=>list.reduce((n,w)=>n+w.weight,0),urgent=x=>x.emergency?2:x.first?1:0,hits=[];
+  const main=words.filter(w=>!w.small),sum=list=>list.reduce((n,w)=>n+w.weight,0),urgent=x=>x.emergency?2:x.first?1:0,whole=sum(main),hits=[];
   for(const {x,phrases,words:own} of things){
     const full=phrases.filter(p=>p.words.every(k=>words.some(w=>w.means.includes(k)))),mine=new Set([...own,...full.flatMap(p=>p.words)]);
     const got=main.filter(w=>w.means.some(k=>mine.has(k))),against=main.filter(w=>OTHER.has(w.w)&&!got.includes(w)).length;
-    if(!full.some(p=>p.words.length>1||!main.length)&&!got.some(w=>w.weight===1)&&(!got.length||got.length<main.length)||against&&sum(got)<=against)continue;
-    hits.push({x,share:sum(got)/(sum(main)||1),exact:full.some(p=>main.every(w=>!w.weight||w.means.some(k=>p.words.includes(k))))});
+    if(!full.some(p=>p.together||!main.length)&&!got.some(w=>w.weight===1)&&(!got.length||got.length<main.length)||against&&sum(got)<=against)continue;
+    hits.push({x,fit:Math.max(0,...full.map(p=>p.words.length)),share:whole?sum(got)/whole:1,exact:full.some(p=>main.every(w=>!w.weight||w.means.some(k=>p.words.includes(k))))});
   }
   if(!main.length&&!hits.length)return null; // "Where is" waits for more, and "Help me" finds 911
   const least=hits.some(h=>h.exact)?1:.6*Math.max(...hits.map(h=>h.share));
   // 911 comes first when someone types what it's for, because the fire department's everyday number would be on top otherwise.
   // After it comes the crisis line, 988.
-  return hits.filter(h=>h.share>=least).sort((a,b)=>b.exact-a.exact||urgent(b.x)-urgent(a.x)||b.share-a.share).slice(0,6).map(h=>h.x);
+  return hits.filter(h=>h.share>=least).sort((a,b)=>b.exact-a.exact||urgent(b.x)-urgent(a.x)||b.share-a.share||b.fit-a.fit).slice(0,6).map(h=>h.x);
 }
 let asked=""; // what's in the search box
 // The city's own search finds next to nothing in Spanish or Korean, so words go along only when they can be English. Otherwise its

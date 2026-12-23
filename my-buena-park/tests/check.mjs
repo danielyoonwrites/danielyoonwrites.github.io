@@ -199,10 +199,10 @@ for (const [day, want, why] of [
   check(`trash ${day}, ${why}`, msg.includes(want), msg);
 }, { at: day + "T12:00" }));
 
-for (const [lang, day, want] of [["en", "2026-12-22", "Because of Christmas Day, Friday pickups move one day later, to Saturday, December 26."], ["en", "2026-12-28", "Because of New Year's Day, Friday pickups move one day later, to Saturday, January 2."], ["es", "2026-12-22", "Por Navidad, la recolección del viernes se mueve un día, al sábado, 26 de diciembre."], ["ko", "2026-12-22", "크리스마스 때문에 금요일 수거가 하루 늦은 12월 26일 토요일로 미뤄집니다."]]) job(() => open("#home", async p => same(`a Friday trash holiday in ${lang} on ${day}`, await p.locator(".today .card .say").first().textContent(), want), { at: day + "T12:00", lang }));
+for (const [lang, day, want] of [["en", "2026-12-22", "Because of Christmas Day, Friday pickups move one day later, to Saturday, December 26."], ["en", "2026-12-28", "Because of New Year's Day, Friday pickups move one day later, to Saturday, January 2."], ["es", "2026-12-22", "Por Navidad, la recolección del viernes se mueve un día, al sábado, 26 de diciembre."], ["ko", "2026-12-22", "크리스마스 휴일로 금요일 수거가 하루 늦은 12월 26일 토요일로 미뤄집니다."]]) job(() => open("#home", async p => same(`a Friday trash holiday in ${lang} on ${day}`, await p.locator(".today .card .say").first().textContent(), want), { at: day + "T12:00", lang }));
 
 // ---- The station: the overnight parking rule in each language, and the buses OCTA's schedule sends there.
-for (const [lang, want] of [["en", /1 a\.m\. to 4 a\.m\./], ["es", /1 a\.m\. a 4 a\.m\./], ["ko", /오전 1시.*4시/]]) job(() => open("#transit", async p => {
+for (const [lang, want] of [["en", /1 a\.m\. to 4 a\.m\./], ["es", /1 a\.m\. a 4 a\.m\./], ["ko", /새벽 1시.*4시/]]) job(() => open("#transit", async p => {
   const t = await text(p);
   check(`parking rule in ${lang}`, want.test(t));
   check(`station buses in ${lang}`, t.includes("29, 29A, 123, 129") && !/\b25\b/.test(t), t);
@@ -374,17 +374,17 @@ job(() => open("#home", async p => same("a storm drawn as two shapes", await set
 const WHEN = [ // each alert, and what its card says in English, Spanish, and Korean
   [{}, "Until 6:00 p.m.", "Vigente hasta: 6:00 p.m.", "오후 6:00까지"],
   [{ to: day(25, "15:00") }, "Until Fri, Dec 25, 3:00 p.m.", "Vigente hasta: vie, 25 de dic, 3:00 p.m.", "12월 25일 (금) 오후 3:00까지"],
-  [{ from: day(22, "16:00"), to: day(22, "22:00") }, "4:00 p.m. – 10:00 p.m.", "4:00 p.m. – 10:00 p.m.", "오후 4:00 ~ 오후 10:00"],
-  [{ from: day(24, "04:00"), to: day(24, "15:00") }, "Thu, Dec 24, 4:00 a.m. – 3:00 p.m.", "jue, 24 de dic, 4:00 a.m. – 3:00 p.m.", "12월 24일 (목) 오전 4:00 ~ 오후 3:00"],
-  [{ from: day(24, "04:00"), to: day(25, "15:00") }, "Thu, Dec 24, 4:00 a.m. – Fri, Dec 25, 3:00 p.m.", "jue, 24 de dic, 4:00 a.m. – vie, 25 de dic, 3:00 p.m.", "12월 24일 (목) 오전 4:00 ~ 12월 25일 (금) 오후 3:00"],
+  [{ from: day(22, "16:00"), to: day(22, "22:00") }, "4:00 p.m. – 10:00 p.m.", "4:00 p.m. – 10:00 p.m.", "오후 4:00~오후 10:00"],
+  [{ from: day(24, "04:00"), to: day(24, "15:00") }, "Thu, Dec 24, 4:00 a.m. – 3:00 p.m.", "jue, 24 de dic, 4:00 a.m. – 3:00 p.m.", "12월 24일 (목) 오전 4:00~오후 3:00"],
+  [{ from: day(24, "04:00"), to: day(25, "15:00") }, "Thu, Dec 24, 4:00 a.m. – Fri, Dec 25, 3:00 p.m.", "jue, 24 de dic, 4:00 a.m. – vie, 25 de dic, 3:00 p.m.", "12월 24일 (목) 오전 4:00~12월 25일 (금) 오후 3:00"],
   [{ to: null }, "until further notice", "sin hora de fin anunciada", "별도 안내가 있을 때까지"],
-  [{ from: day(24, "04:00"), to: null }, "Thu, Dec 24, 4:00 a.m. – until further notice", "jue, 24 de dic, 4:00 a.m. – sin hora de fin anunciada", "12월 24일 (목) 오전 4:00 ~ 별도 안내가 있을 때까지"],
+  [{ from: day(24, "04:00"), to: null }, "Thu, Dec 24, 4:00 a.m. – until further notice", "jue, 24 de dic, 4:00 a.m. – sin hora de fin anunciada", "12월 24일 (목) 오전 4:00~별도 안내가 있을 때까지"],
   [{ to: null, code: false }, "Issued 9:30 a.m.", "Se emitió: 9:30 a.m.", "오전 9:30 발표"],
   [{ to: null, code: false, sent: day(21, "09:30") }, "Issued Mon, Dec 21, 9:30 a.m.", "Se emitió: lun, 21 de dic, 9:30 a.m.", "12월 21일 (월) 오전 9:30 발표"],
   // noon and midnight, which are easy to mix up
-  [{ from: day(24, "00:00"), to: day(24, "12:00") }, "Thu, Dec 24, 12:00 a.m. – 12:00 noon", "jue, 24 de dic, 12:00 a.m. – 12:00 del mediodía", "12월 24일 (목) 오전 0:00 ~ 낮 12:00"],
+  [{ from: day(24, "00:00"), to: day(24, "12:00") }, "Thu, Dec 24, 12:00 a.m. – 12:00 noon", "jue, 24 de dic, 12:00 a.m. – 12:00 del mediodía", "12월 24일 (목) 오전 0:00~낮 12:00"],
   [{ to: day(23, "00:00") }, "Until 11:59 p.m.", "Vigente hasta: 11:59 p.m.", "오후 11:59까지"],
-  [{ from: day(24, "09:00"), to: day(25, "00:00") }, "Thu, Dec 24, 9:00 a.m. – 11:59 p.m.", "jue, 24 de dic, 9:00 a.m. – 11:59 p.m.", "12월 24일 (목) 오전 9:00 ~ 오후 11:59"],
+  [{ from: day(24, "09:00"), to: day(25, "00:00") }, "Thu, Dec 24, 9:00 a.m. – 11:59 p.m.", "jue, 24 de dic, 9:00 a.m. – 11:59 p.m.", "12월 24일 (목) 오전 9:00~오후 11:59"],
 ];
 for (const [zone, lang] of [["America/Los_Angeles", "en"], ["Asia/Seoul", "en"], ["America/Los_Angeles", "es"], ["America/Los_Angeles", "ko"]])
   job(() => open("#home", async p => {
@@ -430,7 +430,7 @@ job(() => open("#home", async p => {
   same("words in the feed stay words", [top, await p.locator("#wxtop :is(img, script)").count(), await p.evaluate(() => window.hurt)], [['<img src=x onerror="hurt=1"> Warning'], 0, null].map(x => x ?? undefined));
 }, { sky: { list: [warn('<img src=x onerror="hurt=1"> Warning', { words: '* WHAT...<img src=x onerror="hurt=1">\n\n<script>hurt=1</script>', todo: '<img src=x onerror="hurt=1">' })] } }));
 // In Spanish and Korean, everything is in that language, and what stays in English is marked as English for a screen reader.
-for (const [lang, name, level, from] of [["es", "Aviso de Inundaciones Repentinas (Flash Flood Warning)", "Está ocurriendo o se espera pronto. Tome acción para protegerse.", "Fuente: forecast.weather.gov, consultado: 12:00 del mediodía"], ["ko", "돌발 홍수 (Flash Flood Warning)", "현재 발생하고 있거나 곧 발생할 것으로 예상됩니다. 안전을 위해 바로 행동하세요.", "출처: forecast.weather.gov, 낮 12:00 확인"]]) job(() => open("#home", async p => {
+for (const [lang, name, level, from] of [["es", "Aviso de Inundaciones Repentinas (Flash Flood Warning)", "Está ocurriendo o se espera pronto. Tome acción para protegerse.", "Fuente: forecast.weather.gov, consultado: 12:00 del mediodía"], ["ko", "돌발 홍수 (Flash Flood Warning)", "현재 발생하고 있거나 곧 발생할 것으로 예상됩니다. 지금 바로 안전 조치를 취하세요.", "출처: forecast.weather.gov, 낮 12:00 확인"]]) job(() => open("#home", async p => {
   const [top] = await settled(p);
   const mine = await p.evaluate(() => [...document.querySelectorAll("#wxtop .card, #today .card")].map(c => { const d = c.cloneNode(true); d.querySelectorAll("[lang=en], .from a").forEach(e => e.remove()); return d.textContent; }).join("\n"));
   same(`a warning in ${lang}`, [top, mine.includes(level), (await p.locator("#wxtop .from").textContent()).replace(/\u00a0/g, " ")], [[name], true, from]);
@@ -555,15 +555,15 @@ const found = (p, typed) => p.evaluate(typed => {
   box.value = typed; box.dispatchEvent(new Event("input", { bubbles: true }));
   return [...document.querySelectorAll("#sres .entry")].map(e => { const go = e.querySelector("a.go")?.getAttribute("href"); return names[e.querySelector("b").textContent] || pages[go] || go; });
 }, typed);
-const BIG = "Large items to throw away", RUBBISH = "Trash and recycling", WATER = "Water bill", STREETS = "Street, sidewalk, or daytime water problem", LIBRARY = "Buena Park Library", DANGER = "Someone is in danger, or there is a fire or crime happening now";
+const BIG = "Large items to throw away", RUBBISH = "Trash and recycling", WATER = "Water bill", STREETS = "Street, sidewalk, or daytime water problem", LIBRARY = "Buena Park Library", TOXIC = "Household hazardous waste hotline (county)", DANGER = "Someone is in danger, or there is a fire or crime happening now";
 for (const [lang, words] of Object.entries({
   en: { "water bill": WATER, couch: BIG, "How do I get rid of an old mattress?": BIG, "trash day": "trash pickup", pothole: STREETS, passports: "Passport services", inspectors: "Building inspection", libary: LIBRARY, "libr": LIBRARY, recyling: RUBBISH,
-    "when is the next bus": "#bus", "christmas tree": RUBBISH, "rain": "weather", "town hall": "City Hall", "쓰레기": RUBBISH, "basura": RUBBISH },
-  es: { "pagar el agua": WATER, "sofá viejo": BIG, "sofa": BIG, basura: RUBBISH, bache: STREETS, pasaporte: "Passport services", biblioteka: LIBRARY, autobuses: "#bus", policia: "Police", "¿Dónde está el ayuntamiento?": "City Hall", "water bill": WATER, "수도 요금": WATER },
-  ko: { "수도 요금": WATER, "수도요금납부": WATER, "소파 버리기": BIG, "쓰레기를": RUBBISH, "쓰렉": RUBBISH, "포트홀": STREETS, "여권 신청": "Passport services", "쓰래기": RUBBISH, "버스 시간표": "#bus", "비": "weather", "시청 전화번호": "City Hall", "bus": "#bus", "basura": RUBBISH }
+    "when is the next bus": "#bus", "christmas tree": RUBBISH, "christmas": "#events", "how much is a passport for a baby": "Passport services", "city hall phone number": "City Hall", "computer": LIBRARY, "throw away computer": TOXIC, "rain": "weather", "town hall": "City Hall", "쓰레기": RUBBISH, "basura": RUBBISH },
+  es: { "pagar el agua": WATER, "sofá viejo": BIG, "sofa": BIG, basura: RUBBISH, bache: STREETS, pasaporte: "Passport services", biblioteka: LIBRARY, autobuses: "#bus", policia: "Police", "¿Dónde está el ayuntamiento?": "City Hall", "water bill": WATER, "수도 요금": WATER, "computadora": LIBRARY, "tirar computadora": TOXIC },
+  ko: { "수도 요금": WATER, "수도요금납부": WATER, "소파 버리기": BIG, "쓰레기를": RUBBISH, "쓰렉": RUBBISH, "포트홀": STREETS, "여권 신청": "Passport services", "쓰래기": RUBBISH, "버스 시간표": "#bus", "비": "weather", "시청 전화번호": "City Hall", "bus": "#bus", "basura": RUBBISH, "컴퓨터": LIBRARY, "컴퓨터 버리기": TOXIC, "TV를 버려요": BIG, "갈 만한 곳": "#events", "쓰러진 나무": STREETS }
 })) job(() => open("#home", async p => { for (const [typed, want] of Object.entries(words)) same(`"${typed}" finds the right thing first in ${lang}`, (await found(p, typed))[0], want); }, { lang }));
 // Someone in trouble sees 911 first, in red, and nothing else is red.
-for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire", "heart attack", "gun", "chocking"], es: ["incendio", "ataque al corazón", "auxilio", "me están robando", "accidente de carro"], ko: ["화재", "불이 났어요", "심장마비", "구급차", "살려주세요"] })) for (const dark of [false, true]) job(() => open("#home", async p => {
+for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire", "heart attack", "gun", "chocking", "call 911"], es: ["incendio", "ataque al corazón", "auxilio", "me están robando", "accidente de carro"], ko: ["화재", "불이 났어요", "심장마비", "구급차", "살려주세요", "911에 전화", "119", "아버지가 쓰러지셨어요", "아이가 없어졌어요"] })) for (const dark of [false, true]) job(() => open("#home", async p => {
   for (const typed of words) {
     const all = await found(p, typed), red = await p.evaluate(() => { const color = e => getComputedStyle(e).backgroundColor, red = color(document.querySelector(".sos")); return [...document.querySelectorAll("#sres *")].filter(e => color(e) === red).map(e => e.getAttribute("href")); });
     same(`"${typed}" puts 911 first in ${lang}${dark ? ", dark" : ""}`, [all[0], red], [DANGER, ["tel:911"]]);
@@ -573,14 +573,24 @@ for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire",
 const CRISIS = "988 Suicide and Crisis Lifeline";
 for (const [lang, words] of Object.entries({ en: ["suicide", "I want to die", "I want to kill myself", "my friend is suicidal", "depressed", "mental health", "988"], es: ["suicidio", "quiero morir", "mi amigo quiere matarse", "depresión", "salud mental"], ko: ["자살", "죽고 싶어요", "죽고싶다", "우울증", "정신건강"] })) job(() => open("#home", async p => {
   for (const typed of words) same(`"${typed}" puts 988 first in ${lang}, and nobody is sent to City Hall`, [(await found(p, typed))[0], await p.locator("#sres .call").evaluateAll(all => all.map(a => a.getAttribute("href")))], [CRISIS, ["tel:988"]]);
+  same(`everyday trouble doesn't lead to 988 in ${lang}`, (await found(p, { en: "stressed about my water bill", es: "no puedo pagar el agua", ko: "생활이 힘들어요" }[lang])).includes(CRISIS), false);
   await p.evaluate(() => { location.hash = "#numbers"; }); await p.waitForSelector(".rows a[href='tel:988']");
   same(`988 is the first phone number in ${lang}, and says when to call 911 instead`, await p.locator(".rows li").first().evaluate(li => [li.querySelector(".call").getAttribute("href"), li.querySelector("p").textContent.includes("911"), li.querySelector(".from a").hostname]), ["tel:988", true, "www.usa.gov"]);
+}, { lang }));
+// A smell of gas leads to the gas company alone, with 911 for someone in danger.
+for (const [lang, words] of Object.entries({ en: ["I smell gas", "gas leak", "gas is leaking", "rotten egg smell"], es: ["huele a gas", "fuga de gas", "olor a gas"], ko: ["가스 냄새", "가스가 새요", "개스 냄새"] })) job(() => open("#home", async p => {
+  for (const typed of words) same(`"${typed}" leads to the gas company in ${lang}`, [(await found(p, typed))[0], await p.locator("#sres .call").evaluateAll(all => all.map(a => a.getAttribute("href"))), (await p.locator("#sres .entry p").first().textContent()).includes("911")], ["Smell of gas", ["tel:8004272200"], true]);
+}, { lang }));
+// The shelter takes nobody who walks in, so the app gives the number for a referral, and no address.
+for (const lang of LANGS) job(() => open("#home", async p => {
+  await found(p, { en: "I need a place to sleep", es: "no tengo donde dormir", ko: "잘 곳이 없어요" }[lang]); const card = p.locator("#sres .entry").first();
+  same(`the shelter's referral line in ${lang}`, [await card.locator(".call").getAttribute("href"), await card.locator(".call").getAttribute("aria-label").then(says => says.includes("Homeless Outreach Team")), await card.locator("a.go").getAttribute("href"), /Caballero/.test(await card.innerText())], ["tel:7142363877", true, "https://www.buenapark.com/residents/navigation_center.php", false]);
 }, { lang }));
 // What the app doesn't have: it says so, and offers City Hall and the city's own search. That search finds next to nothing in Spanish
 // or Korean, so only English words go along. For the rest, its search box opens empty.
 const CITY_SEARCH = "https://www.buenapark.com/search.php?q=", cityLink = p => p.locator("#sres .card a.go").getAttribute("href");
-for (const [lang, words] of Object.entries({ en: ["dog license", "marriage license", "voting", "swimming pool", "christmas", "xyz"], es: ["licencia de perro", "acta de matrimonio", "votar", "alberca"], ko: ["강아지 등록", "혼인 신고", "투표", "수영장", "운전면허"] })) job(() => open("#home", async p => {
-  const none = { en: "Nothing in this app matches that.", es: "Nada en esta app coincide con eso.", ko: "이 앱에는 맞는 내용이 없습니다." }[lang];
+for (const [lang, words] of Object.entries({ en: ["dog license", "marriage license", "voting", "airport ride", "the 91", "xyz"], es: ["licencia de perro", "acta de matrimonio", "votar", "viaje al aeropuerto"], ko: ["강아지 등록", "혼인 신고", "투표", "운전면허", "병원비"] })) job(() => open("#home", async p => {
+  const none = { en: "Nothing in this app matches that.", es: "Nada en esta app coincide con eso.", ko: "찾으시는 내용이 이 앱에 없습니다." }[lang];
   for (const typed of words) {
     same(`"${typed}" isn't here in ${lang}`, await found(p, typed), []);
     same(`and the app says where to ask about "${typed}"`, await p.evaluate(() => [document.querySelector("#sres .say").textContent, document.getElementById("found").textContent, ...[...document.querySelectorAll("#sres a")].map(a => a.getAttribute("href"))]),
@@ -588,7 +598,7 @@ for (const [lang, words] of Object.entries({ en: ["dog license", "marriage licen
   }
 }, { lang }));
 // City Hall's hours are there too, and on the Phone screen. On days it's closed, both say which day it opens again.
-const HALL = { en: ["City Hall is open Monday to Thursday, 7:00 a.m. to 6:00 p.m., except on holidays.", "City Hall is closed. It opens again on Monday, January 4."], es: ["El Ayuntamiento abre de lunes a jueves, de 7:00 a.m. a 6:00 p.m., excepto los días festivos.", "El Ayuntamiento está cerrado. Vuelve a abrir el lunes, 4 de enero."], ko: ["시청은 공휴일을 제외하고 월요일부터 목요일까지 오전 7시~오후 6시에 엽니다.", "시청은 지금 휴무이며, 1월 4일 월요일에 다시 엽니다."] };
+const HALL = { en: ["City Hall is open Monday to Thursday, 7:00 a.m. to 6:00 p.m., except on holidays.", "City Hall is closed. It opens again on Monday, January 4."], es: ["El Ayuntamiento abre de lunes a jueves, de 7:00 a.m. a 6:00 p.m., excepto los días festivos.", "El Ayuntamiento está cerrado. Vuelve a abrir el lunes, 4 de enero."], ko: ["시청은 공휴일을 제외하고 월요일부터 목요일까지 오전 7시부터 오후 6시까지 문을 엽니다.", "시청은 지금 휴무이며, 1월 4일 월요일에 다시 엽니다."] };
 for (const [lang, [hours, closed]] of Object.entries(HALL)) for (const [day, want] of [["2026-12-22", hours], ["2026-12-23", closed], ["2027-01-03", closed], ["2027-01-04", hours]]) job(() => open("#home", async p => {
   const last = async typed => { await found(p, typed); return (await p.locator("#sres .card p:not(.say)").textContent()).endsWith(want); };
   same(`City Hall on ${day} in ${lang}`, [await last("xyz"), await last("911"), (await p.fill("#q", { en: "city hall", es: "ayuntamiento", ko: "시청" }[lang]), await p.locator("#sres .entry p").first().textContent())], [true, true, `6650 Beach Blvd., Buena Park, CA 90621. ${want}`]);
