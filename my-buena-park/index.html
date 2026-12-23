@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=b4effa8f"></script>
+<script src="cities/buena-park.js?v=3221bbc7"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -698,7 +698,7 @@ const views={
   },
   report(){
     return `<p class="lead">${esc(t("reportLead"))}</p>
-    ${C.report.map(r=>`<details class="q" ${r.emergency?"data-sos open":""}><summary><span>${esc(L(r.label))}</span>${svg("chev")}</summary><div><p>${esc(L(r.action))}</p><div class="acts">${r.phone?callBtn(r.phone,L(r.label)):""}${r.url?goLink(r.url):""}</div>${r.source?from(r.source):""}</div></details>`).join("")}`;
+    ${C.report.map(r=>`<details class="q" ${r.emergency?"data-sos open":""}><summary><span>${esc(L(r.label))}</span>${svg("chev")}</summary><div><p>${esc(L(r.action))}</p><div class="acts">${r.phone?callBtn(r.phone,L(r.label)):""}${r.url?goLink(r.url):""}</div>${r.source?from(r.source,r.checked):""}</div></details>`).join("")}`;
   },
   groups(){
     const needs=[["say","needSay"],["prepare","needPrepare"],["help","needHelp"],["families","needFamilies"],["clubs","needClubs"]];
@@ -795,60 +795,74 @@ const views={
 // English. The words that lead to each thing are its `find`: in the city pack, and here for what every city has.
 const said=k=>({en:T.en[k],es:T.es[k],ko:T.ko[k]}),number=k=>C.numbers.find(n=>n.key===k);
 const OWN=[
-  {label:said("bus"),to:"#bus",find:{en:"bus, bus times, bus schedule, next bus, bus stop, bus route, route, oc bus, octa, public transportation, transit, getting+around",es:"autobús, bus, camión, horario de autobús, próximo+autobús, parada de autobús, parada, ruta, transporte+público, transporte, octa",ko:"버스, 버스 시간, 버스 시간표, 다음+버스, 버스 정류장, 정류장, 버스 노선, 노선, 대중교통, 교통, octa"}},
-  {label:said("trash"),say:()=>trashNews().join(" "),url:C.trash.source,find:{en:"trash day, trash pickup, garbage day, garbage pickup, trash collection, trash holiday, trash delay, trash schedule, trash picked up, holiday schedule",es:"recolección de basura, recolección, día de basura, horario de basura, pasa la basura, recogen la basura, basura días festivos, retraso de basura",ko:"쓰레기 수거, 쓰레기 수거일, 쓰레기 날, 쓰레기 버리는 날, 쓰레기 공휴일, 쓰레기 시간표, 수거일"}},
-  {label:number("library").label,text:C.library.temporary,phone:C.library.phone,to:"#library",link:"hours",find:{en:"library, library hours, library open, library card, library phone, library address, public library",es:"biblioteca, horario de la biblioteca, tarjeta de la biblioteca, biblioteca pública, librería",ko:"도서관, 도서관 시간, 도서관 운영 시간, 도서관 카드, 도서관 휴관, 라이브러리"}},
-  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hall().say}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town hall, call+city, city hall address",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의"}},
-  {label:said("events"),to:"#events",find:{en:"events, city events, news, city news, calendar, things to do, festival, parade, concert, movie, tree+lighting, holiday events, storytime, story+time, kids, kids events, children",es:"eventos, noticias, calendario, qué hacer, festival, desfile, concierto, película, cuentos, eventos para niños, niños",ko:"행사, 이벤트, 소식, 뉴스, 달력, 축제, 페스티벌, 퍼레이드, 콘서트, 공연, 영화, 스토리타임, 어린이 행사, 어린이, 아이"}},
-  {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather alert, weather warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개"}},
-  {label:said("numbers"),to:"#numbers",find:{en:"phone numbers, phone, telephone, who to call, contact",es:"teléfonos, teléfono, números de teléfono, a quién llamar, contacto",ko:"전화번호, 전화, 연락처"}},
+  {label:said("bus"),to:"#bus",find:{en:"bus, bus times, bus schedule, next+bus, bus stop, bus route, route, oc+bus, octa, public transportation, transit, getting+around, buses, bus+pass, bus fare, bus+ticket, without+car, no+car",es:"autobús, bus, camión, horario de autobús, próximo+autobús, parada de autobús, parada, ruta, transporte+público, transporte, octa, autobuses, camiones, buses, pasaje, parada+camión, pasa+camión, boleto+autobús",ko:"버스, 버스 시간, 버스 시간표, 다음+버스, 버스 정류장, 정류장, 버스 노선, 노선, 대중교통, 교통, octa, 버스표, 버스 요금, 정거장, 시내버스, 막차, 첫차"}},
+  {label:said("trash"),say:()=>trashNews().join(" "),url:C.trash.source,find:{en:"trash day, trash pickup, garbage day, garbage pickup, trash collection, trash+holiday, trash+delay, trash+schedule, trash picked up, holiday+schedule, bin day, bins+out, trash+out, trash+truck, garbage+truck, trash+today, trash+tomorrow, trash+christmas, trash+thanksgiving, trash+new+year, trash+late",es:"recolección de basura, recolección, día de basura, horario+basura, pasa la basura, recogen la basura, basura días festivos, retraso+basura, sacar+basura, sacar+botes, camión+basura, basura+hoy, basura+mañana, basura+navidad, basura+año+nuevo, basura+acción+gracias, toca+basura",ko:"쓰레기 수거, 쓰레기 수거일, 쓰레기 날, 쓰레기 버리는 날, 쓰레기+공휴일, 쓰레기+시간표, 수거일, 쓰레기+언제, 쓰레기+요일, 수거+요일, 쓰레기+내놓, 쓰레기차+오는, 쓰레기+오늘, 쓰레기+내일, 쓰레기+크리스마스, 쓰레기+추수감사절, 쓰레기+새해, 쓰레기+명절, 쓰레기+연휴"}},
+  {label:number("library").label,text:C.library.temporary,phone:C.library.phone,to:"#library",link:"hours",find:{en:"library, library hours, library open, library card, library phone, library address, public library, study+room, study, printer, printing, print, copies, copier, scanner, fax, computers, wifi, homework, librarian, reading",es:"biblioteca, horario de la biblioteca, tarjeta de la biblioteca, biblioteca pública, librería, bibliotecas, copias, imprimir, impresora, computadoras, wifi, tarea, estudiar, leer",ko:"도서관, 도서관 시간, 도서관 운영 시간, 도서관 카드, 도서관 휴관, 라이브러리, 복사, 복사기, 프린트, 프린터, 인쇄, 컴퓨터, 와이파이, 공부, 스터디룸, 열람실, 숙제, 사서, 팩스"}},
+  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hall().say}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town+hall, call+city, city hall address, city+open, city+closed, city+hours, city+offices, offices+open, talk+person, talk+someone, real+person, speak+person, live+person, front+desk+city",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad, oficinas+ciudad, abre+ciudad, abren+oficinas, hablar+persona, hablar+alguien, persona+real",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의, 시청 시간, 시청+휴무, 시청+문, 시청+오늘, 상담원, 사람+통화"}},
+  {label:said("events"),to:"#events",find:{en:"events, city events, news, city news, calendar, things+to+do, stuff+to+do, festival, parade, concert, movie, tree+lighting, holiday events, storytime, story+time, kids, kids events, children, weekend, this+weekend, happening, whats+going+on, fun, christmas, santa+claus, santa+visit, see+santa, holiday+lights, halloween, easter, egg+hunt, 4th+july, fourth+july, july+4th, lunar+new+year, fair, celebration",es:"eventos, noticias, calendario, qué hacer, festival, desfile, concierto, película, cuentos, eventos para niños, niños, fin+semana, navidad, santa+claus, halloween, pascua, 4+julio, feria, celebración, divertido, adónde+ir, actividades+niños",ko:"행사, 이벤트, 소식, 뉴스, 달력, 축제, 페스티벌, 퍼레이드, 콘서트, 공연, 영화, 스토리타임, 어린이 행사, 어린이, 아이, 주말, 갈만한, 놀거리, 볼거리, 나들이, 크리스마스, 산타, 할로윈, 부활절, 설날, 추석, 장터, 아이들, 애들, 아이랑"}},
+  {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather+alert, weather+warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog, raining, sunny, windy, umbrella",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina, llover, lloviendo, llueve, nublado",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개, 태풍, 소나기, 우산, 비+오"}},
+  {label:said("numbers"),to:"#numbers",find:{en:"phone numbers, phone, telephone, who to call, contact, directory, city directory, important+numbers, useful+numbers, list+numbers, hotline, city+phone+number",es:"teléfonos, teléfono, números de teléfono, a quién llamar, contacto, directorio, teléfonos+importantes, números+importantes, lista+teléfonos, número+ciudad, teléfono+ciudad",ko:"전화번호, 전화, 연락처, 번호, 시 연락처, 시 전화번호, 전화번호+목록, 연락처+목록, 안내 전화"}},
   {label:said("report"),to:"#report",find:{en:"report a problem, report, problem, issue",es:"reportar un problema, reportar, problema, reporte",ko:"문제 신고, 신고, 문제"}},
-  {label:said("groups"),to:"#groups",find:{en:"civic groups, groups, join a group, organizations, get involved, volunteer",es:"grupos cívicos, grupos, organizaciones, voluntario, voluntariado",ko:"시민 단체, 단체, 모임, 자원봉사, 봉사, 봉사활동"}},
-  {label:said("services"),to:"#services",find:{en:"all services, city services, services",es:"todos los servicios, servicios de la ciudad, servicios",ko:"전체 서비스, 시 서비스, 서비스"}},
-  {label:said("add"),to:"#add",find:{en:"add to home screen, install, install app, download app, app, icon",es:"agregar a la pantalla de inicio, instalar, descargar app, app, ícono",ko:"홈 화면에 추가, 홈 화면, 설치, 앱 설치, 앱 다운로드, 앱, 아이콘"}},
-  {label:said("about"),to:"#about",find:{en:"about this app, who made this app, mistake, wrong information, feedback, privacy",es:"acerca de esta app, quién hizo esta app, error, información incorrecta, privacidad",ko:"앱 정보, 만든+사람, 오류, 잘못된 정보, 틀린 정보, 개인정보"}}
+  {label:said("groups"),to:"#groups",find:{en:"civic groups, groups, join a group, organizations, get involved, volunteer, meet+people, new+people, make+friends, volunteering, volunteers, volunteer+hours, service+hours, donate, donation, donations, help+others, give+back, nonprofit, charity",es:"grupos cívicos, grupos, organizaciones, voluntario, voluntariado, conocer+gente, ayudar, ayudar+comunidad, donar, donación, donaciones, participar, horas+servicio, voluntarios",ko:"시민 단체, 단체, 모임, 자원봉사, 봉사, 봉사활동, 한인회, 한인+단체, 사람+만나, 친목, 봉사 시간, 기부, 기부금, 동네+모임"}},
+  {label:said("services"),to:"#services",find:{en:"all services, city services, services, what+city+offers, city+offers, offers, city+help, new+resident, new+residents, moved, just+moved, moving",es:"todos los servicios, servicios de la ciudad, servicios, ayuda+ciudad, ofrece+ciudad, trámites, trámite, mudar, mudarme, mudé, mudamos, nuevo+residente",ko:"전체 서비스, 시 서비스, 서비스, 이사, 이사+왔, 전입, 시+지원, 시+혜택, 혜택, 써비스"}},
+  {label:said("add"),to:"#add",find:{en:"add to home screen, install, install app, download app, app, icon, save+phone, save+app, bookmark, shortcut, offline",es:"agregar a la pantalla de inicio, instalar, descargar app, app, ícono, guardar, guardar+celular, guardar+app, acceso+directo, marcador, favoritos, bajar+app",ko:"홈 화면에 추가, 홈 화면, 설치, 앱 설치, 앱 다운로드, 앱, 아이콘, 즐겨찾기, 저장, 바로가기, 북마크, 오프라인, 다운로드"}},
+  {label:said("about"),to:"#about",find:{en:"about this app, who made this app, mistake, wrong information, feedback, privacy, official, unofficial, wrong+number, wrong+phone+number, wrong+info, outdated, incorrect, error, my+data, personal+information, developer",es:"acerca de esta app, quién hizo esta app, error, información incorrecta, privacidad, oficial, equivocado, equivocada, número+equivocado, incorrecto, está+mal, datos+personales, información+migra",ko:"앱 정보, 만든+사람, 오류, 잘못된 정보, 틀린 정보, 개인정보, 공식, 비공식, 틀려, 틀렸, 번호+틀, 만들었, 누가+만들, 안전한+앱, 앱+안전, 믿을+수"}}
 ];
 const set=s=>new Set(s.trim().split(/\s+/));
 // Words that say nothing about what's wanted
 const SMALL=set(`a an the of for to in on at by with from near my me i im we you your our it its is are am was be been do does did dont didnt doesnt
   can could would should will how what whats where wheres when whens who whos which why there this that these those and or not no if get got getting
-  need want wants find finding look looking see please about any some out off up down away rid into have has us so just someone something here help friend friends
+  need want wants find finding look looking see please about any some out off up down away rid have has us so just someone something here help friend friends
   el la los las en un una unos unas lo le les de del al con por para sin sobre y e o u que como donde adonde cuando cual cuales quien quienes es son
   esta estan estoy este esto ser hay mi mis su sus se si ni yo nos puedo puede quiero quisiera necesito necesita quiere tengo tiene tener hacer hago
   obtener conseguir encontrar busco buscar ver favor cerca muy mas ya alguien algo aqui ayuda sacar saco amigo amiga
   어떻게 어디 어디서 어디에 어디에서 어디로 언제 누구 누가 무엇 왜 얼마 방법 하는 하기 하려면 하고 싶어요 싶은데 알려주세요 해주세요 주세요 저는 우리
-  내가 저희 또는 그리고 있는 있나요 있어요 되나요 인가요 찾기 찾는 보기 버리기 버리는 버려요 버리려면 관련 뭐 몇 좀 제 저 내 이 그 및 곳 것 수 때 법 등 안 못 다 더 새로 친구`);
+  내가 저희 또는 그리고 있는 있나요 있어요 되나요 인가요 찾기 찾는 보기 버리기 버리는 버려요 버리려면 관련 뭐 몇 좀 제 저 내 이 그 및 곳 것 수 때 법 등 안 못 다 더 새로 친구
+  much many very really still already again also too only than then they them their he she his her him wont cant couldnt hasnt
+  havent wasnt isnt arent ive id theyre hes shes theres because before after while during go going gonna come comes coming came
+  went take takes taking took make makes making made tell told say says said know think let lets put keep keeps try trying lot
+  every each until till since other another such even now ok okay hi hello thanks thank ask might may must anyone somebody
+  mucho mucha muchos muchas todo toda todos todas otro otra otros otras van va voy ir viene vienen dan da dar hace hacen hasta
+  desde entre cuanto cuanta cuantos cuantas cuesta cuestan poner tienen tenemos traer decir dice saber sabe usar ocupo ocupa
+  nesesito nesecito mejor aun todavia acabo acaba ultimo ultima ahora ahorita ora tambien asi pueden debo han pa xq pq q k 지금
+  어떡해 어떻해 어떡하죠 왜이렇게 이렇게 많이 너무 진짜 혹시 여기 거기 저기 이거 그거 여기서 어느 무슨 어딨어요 있는지 하나요 할까요 합니다 알고 궁금해요 빨리 계속 아직 벌써 하는법 넣는 넣기 가는 가야 가려면 오는
+  나와요 나온 해야
+  requirements requirement expensive kind type sort far hope leave month months year years mes meses ano anos casi solamente`);
 // Words that need company: "license" finds the business license, but "dog license" shouldn't
 const WEAK=set(`license licenses permit permits pay payment payments bill bills billing account fee fees rates cost price register registration sign signs
   signup apply application form request requests appointment schedule online website site page app information info start stop open opening close closed
-  hours hour time times day days date today tomorrow week weekend month holiday holidays phone telephone number numbers contact call email address location
+  hours hour time times day days date today tomorrow week weekend holiday holidays phone telephone number numbers contact call email address location
   office center department division service services program programs public city county state local community resident residents street streets road roads
-  area neighborhood house home yard neighbor neighbors car cars vehicle vehicles parking station report reporting problem problems issue issues complaint
-  complain broken damaged damage repair fix new old big large free low work card buy sale rent rental turn check person people child support assistance
+  area neighborhood house home yard neighbor neighbors car cars vehicle vehicles parking station report reporting problem problems issue issues 
+  broken damaged damage repair fix new old big large free low work card buy sale rent rental turn check person people child support assistance
   training basic needs company front desk counter wrong violation illegal medical member join property addition room maintenance outage main break leak
-  meter traffic bed item items leaves gun shelter group groups serve comment speak live video hot cold install renew general green family stop missed watch code codes file reserve daytime
+  meter traffic bed item items leaves gas gun shelter group groups serve comment speak live video hot cold install renew general green family stop missed watch code codes file reserve daytime
   licencia licencias permiso permisos pagar pago pagos cuenta factura recibo tarifas costo precio registrar registro registros documentos inscripcion
   inscribir aplicar aplicacion solicitud solicitar formulario cita horario horarios linea sitio pagina web informacion empezar parar abrir abierto abierta cerrar
-  hora horas dia dias fecha hoy manana semana mes festivo festivos telefono telefonos numero numeros contactar contacto llamar correo direccion oficina centro
+  hora horas dia dias fecha hoy manana semana festivo festivos telefono telefonos numero numeros contactar contacto llamar correo direccion oficina centro
   departamento servicio servicios programa programas publico publica publicos publicas ciudad condado municipal local comunidad comunitario comunitarios residente
   residentes calle calles camino barrio casa yarda vecino vecinos carro carros coche vehiculo vehiculos estacionamiento estacion reportar reporte problema
-  problemas queja roto rota danada reparar arreglar nuevo nueva viejo vieja grande grandes gratis alta baja trabajar tarjeta comprar persona personas medica
+  problemas roto rota danada reparar arreglar nuevo nueva viejo vieja grande grandes gratis alta baja trabajar tarjeta comprar persona personas medica
   medico infraccion compania fuga corte refugio albergue actas instalar grupo grupos emergencias senal tiempo pasa pasan paso pasaron recogen recogieron codigo renovar
   objeto objetos hojas cosa cosas articulo articulos viejos viejas
   면허 라이선스 라이센스 허가 퍼밋 요금 납부 계좌 비용 등록 신청 접수 양식 예약 시간 시간표 일정 스케줄 온라인 웹사이트 홈페이지 사이트 페이지 앱 정보 안내 문의
   시작 중지 영업 운영 날 날짜 오늘 내일 주말 공휴일 휴일 휴관 전화 전화번호 번호 연락처 주소 위치 사무실 센터 부서 서비스 프로그램 공공 시 도시 카운티 지역 커뮤니티
   주민 거리 도로 길 동네 집 주택 마당 이웃 이웃집 차 차량 자동차 주차 주차장 신고 문제 고장 고장난 파손 보수 수리 큰 무료 카드 사람 불법 무단 위반 의료 교통 검사
-  갱신 발급 연장 관리 시설 지원 교육 활동 회사 업체 계획 참여 공사 건물 보호소 쉼터 쉘터 단체 고지서 청구서 개통 제거 기록 병원 설치 물질 틀린 잘못된 상황 검색 코드`);
+  갱신 발급 연장 가스 관리 시설 지원 교육 활동 회사 업체 계획 참여 공사 건물 보호소 쉼터 쉘터 단체 고지서 청구서 개통 제거 기록 병원 설치 물질 틀린 잘못된 상황 검색 코드
+  into drugs drogas venta ventas descompuesto descompuesta español`);
 // Common words for things this app doesn't have, which look like words it knows
-const OTHER=set(`park parks cat cats rat rats medi gas pest pests insect insects garage garages flight cal concern concerns concerned concept convert converter concrete addiction addict
-  fuegos voto votos vote gato gatos 개 벌 술 약 쥐 시민권 영주권 주사기 어린이집 자동차 필요`);
+const OTHER=set(`park parks cat cats rat rats medi pest pests insect insects garage garages flight cal concern concerns concerned concept convert converter concrete addiction addict
+  fuegos voto votos vote gato gatos 개 벌 술 약 쥐 시민권 영주권 주사기 어린이집 자동차 필요
+  guard guards airport aeropuerto 공항 파티 wheels fireworks scan fingerprint fingerprints huellas 지문 church churches christian iglesia cristiana 교회`);
 const KOREAN=/^\p{sc=Hangul}+$/u,CITY=new RegExp([...Object.values(C.name),...C.alsoCalled].join("|").toLowerCase(),"g");
 // Korean, letter by letter, the way it's typed: 쓰렉, on the way to 쓰레기, is ㅆㅡㄹㅔㄱ.
 const FIRST=[..."ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"],MIDDLE="ㅏ,ㅐ,ㅑ,ㅒ,ㅓ,ㅔ,ㅕ,ㅖ,ㅗ,ㅗㅏ,ㅗㅐ,ㅗㅣ,ㅛ,ㅜ,ㅜㅓ,ㅜㅔ,ㅜㅣ,ㅠ,ㅡ,ㅡㅣ,ㅣ".split(","),LAST=",ㄱ,ㄲ,ㄱㅅ,ㄴ,ㄴㅈ,ㄴㅎ,ㄷ,ㄹ,ㄹㄱ,ㄹㅁ,ㄹㅂ,ㄹㅅ,ㄹㅌ,ㄹㅍ,ㄹㅎ,ㅁ,ㅂ,ㅂㅅ,ㅅ,ㅆ,ㅇ,ㅈ,ㅊ,ㅋ,ㅌ,ㅍ,ㅎ".split(",");
-const letters=w=>w.replace(/[가-힣]/g,c=>{const n=c.charCodeAt(0)-0xac00;return FIRST[Math.floor(n/588)]+MIDDLE[Math.floor(n/28)%21]+LAST[n%28]});
+const remember=make=>{const had=new Map();return (w,l="")=>{const key=l+w;if(!had.has(key))had.set(key,make(w,l));return had.get(key)}}; // works each thing out once
+const letters=remember(w=>w.replace(/[가-힣]/g,c=>{const n=c.charCodeAt(0)-0xac00;return FIRST[Math.floor(n/588)]+MIDDLE[Math.floor(n/28)%21]+LAST[n%28]}));
 // Letters that sound the same are easy to mix up: ㅐ and ㅔ, one S or two, and in Spanish, B and V, or S, C, and Z
-const ALIKE={ko:[[/ㅐ|ㅖ|ㅒ/g,"ㅔ"]],en:[[/([^aeiou])\1/g,"$1"]],es:[[/ch/g,"ĉ"],[/h/g,""],[/ll/g,"y"],[/v/g,"b"],[/z|c(?=[ei])/g,"s"],[/g(?=[ei])/g,"j"],[/qu|c/g,"k"],[/([^aeiou])\1/g,"$1"]]};
-const heard=(w,l)=>ALIKE[l].reduce((x,[from,to])=>x.replace(from,to),letters(w));
+const ALIKE={ko:[[/ㅐ|ㅖ|ㅒ/g,"ㅔ"]],en:[[/([^aeiou])\1/g,"$1"]],es:[[/n(?=[pb])/g,"m"],[/ch/g,"ĉ"],[/h/g,""],[/ll/g,"y"],[/v/g,"b"],[/z|c(?=[ei])/g,"s"],[/g(?=[ei])/g,"j"],[/qu|c/g,"k"],[/([^aeiou])\1/g,"$1"]]};
+const ear=w=>KOREAN.test(w)?"ko":lang==="es"?"es":"en"; // whose spelling a word goes by
+const heard=remember((w,l)=>ALIKE[l].reduce((x,[from,to])=>x.replace(from,to),letters(w)));
 // A word without its ending, so "inspectors" and "inspections" are the same, and "autobuses" is "autobus"
 const one=w=>w.replace(/ies$/,"y").replace(/([^su])s$/,"$1");
 const stem=w=>[[/[aeo]$/,3],[/(ing|ed|er|or|ion|ar|ir)$/,5]].reduce((x,[end,least])=>{const cut=x.replace(end,"");return cut.length<least?x:cut},one(w));
@@ -867,19 +881,22 @@ function slips(a,b){
 }
 // Is one a typing mistake for the other? Endings don't count, because "cooking" is only one letter away from "choking." A short word
 // is let through only when two letters traded places, or when one was added or dropped before the same ending ("recyling").
+const trunk=remember((w,l)=>heard(one(w).replace(/(ing|ed|er|or|ion|ar|ir)$/,""),l));
 function mistyped(typed,word,l){
-  const [a,b]=[typed,word].map(w=>heard(one(w).replace(/(ing|ed|er|or|ion|ar|ir)$/,""),l)),size=a.length,swapped=size===b.length&&[...a].sort().join()===[...b].sort().join();
-  const near=size>4&&typed.length>7&&size!==b.length&&typed.length-size===word.length-b.length;
-  return size>3&&a[0]===b[0]&&slips(a,b)<=(l==="ko"?(size>11?2:size>7?1:0):size>9?2:size>6||size>5&&b.length>size||size>4&&swapped||near?1:0);
+  const a=trunk(typed,l),b=trunk(word,l),size=a.length,longer=b.length-size;
+  if(size<4||a[0]!==b[0]||Math.abs(longer)>2)return false;
+  const swapped=!longer&&[...a].sort().join()===[...b].sort().join(),near=longer&&size>4&&typed.length>7&&typed.length-size===word.length-b.length;
+  const allowed=l==="ko"?(size>11?2:size>7||size>6&&longer>0?1:0):size>9||size>8&&longer?2:size>6||size>5&&longer>0||size>4&&swapped||near?1:0;
+  return a===b||allowed>0&&slips(a,b)<=allowed;
 }
 // Everything that can be found, and every word that finds something, by language. Made the first time someone searches.
-let things;const WORDS={en:new Set(),es:new Set(),ko:new Set()};
+let things;const WORDS={en:new Set(),es:new Set(),ko:new Set()},isKnown=w=>Object.values(WORDS).some(known=>known.has(w));
 function makeThings(){
   things=[...OWN,{...C.transit.station,to:"#transit"},...C.services,...C.report,...C.groups,...C.numbers].filter(x=>x.find).map(x=>{
     const phrases=Object.keys(WORDS).flatMap(l=>[x.name&&(x.name[l]??x.name).replace(/\(.*\)/,""),...x.find[l].split(",")].filter(Boolean).map(p=>{
       const all=wordsIn(p.toLowerCase().replace(CITY," ")),words=all.filter(w=>!SMALL.has(w));
-      const list=words.length?words:all;list.forEach(w=>WORDS[l].add(w));
-      return {words:list,together:p.includes("+")};
+      const together=p.includes("+"),list=together||!words.length?all:words;list.forEach(w=>WORDS[l].add(w));
+      return {words:list,together};
     }));
     return {x,phrases,words:new Set(phrases.flatMap(p=>p.together?[]:p.words))};
   });
@@ -889,46 +906,50 @@ function makeThings(){
 const ENDINGS="은는이가을를의에로으와과도만서게께고며면지기요다나니까하해할합했한되돼된될됩있싶어아여줘주세시데인입습죠님좀들랑";
 function pick(word){
   const known=w=>WORDS.ko.has(w)||SMALL.has(w)||OTHER.has(w),ending=w=>[...w].every(c=>ENDINGS.includes(c)),found=[];let left="";
-  if(known(word))return [word];
-  if(known(word[0])&&ending(word.slice(1)))return [word[0]];
+  for(let n=word.length;n;n--)if(ending(word.slice(n))&&known(word.slice(0,n)))return [word.slice(0,n)];
+  if([...WORDS.ko].some(w=>w.length>1&&(heard(w,"ko")===heard(word,"ko")||mistyped(word,w,"ko"))))return [word]; // spelled by ear, or a typing mistake
   const keep=()=>{if(left&&!ending(left))found.push(left);left=""};
   for(let i=0,n;i<word.length;i+=n){
     for(n=word.length-i;n>1&&!known(word.substr(i,n));)n--;
     if(n>1){keep();found.push(word.substr(i,n))}else left+=word[i];
   }
   keep();
-  return found.some(w=>w.length>1)?found.filter(w=>w.length>1):found;
+  return found.some(w=>w.length>1)?found.filter(w=>w.length>1||WORDS.ko.has(w)):found;
 }
-// The known words that a typed one stands for: the same word, one that sounds the same, another form of it, the beginning of
-// one, or one with a small typing mistake. The first of these that finds anything is used, and the app's language comes first.
+// The known words that a typed one stands for: the same word, another form of it, one that it's the beginning of while it's being
+// typed, or one that sounds or looks nearly the same. The first of these that finds anything is used, and the app's language comes first.
 function meant(typed,unfinished){
-  if(OTHER.has(typed))return [];
-  const l=KOREAN.test(typed)?"ko":lang==="es"?"es":"en",mine=[...WORDS[l]],rest=Object.keys(WORDS).filter(x=>x!==l).flatMap(x=>[...WORDS[x]]);
-  const spelled=letters(typed),size=spelled.length,begins=w=>letters(w).startsWith(spelled);
-  for(const [list,test] of [[mine,w=>w===typed],[rest,w=>w===typed],[mine,w=>size>3&&heard(w,l)===heard(typed,l)],[mine,w=>stem(w)===stem(typed)],
-    [mine,w=>size>=(unfinished?2:4)&&begins(w)],[rest,w=>one(w)===one(typed)],[rest,w=>size>4&&begins(w)],[mine,w=>mistyped(typed,w,l)]]){
+  if(OTHER.has(typed))return isKnown(typed)?[typed]:[];
+  const l=ear(typed),mine=[...WORDS[l]],rest=Object.keys(WORDS).filter(x=>x!==l).flatMap(x=>[...WORDS[x]]);
+  const spelled=letters(typed),size=spelled.length,begins=w=>unfinished&&!/\d/.test(typed)&&letters(w).startsWith(spelled); // the 91 is a freeway, not the beginning of 911
+  for(const [list,test] of [[mine,w=>w===typed],[rest,w=>w===typed],[mine,w=>stem(w)===stem(typed)],[mine,w=>size>1&&begins(w)],
+    [rest,w=>one(w)===one(typed)],[rest,w=>size>4&&begins(w)],[mine,w=>mistyped(typed,w,l)]]){
     const found=list.filter(test);if(found.length)return found;
   }
   return [];
 }
-// What matches, best first: null when nothing has been typed yet, or only the start of a word or a question
+// What matches, best first: null when nothing has been typed yet, or only the start of a word or a question.
+// One word that points to something is enough. Words like "license" count only when everything typed fits, small words only as part
+// of a phrase, and words the app doesn't know not at all. Words about something else ("park") count against.
 function search(typed){
   if(!things)makeThings();
-  const all=wordsIn(typed.toLowerCase().replace(CITY," ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),chosen=all.filter(w=>!SMALL.has(w)),unfinished=!/\s$/.test(typed);
-  // "Help me" and "Where is" have only small words. The first goes by the one that's in a list. The second waits for more.
-  const plain=all.filter(w=>Object.values(WORDS).some(known=>known.has(w)));
-  const words=(chosen.length?chosen:plain.length?plain:all.length===1?all:[]).map((w,i,list)=>{const means=meant(w,unfinished&&i===list.length-1);return {w,means,weight:(means.length?means:[w]).every(x=>WEAK.has(x))?.25:1}});
+  const all=wordsIn(typed.toLowerCase().replace(CITY," ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),unfinished=!/\s$/.test(typed);
+  const sounds=new Set([...SMALL].map(w=>heard(w,ear(w)))); // small words spelled by ear: aser, kiero
+  const words=all.map((w,i)=>{
+    const small=all.length>1&&(SMALL.has(w)||sounds.has(heard(w,ear(w)))&&!isKnown(w)),means=small?[w]:meant(w,unfinished&&i===all.length-1);
+    return {w,small,means,weight:small?0:OTHER.has(w)?1:!means.length?0:means.every(x=>WEAK.has(x))?.25:1};
+  });
   const last=words[words.length-1];
-  if(last&&!last.means.length&&(SMALL.has(last.w)||unfinished&&letters(last.w).length<3))words.pop();
-  if(!words.length)return null;
-  const sum=list=>list.reduce((n,w)=>n+w.weight,0),urgent=x=>x.emergency?2:x.first?1:0,hits=[];
+  if(last&&!last.means.length&&(SMALL.has(last.w)||unfinished&&!/\d/.test(last.w)&&letters(last.w).length<3))words.pop();
+  const main=words.filter(w=>!w.small),sum=list=>list.reduce((n,w)=>n+w.weight,0),urgent=x=>x.emergency?2:x.first?1:0,hits=[];
   for(const {x,phrases,words:own} of things){
     const full=phrases.filter(p=>p.words.every(k=>words.some(w=>w.means.includes(k)))),mine=new Set([...own,...full.flatMap(p=>p.words)]);
-    const got=words.filter(w=>w.means.some(k=>mine.has(k)));
-    if(got.length<words.length&&!got.some(w=>w.weight===1))continue;
-    hits.push({x,share:sum(got)/sum(words),exact:full.some(p=>words.every(w=>w.means.some(k=>p.words.includes(k))))});
+    const got=main.filter(w=>w.means.some(k=>mine.has(k))),against=main.filter(w=>OTHER.has(w.w)&&!got.includes(w)).length;
+    if(!full.some(p=>p.words.length>1||!main.length)&&!got.some(w=>w.weight===1)&&(!got.length||got.length<main.length)||against&&sum(got)<=against)continue;
+    hits.push({x,share:sum(got)/(sum(main)||1),exact:full.some(p=>main.every(w=>!w.weight||w.means.some(k=>p.words.includes(k))))});
   }
-  const least=hits.some(h=>h.exact)?1:Math.max(.5,.6*Math.max(...hits.map(h=>h.share)));
+  if(!main.length&&!hits.length)return null; // "Where is" waits for more, and "Help me" finds 911
+  const least=hits.some(h=>h.exact)?1:.6*Math.max(...hits.map(h=>h.share));
   // 911 comes first when someone types what it's for, because the fire department's everyday number would be on top otherwise.
   // After it comes the crisis line, 988.
   return hits.filter(h=>h.share>=least).sort((a,b)=>b.exact-a.exact||urgent(b.x)-urgent(a.x)||b.share-a.share).slice(0,6).map(h=>h.x);
