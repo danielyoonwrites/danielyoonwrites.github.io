@@ -64,7 +64,7 @@
 - Why: with documents and notes, lists fill up with things nobody wants. It asks once, and "Keep it" is the dark button. A chapter is still only taken out, and can be put back.
 
 ### December 23, 2026: a real-looking typewriter on every screen (Dan's choice)
-- Dan, after trying the cover and the novel's page on his phone: "the app is ugly but it works."
+- Dan, after trying the cover and the novel's page: "the app is ugly but it works."
 - Claude's own reading of why: the typewriters were flat shapes in dull colors (grey, teal, mustard), and the novel's page looked like a settings menu.
 - Claude drew three looks as pictures: A, a real typewriter; B, a clothbound book, a diary and loose pages on a desk; C, big words on bold colors. Claude's pick was A, because it's the feel Dan asked for from the start ("keep the typewriter feel"). Dan: "A, the typewriter."
 - The typewriter is drawn in 3D by a program in this folder, because the photo collections (Wikimedia Commons, Unsplash, Openverse, Flickr) turned Claude's programs away, and a drawing of our own has no license to follow and can be painted three colors.
