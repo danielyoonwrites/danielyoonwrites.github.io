@@ -5,7 +5,7 @@
 - Not seen yet: real posters (that site is blocked here), a real phone, Safari, the daily run on GitHub, Movie of the Night's Terms & Conditions, TMDB's live pages.
 
 ## Waiting on Dan
-1. A free TMDB account and its "API Read Access Token." Without it the page has no age ratings and shows nothing.
+1. TMDB's answer to his question: does the free key fit a free public page that may earn money later? He stopped at the box that certifies personal use (`DECISIONS.md`, December 23). Then its "API Read Access Token." Without it the page has no age ratings and shows nothing.
 2. Later: who reads the notes before they show, whether people sign in to write one, the name.
 
 ## Before the pull request

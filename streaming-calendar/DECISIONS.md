@@ -43,3 +43,8 @@ Dan: "i don't know about the generic look and color." Two new looks were drawn f
 - Dan: "i would like the site to make money in the future." Not decided: free for now, or paid from the start.
 - Costs, seen in search results only: TMDB staff say a published app may use the free key while it earns nothing, and that "as soon as you decide to earn some revenue" it needs the commercial plan, $149 a month. Its API terms also count intended use. Movie of the Night allows commercial use on every plan, the free one too. Watchmode's paid plans start at $349 a month.
 - So: no ads, affiliate links or fees on this page before TMDB's paid plan is in place.
+
+## December 23, 2026: free for now
+- Dan's answer to "A, free for now" (Claude's pick) or "B, built to earn from the start": "ok lets do that." Turned down: paying TMDB $149 a month before anyone uses it.
+- The test: about 10 parents try it for two weeks. If several come back without a reminder, money is worth another look.
+- Before he checks TMDB's box ("exclusively for personal, non-commercial purposes"), he asks TMDB whether a free public page fits, since he may want to earn from it later.
