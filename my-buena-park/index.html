@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=8b86012d"></script>
+<script src="cities/buena-park.js?v=112b0fde"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -388,7 +388,10 @@ const from=(u,day=C.checked)=>`<p class="from">${esc(t("from"))}: <a href="${esc
 const icon=(k,color)=>`<span class="ic" style="--c:${color}">${svg(k)}</span>`;
 const longDate=d=>d.toLocaleDateString(loc(),{weekday:"long",month:"long",day:"numeric"});
 // When someone can reach City Hall: its hours, or the day it opens again after a holiday
-const hallHours=()=>{const c=C.cityHall.closed.find(c=>today()>=parse(c.from)&&today()<parse(c.opens));return c?T[lang].hallClosed(longDate(parse(c.opens))):L(C.cityHall.hours)};
+const hall=()=>{
+  const {hours,hoursSource,closed}=C.cityHall,now=closed.find(c=>today()>=parse(c.from)&&today()<parse(c.opens));
+  return now?{say:T[lang].hallClosed(longDate(parse(now.opens))),source:now.source}:{say:L(hours),source:hoursSource};
+};
 // Its name in the chosen language, with the English one under it when its page is in English
 const named=n=>`<b>${esc(L(n))}</b>${n.en&&L(n)!==n.en?`<span class="also" lang="en">${esc(n.en)}</span>`:""}`;
 // One thing, and what to do about it: in the lists of services and groups, and in what a search finds
@@ -687,7 +690,7 @@ const views={
   },
   numbers(){
     return `<p class="lead">${esc(t("numbersLead"))}</p>
-    <ul class="rows">${C.numbers.map(n=>`<li><div class="row"><b>${esc(L(n.label))}</b>${callBtn(n.phone,L(n.label))}</div>${from(n.source)}</li>`).join("")}</ul>
+    <ul class="rows">${C.numbers.map(n=>`<li><div class="row"><b>${esc(L(n.label))}</b>${callBtn(n.phone,L(n.label))}</div>${n.key==="cityHall"?`<p>${esc(hall().say)}</p>${from(hall().source,C.cityHall.checked)}`:from(n.source)}</li>`).join("")}</ul>
     ${section(t("fire"),`<ul class="rows">${C.fireStations.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>${from("https://www.buenapark.com/city_departments/fire_services.php")}`)}`;
   },
   report(){
@@ -792,7 +795,7 @@ const OWN=[
   {label:said("bus"),to:"#bus",find:{en:"bus, bus times, bus schedule, next bus, bus stop, bus route, route, oc bus, octa, public transportation, transit, getting+around",es:"autobús, bus, camión, horario de autobús, próximo+autobús, parada de autobús, parada, ruta, transporte+público, transporte, octa",ko:"버스, 버스 시간, 버스 시간표, 다음+버스, 버스 정류장, 정류장, 버스 노선, 노선, 대중교통, 교통, octa"}},
   {label:said("trash"),say:()=>trashNews().join(" "),url:C.trash.source,find:{en:"trash day, trash pickup, garbage day, garbage pickup, trash collection, trash holiday, trash delay, trash schedule, trash picked up, holiday schedule",es:"recolección de basura, recolección, día de basura, horario de basura, pasa la basura, recogen la basura, basura días festivos, retraso de basura",ko:"쓰레기 수거, 쓰레기 수거일, 쓰레기 날, 쓰레기 버리는 날, 쓰레기 공휴일, 쓰레기 시간표, 수거일"}},
   {label:number("library").label,text:C.library.temporary,phone:C.library.phone,to:"#library",link:"hours",find:{en:"library, library hours, library open, library card, library phone, library address, public library",es:"biblioteca, horario de la biblioteca, tarjeta de la biblioteca, biblioteca pública, librería",ko:"도서관, 도서관 시간, 도서관 운영 시간, 도서관 카드, 도서관 휴관, 라이브러리"}},
-  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hallHours()}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town hall, call+city, city hall address",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의"}},
+  {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hall().say}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town hall, call+city, city hall address",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의"}},
   {label:said("events"),to:"#events",find:{en:"events, city events, news, city news, calendar, things to do, festival, parade, concert, movie, tree+lighting, holiday events, storytime, story+time, kids, kids events, children",es:"eventos, noticias, calendario, qué hacer, festival, desfile, concierto, película, cuentos, eventos para niños, niños",ko:"행사, 이벤트, 소식, 뉴스, 달력, 축제, 페스티벌, 퍼레이드, 콘서트, 공연, 영화, 스토리타임, 어린이 행사, 어린이, 아이"}},
   {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather alert, weather warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개"}},
   {label:said("numbers"),to:"#numbers",find:{en:"phone numbers, phone, telephone, who to call, contact",es:"teléfonos, teléfono, números de teléfono, a quién llamar, contacto",ko:"전화번호, 전화, 연락처"}},
@@ -930,7 +933,7 @@ let asked=""; // what's in the search box
 const forCity=()=>lang==="es"||/\p{sc=Hangul}/u.test(asked)?"":encodeURIComponent(asked.trim());
 function showResults(){
   const hits=search(asked),none=!hits?.length;
-  $("sres").innerHTML=!hits?"":section(t("results"),`${none?"":`<ul class="rows">${hits.map(entry).join("")}</ul>`}<div class="card">${none?`<p class="say">${esc(t("noResults"))}</p>`:""}<p>${esc(t(none?"noneHelp":"moreHelp"))} ${esc(hallHours())}</p>
+  $("sres").innerHTML=!hits?"":section(t("results"),`${none?"":`<ul class="rows">${hits.map(entry).join("")}</ul>`}<div class="card">${none?`<p class="say">${esc(t("noResults"))}</p>`:""}<p>${esc(t(none?"noneHelp":"moreHelp"))} ${esc(hall().say)}</p>
     <div class="acts">${callBtn(C.cityHall.phone,L(number("cityHall").label))}${goLink(C.cityHall.search+forCity(),t("citySearch"))}</div></div>`);
   $("found").textContent=!hits?"":none?t("noResults"):T[lang].found(hits.length); // a screen reader says this instead of the whole list
 }
