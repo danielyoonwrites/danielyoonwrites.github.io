@@ -553,12 +553,14 @@ job(() => open("#bus", async p => {
 
 // ---- Search on Home. `found` types something and gives back what shows, in order: by its English name in the city pack, or by
 // where it leads for the app's own screens.
-const found = (p, typed) => p.evaluate(typed => {
+const foundAll = (p, list) => p.evaluate(list => {
   const c = CITY_PACKS["buena-park"], box = document.getElementById("q"), names = {}, pages = { [c.trash.source]: "trash pickup", [c.weather.page]: "weather" };
   for (const x of [...c.services, ...c.report, ...c.groups, ...c.numbers, c.transit.station]) for (const n of [x.name || x.label]) for (const shown of typeof n === "string" ? [n] : Object.values(n)) names[shown] = n.en || n;
-  box.value = typed; box.dispatchEvent(new Event("input", { bubbles: true }));
-  return [...document.querySelectorAll("#sres .entry")].map(e => { const go = e.querySelector("a.go")?.getAttribute("href"); return names[e.querySelector("b").textContent] || pages[go] || go; });
-}, typed);
+  return list.map(typed => {
+    box.value = typed; box.dispatchEvent(new Event("input", { bubbles: true }));
+    return [...document.querySelectorAll("#sres .entry")].map(e => { const go = e.querySelector("a.go")?.getAttribute("href"); return names[e.querySelector("b").textContent] || pages[go] || go; });
+  });
+}, list), found = async (p, typed) => (await foundAll(p, [typed]))[0];
 const BIG = "Large items to throw away", RUBBISH = "Trash and recycling", WATER = "Water bill", STREETS = "Street, sidewalk, or daytime water problem", LIBRARY = "Buena Park Library", TOXIC = "Household hazardous waste hotline (county)", DANGER = "Someone is in danger, or there is a fire or crime happening now",
   LEAK = "Water leak or main break after hours", OVER = "Suspicious activity or a crime that is over", HELP = "Friendly Center", SHELTER = "Buena Park Navigation Center", PROPERTY = "Property problem, such as junk, overgrowth, or a code violation";
 for (const [lang, words] of Object.entries({
@@ -651,7 +653,7 @@ job(() => open("#home", async p => {
 // Every word in the lists finds what it's listed for. Something with no words of its own has a twin that has them. The words for 911,
 // 988, and a smell of gas work inside a sentence too, except a few that say too little there, like "gas" and "help." In a phrase, WHO
 // stands for "mom," "he," "somebody," and so on: a different one is tried each time, and all of them with one phrase.
-const AROUND = { en: ["% in my house", "my neighbor %", "% what do I do"], es: ["% en mi casa", "mi vecino %", "% qué hago"], ko: ["집에서 %", "이웃이 %", "% 어떡해요"] }, ALONE = ["help", "help+now", "gun", "gas", "cant+go+on", "ayuda", "ayúdame", "ayúdeme", "ayúdenme", "가스", "힘들", "도움", "도와줘", "도와줘요", "도와주세요", "화상", "estrés", "스트레스"];
+const AROUND = { en: ["% in my house", "my neighbor %", "% what do I do"], es: ["% en mi casa", "mi vecino %", "% qué hago"], ko: ["집에서 %", "이웃이 %", "% 어떡해요"] }, ALONE = ["help", "help+now", "gun", "gas", "cant+go+on", "ayuda", "ayude", "ayúdame", "ayúdeme", "ayúdenme", "가스", "힘들", "도움", "도와줘", "도와줘요", "도와주세요", "화상", "estrés", "스트레스"];
 for (const lang of LANGS) job(async () => {
   const own = [...(await read("index.html")).matchAll(/\{label:(?:said|number)\("(\w+)"\)[^\n]*?(?:to:"(#\w+)"[^\n]*?)?find:\{en:"([^"]*)",es:"([^"]*)",ko:"([^"]*)"\}/g)].map(([, key, to, ...words]) => ({ id: { library: LIBRARY, cityHall: "City Hall", trash: "trash pickup", weather: "weather" }[key] || to, words: words[LANGS.indexOf(lang)] }));
   const who = (await read("index.html")).match(/const WHO=\{[^}]*\}/)[0].match(new RegExp(lang + ":`([^`]*)`"))[1].split(/\s+/);
@@ -677,9 +679,11 @@ job(() => open("#home", async p => same("nothing is left out of search", await p
 const SENTENCES = JSON.parse(await read("tests/searches.json"));
 for (const lang of LANGS) job(() => open("#home", async p => {
   const calls = list => p.evaluate(list => { const box = document.getElementById("q"); return list.map(typed => { box.value = typed; box.dispatchEvent(new Event("input", { bubbles: true })); return [...document.querySelectorAll("#sres .entry .call")].map(a => a.getAttribute("href")); }); }, list);
-  const { trouble, everyday } = SENTENCES[lang], first = await calls(trouble), shown = await calls(everyday);
+  const { trouble, everyday, first: right } = SENTENCES[lang], first = await calls(trouble), shown = await calls(everyday);
   same(`every sentence from someone in trouble leads to help in ${lang}`, trouble.filter((_, i) => !["tel:911", "tel:988", "tel:8004272200"].includes(first[i][0])), []);
   same(`no everyday sentence leads to 911 or 988 in ${lang}`, everyday.filter((_, i) => shown[i].some(to => to === "tel:911" || to === "tel:988")), []);
+  const asked = Object.entries(right).flatMap(([thing, list]) => list.map(typed => [typed, thing])), got = await foundAll(p, asked.map(([typed]) => typed)); // "" is for things that the app doesn't have
+  same(`every realistic search finds the right thing first in ${lang}`, asked.flatMap(([typed, thing], i) => (got[i][0] || "") === thing ? [] : [`${typed} > ${got[i][0]}`]), []);
 }, { lang }));
 // An older iPhone can't read a page's code at all if it has a "lookbehind" in it, and the app would stay blank.
 job(async () => { for (const file of ["index.html", "sw.js", "cities/buena-park.js"]) check(`${file} has no lookbehind`, !/\(\?<[=!]/.test(await read(file))); });
