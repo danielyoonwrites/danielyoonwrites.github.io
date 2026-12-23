@@ -28,3 +28,13 @@ The working name, the airport-sign look, the eight services, best rated first, o
 
 ## December 23, 2026: the airport look goes
 Dan: "i don't know about the generic look and color." Two new looks were drawn for him to choose between, from the design notes in his wiki: Korean patchwork (jogakbo) and Quiet.
+
+## December 23, 2026: the look is Quiet
+- Dan's choice: "b", from two mock-ups. Turned down: Korean patchwork, which Claude had recommended.
+- Thrown away: the airport look, the calendar as the main screen, titles for grown-ups, the movies/shows filter.
+- Changed from the mock-up: the sentence said "any age," which could read as "right for any age" while PG titles were in it. It says "the family" now. Claude also added "See all" with a search, because swiping through every title one by one is slow.
+- The page goes first, then the notes, so no note button shows until notes work.
+
+## December 23, 2026: no official age rating, no showing
+- Claude's rule, because a guess here could put a grown-up cartoon in front of a child. The feed has no ratings, and its family and animation tags include *Black Butler* and *Blue Eye Samurai*.
+- Ratings come from TMDB by title number. Turned down: Apple's store lookup, which gave nothing for movies, refused some requests, and matches only by name.

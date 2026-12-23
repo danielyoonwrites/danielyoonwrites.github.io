@@ -1,4 +1,4 @@
-// The streaming calendar's check. From the repository folder: node streaming-calendar/tests/check.mjs
+// The check for "What can the kids watch?" From the repository folder: node streaming-calendar/tests/check.mjs
 // It needs Playwright (it's in Claude's cloud sessions). It asks the API for nothing.
 // Add a folder's path after the command to also save screenshots there.
 import { createRequire } from 'node:module';
@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
-import { comingDay, lastDay, isRolling, isSports, together, share, overdue, putIn } from '../scripts/update.mjs';
+import { comingDay, lastDay, isRolling, isSports, maybeForKids, together, share, overdue, putIn, strictest, ratingIn, isStale, addAges } from '../scripts/update.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -44,6 +44,24 @@ const long = { checked: {}, items: Array.from({ length: 30 }, (_, n) => ({ id: S
 let kept = false; try { putIn(long, 'leaving', 'hulu', [], noon); } catch { kept = long.items.length === 30 && !long.checked.hulu; }
 check('an empty answer doesn’t wipe a long list', kept);
 
+check('a crime drama isn’t kept', !maybeForKids({ genres: g('crime', 'drama') }) && maybeForKids({ genres: g('family') }));
+
+/* ---------- age ratings (TMDB isn't asked: these answers have the shape its docs give) ---------- */
+check('the strictest rating counts', strictest(['G', 'PG-13', 'PG']) === 'PG-13' && strictest(['TV-Y7-FV']) === 'TV-Y7' && strictest(['NR', '', undefined]) === null);
+check('a movie’s American rating', ratingIn({ results: [{ iso_3166_1: 'DE', release_dates: [{ certification: '6' }] }, { iso_3166_1: 'US', release_dates: [{ certification: '' }, { certification: 'PG' }] }] }) === 'PG');
+check('a show’s American rating', ratingIn({ results: [{ iso_3166_1: 'US', rating: 'TV-Y' }, { iso_3166_1: 'GB', rating: 'U' }] }) === 'TV-Y' && ratingIn({ results: [] }) === null);
+check('ratings are asked for again in time', isStale(undefined, noon) && !isStale({ age: 'G', on: '2026-12-20' }, noon) && isStale({ age: 'G', on: '2026-09-01' }, noon) && isStale({ age: null, on: '2027-01-02' }, noon));
+{
+  const some = lists(); some.added.items = [{ tmdb: 'movie/1' }, { tmdb: 'tv/2' }, { tmdb: 'movie/3' }, { tmdb: null }];
+  const asked = [], ages = { 'movie/3': { age: 'G', on: '2027-01-05' }, 'movie/9': { age: 'G', on: '2027-01-05' } };
+  const answers = { 'movie/1/release_dates': { results: [{ iso_3166_1: 'US', release_dates: [{ certification: 'R' }] }] }, 'tv/2/content_ratings': { results: [{ iso_3166_1: 'US', rating: 'TV-G' }] } };
+  await addAges(some, ages, 'x', noon, async url => { const path = url.split('/3/')[1]; asked.push(path); return { ok: true, status: 200, json: async () => answers[path] }; });
+  check('each title gets its rating, asking only for new ones', some.added.items.map(i => i.age).join() === 'R,TV-G,G,' && asked.length === 2 && !ages['movie/9'], some.added.items.map(i => i.age).join() + asked);
+  const none = lists(); none.added.items = [{ tmdb: 'movie/1' }];
+  const { problem } = await addAges(none, {}, 'x', noon, async () => ({ ok: false, status: 401 }));
+  check('a wrong token leaves titles hidden, not guessed', none.added.items[0].age === null && /401/.test(problem));
+}
+
 /* ---------- the page ---------- */
 const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', woff2: 'font/woff2' };
 const server = createServer(async (request, response) => {
@@ -55,86 +73,141 @@ const address = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch();
 const POSTER = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360"><rect width="240" height="360" fill="#456"/></svg>';
 
-async function open(options, posters = true) {
+// The page's own lists, with the preview's age ratings put in (tests/ages-preview.json). The files in
+// data/ have none until the TMDB token is on GitHub. A few made-up titles test the rules.
+const AGES = JSON.parse(await readFile(`${root}tests/ages-preview.json`, 'utf8'));
+const made = (id, more) => ({ id, title: id, year: 2020, kind: 'movie', service: 'netflix', day: '2026-12-30', seasons: [], link: 'https://www.netflix.com/title/1', rating: 1, about: 'Made up.', poster: null, tmdb: null, age: 'G', ...more });
+const EXTRA = {
+  leaving: [made('Test grown-up cartoon', { age: 'TV-MA' }), made('Test unrated', { age: null }), made('Test thirteen', { age: 'PG-13' }), made('Test seven', { age: 'TV-Y7' }),
+    made('Test two places'), made('Test two places', { service: 'hulu', link: 'https://www.hulu.com/x' }), made('Test show', { kind: 'show', seasons: [1, 2, 3], age: 'TV-Y' })],
+  added: [], coming: [made('Test undated', { day: null })],
+};
+const ART = process.env.ART ? JSON.parse(await readFile(process.env.ART, 'utf8')) : {}; // stand-in pictures for screenshots
+
+async function open(options, { posters = true, hash = '', plain = false } = {}) {
   const context = await browser.newContext({ timezoneId: 'America/Los_Angeles', deviceScaleFactor: shots ? 2 : 1, ...options });
   const page = await context.newPage();
   page.problems = [];
   page.on('pageerror', e => page.problems.push(String(e)));
   page.on('console', m => { if (/Content Security Policy/.test(m.text())) page.problems.push(m.text()); });
-  await page.route('https://cdn.movieofthenight.com/**', r => posters ? r.fulfill({ contentType: 'image/svg+xml', body: POSTER }) : r.abort());
+  await page.route('**/data/*.json', async route => {
+    const name = route.request().url().match(/(\w+)\.json/)[1], list = JSON.parse(await readFile(`${root}data/${name}.json`, 'utf8'));
+    for (const i of list.items) { i.age = AGES[i.tmdb] ?? null; if (ART[i.title]) i.poster = `https://cdn.movieofthenight.com/art/${encodeURIComponent(i.title)}`; }
+    if (!plain) list.items.push(...EXTRA[name]);
+    await route.fulfill({ json: list });
+  });
+  await page.route('https://cdn.movieofthenight.com/**', r => {
+    const drawn = ART[decodeURIComponent(r.request().url().split('/art/')[1] ?? '')];
+    return drawn || (posters && !process.env.ART) ? r.fulfill({ contentType: 'image/svg+xml', body: drawn ?? POSTER }) : r.abort();
+  });
   await page.clock.setFixedTime(new Date('2026-12-23T18:00:00Z'));
-  await page.goto(address);
-  await page.waitForSelector('.titles li');
+  await page.goto(address + hash);
+  await page.waitForFunction(() => document.querySelector('#now').childElementCount || document.querySelector('#found').childElementCount || document.querySelector('#one').childElementCount);
   return page;
 }
 const shot = (page, name) => shots ? page.screenshot({ path: `${shots}/${name}.png` }) : null;
 const wide = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+const heading = (page, text) => page.waitForFunction(t => document.querySelector('#now h2')?.textContent === t, text);
+const pick = async (page, button, choice) => { await page.locator(button).click(); await page.locator('dialog[open] button b').getByText(choice, { exact: true }).click(); };
+const small = page => page.evaluate(() => [...document.querySelectorAll('button, .main, .also a, .back, input[type=search]')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 43.5).map(b => b.textContent));
 
 async function phone() {
-  const page = await open({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true }, false);
-  check('opens on Coming', await page.locator('.sign a[aria-current]').innerText() === 'Coming');
-  check('opens on the first day with something', /December 24/.test(await page.locator('#list h2').innerText()));
-  check('says who doesn’t share what’s coming', /Hulu, Peacock,? and Paramount\+/.test(await page.locator('#note').innerText()), await page.locator('#note').innerText());
-  check('a poster that won’t load becomes a letter', await page.locator('div.poster').count() > 0);
-  check('credits the data', await page.locator('footer a[href*="movieofthenight.com"]').count() === 1);
-  await shot(page, 'phone-coming');
-  check('the kind of title isn’t cut off', await page.evaluate(() => { const s = document.querySelector('#kind'), c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(s).font; return c.measureText('Movies and shows').width + 32 <= s.clientWidth; }));
-  check('a season has no year next to it', !(await page.locator('.facts').allInnerTexts()).some(t => /Season.*(19|20)\d\d/.test(t)));
-  await page.getByRole('button', { name: /^Friday, January 1, / }).click();
-  check('a tapped day shows that day', /January 1$/.test(await page.locator('#list h2').innerText()));
+  const page = await open({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }, { posters: false, plain: true });
+  const ask = () => page.locator('.ask').innerText().then(t => t.replace(/\s+/g, ' '));
+  check('the sentence', await ask() === 'Something for the family, on any service, leaving soon', await ask());
+  check('twelve posters at most', await page.locator('#row li').count() === 12);
+  check('a poster that won’t load shows the title', await page.locator('div.poster').count() > 0);
+  check('credits both sources', await page.locator('footer a[href*="movieofthenight.com"]').count() === 1 && /not endorsed, certified, or otherwise approved by TMDB/.test(await page.locator('footer').innerText()));
+  check('the button is on the first screen', await page.evaluate(() => document.querySelector('#now .main').getBoundingClientRect().bottom <= innerHeight));
+  check('the words fit the date', /Last day is December \d+\./.test(await page.locator('#now').innerText()));
+  await shot(page, 'phone-home');
+  const second = await page.locator('#row a').nth(1).getAttribute('aria-label');
+  await page.locator('#row a').nth(1).click({ position: { x: 10, y: 60 } });
+  await heading(page, second);
+  check('tapping the poster at the side brings it forward', !page.url().includes('leaving/'));
+  await page.evaluate(() => { document.querySelector('#row').scrollLeft = 1e5; });
+  await page.waitForFunction(() => document.querySelector('#after').disabled);
+  check('swiping reaches the last one', await page.locator('#now h2').innerText() === await page.locator('#row a').last().getAttribute('aria-label'));
+  const last = await page.locator('#now h2').innerText();
+  await page.getByRole('link', { name: 'About it' }).click();
+  await page.waitForFunction(t => document.querySelector('#one h1')?.textContent === t, last);
+  check('the title’s page says what the rating means', await page.locator('#one h2').innerText().then(t => /^Rated /.test(t)) && await page.locator('#one h2 + p').innerText().then(t => t.length > 20));
+  check('no sideways scrolling on a title', await wide(page) <= 0);
+  check('a title’s buttons are tall enough', !(await small(page)).length, (await small(page)).join());
+  await page.goBack(); await page.waitForSelector('#home:not([hidden])');
+  await page.waitForTimeout(150);
+  check('Back returns to the same poster', await page.locator('#now h2').innerText() === last, await page.locator('#now h2').innerText());
+  await page.getByRole('link', { name: /^See all/ }).click(); await page.waitForSelector('.grid li');
+  await shot(page, 'phone-all');
+  check('no sideways scrolling on every title', await wide(page) <= 0);
+  check('at most 24 at first', await page.locator('.grid li').count() <= 24);
+  const more = page.getByRole('button', { name: /^Show more/ });
+  if (await more.count()) { await more.click(); await page.waitForFunction(() => document.querySelectorAll('.grid li').length > 24); }
+  await page.fill('#find', 'little bear'); await page.waitForFunction(() => /Added December 18/.test(document.querySelector('#found').textContent));
+  check('a search looks in every list', true);
+  await page.locator('.grid a').first().click(); await page.waitForFunction(() => document.querySelector('#one h1')?.textContent === 'Little Bear');
+  await shot(page, 'phone-title');
+  await page.goBack(); await page.goBack(); await page.waitForSelector('#home:not([hidden])');
+  check('everything to tap is tall enough', !(await small(page)).length, (await small(page)).join());
+  await page.locator('#kids-button').click(); await shot(page, 'phone-kids'); await page.keyboard.press('Escape');
+  check('closing without a choice changes nothing', /for the family/.test(await ask()));
   check('no sideways scrolling', await wide(page) <= 0);
-  if (shots) { await page.locator('#list').scrollIntoViewIfNeeded(); await page.evaluate(() => document.querySelector('#list').scrollIntoView()); await shot(page, 'phone-day'); }
-  await page.getByRole('link', { name: 'Leaving' }).click();
-  await page.waitForFunction(() => /^Last day/.test(document.querySelector('#list .count')?.textContent));
-  await shot(page, 'phone-leaving');
-  await page.getByRole('button', { name: /^Thursday, December 31, / }).click();
-  check('a long day starts with 12', await page.locator('.titles li').count() === 12);
-  await page.getByRole('button', { name: /^Show more/ }).click();
-  check('then 24 more', await page.locator('.titles li').count() === 36);
-  check('no sideways scrolling on Leaving', await wide(page) <= 0);
-  const small = await page.evaluate(() => [...document.querySelectorAll('button, .sign a, select, input[type=search]')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent));
-  check('everything to tap is at least 44 pixels tall', !small.length, small.join());
-  await page.getByRole('button', { name: 'All 8 services' }).click();
-  for (const name of ['Prime Video', 'Disney+', 'HBO Max', 'Apple TV', 'Peacock', 'Paramount+']) await page.getByRole('checkbox', { name }).uncheck();
-  await shot(page, 'phone-services');
-  await page.getByRole('button', { name: 'Show my calendar' }).click();
-  await page.getByRole('button', { name: 'My 2 services' }).waitFor();
-  const from = async () => new Set((await page.locator('.titles a').allInnerTexts()).map(t => t.split(':')[0].trim()));
-  check('only the chosen services show', [...await from()].every(t => /Netflix|Hulu/.test(t)), [...await from()].join());
-  await page.reload(); await page.waitForSelector('.titles li');
-  check('the choice is kept', await page.locator('#services-button').innerText() === 'My 2 services');
-  await page.goBack(); await page.waitForFunction(() => document.querySelector('.sign a[aria-current]').hash === '#coming');
   check('no errors on the phone', !page.problems.length, page.problems.join());
 }
-async function choices() {
-  const page = await open({ viewport: { width: 320, height: 640 } });
-  await page.selectOption('#kind', 'show');
-  await page.waitForFunction(() => ![...document.querySelectorAll('.words .facts:first-of-type')].some(p => p.textContent.startsWith('Movie')));
-  check('only shows', true);
-  await page.selectOption('#kind', 'all');
-  await page.fill('#find', 'harry potter');
-  await page.waitForFunction(() => /title/.test(document.querySelector('#list h2').textContent) && document.querySelector('#calendar').childElementCount === 0);
-  check('finding a title says when', (await page.locator('.titles').innerText()).includes('Coming Dec 25'));
-  await page.fill('#find', 'zzzz'); await page.getByText('No match').waitFor();
-  await page.fill('#find', ''); await page.waitForSelector('.week .day');
-  for (const name of ['coming', 'leaving', 'added']) {
-    await page.goto(`${address}#${name}`); await page.waitForSelector('.titles li');
-    check(`no sideways scrolling at 320, ${name}`, await wide(page) <= 0);
-  }
+async function rules() {
+  const page = await open({ viewport: { width: 320, height: 640 } }, { hash: '#all' });
+  const find = async text => { await page.fill('#find', text); await page.waitForTimeout(260); return page.locator('#found').innerText(); };
+  check('no R, TV-MA, PG-13 or unrated title', !/grown-up|unrated|thirteen/.test(await find('test')), await find('test'));
+  check('one card for a title on two services', (await page.locator('.grid h3', { hasText: 'Test two places' }).count()) === 1);
+  await page.locator('.grid a', { hasText: 'Test two places' }).click(); await page.waitForSelector('#one .main');
+  check('both services are named', /Netflix and Hulu\. Last day is December 30\./.test(await page.locator('#one').innerText()), await page.locator('#one').innerText());
+  check('and both can be opened', await page.locator('#one .main').count() === 2);
+  await page.goto(`${address}#leaving/Test%20show`); await page.getByText('Netflix, seasons 1 to 3. Last day is December 30.').waitFor();
+  await page.goto(`${address}#leaving/Test%20unrated`); await page.getByText('It’s no longer on the list').waitFor();
+  check('an unrated title can’t be opened by its address', true);
+  await page.goto(`${address}#all`); await page.waitForSelector('.grid li');
+  await page.goto(`${address}#`); await page.waitForSelector('#row li');
+  await pick(page, '#kids-button', 'Little ones');
+  await page.waitForFunction(() => document.querySelector('#kids-button').textContent === 'little ones', null, { timeout: 5000 });
+  await page.waitForTimeout(150);
+  await page.getByRole('link', { name: /^See all/ }).click(); await page.waitForSelector('.grid li');
+  check('little ones: no PG, no TV-Y7', !/Shrek|Test seven/.test(await find('shrek') + await find('test seven')));
+  await page.fill('#find', ''); await page.goto(`${address}#`);
+  await pick(page, '#kids-button', 'Ages 7 and up'); await page.waitForTimeout(150);
+  await page.goto(`${address}#all`); await page.waitForSelector('.grid li');
+  check('7 and up: TV-Y7 yes, TV-Y no', /Test seven/.test(await find('test')) && !/Test show/.test(await find('test')));
+  await page.goto(`${address}#`);
+  await pick(page, '#when-button', 'Coming soon'); await heading(page, 'Test undated');
+  check('a title with no date says so', /Netflix\. No date yet\./.test(await page.locator('#now').innerText()));
+  await page.locator('#services-button').click();
+  for (const name of ['Netflix', 'Prime Video', 'Disney+', 'HBO Max', 'Apple TV', 'Peacock', 'Paramount+']) await page.getByRole('checkbox', { name }).uncheck();
+  await page.getByRole('button', { name: 'Show these' }).click(); await heading(page, 'Nothing to show');
+  check('says why Hulu has nothing', /We can’t see what’s coming to Hulu\./.test(await page.locator('#now').innerText()), await page.locator('#now').innerText());
+  check('no sideways scrolling at 320', await wide(page) <= 0);
+  await page.reload(); await heading(page, 'Nothing to show');
+  check('the choices are kept', (await page.locator('.ask').innerText()).replace(/\s+/g, ' ') === 'Something for ages 7 and up, on Hulu, coming soon', await page.locator('.ask').innerText());
   check('no errors at 320', !page.problems.length, page.problems.join());
 }
 async function computer() {
-  const page = await open({ viewport: { width: 1280, height: 860 } });
-  check('posters load', await page.locator('img.poster').count() > 0);
-  await page.goto(`${address}#leaving`); await page.waitForFunction(() => /^Last day/.test(document.querySelector('#list .count')?.textContent));
-  await shot(page, 'computer-leaving');
+  const page = await open({ viewport: { width: 1280, height: 860 } }, { plain: true });
+  check('posters load', await page.locator('#row img.poster').count() === 12 || Boolean(process.env.ART));
+  check('the button shows without scrolling on a computer', await page.evaluate(() => document.querySelector('#now .main').getBoundingClientRect().bottom <= innerHeight));
+  await shot(page, 'computer-home');
+  const shape = async () => page.evaluate(() => [...document.querySelectorAll('.poster')].filter(p => p.offsetParent).every(p => Math.abs(p.offsetWidth / p.offsetHeight - 2 / 3) < 0.02));
+  check('posters keep their shape', await shape());
+  await page.goto(`${address}#all`); await page.waitForSelector('.grid li'); check('and in the grid', await shape());
+  await page.locator('.grid a').first().click(); await page.waitForSelector('.top .poster'); check('and on a title’s page', await shape());
+  await shot(page, 'computer-title');
+  await page.goto(`${address}#`);
+  const second = await page.locator('#row a').nth(1).getAttribute('aria-label');
+  await page.getByRole('button', { name: 'The next title' }).click(); await heading(page, second);
+  check('the arrow moves one', true);
   check('no sideways scrolling on a computer', await wide(page) <= 0);
-  const dark = await open({ viewport: { width: 360, height: 780 }, colorScheme: 'dark' }, false);
-  await dark.goto(`${address}#added`); await dark.waitForFunction(() => /added$/.test(document.querySelector('#list .count')?.textContent));
-  await shot(dark, 'phone-dark-added');
+  const dark = await open({ viewport: { width: 390, height: 780 }, colorScheme: 'dark' }, { posters: false, plain: true });
+  await shot(dark, 'phone-dark');
   check('no errors on a computer', !page.problems.length && !dark.problems.length, [...page.problems, ...dark.problems].join());
 }
-const runs = await Promise.allSettled([phone(), choices(), computer()]);
+const runs = await Promise.allSettled([phone(), rules(), computer()]);
 for (const r of runs) if (r.status === 'rejected') check('a run finished', false, r.reason);
 await browser.close();
 server.close();

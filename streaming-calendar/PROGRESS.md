@@ -1,16 +1,17 @@
-# Streaming calendar: progress (updated December 23, 2026)
+# Where it stands (December 23, 2026)
 
-Once merged: https://danielyoonwrites.github.io/streaming-calendar. A hidden page: not linked from the website, not listed in search engines.
-
-## Where it stands
-- Built and tested in Chromium at phone and computer sizes, light and dark (`tests/check.mjs`), with real lists from December 23.
-- Not seen: the real posters (their address is blocked from Claude's session; the page shows a letter if one doesn't load), a real phone, Safari, the daily run on GitHub.
-
-- Changing direction since then: a site for parents, with notes that anyone can write (`DECISIONS.md`, December 23). The page here is still the first version. No pull request is open, so nothing is live.
+- The page for parents is built in the Quiet look, on the branch `claude/festive-goldberg-dt82tj`. No pull request yet, so nothing is live.
+- 68 checks pass. The updater was tested on real Disney+ data. TMDB hasn't been asked for anything yet: its part was tested only with made-up answers.
+- Not seen yet: real posters (that site is blocked here), a real phone, Safari, the daily run on GitHub, Movie of the Night's Terms & Conditions, TMDB's live pages.
 
 ## Waiting on Dan
-1. Which look: Korean patchwork or Quiet (mock-ups shown in the chat).
-2. After that: who reads the notes before they show, whether people sign in to write one, the name.
+1. A free TMDB account and its "API Read Access Token." Without it the page has no age ratings and shows nothing.
+2. Later: who reads the notes before they show, whether people sign in to write one, the name.
 
-## Next step
-Rebuild the page in the look he picks, with kids' titles only and an age for each. Then the server for notes. The daily updater stays (its GitHub secret, `STREAMING_API_KEY`, is still to be added).
+## Before the pull request
+- Test the ratings with the real token, and look through the list by eye.
+- Add TMDB's logo to the footer, smaller than our own name (its terms ask for that, seen in search results). It has to be one of their approved files.
+- Both secrets on GitHub: `STREAMING_API_KEY` and `TMDB_READ_TOKEN`.
+
+## Next step after that
+The notes: a small server, a way to read notes before they show, and the three taps from the mock-up (how it felt, turning it off, learned something).

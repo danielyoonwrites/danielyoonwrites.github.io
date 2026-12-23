@@ -1,4 +1,5 @@
-// Refreshes the three lists the streaming calendar shows: coming.json, leaving.json and added.json.
+// Refreshes the three lists the page shows: coming.json, leaving.json and added.json.
+// Only family and animated titles are kept. Then each one gets its official age rating (ages.json).
 //
 // GitHub runs this just before publishing the website (.github/workflows/publish.yml).
 //   - Once a day, or on "Run workflow", it asks the Streaming Availability API for new lists.
@@ -9,7 +10,8 @@
 // The free plan gives 1,000 requests a month, so each run spends only its share of what's left,
 // on whichever lists are most overdue. If anything fails, the old list stays, with its old date.
 //
-// The key comes from the environment variable STREAMING_API_KEY. It never goes into a file.
+// The keys come from the environment variables STREAMING_API_KEY (the lists) and TMDB_READ_TOKEN
+// (the age ratings). They never go into a file. The page shows no title without a rating.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,6 +19,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const DATA = fileURLToPath(new URL('../data/', import.meta.url));
 const LIVE = 'https://danielyoonwrites.github.io/streaming-calendar/data/';
 const API = 'https://api.movieofthenight.com/v4/changes';
+const TMDB = 'https://api.themoviedb.org/3';
 const DAY = 86400;
 
 // The service's id in the API, and the part of it that comes with a plain subscription
@@ -53,6 +56,9 @@ export const lastDay = seconds => easternDay(seconds - 6 * 3600);
 const LIVE_SPORTS = /\b(NFL|NBA|WNBA|MLB|NHL|UFC|WWE|AEW|NASCAR|PGA|FIFA|MLS|LaLiga)\b|Six Kings Slam|Premier League|Gameday/i;
 export const isSports = show => LIVE_SPORTS.test(show.title) && !show.genres.some(g => ['documentary', 'drama', 'comedy'].includes(g.id));
 
+// A first, loose sieve: Field of Dreams and Black Butler get through it. The age rating is the real one.
+export const maybeForKids = show => show.genres.some(g => g.id === 'family' || g.id === 'animation');
+
 const isDaily = show => show.genres.some(g => g.id === 'news' || g.id === 'talk');
 
 // Shows still on the air drop their oldest episodes all the time (Jeopardy!, General Hospital), and
@@ -62,13 +68,14 @@ export const isRolling = (show, season, year) =>
 
 /* ---------- one line of a list ---------- */
 
-function toItem(change, show, day) {
+export function toItem(change, show, day) {
   return {
     id: show.id, title: show.title, year: show.releaseYear ?? show.firstAirYear ?? null,
     kind: show.showType === 'movie' ? 'movie' : 'show',
     service: change.service.id, day, seasons: change.season ? [change.season] : [],
     link: change.link ?? null, rating: show.rating || 0,
-    about: shorten(show.overview ?? '', 170), poster: show.imageSet?.verticalPoster?.w240 ?? null,
+    about: shorten(show.overview ?? '', 400), poster: show.imageSet?.verticalPoster?.w480 ?? null,
+    tmdb: show.tmdbId ?? null, age: null,
   };
 }
 function shorten(text, most) {
@@ -95,7 +102,7 @@ export function together(items) {
 const quota = { granted: 1000, used: 0, reset: 0, spent: 0 };
 
 async function ask(params, key) {
-  const once = () => fetch(`${API}?${new URLSearchParams(params)}`, { headers: { 'X-API-Key': key }, signal: AbortSignal.timeout(15000) });
+  const once = () => fetch(`${API}?${new URLSearchParams(params)}`, { headers: { 'X-API-Key': key }, signal: AbortSignal.timeout(75000) }); // one Disney+ request took 48 seconds
   const response = await once().catch(once); // one more try if the first gets no answer
   quota.spent += 1;
   quota.granted = Number(response.headers.get('x-quota-granted')) || quota.granted;
@@ -120,12 +127,13 @@ async function pages(params, key, most) {
   return { changes, shows };
 }
 
+const fits = show => maybeForKids(show) && !isSports(show);
 const getters = {
   async coming(_, key) {
     const params = { catalogs: COMING.map(s => SERVICES[s]).join(','), change_type: 'upcoming', include_unknown_dates: 'true' };
     const answers = [await pages({ ...params, item_type: 'show' }, key, 12), await pages({ ...params, item_type: 'season' }, key, 8)];
     return together(answers.flatMap(({ changes, shows }) => changes
-      .filter(c => !isSports(shows[c.showId]))
+      .filter(c => fits(shows[c.showId]))
       .map(c => toItem(c, shows[c.showId], comingDay(c.timestamp)))));
   },
   async leaving(service, key) {
@@ -134,9 +142,9 @@ const getters = {
     const seasons = await pages({ ...params, item_type: 'season' }, key, 15);
     const year = new Date().getFullYear();
     return together([
-      ...movies.changes.filter(c => c.timestamp && !isSports(movies.shows[c.showId]))
+      ...movies.changes.filter(c => c.timestamp && fits(movies.shows[c.showId]))
         .map(c => toItem(c, movies.shows[c.showId], lastDay(c.timestamp))),
-      ...seasons.changes.filter(c => c.timestamp && !isRolling(seasons.shows[c.showId], c.season, year) && !isSports(seasons.shows[c.showId]))
+      ...seasons.changes.filter(c => c.timestamp && !isRolling(seasons.shows[c.showId], c.season, year) && fits(seasons.shows[c.showId]))
         .map(c => toItem(c, seasons.shows[c.showId], lastDay(c.timestamp))),
     ]);
   },
@@ -147,7 +155,7 @@ const getters = {
     const year = new Date().getFullYear();
     return [shows, seasons].flatMap(answer => answer.changes
       // Prime Video adds hundreds of unknown titles a day. One counts if people have rated it, or it's new this year.
-      .filter(c => { const s = answer.shows[c.showId]; return !isSports(s) && !isDaily(s) && (s.rating > 0 || (s.releaseYear ?? s.lastAirYear) >= year); })
+      .filter(c => { const s = answer.shows[c.showId]; return fits(s) && !isDaily(s) && (s.rating > 0 || (s.releaseYear ?? s.lastAirYear) >= year); })
       .map(c => toItem(c, answer.shows[c.showId], easternDay(c.timestamp))));
   },
 };
@@ -174,7 +182,7 @@ export function putIn(list, name, service, items, now) {
   else {
     const mine = list.items.filter(i => i.service === service);
     // Nothing at all, where there was a long list, is more likely a problem at the API than the truth
-    if (!items.length && mine.length > 20) throw new Error('the new list came back empty');
+    if (!items.length && mine.length > 10) throw new Error('the new list came back empty');
     const oldest = easternDay(now / 1000 - KEEP_ADDED_DAYS * DAY);
     const fresh = name === 'added' ? together([...items, ...mine]).filter(i => i.day >= oldest) : items;
     list.items = [...list.items.filter(i => i.service !== service), ...fresh];
@@ -182,14 +190,58 @@ export function putIn(list, name, service, items, now) {
   list.checked[service] = new Date(now).toISOString();
 }
 
+/* ---------- age ratings ---------- */
+
+// Mildest first. When a title has several ratings, the strictest one counts.
+const RATINGS = ['TV-Y', 'G', 'TV-G', 'TV-Y7', 'PG', 'TV-PG', 'PG-13', 'TV-14', 'R', 'TV-MA', 'NC-17'];
+
+export function strictest(ratings) {
+  const known = ratings.map(r => (r ?? '').replace(/-FV$/, '')).filter(r => RATINGS.includes(r));
+  return known.sort((a, b) => RATINGS.indexOf(b) - RATINGS.indexOf(a))[0] ?? null;
+}
+
+// The American rating in TMDB's answer, for a movie (certification) or a show (rating)
+export const ratingIn = answer => strictest((answer.results ?? []).filter(r => r.iso_3166_1 === 'US')
+  .flatMap(r => r.release_dates ? r.release_dates.map(d => d.certification) : [r.rating]));
+
+// TMDB doesn't allow keeping its data for more than six months, so a rating is asked for again after
+// 90 days. One that wasn't found is asked for again after a week.
+export const isStale = (entry, now) => !entry || now - Date.parse(entry.on) > (entry.age ? 90 : 7) * DAY * 1000;
+
+export async function addAges(lists, ages, token, now, get = fetch) {
+  const items = NAMES.flatMap(name => lists[name].items).filter(i => i.tmdb);
+  const wanted = [...new Set(items.map(i => i.tmdb))];
+  const ask = token ? wanted.filter(id => isStale(ages[id], now)) : [];
+  let found = 0, problem = null;
+  const worker = async () => {
+    while (ask.length && !problem) {
+      const id = ask.shift();
+      try {
+        const url = `${TMDB}/${id}/${id.startsWith('movie/') ? 'release_dates' : 'content_ratings'}`;
+        const response = await get(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+        if (response.status === 401 || response.status === 429) { problem = `TMDB answered ${response.status}`; return; }
+        if (!response.ok && response.status !== 404) continue; // tried again tomorrow
+        ages[id] = { age: response.ok ? ratingIn(await response.json()) : null, on: new Date(now).toISOString().slice(0, 10) };
+        found += 1;
+      } catch { /* tried again tomorrow */ }
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  // Only the ratings still in use are kept, and none past six months
+  for (const id of Object.keys(ages)) if (!wanted.includes(id) || now - Date.parse(ages[id].on) > 180 * DAY * 1000) delete ages[id];
+  for (const item of NAMES.flatMap(name => lists[name].items)) item.age = ages[item.tmdb]?.age ?? null;
+  return { found, problem };
+}
+
 /* ---------- the run ---------- */
 
 const EMPTY = () => ({ checked: {}, items: [] });
 const NAMES = ['coming', 'leaving', 'added'];
+const FILES = [...NAMES, 'ages'];
 
 async function loadLists() {
   try {
-    const got = await Promise.all(NAMES.map(async name => {
+    const got = await Promise.all(FILES.map(async name => {
       const response = await fetch(`${LIVE}${name}.json?${Date.now()}`, { signal: AbortSignal.timeout(20000) });
       if (!response.ok) throw new Error(String(response.status));
       return [name, await response.json()];
@@ -197,7 +249,7 @@ async function loadLists() {
     return { lists: Object.fromEntries(got), live: true };
   } catch (error) {
     console.log(`The live lists can't be read (${error.message}), so this starts from the copy in the repository.`);
-    const got = await Promise.all(NAMES.map(async name => [name, JSON.parse(await readFile(`${DATA}${name}.json`, 'utf8').catch(() => 'null')) ?? EMPTY()]));
+    const got = await Promise.all(FILES.map(async name => [name, JSON.parse(await readFile(`${DATA}${name}.json`, 'utf8').catch(() => 'null')) ?? (name === 'ages' ? {} : EMPTY())]));
     return { lists: Object.fromEntries(got), live: false };
   }
 }
@@ -226,8 +278,15 @@ async function main() {
     }
     console.log(`Requests: ${quota.spent} now, ${quota.used} of ${quota.granted} this month.`);
   }
+  const token = process.env.TMDB_READ_TOKEN;
+  const { found, problem } = await addAges(lists, lists.ages, token, Date.now());
+  if (!token) console.log('There is no TMDB token (TMDB_READ_TOKEN), so new titles stay hidden until they have an age rating.');
+  else console.log(`Age ratings: ${found} looked up${problem ? `, then stopped because ${problem}` : ''}.`);
+  const all = NAMES.flatMap(name => lists[name].items);
+  console.log(`${all.filter(i => i.age).length} of ${all.length} titles have an age rating.`);
+
   await mkdir(DATA, { recursive: true });
-  for (const name of NAMES) await writeFile(`${DATA}${name}.json`, JSON.stringify(lists[name]));
+  for (const name of FILES) await writeFile(`${DATA}${name}.json`, JSON.stringify(lists[name]));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();
