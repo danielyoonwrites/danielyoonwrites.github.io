@@ -93,6 +93,7 @@ The short version. Every step, and how to work beside other sessions, is in `CLO
 - `david-and-goliath/` (a working name) is a little game for young kids: pull back David's sling, let go, and hit Goliath on the head; five levels, no "you lose" screen, its own look; a hidden page for the owner's family for now (started December 15, 2026), with its own `CLAUDE.md` and `SPEC.md`.
 - `writer-app/` (a working name) is a free app for writing novels on a typewriter page that keeps every draft: Backspace crosses words out instead of erasing them, drafts can be compared, and any paragraph's older versions can come back; no AI, no accounts, no server; a hidden page for now (started December 22, 2026), with its own `CLAUDE.md` and `SPEC.md`.
 - `my-buena-park/` is an unofficial guide to Buena Park, California: who to call, live weather alerts, bus times, trash days, the library, civic groups, and city services, in English, Spanish, and Korean, with the official page behind every fact; built so another city can be added; no AI, no accounts, no server (added December 22, 2026), with its own `CLAUDE.md` and `SPEC.md`.
+- `code-refresher/` (a working name) is a little app for relearning HTML, CSS and JavaScript: 32 short lessons where you type real code and the app checks whether it works, five-question practice on the terms, and a list of the terms, each with its MDN page; no AI, no accounts, no server; a hidden page for now (started December 23, 2026), with its own `CLAUDE.md` and `SPEC.md`.
 
 ## Privacy
 

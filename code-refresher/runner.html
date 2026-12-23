@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Where the learner's code runs. app.js opens this page in an <iframe sandbox="allow-scripts allow-forms">:
+     without "allow-same-origin", nothing in here can reach the app, its saved progress, or the rest of the website.
+     This line also stops it from loading or sending anything over the internet. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<title>Preview</title>
+<script>
+// Waits for one message with the learner's code, puts it on the page, runs it, then runs the lesson's tests.
+(() => {
+  const app = window.parent;
+  const send = message => app.postMessage(message, '*'); // '*' because this page has no address of its own to name
+  const logs = [];
+
+  // The picture for the lesson on images. This page can't load files, so it's drawn here.
+  const BOWL = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#dcebef"/><path d="M20 56h120a60 50 0 0 1-120 0z" fill="#124a5c"/><ellipse cx="80" cy="56" rx="60" ry="14" fill="#f7f2e8"/><ellipse cx="80" cy="57" rx="51" ry="10" fill="#d9482b"/><path d="M62 34q-7-8 0-15M80 32q-7-8 0-15M98 34q-7-8 0-15" fill="none" stroke="#7fa3ad" stroke-width="4" stroke-linecap="round"/></svg>');
+
+  // How a value looks in the console panel.
+  const show = value => {
+    if (typeof value === 'string') return value;
+    if (value instanceof Error) return `${value.name}: ${value.message}`;
+    if (value instanceof Element) return `<${value.localName}>`;
+    if (typeof value === 'function') return `function ${value.name}`;
+    try { return JSON.stringify(value) ?? String(value); } catch { return String(value); }
+  };
+
+  let sent = 0;
+  const report = (kind, line) => {
+    if (kind === 'log') logs.push(line);
+    if (sent++ < 200) send({ type: 'log', kind, line }); // a loop that prints for a long time shouldn't fill the page
+  };
+  for (const name of ['log', 'info', 'warn', 'error']) console[name] = (...values) => report('log', values.map(show).join(' '));
+  addEventListener('error', event => {
+    // Chrome names the way this page starts the code, which would only confuse.
+    const message = event.message.replace(/Failed to execute '\w+' on '\w+': /, '');
+    report('error', message + (event.lineno ? ` (line ${event.lineno})` : ''));
+  });
+  addEventListener('unhandledrejection', event => report('error', `Uncaught ${show(event.reason)}`));
+
+  // A link to another page would replace the preview, so only links within the page work.
+  addEventListener('click', event => {
+    const link = event.target.closest?.('a[href]');
+    if (link && !link.getAttribute('href').startsWith('#')) event.preventDefault();
+  });
+
+  // A loop that never ends would freeze the whole app, because the browser may run this page and the app together.
+  // So each turn of a loop calls __tick(), which stops the code after a million turns or a second and a half without a pause.
+  let endless = false, turns = 0, since = 0;
+  window.__tick = () => {
+    if (turns === 0) { since = performance.now(); setTimeout(() => { turns = 0; }); }
+    turns += 1;
+    if (turns > 1e6 || (turns % 100 === 0 && performance.now() - since > 1500)) {
+      endless = true;
+      throw new Error('Stopped: this loop never ends');
+    }
+    return true;
+  };
+
+  // Adds those calls: while (x) becomes while (__tick() && (x)), and a for loop's block starts with one.
+  // It steps over comments and text, so the word "while" in a sentence is left alone, and it never adds a line.
+  const guard = code => {
+    const piece = /\/\/.*|\/\*[^]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[^]|[^`\\])*`|[\w$.]+|\s+|[^]/g;
+    const pieces = code.match(piece) ?? [];
+    const isSpace = text => /^(\s|\/\/|\/\*)/.test(text);
+    const nextIndex = i => { do i += 1; while (i < pieces.length && isSpace(pieces[i])); return i; };
+    pieces.forEach((text, i) => {
+      if (text !== 'while' && text !== 'for') return;
+      let open = nextIndex(i);
+      if (pieces[open] === 'await') open = nextIndex(open);
+      if (pieces[open] !== '(') return;
+      let close = open, depth = 1;
+      while (depth > 0 && ++close < pieces.length) depth += (pieces[close] === '(') - (pieces[close] === ')');
+      if (depth > 0) return;
+      if (text === 'while') { pieces[open] = '(__tick() && ('; pieces[close] = '))'; return; }
+      const block = nextIndex(close);
+      if (pieces[block] === '{') pieces[block] = '{ __tick();';
+    });
+    return pieces.join('');
+  };
+
+  const run = code => {
+    const script = document.createElement('script');
+    script.textContent = code;
+    document.body.append(script);
+    script.remove();
+  };
+
+  addEventListener('message', async event => {
+    if (event.source !== app) return;
+    const { html, css, before, js, source, tests, look } = event.data;
+
+    // The HTML, read by the browser's own parser. Scripts in it don't run.
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    document.documentElement.lang = doc.documentElement.lang;
+    document.title = doc.title;
+    const base = document.createElement('style');
+    base.textContent = look;
+    document.head.append(base, ...[...doc.head.querySelectorAll('style')].map(style => document.importNode(style, true)));
+    document.body.replaceChildren(...[...doc.body.childNodes].map(node => document.importNode(node, true)));
+    for (const image of document.querySelectorAll('img')) if (image.getAttribute('src') === 'bowl.svg') image.src = BOWL;
+
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.append(style);
+
+    if (before) run(before);
+    if (js) run(guard(js));
+    send({ type: 'ready' });
+    if (!tests) return;
+
+    const $ = selector => document.querySelector(selector);
+    window.__helpers = {
+      $, doc, source, logs,
+      css: (selector, name) => getComputedStyle($(selector)).getPropertyValue(name),
+      text: selector => $(selector)?.textContent.replace(/\s+/g, ' ').trim() ?? null,
+      rules: () => [...style.sheet.cssRules],
+      wait: ms => new Promise(done => setTimeout(done, ms)),
+    };
+    const results = [];
+    // This frame is out of sight, and there a browser may ignore focus(). So the tests note who asked for it.
+    let focused = null;
+    HTMLElement.prototype.focus = function () { focused = this; };
+    window.__helpers.focused = () => focused;
+    for (const test of tests) {
+      // As a script of its own, a test can use the names the learner's code made, such as `total`.
+      window.__test = null;
+      run(`window.__test = (${test});`);
+      // A test that breaks (the element isn't there, the name doesn't exist) counts as "not yet".
+      try { results.push(Boolean(await window.__test(window.__helpers))); } catch { results.push(false); }
+    }
+    send({ type: 'results', results, endless });
+  });
+
+  addEventListener('load', () => send({ type: 'waiting' }));
+})();
+</script>
+</head>
+<body></body>
+</html>

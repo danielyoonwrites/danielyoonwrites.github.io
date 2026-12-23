@@ -1,0 +1,320 @@
+/* Code refresher
+   The look comes from the box model picture in a browser's developer tools: margin, border, padding, content.
+   Those four colors are the parts of the course too.
+   This file uses what the lessons teach: custom properties, flexbox, grid, nesting, :has(), phone first. */
+
+@font-face {
+  /* Recursive, by Stephen Nixon (SIL Open Font License, fonts/LICENSE.txt). One file, two voices:
+     "MONO" 0 is for reading, "MONO" 1 is for code. */
+  font-family: Recursive;
+  src: url(fonts/recursive-latin.woff2) format("woff2");
+  font-weight: 300 1000;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#ffffff, #14252c);
+  --ink: light-dark(#17303a, #e6eff1);
+  --soft-ink: light-dark(#4c636c, #a9bfc6);
+  --line: light-dark(#c9d5d9, #35505a);
+  --code: light-dark(#f0f5f6, #0d1b20);
+  --main: light-dark(#124a5c, #9fd4e4);
+  --on-main: light-dark(#ffffff, #0d2028);
+  --good: light-dark(#3f6212, #bcd98a);
+
+  /* The box model */
+  --margin: light-dark(#f3b27e, #8a5226);
+  --border: light-dark(#f8d77e, #7d6317);
+  --padding: light-dark(#b9cf86, #4f6528);
+  --content: light-dark(#a5d0dd, #245a6b);
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1.0625rem/1.55 Recursive, system-ui, sans-serif;
+  font-variation-settings: "MONO" 0;
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: 1.75rem; font-weight: 750; letter-spacing: -0.01em; }
+h2 { font-size: 1.1875rem; font-weight: 700; }
+p { margin: 0; max-width: 62ch; }
+a { color: var(--main); text-underline-offset: 0.2em; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+h1:focus { outline: none; } /* The app moves focus to the new screen's title; it isn't a control. */
+
+code, pre, textarea, .word {
+  font-family: Recursive, ui-monospace, monospace;
+  font-variation-settings: "MONO" 1;
+}
+:not(pre) > code { font-size: 0.94em; background: var(--code); padding: 0.1em 0.3em; border-radius: 4px; }
+
+pre {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  background: var(--code);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+
+button, .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.125rem;
+  border: 2px solid var(--main);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--main);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+
+  &.main { background: var(--main); color: var(--on-main); }
+}
+
+/* ---- The top of every screen ---- */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 0.5rem 1rem;
+
+  a { display: inline-flex; align-items: center; min-height: 3rem; color: var(--ink); text-decoration: none; }
+  .name { font-weight: 750; min-height: 2.5rem; }
+  nav { display: flex; gap: 1.25rem; }
+  nav a[aria-current] { box-shadow: inset 0 -3px var(--main); font-weight: 650; }
+}
+
+main {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 0.5rem 1rem 4rem;
+}
+
+.learn, .lesson {
+  display: grid;
+  gap: 1.75rem;
+
+  > * { min-width: 0; }
+}
+
+.notice { margin: 0 auto; max-width: 72rem; padding: 0.75rem 1rem; background: var(--border); }
+.quiet { color: var(--soft-ink); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.stack {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+
+  > * { max-width: 100%; }
+  > p { max-width: 62ch; }
+  > pre, > .parts, > .search { width: 100%; }
+}
+
+/* ---- Learn: the next lesson, inside a box model ---- */
+
+.box {
+  position: relative;
+  padding: 1.75rem 0.875rem 0.875rem;
+
+  > .layer { position: absolute; top: 0.25rem; left: 0.625rem; font-size: 0.8125rem; line-height: 1.25rem; }
+  &.margin { background: var(--margin); }
+  &.border { background: var(--border); }
+  &.padding { background: var(--padding); }
+  &.content { background: var(--page); padding: 1.25rem 1rem; display: grid; gap: 0.75rem; justify-items: start; }
+}
+
+.parts { display: grid; gap: 0.5rem; }
+
+.part {
+  border-left: 0.75rem solid var(--color);
+  background: var(--code);
+
+  > summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1rem;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker { display: none; }
+    .about { grid-column: 1 / -1; font-size: 0.9375rem; color: var(--soft-ink); }
+  }
+  &[open] > summary { padding-bottom: 0.25rem; }
+
+  ol { margin: 0; padding: 0 0 0.5rem; list-style: none; }
+  li a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    min-height: 3rem;
+    padding: 0.25rem 1rem;
+    color: var(--ink);
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; }
+  }
+}
+
+[data-part="html"] { --color: var(--content); }
+[data-part="css"] { --color: var(--padding); }
+[data-part="js"] { --color: var(--border); }
+[data-part="newer"] { --color: var(--margin); }
+[data-part="project"] { --color: var(--main); }
+
+.done { color: var(--good); font-weight: 650; white-space: nowrap; font-size: 0.9375rem; }
+
+/* ---- One lesson ---- */
+
+.lesson {
+  .where { display: flex; align-items: center; gap: 0.5rem; color: var(--soft-ink); }
+  .where::before { content: ""; width: 0.875rem; height: 0.875rem; background: var(--color); }
+  .task { border-left: 0.75rem solid var(--color); padding: 0.25rem 0 0.25rem 1rem; display: grid; gap: 0.5rem; }
+}
+
+.bench { display: grid; gap: 1rem; align-content: start; > * { min-width: 0; } }
+
+.pane {
+  border: 1px solid var(--line);
+
+  > h3, > .bar { margin: 0; padding: 0.5rem 1rem; font-size: 0.9375rem; font-weight: 650; border-bottom: 1px solid var(--line); }
+  > .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; h3 { font-size: inherit; font-weight: inherit; } }
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 9rem;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-radius: 0;
+  resize: vertical;
+  background: var(--code);
+  color: var(--ink);
+  font-size: 1rem; /* under 16px, an iPhone zooms in when you tap */
+  line-height: 1.5;
+  tab-size: 2;
+
+  &:focus-visible { outline-offset: -3px; }
+}
+
+/* Characters that are slow to find on a phone's keyboard. A computer doesn't need them. */
+.keys {
+  display: none;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--line);
+
+  button { min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.625rem; border-width: 1px; font-variation-settings: "MONO" 1; }
+}
+@media (pointer: coarse) { .keys { display: flex; } }
+
+.view {
+  overflow: hidden;
+  background: white;
+
+  iframe { display: block; width: 100%; height: 15rem; border: 0; color-scheme: light; transform-origin: 0 0; }
+}
+
+.sizes {
+  display: flex;
+  gap: 0.25rem;
+
+  button { min-height: 2.75rem; padding: 0 0.75rem; border-width: 1px; border-color: transparent; }
+  button[aria-pressed="true"] { border-color: var(--main); }
+}
+
+.log { min-height: 3rem; .error { color: light-dark(#a3210f, #ffb4a4); } }
+
+.results {
+  display: grid;
+  gap: 0.75rem;
+
+  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+  li { display: grid; grid-template-columns: 4.75rem 1fr; gap: 0.5rem; }
+  li > :first-child { font-weight: 650; }
+  li.yes > :first-child { color: var(--good); }
+  &:empty { display: none; }
+}
+
+.fold {
+  border-block: 1px solid var(--line);
+  & + & { border-top: 0; }
+
+  > summary { min-height: 3rem; padding: 0.75rem 0; font-weight: 650; color: var(--main); cursor: pointer; }
+  > :last-child { margin-bottom: 1rem; }
+}
+
+/* ---- Practice ---- */
+
+.question { display: grid; gap: 1.25rem; max-width: 40rem; }
+.question h1 { font-size: 1.375rem; font-weight: 600; }
+
+.answers {
+  display: grid;
+  gap: 0.5rem;
+
+  button { justify-content: space-between; gap: 1rem; text-align: left; border-width: 1px; border-color: var(--line); color: var(--ink); background: var(--code); min-height: 3.25rem; }
+  button[aria-disabled="true"] { cursor: default; }
+  .right { border-color: var(--good); box-shadow: inset 0.5rem 0 var(--good); padding-left: 1.5rem; }
+  .wrong { box-shadow: inset 0.5rem 0 var(--margin); padding-left: 1.5rem; }
+}
+
+/* ---- Terms ---- */
+
+.search {
+  display: grid;
+  gap: 0.375rem;
+  max-width: 30rem;
+
+  input { width: 100%; min-height: 3rem; padding: 0.5rem 0.75rem; border: 2px solid var(--main); border-radius: 6px; background: var(--page); color: var(--ink); font: inherit; }
+}
+
+.terms {
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+
+  div { padding-block: 0.75rem; }
+  div + div { border-top: 1px solid var(--line); }
+  dt { font-weight: 650; }
+  dd { margin: 0; max-width: 62ch; }
+  dd a { display: inline-block; padding-block: 0.5rem; }
+}
+
+/* ---- Wider screens ---- */
+
+@media (width >= 60rem) {
+  main { padding: 1.5rem 2rem 5rem; }
+  .top { padding-inline: 2rem; }
+  h1 { font-size: 2.25rem; }
+
+  .learn { grid-template-columns: 5fr 6fr; gap: 1.5rem 3rem; align-items: start; }
+  .box { padding: 2rem 1.25rem 1.25rem; }
+  .box.content { padding: 1.75rem 1.5rem; }
+
+  .lesson { grid-template: auto 1fr / 5fr 6fr; gap: 1.5rem 3rem; align-items: start; }
+  .lesson > .bench { grid-area: 1 / 2 / span 2; }
+  .view iframe { height: 18rem; }
+}

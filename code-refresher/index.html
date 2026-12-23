@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page may load only its own files, and may send nothing to anyone (connect-src 'none'). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Code refresher</title>
+<meta name="description" content="Get your HTML, CSS and JavaScript back by typing real code, one small lesson at a time.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14252c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/recursive-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body>
+<header class="top">
+  <a class="name" href="#/">Code refresher</a>
+  <nav aria-label="Main">
+    <a href="#/">Learn</a>
+    <a href="#/practice">Practice</a>
+    <a href="#/terms">Terms</a>
+  </nav>
+</header>
+<p id="nosave" class="notice" role="alert" hidden>This browser isn’t letting the app save, so your progress will be gone when you close it. A private window can cause this.</p>
+<!-- app.js puts each screen in here. -->
+<main id="screen"></main>
+<noscript><p class="notice">This app needs JavaScript, to run the code you write.</p></noscript>
+</body>
+</html>
