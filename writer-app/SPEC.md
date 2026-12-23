@@ -81,3 +81,5 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 
 ## Not in it yet
 A lock on the diary, looking for a word in the diary, photos, a mark for "check this later," tapping a name to see where it appears, moving between a phone and a computer without a backup file, word goals, a Word file, comments from an editor. Not planned: AI writing, a social feed, planning boards, plot templates.
+
+An idea of Dan's for later (December 23, 2026): "what if the version control was the saved key strokes? So they can replay it from the beginning each keystroke typed and see their book being written?" In his words, "Just an idea might not even be a good idea or worth the effort." Claude's reading: worth a small test one day, beside the drafts and never in their place. Only words typed after it's built could be replayed. It would show how a book was written, not prove that no AI was used. Keep it out of the diary.
