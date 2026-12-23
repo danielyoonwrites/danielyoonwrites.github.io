@@ -38,3 +38,8 @@ Dan: "i don't know about the generic look and color." Two new looks were drawn f
 ## December 23, 2026: no official age rating, no showing
 - Claude's rule, because a guess here could put a grown-up cartoon in front of a child. The feed has no ratings, and its family and animation tags include *Black Butler* and *Blue Eye Samurai*.
 - Ratings come from TMDB by title number. Turned down: Apple's store lookup, which gave nothing for movies, refused some requests, and matches only by name.
+
+## December 23, 2026: could it make money? (open)
+- Dan: "i would like the site to make money in the future." Not decided: free for now, or paid from the start.
+- Costs, seen in search results only: TMDB staff say a published app may use the free key while it earns nothing, and that "as soon as you decide to earn some revenue" it needs the commercial plan, $149 a month. Its API terms also count intended use. Movie of the Night allows commercial use on every plan, the free one too. Watchmode's paid plans start at $349 a month.
+- So: no ads, affiliate links or fees on this page before TMDB's paid plan is in place.
