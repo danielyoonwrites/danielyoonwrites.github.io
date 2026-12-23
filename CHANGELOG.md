@@ -98,6 +98,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 191: a cover, a front page for a novel, and a page that starts at the top, in the writer app (`writer-app/`; Dan, December 23, 2026: "starting the page on the middle of the screen seems like not a good use of space," "when opening the app it should start with a cover. Like choose between writing document, novel, or diary," and "The novel section needs to make clearer like add chapter, add research, add idea etc"): three typewriters on the cover (Document, Novel, Diary) with "Keep writing" under them; five "Add" buttons for a novel (chapter, idea, research, character, place); notes that open beside a chapter on a computer and over it on a phone; documents; scenes are now chapters; every screen has its own address, so Back goes one step back; everything written in the older versions still opens; 194 and 205 checks.
 
+192: a real-looking typewriter on every screen of the writer app (`writer-app/`; Dan, December 23, 2026: "the app is ugly but it works," and of three looks drawn as pictures, "A, the typewriter"): drawn in 3D by a program in `writer-app/art/`, in red for a novel, blue for a document and yellow for the diary, for phone and computer, day and night; a novel's front page is now a title page with its chapters typed on it; a new icon; the flat typewriters, their colors and the Archivo letters are gone; saving, typing, marks and drafts weren't touched; 194 and 214 checks.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

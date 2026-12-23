@@ -1,124 +1,148 @@
-/* The look: painted typewriters, one for each kind of writing: teal for a novel, grey for a document, yellow
-   for the diary. The paper is white, and there are two inks: black for the words you keep and ribbon red for
-   new ones. Older drafts are carbon copies, so they're always carbon blue. Courier Prime is only for paper;
-   Archivo is for the machine. */
+/* The look: a real typewriter, painted one color for each kind of writing: red for a novel, blue for a
+   document, yellow for the diary. The typewriter is a set of pictures (images/), drawn in 3D by
+   art/typewriter.py. Everything you write or read is on white paper; everything you press is a key.
+   Three inks: black for the words you keep, ribbon red for new ones, carbon blue for older drafts.
+   Courier Prime is only for paper; Schibsted Grotesk is for the keys and the bars, like on the machine. */
 @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime-latin-400-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Courier Prime'; font-weight: 700; src: url(fonts/courier-prime-latin-700-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime-latin-ext-400-normal.woff2) format('woff2'); font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
-@font-face { font-family: Archivo; font-weight: 100 900; src: url(fonts/archivo-latin-wght-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 900; src: url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format('woff2'); font-display: swap; }
 :root {
-  --paper: #FFFFFF; --ink: #1C1E22; --soft: #5A6066;
-  --ribbon: #B3182D; --carbon: #2C3E9E; --bright: #1F4344; --onbright: #FFFFFF;
-  --type: 'Courier Prime', 'Courier New', 'Nanum Gothic Coding', monospace; --ui: Archivo, system-ui, sans-serif;
+  --paper: #FFFFFF; --typed: #F4F1EE; --ink: #1F1B18; --soft: #625C55; --line: #D9D4CC; --wash: #F6F2EB;
+  --ribbon: #B3182D; --carbon: #2C3E9E;
+  --key: #F6F1E4; --onkey: #2A1512; --keylow: #D6CDB8; --keyhigh: #FFFFFF; --ring: #A5A19A; --tick: #15191A;
+  --shade: 60 20 10; --type: 'Courier Prime', 'Courier New', 'Nanum Gothic Coding', monospace; --ui: 'Schibsted Grotesk', system-ui, sans-serif;
+  --size: 1.125rem; --pad: 18px;
   color-scheme: light dark;
 }
-/* The desk the three machines stand on, then the three machines. */
-body { --enamel: #E7EAE7; --machine: #34383A; --on: #FFFFFF; --edge: #B9BFBB; --line: #D5DAD9; --wash: #EFF1F0; }
-[data-kind=novel] { --enamel: #8FBAB5; --machine: #1F4344; --on: #FFFFFF; --edge: #6F9D98; --line: #D5DAD9; --wash: #EDF3F2; }
-[data-kind=document] { --enamel: #B4B8B6; --machine: #34383A; --on: #FFFFFF; --edge: #8F9592; --line: #D8DAD9; --wash: #F0F1F0; }
-[data-kind=diary] { --enamel: #D3B65C; --machine: #45370F; --on: #FFFFFF; --edge: #A88C36; --line: #DEDACB; --wash: #F5F0E1; }
+/* set: what's behind the paper. bar: the painted bars. main: the painted key, with its lower and upper edge. */
+body, [data-kind=novel] { --set: #F3A898; --bar: #C63524; --onbar: #FFFFFF; --main: #C63524; --onmain: #FFFFFF; --low: #8E2317; --high: #E4705F; --paint: #D8402F; --roller: url(images/roller-red.webp); --wide: url(images/wide-red.webp); }
+[data-kind=document] { --set: #B3C5EE; --bar: #3A5FC4; --onbar: #FFFFFF; --main: #3A5FC4; --onmain: #FFFFFF; --low: #263F87; --high: #7C98E4; --paint: #3A5FC4; --roller: url(images/roller-blue.webp); --wide: url(images/wide-blue.webp); }
+[data-kind=diary] { --set: #F9E0A0; --bar: #F2B632; --onbar: #2B2118; --main: #F2B632; --onmain: #2B2118; --low: #B9821A; --high: #FBD98A; --paint: #F2B632; --roller: url(images/roller-yellow.webp); --wide: url(images/wide-yellow.webp); }
 @media (prefers-color-scheme: dark) {
-  :root { --paper: #24282B; --ink: #E8E6E1; --soft: #A9B0B3; --ribbon: #FF8C94; --carbon: #A9B6FF; }
-  body { --enamel: #15181A; --machine: #0E1011; --on: #E6E8E6; --edge: #3B4144; --line: #434A4E; --wash: #2E3538; --bright: #C9CDCB; --onbright: #1B1E20; }
-  [data-kind=novel] { --enamel: #1B2F30; --machine: #0F1E1F; --on: #E3ECEA; --edge: #35595A; --line: #434A4E; --wash: #2E3538; --bright: #8FBAB5; --onbright: #10201F; }
-  [data-kind=document] { --enamel: #2B2F31; --machine: #141718; --on: #E6E8E6; --edge: #4C5356; --line: #434A4E; --wash: #2F3437; --bright: #C9CDCB; --onbright: #1B1E20; }
-  [data-kind=diary] { --enamel: #362C10; --machine: #1F1908; --on: #F0EAD9; --edge: #63521F; --line: #4B483F; --wash: #35322A; --bright: #D3B65C; --onbright: #221B07; }
+  :root { --paper: #303538; --typed: #3B3F41; --ink: #ECE8E1; --soft: #B0AFA9; --line: #474D51; --wash: #30373C; --ribbon: #FF8C94; --carbon: #A9B6FF; --key: #C4BCAC; --onkey: #211513; --keylow: #8F8778; --keyhigh: #DAD3C5; --ring: #5E5A55; --shade: 0 0 0; }
+  body, [data-kind=novel] { --set: #2B1613; --bar: #7A2216; --onbar: #FBEDE6; --roller: url(images/roller-red-night.webp); --wide: url(images/wide-red-night.webp); }
+  [data-kind=document] { --set: #141B2F; --bar: #24397A; --onbar: #EAF0FF; --roller: url(images/roller-blue-night.webp); --wide: url(images/wide-blue-night.webp); }
+  [data-kind=diary] { --set: #2A2110; --bar: #6B4D10; --onbar: #FCEFCF; --main: #D9A02A; --low: #93690F; --high: #EFC565; --roller: url(images/roller-yellow-night.webp); --wide: url(images/wide-yellow-night.webp); }
 }
-@media (prefers-color-scheme: light) { body, [data-kind] { --bright: var(--machine); --onbright: var(--on); } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { background: var(--enamel); color: var(--ink); font: 400 1rem/1.5 var(--ui); -webkit-text-size-adjust: 100%; }
-button, input { font: inherit; color: inherit; }
+body { background: var(--set); color: var(--ink); font: 400 1rem/1.5 var(--ui); -webkit-text-size-adjust: 100%; }
+button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid var(--carbon); outline-offset: 2px; }
-#stage { height: var(--h, 100dvh); display: flex; flex-direction: column; }
+:focus-visible { outline: 3px solid var(--carbon); outline-offset: 3px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* The machine: the bar on top, and the strip with the ruler below */
-#top, .screen .bar, #strip { background: var(--machine); color: var(--on); display: flex; align-items: center; flex: none; padding-inline: max(8px, env(safe-area-inset-left)); }
-#top, .bar { padding-top: env(safe-area-inset-top); }
-#top a, .bar a, .bar button, #strip button { min-height: 46px; padding: 0 9px; display: flex; align-items: center; border: 0; background: none; color: inherit; text-decoration: none; font-weight: 550; font-size: .9375rem; white-space: nowrap; border-radius: 6px; }
-#top :focus-visible, .screen .bar :focus-visible, #strip :focus-visible { outline-color: var(--on); outline-offset: -3px; }
-#up, .bar .up { flex: 1; min-width: 0; font-weight: 700; }
+/* A key to press. The painted one is the main one. */
+.acts button, .card button, .moves button, #ghost button, #ghost a, #here, .notice button { min-height: 46px; padding: 8px 20px; border: 0; border-radius: 24px; background: var(--key); color: var(--onkey); font-weight: 600; font-size: .9375rem; line-height: 1.2; text-decoration: none; box-shadow: inset 0 1px 0 var(--keyhigh), inset 0 -3px 0 var(--keylow), 0 0 0 2px var(--ring), 0 3px 5px rgb(var(--shade) / .35); }
+.acts .main, #ghost button:first-child, #ghost a, #here { background: var(--main); color: var(--onmain); box-shadow: inset 0 1px 0 var(--high), inset 0 -3px 0 var(--low), 0 0 0 2px var(--ring), 0 3px 5px rgb(var(--shade) / .35); }
+.acts button:active, .card button:active, .moves button:active, #ghost button:active, #ghost a:active, #here:active, .notice button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--keylow), 0 0 0 2px var(--ring); }
+.acts .main:active, #ghost button:first-child:active, #ghost a:active, #here:active { box-shadow: inset 0 1px 0 var(--low), 0 0 0 2px var(--ring); }
+button:disabled { opacity: .45; cursor: default; }
+
+/* The painted bars: one on top of every screen, and one under the page you're writing */
+#top, .bar, #strip { background: var(--bar); color: var(--onbar); display: flex; align-items: center; flex: none; padding-inline: max(8px, env(safe-area-inset-left)); }
+#top, .bar { padding-top: env(safe-area-inset-top); box-shadow: 0 1px 3px rgb(var(--shade) / .4); z-index: 1; }
+#top a, .bar a, .bar button, #strip button { min-height: 50px; padding: 0 9px; display: flex; align-items: center; border: 0; background: none; color: inherit; text-decoration: none; font-weight: 600; font-size: .9375rem; white-space: nowrap; }
+#top :focus-visible, .bar :focus-visible, #strip :focus-visible { outline-color: var(--onbar); outline-offset: -4px; }
+#up, .bar .up { flex: 1; min-width: 0; }
 #up span, .up span { overflow: hidden; text-overflow: ellipsis; }
 #up::before, .up::before { content: ''; flex: none; width: 8px; height: 8px; margin: 0 9px 0 4px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); }
-#strip { padding-bottom: env(safe-area-inset-bottom); }
-#strip button:disabled { opacity: .45; cursor: default; }
-#today { flex: 1; text-align: center; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-#ruler { height: 16px; position: relative; background: var(--machine); color: var(--on); overflow: hidden; flex: none; }
-#ruler::before { content: ''; position: absolute; left: var(--start, 0); width: var(--wide, 100%); inset-block: 0; opacity: .6;
-  --ch: calc(var(--size) * .6);
-  background: repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px calc(var(--ch) * 10)) 0 100% / 100% 11px no-repeat, repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px var(--ch)) 0 100% / 100% 5px no-repeat; }
-#pointer { position: absolute; left: -5px; top: 0; border: 5px solid transparent; border-top: 9px solid #FF6B73; border-bottom: 0; transition: transform .05s linear; }
-.plain #ruler { display: none; }
+.bar .close { margin-left: auto; }
 
-/* The paper */
-:root { --size: 1.0625rem; }
-#desk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; }
-#paper { background: var(--paper); max-width: calc(66 * .6 * var(--size) + 96px); margin: 0 auto; min-height: 100%; padding: 14px 18px 34vh; cursor: text; box-shadow: 0 0 0 1px var(--edge); }
-#title { display: block; width: 100%; border: 0; padding: 4px 0; margin: 0 0 8px; background: none; font: 700 var(--size)/1.5 var(--type); outline-offset: 4px; }
-#date { margin: 0 0 8px; padding: 4px 0; font: 700 var(--size)/1.5 var(--type); cursor: default; }
-#title::placeholder { color: var(--soft); opacity: 1; }
+/* The page you're writing: a sheet as wide as the screen allows, coming out of the roller below it */
+/* The wall behind the paper is in shadow the way the pictures have it: the light comes from the left. */
+#desk, #ghost, .page { --wall: linear-gradient(90deg, rgb(0 0 0 / 0), rgb(0 0 0 / .15) var(--side, 21.6%), rgb(0 0 0 / .3) calc(100% - var(--side, 21.6%)), rgb(0 0 0 / 0)); --end: linear-gradient(transparent calc(100% - 14px), var(--set)); /* the wall fades out where the picture's own shadow starts */ }
+/* sheet: how wide the paper is. pic and tall: the size of the roller's picture, so its paper is just as wide.
+   The numbers come from art/typewriter.py, which prints where things are in each picture. */
+#desk, #roller, #ghost { --sheet: min(100cqw - 16px, 66 * .6 * var(--size) + 96px); --pic: calc(var(--sheet) / .5684); --tall: calc(var(--pic) * .14211); --art: var(--roller); --side: 21.6%; }
+@container stage (min-width: 560px) { #desk, #roller, #ghost { --pic: calc(var(--sheet) / .687); --tall: calc(var(--pic) * .10305); --art: var(--wide); --side: 15.6%; } }
+#stage { height: var(--h, 100dvh); display: flex; flex-direction: column; container: stage / size; }
+#desk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable both-edges; background: var(--end), var(--wall) 50% 0 / var(--pic) 100% no-repeat; }
+#paper { background: var(--paper); width: var(--sheet); max-width: 100%; margin: 0 auto; min-height: 100%; padding: 20px var(--pad) 34vh; cursor: text; box-shadow: 0 0 4px rgb(var(--shade) / .35); }
+#title { display: block; width: 100%; border: 0; padding: 4px 0; margin: 0 0 10px; background: none; font: 700 var(--size)/1.5 var(--type); outline-offset: 4px; }
+#date { margin: 0 0 10px; padding: 4px 0; font: 700 var(--size)/1.5 var(--type); cursor: default; }
+#title::placeholder, #name::placeholder, .field input::placeholder { color: var(--soft); opacity: 1; }
 .cm-editor { font-size: var(--size); }
 .cm-editor.cm-focused { outline: none; }
-#editor .cm-scroller { font-family: var(--type); line-height: 1.65; overflow: visible; }
+#editor .cm-scroller { font-family: var(--type); line-height: 1.67; overflow: visible; }
 #editor .cm-content { padding: 0; caret-color: var(--ribbon); }
-#editor .cm-line { padding: 0 0 .55em; }
+#editor .cm-line { padding: 0 0 .7em; }
 #editor .cm-placeholder { color: var(--soft); }
 .plain #editor .cm-scroller, .plain #title, .plain #date, .plain #name { font-family: Georgia, 'Iowan Old Style', 'Noto Serif', serif; }
 .ghost { color: var(--soft); text-decoration: line-through 2px var(--ink); white-space: pre-wrap; cursor: pointer; padding: 3px 0; }
 .link { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .fresh, ins { color: var(--ribbon); text-decoration: none; }
 del { color: var(--soft); text-decoration: line-through 2px var(--ink); }
+.ghost, del { margin-inline-end: .3ch; } /* so a crossed-out word never touches the next one */
 
-/* What comes up when a crossed-out word is tapped */
-#ghost { background: var(--paper); border-top: 1px solid var(--edge); padding: 10px 16px 12px; flex: none; }
-#ghost p { margin: 0 0 8px; font: 1rem/1.4 var(--type); max-height: 5.6em; overflow: auto; color: var(--soft); }
-#ghost div { display: flex; flex-wrap: wrap; gap: 8px; }
-#ghost button, #ghost a, .acts button, .part button, #here { min-height: 44px; padding: 8px 16px; border-radius: 6px; border: 1.5px solid var(--bright); background: none; font-weight: 600; }
-#ghost a { display: flex; align-items: center; text-decoration: none; }
-#ghost button:first-child, #ghost a, .acts .main, .part .main, .now .main, #here { background: var(--bright); border-color: var(--bright); color: var(--onbright); }
+/* The roller: a picture that runs on from the page, so the page looks like it's coming out of it */
+#roller { --from: 0; --to: 1;
+  flex: none; position: relative; margin-top: -14px; pointer-events: none; overflow: hidden; height: calc(var(--tall) * (var(--to) - var(--from))); background: linear-gradient(var(--paper), var(--paper)) 50% 0 / var(--sheet) 40% no-repeat; }
+#roller::before { content: ''; position: absolute; inset: 0; background: var(--art) 50% calc(var(--tall) * var(--from) * -1) / var(--pic) auto no-repeat; -webkit-mask: linear-gradient(transparent, #000 14px); mask: linear-gradient(transparent, #000 14px); }
+/* The scale under the roller: a mark for every letter, and a red pointer at your place in the line. */
+#ruler { position: absolute; inset-inline: 0; top: calc(var(--tall) * (.733 - var(--from))); height: calc(var(--tall) * .125); color: var(--tick); overflow: hidden; }
+#ruler::before { content: ''; position: absolute; left: var(--start, 0); width: var(--wide-line, 100%); inset-block: 0; opacity: .7;
+  --ch: calc(var(--size) * .6);
+  background: repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px calc(var(--ch) * 10)) 0 100% / 100% 11px no-repeat, repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px var(--ch)) 0 100% / 100% 6px no-repeat; }
+#pointer { position: absolute; left: -6px; top: 0; border: 6px solid transparent; border-top: 10px solid #C8142B; border-bottom: 0; transition: transform .05s linear; }
+.plain #ruler { display: none; }
+/* The phone's keyboard is up: only the bottom of the roller, so there's room to see your words. */
+@container stage (max-height: 560px) { #roller { --from: .48; --to: .91; } #top a, #strip button { min-height: 44px; } }
+#strip { padding-bottom: env(safe-area-inset-bottom); position: relative; }
+#today { flex: 1; text-align: center; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
-/* The other screens: one that's a page of its own (.screen), one over the page you're writing (.over), and the cover */
-#panel { position: fixed; inset: 0; height: var(--h, 100dvh); overflow-y: auto; overscroll-behavior: contain; background: var(--paper); }
-.in { padding: 20px 20px calc(40px + env(safe-area-inset-bottom)); }
-.bar { position: sticky; top: 0; z-index: 1; }
-.over .bar { background: var(--paper); display: flex; justify-content: space-between; align-items: center; padding-inline: 10px; }
-.over .bar .close { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
-.over .in { padding-top: 6px; }
-h1, #elsewhere h2 { font: 700 1.625rem/1.2 var(--ui); margin: 0 0 18px; outline: none; letter-spacing: -.01em; overflow-wrap: anywhere; }
-h2 { font: 700 1.0625rem/1.3 var(--ui); margin: 30px 0 8px; }
+/* What comes up when a crossed-out word is tapped: a slip of paper to tear off, over the roller */
+#ghost { flex: none; position: relative; padding: 18px calc((100cqw - var(--sheet)) / 2 + var(--pad)) 28px; background: linear-gradient(var(--paper), var(--paper)) 50% 0 / var(--sheet) 100% no-repeat, var(--end), var(--wall) 50% 0 / var(--pic) 100% no-repeat; }
+#desk:has(+ #ghost:not([hidden])) { --end: none; }
+#ghost::before { content: ''; position: absolute; top: 0; left: calc((100cqw - var(--sheet)) / 2); width: var(--sheet); height: 2px; background: linear-gradient(90deg, var(--soft) 60%, transparent 0) 0 0 / 10px 2px; }
+#ghost p { margin: 0 0 14px; font: 1rem/1.4 var(--type); max-height: 5.6em; overflow: auto; color: var(--soft); }
+#ghost div { display: flex; flex-wrap: wrap; gap: 12px; }
+#ghost a { display: flex; align-items: center; }
+
+/* The other screens: a sheet of paper on the set. One is a screen of its own (.screen), one is over the
+   page you're writing (.over), and one is the cover. */
+#panel { position: fixed; inset: 0; height: var(--h, 100dvh); overflow-y: auto; overscroll-behavior: contain; background: var(--set); }
+.bar { position: sticky; top: 0; }
+.in, .card { background: var(--paper); box-shadow: 0 1px 2px rgb(var(--shade) / .3), 0 5px 14px rgb(var(--shade) / .25); }
+.in { margin: 16px 16px 14px; padding: 26px 20px 24px; }
+/* Room under the last thing, so a message at the bottom never covers it. */
+.in:last-child { margin-bottom: calc(88px + env(safe-area-inset-bottom)); }
+h1, #elsewhere h2 { font: 700 1.75rem/1.2 var(--type); margin: 0 0 20px; outline: none; overflow-wrap: anywhere; }
+#heading { outline: none; }
+h2 { font: 700 1.125rem/1.3 var(--type); margin: 34px 0 8px; }
 #panel p { margin: 0 0 14px; max-width: 36em; }
-#panel p > a { display: inline-block; padding: 9px 0; font-weight: 600; text-underline-offset: 3px; }
+#panel p > a { display: inline-block; padding: 9px 0; font-weight: 600; text-underline-offset: 4px; }
 .small, small { font-size: .875rem; color: var(--soft); }
 .field { display: block; font-size: .875rem; color: var(--soft); margin: 22px 0 18px; }
-.field input { display: block; width: 100%; margin-top: 4px; min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--soft); border-radius: 6px; background: var(--paper); color: var(--ink); font: 1.0625rem var(--type); }
-.field input::placeholder { color: var(--soft); opacity: 1; }
-.rows { list-style: none; margin: 0 0 18px; padding: 0; border-top: 1px solid var(--line); }
+.field input { display: block; width: 100%; margin-top: 4px; min-height: 46px; padding: 8px 12px; border: 1.5px solid var(--soft); border-radius: 4px; background: var(--paper); color: var(--ink); font: 1.0625rem var(--type); }
+.rows { list-style: none; margin: 0 0 18px; padding: 0; border-top: 1px solid var(--line); font-family: var(--type); }
 .row { border-bottom: 1px solid var(--line); }
-.row .open { display: block; width: 100%; padding: 11px 0; text-align: left; border: 0; background: none; text-decoration: none; }
-.row strong, .now strong { display: block; font-weight: 650; overflow-wrap: anywhere; }
-.row span, .now span { font-size: .875rem; color: var(--soft); }
+.row .open { display: block; width: 100%; padding: 13px 0 11px; text-align: left; text-decoration: none; }
+.row strong { display: block; font-size: 1.0625rem; line-height: 1.35; overflow-wrap: anywhere; }
+.row span { font-size: .9375rem; color: var(--soft); }
 .row[aria-current] { background: var(--wash); margin: 0 -12px; padding: 0 12px; }
 .peek { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .carbon .row strong { color: var(--carbon); }
-.carbon .auto strong { font-weight: 450; }
-.moves { display: flex; gap: 8px; padding-bottom: 12px; }
-.moves button { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--soft); border-radius: 6px; background: none; font-weight: 550; }
-.moves button:disabled { opacity: .4; }
-.acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+.carbon .auto strong { font-weight: 400; }
+.moves { display: flex; gap: 12px; padding: 2px 2px 16px; font-family: var(--ui); }
+.moves button { padding-inline: 16px; }
+.acts { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 2px 22px; }
+.in > :last-child { margin-bottom: 0 !important; }
 .tabs { display: flex; margin: 0 0 18px; border-bottom: 1px solid var(--line); gap: 20px; }
 .tabs button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-weight: 600; }
-.tabs [aria-pressed=true] { color: var(--ink); border-color: var(--ribbon); }
-.now { margin-bottom: 20px; } .now button { display: block; margin: 12px 0 10px; min-height: 46px; padding: 8px 18px; border-radius: 6px; border: 0; font-weight: 600; }
-.sheet { font: var(--size)/1.6 var(--type); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 16px; padding: 14px; background: var(--wash); max-width: calc(66 * .6 * var(--size) + 28px); }
+.tabs [aria-pressed=true] { color: var(--ink); border-color: var(--main); }
+.now { margin-bottom: 26px; } .now strong { display: block; font: 700 1.0625rem/1.35 var(--type); } .now span { font: .9375rem var(--type); color: var(--soft); }
+.now .acts { margin: 16px 2px 14px; }
+.sheet { font: var(--size)/1.6 var(--type); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 18px; padding: 14px; background: var(--wash); max-width: calc(66 * .6 * var(--size) + 28px); }
 .sheet.copy { color: var(--carbon); margin-bottom: 8px; }
 .sheet u { text-underline-offset: 3px; text-decoration-thickness: 2px; }
 .sheet a { text-underline-offset: 3px; }
-.older { margin-bottom: 22px; }
+.older { margin-bottom: 26px; }
 .switch { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-.switch strong, .switch small { display: block; }
+.switch strong, .switch small { display: block; } .switch strong { font-weight: 600; }
 .switch input { appearance: none; flex: none; width: 48px; height: 28px; margin: 0; border-radius: 14px; background: var(--soft); position: relative; cursor: pointer; transition: background .15s; }
 .switch input::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--paper); transition: transform .15s; }
 .switch input:checked { background: var(--carbon); } .switch input:checked::after { transform: translateX(20px); }
@@ -127,67 +151,69 @@ table { width: 100%; max-width: 36em; border-collapse: collapse; margin: 0 0 16p
 th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
 td { font-weight: 600; } td:last-child, th:last-child { padding-right: 0; }
 thead th { color: var(--soft); font-size: .875rem; }
-summary { padding: 11px 0; font-weight: 600; cursor: pointer; }
+summary { padding: 13px 0; font: 700 1.0625rem/1.35 var(--type); cursor: pointer; }
 details { margin: 0 0 16px; }
-.over details { margin: 0; border-bottom: 1px solid var(--line); } .over details .rows { border-top: 0; margin-bottom: 14px; } .over summary { padding: 13px 0; }
+.over details { margin: 0; border-bottom: 1px solid var(--line); } .over details .rows { border-top: 0; margin-bottom: 14px; }
 
-/* The cover: three typewriters with the paper already in, and the name typed on it */
-.cover#panel { background: var(--enamel); padding: calc(20px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
-.cover h1 { margin: 0 0 14px; text-align: center; }
-.cover .notice { margin: 0 0 16px; border: 0; }
-.machines { flex: 1 1 auto; max-height: 580px; display: grid; gap: 14px; align-content: space-evenly; }
-.machine { display: grid; grid-template: auto 10px auto / 1fr; justify-items: center; border: 0; padding: 0; background: none; text-decoration: none; color: var(--ink); text-align: center; border-radius: 12px; }
-.machine .sheet { display: block; margin: 0; width: 76%; max-width: none; padding: clamp(10px, 2.3vh, 28px) 10px clamp(8px, 1.9vh, 24px); background: var(--paper); box-shadow: 0 0 0 1px var(--edge); font: 1rem/1.35 var(--type); white-space: normal; }
-.machine strong { display: block; font-size: 1.625rem; line-height: 1.2; }
-.machine .sheet span { color: var(--soft); font-size: .9375rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.roller { width: 90%; border-radius: 5px; background: var(--machine); }
-.keys { width: 100%; border-radius: 5px 5px 14px 14px; box-shadow: inset 0 0 0 1px var(--edge); background: var(--enamel); }
-.keys svg { display: block; width: 100%; fill: var(--machine); }
-@media (prefers-color-scheme: dark) { .keys svg { fill: var(--on); opacity: .55; } .roller { background: var(--edge); } }
-.resume { display: block; margin: 18px 0 0; padding: 11px 16px 12px; border-radius: 8px; background: var(--bright); color: var(--onbright); text-decoration: none; }
-.resume span { display: block; font-size: .875rem; }
-.resume strong { display: block; font-size: 1.125rem; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cover .resume { background: none; color: var(--ink); border: 1.5px solid var(--machine); padding: 8px 14px 9px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 7px; }
-.cover .resume strong { font-size: 1rem; }
-.foot { text-align: center; margin: auto 0 0 !important; max-width: none !important; padding-top: 8px; }
-.cover .foot a { padding: 11px 10px; font-weight: 550; }
-@media (prefers-color-scheme: dark) { .cover .resume { border-color: var(--soft); } }
+/* The cover: a sheet of paper in the machine, with the three kinds of writing typed on it */
+.cover#panel { --sheet: min(74.5vw, 430px, max(48vh, 360px)); --pic: calc(var(--sheet) / .5684); display: flex; flex-direction: column; overflow-x: hidden; }
+.page { position: relative; flex: 1 0 auto; width: var(--sheet); margin: 0 auto; background: var(--typed); padding: calc(26px + env(safe-area-inset-top)) clamp(14px, 5.6vw, 34px) 26px; font-family: var(--type); }
+.page::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: 0; left: 50%; width: var(--pic); margin-left: calc(var(--pic) / -2); background: var(--end), var(--wall); }
+.machine { position: relative; margin-top: -14px; -webkit-mask: linear-gradient(transparent, #000 14px); mask: linear-gradient(transparent, #000 14px); flex: 0 1 calc(var(--pic) * .72632); min-height: calc(var(--pic) * .3); background: url(images/cover-red.webp) 50% 0 / var(--pic) auto no-repeat; }
+@media (prefers-color-scheme: dark) { .machine { background-image: url(images/cover-red-night.webp); } }
+.cover h1 { font-size: min(1.1875rem, 4.7vw); margin: 0 0 6px; white-space: nowrap; }
+.kind { display: grid; grid-template-columns: 40px 1fr; column-gap: 16px; align-items: center; width: 100%; padding: 15px 0 13px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; text-decoration: none; }
+.kind:last-child { border-bottom: 0; }
+.kind i { width: 36px; height: 36px; margin: 2px; border-radius: 50%; background: var(--paint); box-shadow: inset 0 0 0 3px rgb(255 255 255 / .42), 0 0 0 2px var(--ring), 0 2px 4px rgb(var(--shade) / .4); }
+.kind > span { min-width: 0; }
+.kind strong { display: block; font-size: min(1.8125rem, 7.6vw); line-height: 1.1; }
+.kind small { display: block; font-size: min(.9375rem, 3.9vw); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume { display: block; margin: 10px 0 0; padding: 6px 0; font-size: min(.9375rem, 3.9vw); line-height: 1.4; text-decoration: none; }
+.resume > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resume strong { display: block; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 2.5px solid var(--main); }
+.foot a { font-weight: 400 !important; font-size: min(.875rem, 3.7vw); color: var(--soft); }
+.foot { margin: 4px 0 0 !important; }
+.page .notice { margin: 0 0 20px; padding: 0 0 12px; background: none; font-size: .875rem; }
 
-/* A novel's front page */
-#name { display: block; width: 100%; border: 0; background: none; padding: 2px 0; font: 700 1.625rem/1.25 var(--type); letter-spacing: 0; outline-offset: 4px; }
-#heading { outline: none; }
+/* A novel's front page: a title page with the chapters typed on it, and a card for each kind of note */
+.titled { text-align: center; padding-top: 40px; }
+.titled h1 { margin-bottom: 4px; }
+#name { display: block; width: 100%; border: 0; background: none; padding: 2px 0; margin: 0; font: 700 2.5rem/1.15 var(--type); text-align: center; resize: none; overflow: hidden; outline-offset: 4px; }
+#name.long { font-size: 1.75rem; }
 #name:focus, #title:focus { outline: none; box-shadow: 0 2px 0 var(--carbon); }
-#name::placeholder { color: var(--soft); opacity: 1; }
-.in .resume { margin: 0 0 14px; }
-.parts { list-style: none; margin: 0 0 16px; padding: 0; border-top: 1px solid var(--line); }
-.part { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
-.part .open { flex: 1; min-width: 0; min-height: 66px; padding: 10px 0; text-decoration: none; display: flex; flex-direction: column; justify-content: center; line-height: 1.3; }
-.part .open strong { font-weight: 650; }
-.part .open span { font-size: .875rem; color: var(--soft); }
-.part button { flex: none; min-width: 9.2em; padding-inline: 12px; }
+.titled > .words { margin: 0 auto !important; font: 1rem var(--type); color: var(--soft); }
+.chapters { list-style: none; margin: 26px 0 8px; padding: 0; font: 1.0625rem/1.35 var(--type); }
+.chapters a { display: flex; align-items: baseline; gap: 10px; min-height: 44px; padding: 10px 0; text-align: left; text-decoration: none; }
+.chapters .to { min-width: 0; overflow-wrap: anywhere; }
+.chapters [aria-current] .to { border-bottom: 2.5px solid var(--main); }
+.chapters .dots { flex: 1; min-width: 14px; border-bottom: 2px dotted var(--soft); transform: translateY(-3px); opacity: .7; }
+.chapters .long { flex: none; font-size: .9375rem; color: var(--soft); }
+.titled .acts { justify-content: center; margin: 22px 0 8px; }
+.titled .acts button { min-width: 9.5em; }
+.titled p { margin-inline: auto !important; }
+.cards { list-style: none; margin: 0 16px calc(28px + env(safe-area-inset-bottom)); padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.card { display: flex; flex-direction: column; padding: 0 12px 14px; }
+.card .open { flex: 1; padding: 16px 3px 16px; font-family: var(--type); text-decoration: none; }
+.card strong { display: block; font-size: 1.125rem; line-height: 1.3; }
+.card span { display: block; font-size: .9375rem; line-height: 1.3; color: var(--soft); }
+.card button { width: 100%; padding-inline: 6px; }
 
-.notice { margin: 0; padding: 10px 16px; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--edge); font-size: .9375rem; flex: none; }
-.notice button { min-height: 40px; font-weight: 600; background: none; border: 0; text-decoration: underline; padding: 0 4px; }
-#toast { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); margin: 0 auto; width: fit-content; max-width: min(calc(100vw - 24px), 34em); background: var(--ink); color: var(--paper); padding: 12px 16px; border-radius: 6px; display: flex; gap: 14px; align-items: center; }
+.notice { margin: 0; padding: 12px 18px 14px; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--line); font-size: .9375rem; flex: none; }
+.notice button { margin-left: 6px; min-height: 44px; }
+#toast { position: fixed; z-index: 3; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); margin: 0 auto; width: fit-content; max-width: min(calc(100vw - 24px), 34em); background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 6px; display: flex; gap: 14px; align-items: center; box-shadow: 0 4px 14px rgb(var(--shade) / .4); }
 #toast button { background: none; border: 0; font-weight: 700; text-decoration: underline; min-height: 32px; white-space: nowrap; }
-#elsewhere { position: fixed; inset: 0; z-index: 2; background: var(--enamel); display: grid; place-items: center; padding: 20px; }
-#elsewhere div { background: var(--paper); padding: 24px; max-width: 26em; }
+#elsewhere { position: fixed; inset: 0; z-index: 4; background: var(--set); display: grid; place-items: center; padding: 20px; }
+#elsewhere div { background: var(--paper); padding: 26px 24px; max-width: 26em; box-shadow: 0 5px 14px rgb(var(--shade) / .3); }
 
+@media (max-width: 349px) { #top a, #strip button { padding-inline: 6px; font-size: .875rem; } #today { font-size: .8125rem; } .cards, .in { margin-inline: 12px; } }
 @media (min-width: 700px) {
-  :root { --size: 1.125rem; }
-  #paper { padding: 34px 48px 34vh; } #top, .screen .bar, #strip { padding-inline: 16px; }
-  /* A screen is a sheet of paper on the machine, and the three machines stand side by side. */
-  .screen#panel { background: var(--enamel); display: flex; flex-direction: column; }
-  .screen .in { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 32px 48px 48px; background: var(--paper); box-shadow: 0 0 0 1px var(--edge); }
-  .cover#panel { justify-content: center; align-items: center; }
-  .cover h1 { font-size: 2rem; margin-bottom: 36px; }
-  .machines { flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: end; width: 100%; max-width: 900px; }
-  .machine { grid-template-rows: auto 14px auto; } .machine .sheet { width: 84%; padding: 40px 10px 32px; } .machine strong { font-size: 2rem; } .keys { padding: 12px 0 14px; }
-  .cover .resume { margin-top: 40px; min-width: 320px; max-width: 480px; text-align: center; }
-  .foot { margin: 18px 0 0 !important; }
+  :root { --pad: 48px; } #paper { padding-top: 40px; } #top, .screen .bar, #strip { padding-inline: 16px; } .screen .bar, #top { justify-content: flex-end; }
+  .screen .in, .cards { width: calc(100% - 64px); max-width: 680px; margin-inline: auto; } .screen .in { margin-top: 32px; padding: 44px 52px 40px; } .cards { max-width: 820px; grid-template-columns: repeat(4, 1fr); }
+  .screen .titled { max-width: 820px; padding-inline: 90px; } #name { font-size: 3rem; } #name.long { font-size: 2.125rem; }
+  .cover h1 { margin-bottom: 10px; } .kind strong { font-size: 2rem; }
 }
 @media (min-width: 900px) {
-  .over#panel { left: auto; width: 440px; box-shadow: -1px 0 0 var(--edge); } .over .in { padding-inline: 28px; } .over .bar { padding-inline: 18px; }
+  .over#panel { left: auto; width: 440px; box-shadow: -2px 0 8px rgb(var(--shade) / .35); } .over .in { margin: 20px; padding: 28px 26px; }
   .open #stage { width: calc(100% - 440px); }
   #toast { bottom: 84px; }
 }
