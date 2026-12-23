@@ -2,7 +2,7 @@
 // runs it in the background.) build.mjs fills in the version and the list. A copy is always one whole
 // version: a new one is fetched while the old one is still open, and takes over the next time.
 // The words somebody writes never pass through here.
-const VERSION = '24a40c9b', FILES = ["./","app.js?v=4275cea7","style.css?v=d23b74fb","manifest.webmanifest","fonts/archivo-latin-wght-normal.woff2","fonts/courier-prime-latin-400-normal.woff2","fonts/courier-prime-latin-700-normal.woff2","fonts/courier-prime-latin-ext-400-normal.woff2","icons/icon-192.png","icons/icon-512.png"];
+const VERSION = '0d69c089', FILES = ["./","app.js?v=9748f3d1","style.css?v=5bf05190","manifest.webmanifest","fonts/archivo-latin-wght-normal.woff2","fonts/courier-prime-latin-400-normal.woff2","fonts/courier-prime-latin-700-normal.woff2","fonts/courier-prime-latin-ext-400-normal.woff2","icons/icon-192.png","icons/icon-512.png"];
 const BOX = `writer-app-${VERSION}`, HOME = new URL('./', location).href;
 addEventListener('install', e => e.waitUntil((async () => {
   const box = await caches.open(BOX);

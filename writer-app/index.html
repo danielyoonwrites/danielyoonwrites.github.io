@@ -8,35 +8,33 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Writer app: a typewriter that keeps every draft</title>
-<meta name="description" content="Write a novel or a diary on a page that crosses words out instead of erasing them, and compare any two drafts.">
-<meta name="theme-color" content="#8FBAB5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1B2F30" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Write a novel, a document or a diary on a page that crosses words out instead of erasing them, and compare any two drafts.">
+<meta name="theme-color" content="#E7EAE7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15181A" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=d23b74fb">
+<link rel="stylesheet" href="style.css?v=5bf05190">
 </head>
 <body>
-<div id="stage">
+<div id="stage" hidden>
   <header id="top">
-    <a href="#/scenes" id="scenes"><span id="where"></span></a>
-    <a href="#/drafts" id="drafts"><span id="draftno">Drafts</span></a>
-    <button id="other">Diary</button>
-    <a href="#/more">More</a>
+    <a href="#/" id="up"><span id="where"></span></a>
+    <a href="#/" id="days">All days</a>
+    <a href="#/" id="notes">Notes</a>
+    <a href="#/" id="drafts"><span id="draftno">Drafts</span></a>
+    <a href="#/" id="more">More</a>
   </header>
   <p id="trouble" class="notice" role="alert" hidden>Couldn’t save just now. Copy your words before you close this. <button id="copyall">Copy this page</button></p>
-  <p id="nosave" class="notice" role="alert" hidden>This browser won’t let the app save, so it can’t keep your words here. Open this page in Chrome or Safari, outside a private window.</p>
-  <p id="inapp" class="notice" hidden>You’re inside KakaoTalk’s browser. Open this page in Chrome instead, so your words are all kept in one place.</p>
   <main id="desk">
-    <div id="lead"></div>
     <div id="paper">
-      <input id="title" aria-label="Scene title" maxlength="200" autocomplete="off" enterkeyhint="done">
+      <input id="title" aria-label="Title" maxlength="200" autocomplete="off" enterkeyhint="done">
       <p id="date" hidden></p>
       <div id="editor"></div>
     </div>
   </main>
-  <div id="ghost" role="dialog" aria-label="Crossed-out words" hidden></div>
+  <div id="ghost" role="dialog" aria-label="What you tapped" hidden></div>
   <footer id="foot">
     <div id="ruler" aria-hidden="true"><i id="pointer"></i></div>
     <div id="strip">
@@ -46,10 +44,11 @@
     </div>
   </footer>
 </div>
-<aside id="panel" role="dialog" aria-labelledby="heading" hidden></aside>
+<p id="nosave" class="notice" role="alert" hidden>This browser won’t let the app save, so it can’t keep your words here. Open this page in Chrome or Safari, outside a private window.</p>
+<section id="panel" aria-labelledby="heading" hidden></section>
 <div id="toast" role="status" hidden></div>
 <div id="elsewhere" role="alertdialog" aria-label="Open in another tab" hidden><div><h2>You’re writing in another tab</h2><p>This one stopped so the two don’t save over each other. Everything typed here is saved.</p><button id="here" class="main">Write here instead</button></div></div>
 <noscript><p class="notice">This app needs JavaScript to keep your drafts.</p></noscript>
-<script type="module" src="app.js?v=4275cea7"></script>
+<script type="module" src="app.js?v=9748f3d1"></script>
 </body>
 </html>

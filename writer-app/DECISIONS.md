@@ -41,3 +41,24 @@
 
 ### December 22, 2026: no lock yet, and the app says so (open, for Dan)
 - Why it isn't in yet: a lock that only covers the screen can be opened by somebody who knows how, and one that really scrambles the words means that a forgotten passcode loses the diary for good. That's Dan's choice. On the same day he chose "A": open the pull request first and try the diary, then decide.
+
+### December 23, 2026: the page starts at the top of the screen (Dan's choice)
+- Dan: "I know I said typewriter but starting the page on the middle of the screen seems like not a good use of space."
+- The line you're typing still stays put, but only once it's low on the page (about three quarters of the way down, Claude's number).
+- Thrown away: the empty space above the first line.
+
+### December 23, 2026: the app opens on a cover (Dan's idea)
+- Dan: "when opening the app it should start with a cover. Like choose between writing document, novel, or diary."
+- Claude added a "Keep writing" button under the three, because the cover would otherwise put two or three taps between a writer and the page. Apple's advice is to "Restore the previous state when your app restarts so people can continue where they left off." https://developer.apple.com/design/human-interface-guidelines/launching (read December 23, 2026). A cover goes against that a little, and the button makes it one tap.
+- Thrown away: opening on the page itself, the Diary/Book button at the top, and the list of books.
+
+### December 23, 2026: a novel has its own front page, with an "Add" button for each part (Dan's idea)
+- Dan: "The novel section needs to make clearer like add chapter, add research, add idea etc".
+- Claude chose the rest of the "etc": characters and places. In a 2025 study of what creative writers need from their tools, the most common way to plan was bullet-point notes "about the plot, characters, and setting" (22 writers answered its questions). https://arxiv.org/abs/2502.13320. In a 2022 study of nine published writers, six kept track of who's in the story in their heads, and had to go "back and forth between different parts of the story" to check. That study was about bias, not about planning. https://arxiv.org/abs/2209.00320. (Both read again December 23, 2026.) Nobody has tested these five on novelists using this app.
+- "Scene" is now "chapter," Dan's word. A chapter is what a scene was: one page, in any order.
+- Notes are pages, not forms, because the 2025 study says that templates "are static and may not suit everyone."
+- "Notes" at the top of a chapter shows them while you write: beside the page on a computer, one tap away on a phone.
+- Turned down: a plot section (an idea page can hold it), character sheets with fields to fill in, a board of cards, and folders.
+
+### December 23, 2026: a novel, a document and a note can be deleted for good (Claude's choice)
+- Why: with documents and notes, lists fill up with things nobody wants. It asks once, and "Keep it" is the dark button. A chapter is still only taken out, and can be put back.

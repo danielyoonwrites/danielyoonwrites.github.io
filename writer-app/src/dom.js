@@ -35,7 +35,7 @@ export function download(name, text, type) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-export const fileName = title => (title || 'Untitled book').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'book';
+export const fileName = title => (title || 'Untitled').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'Untitled';
 
 let timer;
 export function toast(text, action, does) {
