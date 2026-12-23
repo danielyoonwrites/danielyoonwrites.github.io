@@ -12,8 +12,10 @@ The app: https://danielyoonwrites.github.io/writer-app (a hidden page, live sinc
 
 ## Waiting on Dan
 1. Try the new look on his phone: the five steps under "How to check it" in pull request 192, https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/192. He chose it on December 23, 2026 ("A, the typewriter"), saw the pictures, and merged it.
-2. A lock on the diary: yes or no, and which kind (`DECISIONS.md`, "no lock yet").
+2. Which lock the diary gets. Dan, December 23, 2026: "I want to use it, especially the diary," and "Can we make it secure?" Offered: A, a passcode that scrambles the diary, with a recovery code to write down (Claude's pick; losing both loses the diary for good); B, a passcode that only covers the screen. Tried on the live page: the browser can do A by itself (PBKDF2, then AES-GCM), with nothing added and nothing sent. The backup file has to be scrambled too: today anybody can read it.
 3. The name. "Writer app" is only a working name.
 
 ## Next step
-What Dan finds on his phone, then the lock.
+The lock, then the formatting. Dan, the same message: "what kind of formatting options can we add eventually it doesn't need to be a lot." Suggested: italic, bold, a scene break, and a simple list for the diary (untested). Also "Can we add the type writer sound": it's already there, off, under "Settings and backup," "Key sounds." Dan hasn't heard it yet. In the test browser, 51 letters played 51 key sounds and the bell.
+
+Tried on the live page that day: 30 evenings of diary pages, the app closed right after the last letter each time: all 30 were whole, and the same after moving them to an empty browser with a backup file.
