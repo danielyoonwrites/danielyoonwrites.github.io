@@ -4,14 +4,15 @@
 Anyone writing a novel who wants to see how it changed, anyone who keeps a diary, and anyone with a page to write, on a phone or a computer. Free.
 
 ## The cover
-- The app opens on a cover: "What are you writing?" with three typewriters, Document, Novel and Diary (Dan's order), each in its own color, with a line about what's in it.
+- The app opens on a cover: a red typewriter with a sheet of paper in it. Typed on the paper: "What are you writing?", then Document, Novel and Diary (Dan's order), each with a dot of its own paint and a line about what's in it, then "Keep writing" and "Settings and backup."
 - Document: a blank page the first time, and the list of documents after that. Novel: that novel's front page, or the list when there are several. Diary: today's page.
 - "Keep writing" is one tap to the page written on last (never a diary page: the diary is one tap already).
 - A tab that was closed on a page opens on that page again. The plain address always opens the cover.
 - Nothing is saved by looking around. A novel or document that was started and never used isn't shown or counted, and is used the next time.
 
 ## A novel
-- Its front page has the novel's name, "Keep writing" with the chapter opened last, and five rows with a count and a button: Add chapter, Add idea, Add research, Add character, Add place. It fits one phone screen. Tap a row for its list.
+- Its front page is a title page: the name, how many words, and the chapters typed like a table of contents, with the chapter you were in underlined in red. A novel with more than six chapters shows the five around that one, and "All 20 chapters" opens the whole list. Under them is "Add chapter." Below the title page are four cards with a count and a button: Add idea, Add research, Add character, Add place. Tap a card for its list.
+- A long name gets smaller letters and more lines.
 - Chapters in any order, moved up or down, taken out, and put back at any time. A chapter without a title is "Chapter 3," by its place.
 - Notes (ideas, research, characters, places) are pages like any other: Backspace crosses out, and older versions are kept. Each kind has its own first line of help. A person or a place starts with its name; an idea starts with a blank line. They have no draft numbers, and they're never in the novel's word count, its record or its text file.
 - A web address in a page is underlined. Tap it, then "Open the link."
@@ -27,7 +28,7 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 - Tap a crossed-out word: "Put it back" or "Take it off the page."
 - New words are red from the second draft on. In a first draft every word is new, so nothing is red.
 - "Hide marks" gives a clean read. Undo and Redo are always at the bottom, because phone keyboards have none.
-- A red pointer follows your place in the line. Key sounds and the bell near the end of a line are off until turned on.
+- The page comes out of the typewriter's roller, at the bottom of the screen. On the scale under the roller, a red pointer follows your place in the line. With the phone's keyboard up, only the bottom of the roller shows, so most of the screen is for words. Key sounds and the bell near the end of a line are off until turned on.
 - A chapter shows "words today," which counts typed words only, not pasted ones. Every other page shows how many words are on it.
 - A page opens where you stopped, however long it is.
 
@@ -69,7 +70,14 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 - It opens without internet after the first visit.
 
 ## The look
-Painted typewriters on a pale desk, one for each kind of writing: teal enamel (#8FBAB5, dark parts #1F4344) for a novel, grey (#B4B8B6, #34383A) for a document, yellow (#D3B65C, #45370F) for the diary, so nobody types a diary page into their novel by mistake. The color stays the same on every screen of that kind. White paper. Black ink for words you keep, ribbon red (#B3182D) for new ones, carbon blue (#2C3E9E) for older drafts, because typists kept drafts as carbon copies. Courier Prime only on paper (and for a novel's name); Archivo for the machine. Dark at night, when the phone is.
+"A, the typewriter" (Dan's choice, December 23, 2026): a real-looking typewriter, in three paints: red for a novel, blue for a document, yellow for the diary, so nobody types a diary page into their novel by mistake. Home and the settings are red.
+- Three things on every screen: a painted bar on top, the same color in a paler shade behind, and white paper with a soft shadow. What you write or read is on paper. What you press is a key: ivory, or painted for the main one, and it goes down when you press it.
+- The typewriter is a set of pictures in `images/`, drawn in 3D by `art/typewriter.py`. It's our own drawing, with no photo, no brand and no license to credit. `cover` is the whole machine. `roller` is only the roller, for a phone, and `wide` is a longer roller, for a computer. Each has a night version. The app makes each picture just as wide as it needs to be for the paper in it to match the page.
+- Paint and paler shade: red #C63524 (#D8402F on the machine) and #F3A898, blue #3A5FC4 and #B3C5EE, yellow #F2B632 and #F9E0A0. White words on red and blue, dark words on yellow. All the colors are at the top of `style.css`.
+- Three inks: black for words you keep, ribbon red (#B3182D) for new ones, carbon blue (#2C3E9E) for older drafts, because typists kept drafts as carbon copies.
+- Courier Prime only on paper; Schibsted Grotesk for the bars, the keys and the explanations.
+- At night, when the phone is dark: the same machine in a dim room, with dark paper and pale letters.
+
 
 ## Not in it yet
 A lock on the diary, looking for a word in the diary, photos, a mark for "check this later," tapping a name to see where it appears, moving between a phone and a computer without a backup file, word goals, a Word file, comments from an editor. Not planned: AI writing, a social feed, planning boards, plot templates.

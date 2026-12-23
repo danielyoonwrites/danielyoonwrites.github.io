@@ -53,10 +53,11 @@ async function drawNow(fresh) {
   route.swap('#/'); return drawNow(true); // an address from an older version
 }
 
-// The paint of the machine: teal for a novel, grey for a document, yellow for the diary. The cover has none.
-function dress(kind) {
-  document.body.dataset.kind = kind === 'document' || kind === 'diary' ? kind : kind ? 'novel' : '';
-  const paint = getComputedStyle(document.body).getPropertyValue('--enamel').trim();
+// The paint of the machine: red for a novel, blue for a document, yellow for the diary. Home is red too.
+// The phone's own bar, above the app, gets the color of what's right below it.
+function dress(kind, top = '--bar') {
+  document.body.dataset.kind = kind === 'document' || kind === 'diary' ? kind : 'novel';
+  const paint = getComputedStyle(document.body).getPropertyValue(top).trim();
   for (const m of document.querySelectorAll('meta[name=theme-color]')) m.content = paint;
 }
 function showPage(ready) {
@@ -73,12 +74,12 @@ function fill(kind, kids, fresh) {
   box.scrollTop = fresh ? 0 : places.get(now()) || 0;
 }
 // A screen by itself.
-function showScreen({ kind, back, more, title, body }, fresh, was) {
+function showScreen({ kind, back, more, title, body, look, after }, fresh, was) {
   dress(kind);
   $('stage').hidden = true; document.body.classList.remove('open'); document.body.classList.add('full'); opener = null;
   fill('screen', [
     h('nav', { class: 'bar' }, h('a', { class: 'up', href: back[0] }, h('span', {}, back[1])), more && h('a', { href: more }, 'More')),
-    h('div', { class: 'in' }, h('h1', { id: 'heading', tabindex: '-1' }, title), body)], fresh);
+    h('div', { class: `in ${look || ''}` }, h('h1', { id: 'heading', tabindex: '-1' }, title), body), ...(after ? [after] : [])], fresh);
   if (was !== now()) $('heading').focus({ preventScroll: true });
 }
 // A screen over the page: all of a phone, or a column beside the page on a computer.
@@ -87,12 +88,12 @@ function showOver({ back, title, body }, fresh, was) {
   $('stage').hidden = false; $('stage').inert = innerWidth < 900;
   document.body.classList.remove('full'); document.body.classList.add('open');
   fill('over', [
-    h('nav', { class: 'bar' }, back ? h('a', { class: 'up', href: `${app.base()}/${back[0]}` }, h('span', {}, back[1])) : h('span'), h('button', { class: 'close', onclick: () => go(app.base()) }, 'Close')),
+    h('nav', { class: 'bar' }, back && h('a', { class: 'up', href: `${app.base()}/${back[0]}` }, h('span', {}, back[1])), h('button', { class: 'close', onclick: () => go(app.base()) }, 'Close')),
     h('div', { class: 'in' }, h('h1', { id: 'heading', tabindex: '-1' }, title), body)], fresh);
   if (was !== now() || !$('panel').contains(document.activeElement)) $('heading').focus({ preventScroll: true });
 }
 function showCover(kids) {
-  dress('');
+  dress('', '--set');
   document.body.classList.remove('open'); document.body.classList.add('full'); opener = null;
   fill('cover', kids, false);
 }
@@ -100,7 +101,7 @@ const gone = () => ({ kind: '', back: ['#/', 'Home'], title: 'Not here any more'
 function trouble(e) {
   console.error(e);
   $('stage').hidden = true;
-  fill('cover', [h('h1', {}, 'This didn’t open'), h('p', {}, 'Everything that was saved is still here. Try once more.'), h('div', { class: 'acts' }, h('button', { class: 'main', onclick: () => location.reload() }, 'Try again'))], true);
+  fill('screen', [h('div', { class: 'in' }, h('h1', {}, 'This didn’t open'), h('p', {}, 'Everything that was saved is still here. Try once more.'), h('div', { class: 'acts' }, h('button', { class: 'main', onclick: () => location.reload() }, 'Try again')))], true);
 }
 
 // ---- Small pieces ----
@@ -138,33 +139,24 @@ async function novelParts(id) {
 }
 
 // ---- The cover ----
-// Two rows of round keys and a space bar.
-function keys() {
-  const make = (tag, props) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in props) e.setAttribute(k, props[k]); return e; };
-  const svg = make('svg', { viewBox: '0 0 300 41', 'aria-hidden': 'true' });
-  for (const [many, y] of [[14, 9], [13, 22]]) for (let i = 0; i < many; i++) svg.append(make('circle', { cx: 150 + (i - (many - 1) / 2) * 19, cy: y, r: 5 }));
-  svg.append(make('rect', { x: 95, y: 31, width: 110, height: 5, rx: 2.5 }));
-  return svg;
-}
 async function cover() {
   const pages = await store.all('scenes'), books = (await store.all('books')).filter(b => app.bookUsed(b, pages));
   const of = kind => books.filter(b => kindOf(b) === kind), novels = of('novel'), documents = of('document');
   const today = pages.find(p => p.id === store.pageId(dateKey()) && hasWords(p)), days = pages.filter(p => p.date && hasWords(p));
   const chapters = b => b.order.length ? n(b.order.length, 'chapter') : 'No chapters yet';
-  const machine = (kind, name, about, to, does) => h(to ? 'a' : 'button', { class: 'machine', 'data-kind': kind, href: to, onclick: to ? null : once(does) },
-    h('span', { class: 'sheet' }, h('strong', {}, name), h('span', {}, about)), h('span', { class: 'roller' }), h('span', { class: 'keys' }, keys()));
+  const choice = (kind, name, about, to, does) => h(to ? 'a' : 'button', { class: 'kind', 'data-kind': kind, href: to, onclick: to ? null : once(does) }, h('i'), h('span', {}, h('strong', {}, name), h('small', {}, about)));
   // The page you wrote on last. Today's diary page is already one tap away.
   const latest = pages.filter(p => !p.date && !p.removed && isUsed(p)).sort(byNewest)[0], home = latest && books.find(b => b.id === latest.book);
-  return [
+  return [h('div', { class: 'page' },
     /KAKAOTALK/i.test(navigator.userAgent) && h('p', { class: 'notice' }, 'You’re inside KakaoTalk’s browser. Open this page in Chrome instead, so your words are all kept in one place.'),
     h('h1', { id: 'heading', tabindex: '-1' }, 'What are you writing?'),
-    h('div', { class: 'machines' },
-      machine('document', 'Document', documents.length ? n(documents.length, 'document') : 'One page, for anything', documents.length ? '#/documents' : null, () => start('document')),
-      machine('novel', 'Novel', novels.length > 1 ? n(novels.length, 'novel') : novels.length ? `${bookName(novels[0])}: ${chapters(novels[0]).toLowerCase()}` : 'Chapters, ideas, notes', novels.length > 1 ? '#/novels' : novels.length ? `#/novel/${novels[0].id}` : null, () => start('novel')),
-      machine('diary', 'Diary', today ? 'Today’s page is started' : days.length ? `${n(days.length, 'day')} so far` : 'One page for each day', '#/diary/today')),
-    home && h('a', { class: 'resume', href: `#/page/${latest.id}` }, h('span', {}, 'Keep writing'), h('strong', {}, pageName(latest, home)), kindOf(home) === 'novel' && h('span', {}, `in ${bookName(home)}`)),
-    h('p', { class: 'foot' }, h('a', { href: '#/settings' }, 'Settings and backup')),
-  ].filter(Boolean);
+    h('div', { class: 'kinds' },
+      choice('document', 'Document', documents.length ? n(documents.length, 'document') : 'One page', documents.length ? '#/documents' : null, () => start('document')),
+      choice('novel', 'Novel', novels.length > 1 ? n(novels.length, 'novel') : novels.length ? `${bookName(novels[0])}: ${chapters(novels[0]).toLowerCase()}` : 'Chapters and notes', novels.length > 1 ? '#/novels' : novels.length ? `#/novel/${novels[0].id}` : null, () => start('novel')),
+      choice('diary', 'Diary', today ? `Today: ${n(countWords(today.text), 'word')}` : days.length ? `${n(days.length, 'day')} so far` : 'A page a day', '#/diary/today')),
+    home && h('a', { class: 'resume', href: `#/page/${latest.id}`, 'data-kind': kindOf(home) }, h('span', {}, 'Keep writing'), h('strong', {}, pageName(latest, home)), kindOf(home) === 'novel' && h('span', {}, `in ${bookName(home)}`)),
+    h('p', { class: 'foot' }, h('a', { href: '#/settings' }, 'Settings and backup'))),
+  h('div', { class: 'machine', 'aria-hidden': 'true' })];
 }
 
 const lists = kind => async () => {
@@ -178,6 +170,17 @@ const lists = kind => async () => {
     })) : h('p', {}, `No ${kind}s yet.`)] };
 };
 
+// The novel's name, typed on its front page. A long one gets smaller letters and more lines.
+function nameBox(book) {
+  const box = h('textarea', { id: 'name', rows: 1, value: book.title, placeholder: 'Name your novel', 'aria-label': 'The novel’s name', maxlength: 200, autocomplete: 'off', enterkeyhint: 'done',
+    oninput: () => { if (box.value.includes('\n')) box.value = box.value.replace(/\s*\n\s*/g, ' '); fit(); book.title = box.value; app.saveBook(book).catch(() => toast('Couldn’t save the name just now.')); },
+    onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); box.blur(); } } });
+  const fit = () => { box.classList.toggle('long', (box.value || box.placeholder).length > 11); box.style.height = 'auto'; box.style.height = `${box.scrollHeight}px`; };
+  new ResizeObserver(fit).observe(box);
+  document.fonts.ready.then(fit);
+  return box;
+}
+
 const screens = {
   documents: lists('document'),
   novels: lists('novel'),
@@ -187,18 +190,22 @@ const screens = {
     const parts = await novelParts(id);
     if (!parts) return null;
     if (name) return inNovel[KINDS[name] ? 'list' : name === 'chapters' ? 'chapters' : name] ? inNovel[KINDS[name] ? 'list' : name](parts, name) : null;
-    const { book, chapters, notes } = parts, at = `#/novel/${id}`;
+    const { book, chapters, notes, out } = parts, at = `#/novel/${id}`;
+    // The chapters are typed on the title page. In a long novel, it's the few around where you stopped.
     const next = chapters.find(p => p.id === book.last) || chapters[chapters.length - 1];
-    const part = (kind, many, list) => h('li', { class: 'part' },
-      h(many ? 'a' : 'div', { class: 'open', href: many ? `${at}/${list}` : null }, h('strong', {}, KINDS[kind].many), h('span', {}, many ? String(many) : KINDS[kind].hint)),
-      button(`Add ${kind}`, () => add(id, kind), kind === 'chapter' && !many ? 'main' : ''));
-    return { kind: 'novel', back: ['#/', 'Home'], more: `${at}/more`,
-      title: h('input', { id: 'name', value: book.title, placeholder: 'Name your novel', 'aria-label': 'The novel’s name', maxlength: 200, autocomplete: 'off', enterkeyhint: 'done',
-        oninput: e => { book.title = e.target.value; app.saveBook(book).catch(() => toast('Couldn’t save the name just now.')); }, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } }),
+    const from = chapters.length > 6 ? Math.max(0, Math.min(chapters.indexOf(next) - 2, chapters.length - 5)) : 0, some = chapters.length > 6 ? chapters.slice(from, from + 5) : chapters;
+    const chapter = (p, i) => h('li', {}, h('a', { href: `#/page/${p.id}`, 'aria-current': p === next && 'true' },
+      p.title.trim() ? h('span', {}, String(from + i + 1)) : null, h('span', { class: 'to' }, pageName(p, book)), h('span', { class: 'dots' }), h('span', { class: 'long' }, n(countWords(p.text), 'word'))));
+    const card = k => { const many = notes[k].length; return h('li', { class: 'card' },
+      h(many ? 'a' : 'div', { class: 'open', href: many ? `${at}/${k}` : null }, h('strong', {}, KINDS[k].many), h('span', {}, many ? n(many, 'card') : KINDS[k].hint)),
+      button(`Add ${k}`, () => add(id, k))); };
+    return { kind: 'novel', back: ['#/', 'Home'], more: `${at}/more`, look: 'titled', title: nameBox(book),
       body: [
-        next && h('a', { class: 'resume', href: `#/page/${next.id}` }, h('span', {}, 'Keep writing'), h('strong', {}, pageName(next, book))),
-        h('ul', { class: 'parts' }, part('chapter', chapters.length, 'chapters'), NOTES.map(k => part(k, notes[k].length, k))),
-        chapters.length > 0 && small(`${n(count(chapters), 'word')} in the chapters.`)] };
+        chapters.length > 0 && h('p', { class: 'words' }, n(count(chapters), 'word')),
+        chapters.length > 0 && h('ol', { class: 'chapters' }, some.map(chapter)),
+        acts(button('Add chapter', () => add(id, 'chapter'), 'main')),
+        chapters.length + out.length > 0 && link(`${at}/chapters`, some.length < chapters.length ? `All ${chapters.length} chapters` : 'All chapters')],
+      after: h('ul', { class: 'cards' }, NOTES.map(card)) };
   },
 
   // ---- Settings and the backup ----
@@ -317,7 +324,7 @@ const overPage = {
     if (compareBy === 'paragraph') return { ...s, body: [tabs, paragraph(older, numbered)] };
     return { ...s, body: [tabs,
       numbered && h('div', { class: 'now' }, h('strong', {}, `Draft ${cur.page.draft}, what’s on the page now`), h('span', {}, n(countWords(text), 'word')),
-        button(`Finish draft ${cur.page.draft}`, async () => { await app.finishDraft(); await redraw(); }, 'main'),
+        acts(button(`Finish draft ${cur.page.draft}`, async () => { await app.finishDraft(); await redraw(); }, 'main')),
         small(`This keeps the page as it is, with everything you crossed out, and gives you a clean copy to work on as draft ${cur.page.draft + 1}.`)),
       older.length ? h('ol', { class: 'rows carbon' }, older.map(d => row(`${app.base()}/draft/${d.id}`, nameOf(d), `${when(d.at)}, ${n(countWords(d.text), 'word')}`, { class: `row${d.number ? '' : ' auto'}` })))
         : h('p', {}, numbered ? 'No older drafts yet. The app also keeps one by itself whenever you come back after half an hour or more.' : 'None yet. The app keeps one by itself whenever you come back to a page after half an hour or more.')] };

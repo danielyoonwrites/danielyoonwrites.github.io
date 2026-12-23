@@ -334,7 +334,7 @@ function carriage() {
     read: v => { const c = v.coordsAtPos(v.state.selection.main.head), r = $('ruler').getBoundingClientRect(), t = v.contentDOM.getBoundingClientRect(); return c && { x: c.left - r.left, start: t.left - r.left, wide: t.width }; },
     write: m => {
       if (!m) return;
-      $('ruler').style.setProperty('--start', `${m.start}px`); $('ruler').style.setProperty('--wide', `${m.wide}px`);
+      $('ruler').style.setProperty('--start', `${m.start}px`); $('ruler').style.setProperty('--wide-line', `${m.wide}px`);
       $('pointer').style.transform = `translateX(${m.x}px)`;
       const near = (m.x - m.start) / m.wide > 0.86;
       if (near && !rang && settings.sound && ringing) sound.bell();
