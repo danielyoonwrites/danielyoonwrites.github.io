@@ -252,7 +252,7 @@ main .first,main .after{margin-top:16px}
 <nav class="tabs" id="tabs" data-a="menu"></nav>
 
 <!-- The ?v= after a file's name is its stamp. After changing any file, run scripts/stamp.mjs, which writes them all. -->
-<script src="cities/buena-park.js?v=df66426e"></script>
+<script src="cities/buena-park.js?v=786695cf"></script>
 <script>
 {
 const C = window.CITY_PACKS["buena-park"];
@@ -362,7 +362,7 @@ const T = {
     wrong:"잘못된 내용이 있나요?",wrongText:"이 앱을 만든 사람에게 어느 화면인지 이메일로 알려 주세요. 이 이메일은 시청에 전달되지 않습니다. 시 서비스는 앱에 있는 전화번호로 문의하세요.",
     photos:(a,b)=>`사진 (자르고 색상을 조정함): ${a}, ${b}.`,photoBy:(p,by,l)=>`${by}의 ${p} (${l})`,
     footer:"My Buena Park는 비공식 앱이며 부에나파크시와 관련이 없습니다. 정보는 공식 페이지에서 옮겨 적었고, 확인한 날짜를 함께 표시했습니다. 이용하시기 전에 연결된 출처에서 다시 확인하세요.",
-    trashDelay:(d)=>`${d} 휴일로 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 휴일로 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${about(d)} 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${about(d)} 일요일이라 다음 날인 월요일부터 그 주 수거가 늦어집니다. 수거일은 시 쓰레기 안내 페이지에서 확인하세요.`,
+    trashDelay:(d)=>`${d} 휴일이라 그날부터 금요일까지 수거가 하루씩 늦어집니다.`,trashFri:(d,s)=>`${d} 휴일이라 금요일 수거가 하루 늦은 ${s}로 미뤄집니다.`,trashSat:(d)=>`${about(d)} 토요일이라 수거가 늦어지지 않습니다.`,trashSun:(d)=>`${about(d)} 일요일이라 다음 날인 월요일부터 그 주 수거가 늦어집니다. 수거일은 시 쓰레기 안내 페이지에서 확인하세요.`,
     upcoming:(d,w)=>`다음 쓰레기 수거 휴무일: ${d}, ${w}.`}
 };
 // The eight buttons on Home, in order: the screen, its icon, and its color
@@ -801,7 +801,7 @@ const OWN=[
   {label:number("library").label,text:C.library.temporary,phone:C.library.phone,to:"#library",link:"hours",find:{en:"library, library hours, library open, library card, library phone, library address, public library, study+room, study, printer, printing, print, copies, copier, scanner, fax, computers, wifi, homework, librarian, reading",es:"biblioteca, horario de la biblioteca, tarjeta de la biblioteca, biblioteca pública, librería, bibliotecas, copias, imprimir, impresora, computadoras, wifi, tarea, estudiar, leer",ko:"도서관, 도서관 시간, 도서관 운영 시간, 도서관 카드, 도서관 휴관, 라이브러리, 복사, 복사기, 프린트, 프린터, 인쇄, 컴퓨터, 와이파이, 공부, 스터디룸, 열람실, 숙제, 사서, 팩스"}},
   {label:number("cityHall").label,say:()=>`${C.cityHall.address}. ${hall().say}`,phone:C.cityHall.phone,url:C.cityHall.source,find:{en:"city hall, city office, town+hall, call+city, city hall address, city+open, city+closed, city+hours, city+offices, offices+open, talk+person, talk+someone, real+person, speak+person, live+person, front+desk+city",es:"ayuntamiento, alcaldía, municipalidad, municipio, oficina de la ciudad, oficinas+ciudad, abre+ciudad, abren+oficinas, hablar+persona, hablar+alguien, persona+real",ko:"시청, 시티홀, 시청 전화번호, 시청 주소, 시청 위치, 시청+문의, 시청 시간, 시청+휴무, 시청+문, 시청+오늘, 상담원, 사람+통화, 업무+시간, 근무+시간"}},
   {label:said("events"),to:"#events",find:{en:"events, city events, news, city news, calendar, things+to+do, stuff+to+do, festival, parade, concert, movie, tree+lighting, holiday events, storytime, story+time, kids, kids events, children, weekend, this+weekend, happening, whats+going+on, fun, christmas, santa+claus, santa+visit, see+santa, holiday+lights, halloween, easter, egg+hunt, 4th+july, fourth+july, july+4th, lunar+new+year, fair, celebration",es:"eventos, noticias, calendario, qué hacer, festival, desfile, concierto, película, cuentos, eventos para niños, niños, fin+semana, navidad, santa+claus, halloween, pascua, 4+julio, feria, celebración, divertido, adónde+ir, actividades+niños",ko:"행사, 이벤트, 소식, 뉴스, 달력, 축제, 페스티벌, 퍼레이드, 콘서트, 공연, 영화, 스토리타임, 어린이 행사, 어린이, 아이, 주말, 갈만한, 놀거리, 볼거리, 나들이, 크리스마스, 산타, 할로윈, 부활절, 설날, 추석, 장터, 아이들, 애들, 아이랑, 일정, 캘린더, 공지, 갈+만한, 가볼+만한"}},
-  {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather+alert, weather+warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog, raining, sunny, windy, umbrella",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina, llover, lloviendo, llueve, nublado",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개, 태풍, 소나기, 우산, 비+오, 경보, 주의보"}},
+  {label:said("weather"),url:C.weather.page,link:"forecast",find:{en:"weather, forecast, weather+alert, weather+warning, rain, storm, thunderstorm, lightning, flood, wind, heat, hot, cold, temperature, fog, raining, sunny, windy, umbrella",es:"clima, tiempo, pronóstico, alerta del tiempo, lluvia, tormenta, relámpagos, inundación, viento, calor, frío, temperatura, neblina, llover, lloviendo, llueve, nublado",ko:"날씨, 일기예보, 예보, 기상 특보, 기상, 비, 폭우, 폭풍, 천둥, 번개, 홍수, 바람, 강풍, 더위, 폭염, 추위, 기온, 온도, 안개, 태풍, 소나기, 우산, 비+오, 경보, 주의보, 비오, 비소식"}},
   {label:said("numbers"),to:"#numbers",find:{en:"phone numbers, phone, telephone, who to call, contact, directory, city directory, important+numbers, useful+numbers, list+numbers, hotline, city+phone+number",es:"teléfonos, teléfono, números de teléfono, a quién llamar, contacto, directorio, teléfonos+importantes, números+importantes, lista+teléfonos, número+ciudad, teléfono+ciudad",ko:"전화번호, 전화, 연락처, 번호, 시 연락처, 시 전화번호, 전화번호+목록, 연락처+목록, 안내 전화"}},
   {label:said("report"),to:"#report",find:{en:"report a problem, report, problem, issue",es:"reportar un problema, reportar, problema, reporte",ko:"문제 신고, 신고, 문제"}},
   {label:said("groups"),to:"#groups",find:{en:"civic groups, groups, join a group, organizations, get involved, volunteer, meet+people, new+people, make+friends, volunteering, volunteers, volunteer+hours, service+hours, donate, donation, donations, help+others, give+back, nonprofit, charity",es:"grupos cívicos, grupos, organizaciones, voluntario, voluntariado, conocer+gente, ayudar, ayudar+comunidad, donar, donación, donaciones, participar, horas+servicio, voluntarios",ko:"시민 단체, 단체, 모임, 자원봉사, 봉사, 봉사활동, 한인회, 한인+단체, 사람+만나, 친목, 봉사 시간, 기부, 기부금, 동네+모임, 볼런티어, 발런티어, 비영리"}},
@@ -928,14 +928,15 @@ function meant(typed,unfinished){
   return [];
 }
 // What matches, best first: null when nothing has been typed yet, or only the start of a word or a question.
-// One word that points to something is enough. Words like "license" count only when everything typed fits, small words only as part
-// of a phrase, and words the app doesn't know not at all. Words about something else ("park") count against.
+// One word that points to something is enough, and so is a phrase joined with +. Words like "license" count only when everything
+// typed fits, small words only as part of a phrase, and words the app doesn't know not at all. Words about something else, like
+// "airport," count against.
 function search(typed){
   if(!things)makeThings();
   const all=wordsIn(typed.toLowerCase().replace(CITY," ").replace(/([a-z0-9])(에서|에|으로|로|을|를|이|가|은|는|의|와|과|도|만|번)(?=\s|$)/g,"$1 ")).flatMap(w=>KOREAN.test(w)?pick(w):[w]),unfinished=!/\s$/.test(typed);
-  const sounds=new Set([...SMALL].map(w=>heard(w,ear(w)))); // small words spelled by ear: aser, kiero
+  const sounds=new Map([...SMALL].map(w=>[heard(w,ear(w)),w])),byEar=w=>SMALL.has(w)?w:!isKnown(w)&&sounds.get(heard(w,ear(w))); // "alluda" is "ayuda"
   const words=all.map((w,i)=>{
-    const small=all.length>1&&(SMALL.has(w)||sounds.has(heard(w,ear(w)))&&!isKnown(w)),means=small?[w]:meant(w,unfinished&&i===all.length-1);
+    const small=all.length>1&&byEar(w),means=small?[small]:meant(w,unfinished&&i===all.length-1);
     return {w,small,means,weight:small?0:OTHER.has(w)?1:!means.length?0:WEAK.has(w)||means.every(x=>WEAK.has(x))?.25:1};
   });
   const last=words[words.length-1];
@@ -949,8 +950,9 @@ function search(typed){
   }
   if(!main.length&&!hits.length)return null; // "Where is" waits for more, and "Help me" finds 911
   const least=hits.some(h=>h.exact)?1:.6*Math.max(...hits.map(h=>h.share));
-  // 911 comes first when someone types what it's for, because the fire department's everyday number would be on top otherwise.
-  // After it comes the crisis line, 988.
+  // What has every word in one phrase comes first. Then 911, when someone types what it's for, because the fire department's everyday
+  // number would be on top otherwise, and then the crisis line and the gas company. Then what has more of the words, and then the
+  // longer phrase.
   return hits.filter(h=>h.share>=least).sort((a,b)=>b.exact-a.exact||urgent(b.x)-urgent(a.x)||b.share-a.share||b.fit-a.fit).slice(0,6).map(h=>h.x);
 }
 let asked=""; // what's in the search box

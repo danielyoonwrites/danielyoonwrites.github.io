@@ -199,7 +199,7 @@ for (const [day, want, why] of [
   check(`trash ${day}, ${why}`, msg.includes(want), msg);
 }, { at: day + "T12:00" }));
 
-for (const [lang, day, want] of [["en", "2026-12-22", "Because of Christmas Day, Friday pickups move one day later, to Saturday, December 26."], ["en", "2026-12-28", "Because of New Year's Day, Friday pickups move one day later, to Saturday, January 2."], ["es", "2026-12-22", "Por Navidad, la recolección del viernes se mueve un día, al sábado, 26 de diciembre."], ["ko", "2026-12-22", "크리스마스 휴일로 금요일 수거가 하루 늦은 12월 26일 토요일로 미뤄집니다."]]) job(() => open("#home", async p => same(`a Friday trash holiday in ${lang} on ${day}`, await p.locator(".today .card .say").first().textContent(), want), { at: day + "T12:00", lang }));
+for (const [lang, day, want] of [["en", "2026-12-22", "Because of Christmas Day, Friday pickups move one day later, to Saturday, December 26."], ["en", "2026-12-28", "Because of New Year's Day, Friday pickups move one day later, to Saturday, January 2."], ["es", "2026-12-22", "Por Navidad, la recolección del viernes se mueve un día, al sábado, 26 de diciembre."], ["ko", "2026-12-22", "크리스마스 휴일이라 금요일 수거가 하루 늦은 12월 26일 토요일로 미뤄집니다."]]) job(() => open("#home", async p => same(`a Friday trash holiday in ${lang} on ${day}`, await p.locator(".today .card .say").first().textContent(), want), { at: day + "T12:00", lang }));
 
 // ---- The station: the overnight parking rule in each language, and the buses OCTA's schedule sends there.
 for (const [lang, want] of [["en", /1 a\.m\. to 4 a\.m\./], ["es", /1 a\.m\. a 4 a\.m\./], ["ko", /새벽 1시.*4시/]]) job(() => open("#transit", async p => {
@@ -555,15 +555,16 @@ const found = (p, typed) => p.evaluate(typed => {
   box.value = typed; box.dispatchEvent(new Event("input", { bubbles: true }));
   return [...document.querySelectorAll("#sres .entry")].map(e => { const go = e.querySelector("a.go")?.getAttribute("href"); return names[e.querySelector("b").textContent] || pages[go] || go; });
 }, typed);
-const BIG = "Large items to throw away", RUBBISH = "Trash and recycling", WATER = "Water bill", STREETS = "Street, sidewalk, or daytime water problem", LIBRARY = "Buena Park Library", TOXIC = "Household hazardous waste hotline (county)", DANGER = "Someone is in danger, or there is a fire or crime happening now";
+const BIG = "Large items to throw away", RUBBISH = "Trash and recycling", WATER = "Water bill", STREETS = "Street, sidewalk, or daytime water problem", LIBRARY = "Buena Park Library", TOXIC = "Household hazardous waste hotline (county)", DANGER = "Someone is in danger, or there is a fire or crime happening now",
+  LEAK = "Water leak or main break after hours", OVER = "Suspicious activity or a crime that is over", HELP = "Friendly Center";
 for (const [lang, words] of Object.entries({
   en: { "water bill": WATER, couch: BIG, "How do I get rid of an old mattress?": BIG, "trash day": "trash pickup", pothole: STREETS, passports: "Passport services", inspectors: "Building inspection", libary: LIBRARY, "libr": LIBRARY, recyling: RUBBISH,
-    "when is the next bus": "#bus", "christmas tree": RUBBISH, "christmas": "#events", "how much is a passport for a baby": "Passport services", "city hall phone number": "City Hall", "computer": LIBRARY, "throw away computer": TOXIC, "rain": "weather", "town hall": "City Hall", "쓰레기": RUBBISH, "basura": RUBBISH },
-  es: { "pagar el agua": WATER, "sofá viejo": BIG, "sofa": BIG, basura: RUBBISH, bache: STREETS, pasaporte: "Passport services", biblioteka: LIBRARY, autobuses: "#bus", policia: "Police", "¿Dónde está el ayuntamiento?": "City Hall", "water bill": WATER, "수도 요금": WATER, "computadora": LIBRARY, "tirar computadora": TOXIC },
-  ko: { "수도 요금": WATER, "수도요금납부": WATER, "소파 버리기": BIG, "쓰레기를": RUBBISH, "쓰렉": RUBBISH, "포트홀": STREETS, "여권 신청": "Passport services", "쓰래기": RUBBISH, "버스 시간표": "#bus", "비": "weather", "시청 전화번호": "City Hall", "bus": "#bus", "basura": RUBBISH, "컴퓨터": LIBRARY, "컴퓨터 버리기": TOXIC, "TV를 버려요": BIG, "갈 만한 곳": "#events", "쓰러진 나무": STREETS }
+    "when is the next bus": "#bus", "christmas tree": RUBBISH, "christmas": "#events", "how much is a passport for a baby": "Passport services", "city hall phone number": "City Hall", "computer": LIBRARY, "throw away computer": TOXIC, "leak": LEAK, "no car": "#bus", "rain": "weather", "town hall": "City Hall", "쓰레기": RUBBISH, "basura": RUBBISH },
+  es: { "pagar el agua": WATER, "sofá viejo": BIG, "sofa": BIG, basura: RUBBISH, bache: STREETS, pasaporte: "Passport services", biblioteka: LIBRARY, autobuses: "#bus", policia: "Police", "¿Dónde está el ayuntamiento?": "City Hall", "water bill": WATER, "수도 요금": WATER, "computadora": LIBRARY, "tirar computadora": TOXIC, "robo": OVER, "con quién me quejo": "Request city services" },
+  ko: { "수도 요금": WATER, "수도요금납부": WATER, "소파 버리기": BIG, "쓰레기를": RUBBISH, "쓰렉": RUBBISH, "포트홀": STREETS, "여권 신청": "Passport services", "쓰래기": RUBBISH, "버스 시간표": "#bus", "비": "weather", "시청 전화번호": "City Hall", "bus": "#bus", "basura": RUBBISH, "컴퓨터": LIBRARY, "컴퓨터 버리기": TOXIC, "TV를 버려요": BIG, "갈 만한 곳": "#events", "쓰러진 나무": STREETS, "메트리스 버리는 곳": BIG, "부부상당": HELP, "먹고살기 힘들어요": HELP, "비오는날": "weather" }
 })) job(() => open("#home", async p => { for (const [typed, want] of Object.entries(words)) same(`"${typed}" finds the right thing first in ${lang}`, (await found(p, typed))[0], want); }, { lang }));
 // Someone in trouble sees 911 first, in red, and nothing else is red.
-for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire", "heart attack", "gun", "chocking", "call 911"], es: ["incendio", "ataque al corazón", "auxilio", "me están robando", "accidente de carro"], ko: ["화재", "불이 났어요", "심장마비", "구급차", "살려주세요", "911에 전화", "119", "아버지가 쓰러지셨어요", "아이가 없어졌어요"] })) for (const dark of [false, true]) job(() => open("#home", async p => {
+for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire", "heart attack", "gun", "chocking", "he bleeds a lot", "call 911"], es: ["incendio", "ataque al corazón", "auxilio", "me están robando", "nesesito alluda", "me quieren asaltar", "accidente de carro"], ko: ["화재", "불이 났어요", "심장마비", "구급차", "살려주세요", "911에 전화", "119", "아버지가 쓰러지셨어요", "아이가 없어졌어요", "숨쉬기 힘들어요"] })) for (const dark of [false, true]) job(() => open("#home", async p => {
   for (const typed of words) {
     const all = await found(p, typed), red = await p.evaluate(() => { const color = e => getComputedStyle(e).backgroundColor, red = color(document.querySelector(".sos")); return [...document.querySelectorAll("#sres *")].filter(e => color(e) === red).map(e => e.getAttribute("href")); });
     same(`"${typed}" puts 911 first in ${lang}${dark ? ", dark" : ""}`, [all[0], red], [DANGER, ["tel:911"]]);
@@ -571,8 +572,9 @@ for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire",
 }, { lang, dark }));
 // Someone who may be thinking of suicide sees the crisis line first, and it's on top of the phone numbers.
 const CRISIS = "988 Suicide and Crisis Lifeline";
-for (const [lang, words] of Object.entries({ en: ["suicide", "I want to die", "I want to kill myself", "my friend is suicidal", "depressed", "mental health", "988"], es: ["suicidio", "quiero morir", "mi amigo quiere matarse", "depresión", "salud mental"], ko: ["자살", "죽고 싶어요", "죽고싶다", "우울증", "정신건강"] })) job(() => open("#home", async p => {
+for (const [lang, words] of Object.entries({ en: ["suicide", "I want to die", "I want to kill myself", "my friend is suicidal", "depressed", "mental health", "988"], es: ["suicidio", "quiero morir", "mi amigo quiere matarse", "depresión", "salud mental"], ko: ["자살", "죽고 싶어요", "죽고싶다", "우울증", "정신건강", "요즘 힘들어요"] })) job(() => open("#home", async p => {
   for (const typed of words) same(`"${typed}" puts 988 first in ${lang}, and nobody is sent to City Hall`, [(await found(p, typed))[0], await p.locator("#sres .call").evaluateAll(all => all.map(a => a.getAttribute("href")))], [CRISIS, ["tel:988"]]);
+  same(`988 comes before other kinds of help in ${lang}`, await found(p, { en: "suicide counseling", es: "consejería depresión", ko: "자살 상담" }[lang]), [CRISIS, HELP]);
   same(`everyday trouble doesn't lead to 988 in ${lang}`, (await found(p, { en: "stressed about my water bill", es: "no puedo pagar el agua", ko: "생활이 힘들어요" }[lang])).includes(CRISIS), false);
   await p.evaluate(() => { location.hash = "#numbers"; }); await p.waitForSelector(".rows a[href='tel:988']");
   same(`988 is the first phone number in ${lang}, and says when to call 911 instead`, await p.locator(".rows li").first().evaluate(li => [li.querySelector(".call").getAttribute("href"), li.querySelector("p").textContent.includes("911"), li.querySelector(".from a").hostname]), ["tel:988", true, "www.usa.gov"]);
@@ -589,7 +591,7 @@ for (const lang of LANGS) job(() => open("#home", async p => {
 // What the app doesn't have: it says so, and offers City Hall and the city's own search. That search finds next to nothing in Spanish
 // or Korean, so only English words go along. For the rest, its search box opens empty.
 const CITY_SEARCH = "https://www.buenapark.com/search.php?q=", cityLink = p => p.locator("#sres .card a.go").getAttribute("href");
-for (const [lang, words] of Object.entries({ en: ["dog license", "marriage license", "voting", "airport ride", "the 91", "xyz"], es: ["licencia de perro", "acta de matrimonio", "votar", "viaje al aeropuerto"], ko: ["강아지 등록", "혼인 신고", "투표", "운전면허", "병원비"] })) job(() => open("#home", async p => {
+for (const [lang, words] of Object.entries({ en: ["dog license", "marriage license", "voting", "airport ride", "flu shot", "the 91", "xyz"], es: ["licencia de perro", "acta de matrimonio", "votar", "viaje al aeropuerto", "se fue la luz"], ko: ["강아지 등록", "혼인 신고", "투표", "운전면허", "병원비"] })) job(() => open("#home", async p => {
   const none = { en: "Nothing in this app matches that.", es: "Nada en esta app coincide con eso.", ko: "찾으시는 내용이 이 앱에 없습니다." }[lang];
   for (const typed of words) {
     same(`"${typed}" isn't here in ${lang}`, await found(p, typed), []);
@@ -613,6 +615,7 @@ job(() => open("#home", async p => {
   const quiet = []; for (const typed of ["", "  ", "t", "how", "how ", "how do I", "where is the "]) { await found(p, typed); quiet.push(await p.locator("#sres").innerHTML()); }
   same("nothing shows before a word is typed, or for the start of a question", quiet, Array(7).fill(""));
   same("\"help me\" is 911, and nothing else", await found(p, "help me"), [DANGER]);
+  same("a word the app doesn't know changes nothing", await found(p, "is the library open on sunday"), [LIBRARY]);
   const nasty = `<img src=x onerror="document.title='broken'">&"'`;
   await found(p, nasty); const sent = await cityLink(p); await p.locator('[data-lang="es"]').click(); await p.waitForTimeout(100); // the new language draws the box again
   same("typed code stays plain text", [await p.locator("#find img, #sres img").count(), await title(p), await box(), sent], [0, "My Buena Park", nasty, CITY_SEARCH + encodeURIComponent(nasty)]);
@@ -626,17 +629,20 @@ job(() => open("#home", async p => {
   await p.locator(".tabs a").first().click();
   same("tapping Home clears the search", [await box(), await p.locator("#sres").innerHTML(), await count()], ["", "", ""]);
 }));
-// Every word in the lists finds what it's listed for. Something with no words of its own has a twin that has them.
+// Every word in the lists finds what it's listed for. Something with no words of its own has a twin that has them. The words for 911,
+// 988, and a smell of gas work inside a sentence too, except a few that say too little there, like "gas" and "help."
+const AROUND = { en: ["% in my house", "my neighbor %", "% what do I do"], es: ["% en mi casa", "mi vecino %", "% qué hago"], ko: ["집에서 %", "이웃이 %", "% 어떡해요"] }, ALONE = ["help", "help+now", "gun", "gas", "ayuda", "가스", "힘들"];
 for (const lang of LANGS) job(async () => {
   const own = [...(await read("index.html")).matchAll(/\{label:(?:said|number)\("(\w+)"\)[^\n]*?(?:to:"(#\w+)"[^\n]*?)?find:\{en:"([^"]*)",es:"([^"]*)",ko:"([^"]*)"\}/g)].map(([, key, to, ...words]) => ({ id: { library: LIBRARY, cityHall: "City Hall", trash: "trash pickup", weather: "weather" }[key] || to, words: words[LANGS.indexOf(lang)] }));
   await open("#home", async p => {
-    const pack = await p.evaluate(lang => { const c = CITY_PACKS["buena-park"]; return [...c.services, ...c.report, ...c.groups, ...c.numbers, c.transit.station].filter(x => x.find).map(x => ({ id: (x.name || x.label).en || x.name, words: x.find[lang] })); }, lang), lost = [], twice = [];
+    const pack = await p.evaluate(lang => { const c = CITY_PACKS["buena-park"]; return [...c.services, ...c.report, ...c.groups, ...c.numbers, c.transit.station].filter(x => x.find).map(x => ({ id: (x.name || x.label).en || x.name, words: x.find[lang] })); }, lang), lost = [], twice = [], missed = [], SAFETY = [DANGER, CRISIS, "Smell of gas"];
     for (const { id, words } of [...own, ...pack]) {
       const list = words.split(",").map(w => w.trim());
       if (new Set(list).size < list.length || list.some(w => !w)) twice.push(id);
       for (const w of list) if (!(await found(p, w.replace(/\+/g, " ") + " ")).includes(id)) lost.push(`${w} > ${id}`);
+      if (SAFETY.includes(id)) for (const w of list) if (!ALONE.includes(w)) for (const around of AROUND[lang]) { const typed = around.replace("%", w.replace(/\+/g, " ")); if (!SAFETY.includes((await found(p, typed))[0])) missed.push(typed); }
     }
-    same(`every word finds its thing in ${lang}`, [own.length, lost, twice], [12, [], []]);
+    same(`every word finds its thing in ${lang}`, [own.length, lost, twice], [12, [], []]); same(`every safety word works in a sentence in ${lang}`, missed, []);
   }, { lang });
 });
 job(() => open("#home", async p => same("nothing is left out of search", await p.evaluate(() => {
