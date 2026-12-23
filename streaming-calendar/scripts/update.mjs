@@ -75,7 +75,7 @@ export function toItem(change, show, day) {
     service: change.service.id, day, seasons: change.season ? [change.season] : [],
     link: change.link ?? null, rating: show.rating || 0,
     about: shorten(show.overview ?? '', 400), poster: show.imageSet?.verticalPoster?.w480 ?? null,
-    tmdb: show.tmdbId ?? null, age: null,
+    animated: show.genres.some(g => g.id === 'animation'), tmdb: show.tmdbId ?? null, age: null,
   };
 }
 function shorten(text, most) {

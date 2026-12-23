@@ -75,10 +75,11 @@ const POSTER = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="360"
 
 // The page's own lists, with the preview's age ratings put in (tests/ages-preview.json). The files in
 // data/ have none until the TMDB token is on GitHub. A few made-up titles test the rules.
-const AGES = JSON.parse(await readFile(`${root}tests/ages-preview.json`, 'utf8'));
+const AGES = JSON.parse(await readFile(process.env.AGES || `${root}tests/ages-preview.json`, 'utf8')); // AGES: another file, such as the real ages.json
+for (const id of Object.keys(AGES)) AGES[id] = AGES[id].age ?? AGES[id]; // ages.json also has a date for each
 const made = (id, more) => ({ id, title: id, year: 2020, kind: 'movie', service: 'netflix', day: '2026-12-30', seasons: [], link: 'https://www.netflix.com/title/1', rating: 1, about: 'Made up.', poster: null, tmdb: null, age: 'G', ...more });
 const EXTRA = {
-  leaving: [made('Test grown-up cartoon', { age: 'TV-MA' }), made('Test unrated', { age: null }), made('Test thirteen', { age: 'PG-13' }), made('Test seven', { age: 'TV-Y7' }),
+  leaving: [made('Test old classic', { rating: 99 }), made('Test grown-up cartoon', { age: 'TV-MA' }), made('Test unrated', { age: null }), made('Test thirteen', { age: 'PG-13' }), made('Test seven', { age: 'TV-Y7' }),
     made('Test two places'), made('Test two places', { service: 'hulu', link: 'https://www.hulu.com/x' }), made('Test show', { kind: 'show', seasons: [1, 2, 3], age: 'TV-Y' })],
   added: [], coming: [made('Test undated', { day: null })],
 };
@@ -117,7 +118,7 @@ async function phone() {
   check('the sentence', await ask() === 'Something for the family, on any service, leaving soon', await ask());
   check('twelve posters at most', await page.locator('#row li').count() === 12);
   check('a poster that won’t load shows the title', await page.locator('div.poster').count() > 0);
-  check('credits both sources', await page.locator('footer a[href*="movieofthenight.com"]').count() === 1 && /not endorsed, certified, or otherwise approved by TMDB/.test(await page.locator('footer').innerText()));
+  check('credits both sources', await page.locator('footer a[href*="movieofthenight.com"]').count() === 1 && /volunteers enter them.*not endorsed, certified, or otherwise approved by TMDB/s.test(await page.locator('footer').innerText()));
   check('the button is on the first screen', await page.evaluate(() => document.querySelector('#now .main').getBoundingClientRect().bottom <= innerHeight));
   check('the words fit the date', /Last day is December \d+\./.test(await page.locator('#now').innerText()));
   await shot(page, 'phone-home');
@@ -156,6 +157,8 @@ async function phone() {
 }
 async function rules() {
   const page = await open({ viewport: { width: 320, height: 640 } }, { hash: '#all' });
+  check('a well-rated classic isn’t put ahead of what’s made for children', await page.goto(`${address}#`).then(() => page.waitForSelector('#row li')).then(async () => await page.locator('#row a').first().getAttribute('aria-label') !== 'Test old classic'));
+  await page.goto(`${address}#all`); await page.waitForSelector('.grid li');
   const find = async text => { await page.fill('#find', text); await page.waitForTimeout(260); return page.locator('#found').innerText(); };
   check('no R, TV-MA, PG-13 or unrated title', !/grown-up|unrated|thirteen/.test(await find('test')), await find('test'));
   check('one card for a title on two services', (await page.locator('.grid h3', { hasText: 'Test two places' }).count()) === 1);
@@ -177,8 +180,10 @@ async function rules() {
   await page.goto(`${address}#all`); await page.waitForSelector('.grid li');
   check('7 and up: TV-Y7 yes, TV-Y no', /Test seven/.test(await find('test')) && !/Test show/.test(await find('test')));
   await page.goto(`${address}#`);
-  await pick(page, '#when-button', 'Coming soon'); await heading(page, 'Test undated');
-  check('a title with no date says so', /Netflix\. No date yet\./.test(await page.locator('#now').innerText()));
+  await pick(page, '#when-button', 'Coming soon'); await page.waitForTimeout(150);
+  await page.goto(`${address}#all`); await page.waitForSelector('.grid li');
+  check('a title with no date says so', /Netflix\. No date yet\./.test(await find('undated')));
+  await page.goto(`${address}#`);
   await page.locator('#services-button').click();
   for (const name of ['Netflix', 'Prime Video', 'Disney+', 'HBO Max', 'Apple TV', 'Peacock', 'Paramount+']) await page.getByRole('checkbox', { name }).uncheck();
   await page.getByRole('button', { name: 'Show these' }).click(); await heading(page, 'Nothing to show');

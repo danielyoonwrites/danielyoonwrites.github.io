@@ -48,3 +48,8 @@ Dan: "i don't know about the generic look and color." Two new looks were drawn f
 - Dan's answer to "A, free for now" (Claude's pick) or "B, built to earn from the start": "ok lets do that." Turned down: paying TMDB $149 a month before anyone uses it.
 - The test: about 10 parents try it for two weeks. If several come back without a reminder, money is worth another look.
 - Before he checks TMDB's box ("exclusively for personal, non-commercial purposes"), he asks TMDB whether a free public page fits, since he may want to earn from it later.
+
+## December 23, 2026: what the real ratings showed
+- TMDB says its data is 100% user contributed (its guidelines, search results only), so the footer says a rating can be wrong and to check it on the service.
+- The first screen was sorted by audience score, which put *It's a Wonderful Life* first. Animated titles and shows rated TV-Y or TV-Y7 go first now. The rest are still under "See all."
+- Still loose: some family movies aren't for children (*Mr. Holmes*, *Holiday Baking Championship*). A rating can't tell; parents' notes could.

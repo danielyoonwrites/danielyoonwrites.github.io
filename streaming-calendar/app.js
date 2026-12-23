@@ -77,7 +77,7 @@ function together(items, name) {
 const best = (a, b) => b.rating - a.rating || a.title.localeCompare(b.title);
 const byDay = way => (a, b) => way * (a.places[0].day ?? '9').localeCompare(b.places[0].day ?? '9') || best(a, b);
 
-// The titles that fit the sentence. On the first screen the best rated of the near ones come first.
+// The titles that fit the sentence. On the first screen the near ones for children come first, best rated first.
 async function fitting(name) {
   const titles = together((await get(name)).items, name)
     .filter(t => KIDS[state.kids].ages.includes(t.age))
@@ -89,8 +89,10 @@ async function fitting(name) {
 }
 function first(titles, name) {
   if (name === 'coming') return titles.slice(0, ON_HOME);
+  // Audiences rate It's a Wonderful Life highest of all, so what's animated or made for children goes first
+  const made = t => t.animated || /^TV-Y/.test(t.age);
   const near = name === 'added' ? titles : titles.filter(t => t.places[0].day <= plus(today, SOON));
-  return [...(near.length ? near : titles)].sort(best).slice(0, ON_HOME);
+  return [...(near.length ? near : titles)].sort((a, b) => made(b) - made(a) || best(a, b)).slice(0, ON_HOME);
 }
 
 /* ---------- words ---------- */
