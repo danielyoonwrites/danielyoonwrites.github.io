@@ -557,7 +557,7 @@ const found = (p, typed) => p.evaluate(typed => {
 const BIG = "Large items to throw away", RUBBISH = "Trash and recycling", WATER = "Water bill", STREETS = "Street, sidewalk, or daytime water problem", LIBRARY = "Buena Park Library", DANGER = "Someone is in danger, or there is a fire or crime happening now";
 for (const [lang, words] of Object.entries({
   en: { "water bill": WATER, couch: BIG, "How do I get rid of an old mattress?": BIG, "trash day": "trash pickup", pothole: STREETS, passports: "Passport services", inspectors: "Building inspection", libary: LIBRARY, "libr": LIBRARY, recyling: RUBBISH,
-    "when is the next bus": "#bus", "rain": "weather", "town hall": "City Hall", "쓰레기": RUBBISH, "basura": RUBBISH },
+    "when is the next bus": "#bus", "christmas tree": RUBBISH, "rain": "weather", "town hall": "City Hall", "쓰레기": RUBBISH, "basura": RUBBISH },
   es: { "pagar el agua": WATER, "sofá viejo": BIG, "sofa": BIG, basura: RUBBISH, bache: STREETS, pasaporte: "Passport services", biblioteka: LIBRARY, autobuses: "#bus", policia: "Police", "¿Dónde está el ayuntamiento?": "City Hall", "water bill": WATER, "수도 요금": WATER },
   ko: { "수도 요금": WATER, "수도요금납부": WATER, "소파 버리기": BIG, "쓰레기를": RUBBISH, "쓰렉": RUBBISH, "포트홀": STREETS, "여권 신청": "Passport services", "쓰래기": RUBBISH, "버스 시간표": "#bus", "비": "weather", "시청 전화번호": "City Hall", "bus": "#bus", "basura": RUBBISH }
 })) job(() => open("#home", async p => { for (const [typed, want] of Object.entries(words)) same(`"${typed}" finds the right thing first in ${lang}`, (await found(p, typed))[0], want); }, { lang }));
@@ -569,7 +569,7 @@ for (const [lang, words] of Object.entries({ en: ["fire", "my house is on fire",
   }
 }, { lang, dark }));
 // What the app doesn't have: it says so, and offers City Hall and the city's own search, with the typed words.
-for (const [lang, words] of Object.entries({ en: ["dog license", "marriage license", "voting", "swimming pool", "xyz"], es: ["licencia de perro", "acta de matrimonio", "votar", "alberca"], ko: ["강아지 등록", "혼인 신고", "투표", "수영장", "운전면허"] })) job(() => open("#home", async p => {
+for (const [lang, words] of Object.entries({ en: ["dog license", "marriage license", "voting", "swimming pool", "christmas", "xyz"], es: ["licencia de perro", "acta de matrimonio", "votar", "alberca"], ko: ["강아지 등록", "혼인 신고", "투표", "수영장", "운전면허"] })) job(() => open("#home", async p => {
   const none = { en: "Nothing in this app matches that.", es: "Nada en esta app coincide con eso.", ko: "이 앱에는 맞는 내용이 없습니다." }[lang];
   for (const typed of words) {
     same(`"${typed}" isn't here in ${lang}`, await found(p, typed), []);
@@ -581,15 +581,15 @@ job(() => open("#home", async p => {
   const box = () => p.inputValue("#q"), count = () => p.locator("#found").textContent(), said = { en: "Results: 2", es: "Resultados: 2", ko: "검색 결과: 2개" };
   same("nothing shows before a word is typed, or for one that says nothing yet", [await found(p, ""), await found(p, "  "), await found(p, "t"), await p.locator("#sres").innerHTML()], [[], [], [], ""]);
   const nasty = `<img src=x onerror="document.title='broken'">&"'`;
-  await found(p, nasty); await p.waitForTimeout(100);
-  same("typed code stays plain text", [await p.locator("#sres img").count(), await title(p), await p.locator("#sres .card a.go").getAttribute("href")], [0, "My Buena Park", "https://www.buenapark.com/search.php?q=" + encodeURIComponent(nasty)]);
+  await found(p, nasty); await p.locator('[data-lang="es"]').click(); await p.waitForTimeout(100); // the new language draws the box again
+  same("typed code stays plain text", [await p.locator("#find img, #sres img").count(), await title(p), await box(), await p.locator("#sres .card a.go").getAttribute("href")], [0, "My Buena Park", nasty, "https://www.buenapark.com/search.php?q=" + encodeURIComponent(nasty)]);
   // The words stay after changing the language and after going back from a result. Tapping Home clears them.
   await p.fill("#q", "trash day");
   for (const lang of ["es", "ko", "en"]) { await p.locator(`[data-lang="${lang}"]`).click(); same(`the typed words stay in ${lang}, and the count is read aloud`, [await box(), await count()], ["trash day", said[lang]]); }
   await p.fill("#q", "bus stop"); await p.click('#sres a[href="#bus"]'); await p.waitForSelector("#busq"); await p.click("#back"); await p.waitForSelector("#q");
   same("going back keeps the search on Home", [await box(), await p.locator('#sres a[href="#bus"]').count()], ["bus stop", 1]);
-  await p.focus("#q"); await p.keyboard.press("Enter");
-  same("the keyboard's search key puts the keyboard away, and that's all", await p.evaluate(() => [document.activeElement.id, location.hash, location.search, document.getElementById("q").value]), ["", "#home", "", "bus stop"]);
+  await p.evaluate(() => { window.samePage = true; }); await p.focus("#q"); await p.keyboard.press("Enter"); await p.waitForTimeout(200);
+  same("the keyboard's search key puts the keyboard away, and that's all", await p.evaluate(() => [document.activeElement.id, window.samePage, document.getElementById("q").value]), ["", true, "bus stop"]);
   await p.locator(".tabs a").first().click();
   same("tapping Home clears the search", [await box(), await p.locator("#sres").innerHTML(), await count()], ["", "", ""]);
 }));
