@@ -443,7 +443,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Revisit if: it stops Claude for nothing so often that Dan waits longer, or a wrong step still gets through.
 
 ### December 23, 2026: Home says what kind of work he likes, and five small fixes (pull request 195)
-- Status: the paragraph was replaced the same day by a new opening (pull request PRNUM, below). The five small fixes stay.
+- Status: the paragraph was replaced the same day by a new opening (pull request 196, below). The five small fixes stay.
 - Decision: a second, smaller paragraph on Home about the kind of work he likes, in the exact words now in `.claude/rules/website.md`. His own words above it didn't change. The three themes show it too, right after his opening.
 - Dan: "let's not put the whole [job] and the amount of pages and stuff. we can just keep the my favorite kind of work... line and then expand on that! i don't want this to read like a resume." Then, shown two longer versions: "this is better, let's go with these updates for now and we can update it again later." He didn't name a letter, so Claude used A, the one it had recommended and shown on a phone and a computer, and told him so.
 - The first sentence is the one he kept. The other three are Claude's, built on "Professional overthinker" in his own words above it.
@@ -458,7 +458,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Checked (December 23, 2026, on Dan's Mac, in Chrome without a window): `node themes/tests/check.mjs`, 280 passed, 0 failed; `node scripts/check-projects-page.mjs`, 102 passed, 0 failed; `node video-editor/tests/projects-listing.mjs`, 20 passed, 0 failed; the icon, the link picture, the badges and sideways scrolling at 320, 360, 768 and 1280 pixels wide. Not checked: a real phone, Safari, and how KakaoTalk shows the link picture.
 - Revisit if: he wants other words, another icon, or another picture.
 
-### December 23, 2026: a new opening on Home (pull request PRNUM)
+### December 23, 2026: a new opening on Home (pull request 196)
 - Decision: Home's opening is one short paragraph: "I’m a Korean American dad who overthinks everything. So I write about the things we usually don’t say out loud, and I build apps that make confusing things simple. I hope something here makes you feel less alone, or at least saves you a headache." The three themes show it as three sentences. The summary for search engines and shared links is a short form of it.
 - Dan, after reading the live page: "now that i read it, i don't like that opening bio as all, let's impove that." Shown two new ones, he chose: "ok thats better, go with A for now."
 - What was wrong, in Claude's reading: it opened with labels ("Professional overthinker, amateur life-enjoyer, tired parent"), so nobody learned what he does until the third sentence; it repeated the line above his name; and the paragraph added earlier that day made it 84 words, with "overthinker" twice. The new one is 45.

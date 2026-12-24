@@ -104,7 +104,7 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 195: Home says what kind of work he likes (Dan, December 23, 2026: "i don't want this to read like a resume"), in the three themes too; "HTML and CSS by hand" loses "by hand"; the opening of "Relearning wonder" matches the post again; a tab icon and a picture for shared links; and a score in Bearings no longer spills out of its badge (root `DECISIONS.md`).
 
-PRNUM: a new, shorter opening on Home and in the three themes (Dan, December 23, 2026: "i don't like that opening bio," then "go with A for now"); it replaces the old one and the second paragraph from 195 (root `DECISIONS.md`).
+196: a new, shorter opening on Home and in the three themes (Dan, December 23, 2026: "i don't like that opening bio," then "go with A for now"); it replaces the old one and the second paragraph from 195 (root `DECISIONS.md`).
 
 ## Session summaries
 
