@@ -266,7 +266,7 @@
   <!-- The way back to the regular site -->
   <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=8"></script>
+  <script src="content.js?v=9"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -281,7 +281,7 @@
       make('h1', null, S.name),
       make('p', { class: 'hint' }, withMouse ? 'Scroll, or take hold and pull' : 'Swipe sideways', make('span', { 'aria-hidden': 'true' }, '→'))
     ));
-    S.intro.concat(S.work).forEach(function (sentence) {
+    S.intro.forEach(function (sentence) {
       strip.appendChild(make('section', { class: 'station line' }, make('p', null, sentence)));
     });
     strip.appendChild(make('section', { class: 'station chapter' }, make('h2', null, 'Writing'), make('p', null, S.writingNote)));

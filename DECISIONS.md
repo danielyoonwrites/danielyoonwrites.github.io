@@ -17,7 +17,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - December 21, 2026: Home ends with "Try a different look": three small pictures that open the front page in another look (Loud, Painting, Dark room; the pages in `themes/`), Dan's idea. Each theme has one "Regular site" link back, keeps `noindex`, lasts one visit, and is the one place the short-pages rule doesn't apply; the decisions are in `themes/DECISIONS.md`. No theme links to the regular Projects or Writing page. When Home's words change, `themes/content.js` changes too. It replaces "Five ways in" (`exhibit/`, the same day), a hidden page with five rooms.
 - October 24, 2026: never show the kids' faces, names or schools.
 - October 24, 2026: the Substack's voice, for millennial Asian Christians; pastor work isn't the focus of Home or Writing. Since November 4, 2026, the Projects page sells his work in normal words, never LinkedIn's (Dan's wish), every claim still true.
-- October 24, 2026: Dan's words, exactly, on Home; thingsdanwrites@gmail.com for readers. Home's words are his own since December 19, 2026; the last sentence is the one he chose on December 21, 2026 ("Say the apps help others too"), and he shortened the opening on December 22, 2026 ("Shorten my bio"; all below).
+- October 24, 2026: the words settled with Dan, exactly, on Home; thingsdanwrites@gmail.com for readers. Since December 23, 2026 the opening is one short paragraph, "I’m a Korean American dad who overthinks everything. …" (his "A for now"; below).
 - December 21, 2026: the website has no About page (Dan's choice, "a", after turning down four drafts of a new one). The menu is Writing, Projects; the themes hold no About. Words in his voice are settled with him in chat before they go into a page (below).
 - December 7, 2026: Home shows Dan's words, two buttons, then three pieces of writing and three projects (Dan's "A, both").
 - December 7, 2026: a more professional look for readers coming from his resume: on a computer a wider page with two columns; the footer links to Substack, GitHub and Email. The Moon jar design is unchanged. Dan after seeing it live: "i like this look a lot more."
@@ -34,7 +34,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - December 22, 2026: My Buena Park is on the Projects page and on Home, as "Web app · Unofficial," with a link (Dan: "this app should be public and on my portfolio site"). Every page that shows its picture credits the park photo in it.
 - December 22, 2026: Assistant to the Project Manager is first on the Projects page and on Home, as "Planning app · For anyone with a deadline," with a link (Dan: "i want everyone to see it because it is impressive"). The Shared Bible commentary leaves Home.
 - October 24, 2026: version numbers on the stylesheet and script links, raised on every change (`style.css?v=9` since December 23, 2026).
-- December 23, 2026: Home says what kind of work he likes, in a smaller paragraph under his own words, with no job history or numbers (Dan: "i don't want this to read like a resume"); the site has a tab icon and a picture for shared links; "HTML and CSS by hand" lost "by hand."
+- December 23, 2026: no job history or numbers on Home (Dan: "i don't want this to read like a resume"); the site has a tab icon and a picture for shared links; "HTML and CSS by hand" lost "by hand."
 
 **The notes and handoffs**
 - October 24 and 28, 2026: `HANDOFF.md` is a short index read at the start of each session; each app has a `PROGRESS.md` and a `DECISIONS.md`; history is in `CHANGELOG.md`.
@@ -443,6 +443,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Revisit if: it stops Claude for nothing so often that Dan waits longer, or a wrong step still gets through.
 
 ### December 23, 2026: Home says what kind of work he likes, and five small fixes (pull request 195)
+- Status: the paragraph was replaced the same day by a new opening (pull request PRNUM, below). The five small fixes stay.
 - Decision: a second, smaller paragraph on Home about the kind of work he likes, in the exact words now in `.claude/rules/website.md`. His own words above it didn't change. The three themes show it too, right after his opening.
 - Dan: "let's not put the whole [job] and the amount of pages and stuff. we can just keep the my favorite kind of work... line and then expand on that! i don't want this to read like a resume." Then, shown two longer versions: "this is better, let's go with these updates for now and we can update it again later." He didn't name a letter, so Claude used A, the one it had recommended and shown on a phone and a computer, and told him so.
 - The first sentence is the one he kept. The other three are Claude's, built on "Professional overthinker" in his own words above it.
@@ -456,3 +457,14 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Bearings: a score's badge no longer gets squeezed by a long title (`bearings/DECISIONS.md`).
 - Checked (December 23, 2026, on Dan's Mac, in Chrome without a window): `node themes/tests/check.mjs`, 280 passed, 0 failed; `node scripts/check-projects-page.mjs`, 102 passed, 0 failed; `node video-editor/tests/projects-listing.mjs`, 20 passed, 0 failed; the icon, the link picture, the badges and sideways scrolling at 320, 360, 768 and 1280 pixels wide. Not checked: a real phone, Safari, and how KakaoTalk shows the link picture.
 - Revisit if: he wants other words, another icon, or another picture.
+
+### December 23, 2026: a new opening on Home (pull request PRNUM)
+- Decision: Home's opening is one short paragraph: "I’m a Korean American dad who overthinks everything. So I write about the things we usually don’t say out loud, and I build apps that make confusing things simple. I hope something here makes you feel less alone, or at least saves you a headache." The three themes show it as three sentences. The summary for search engines and shared links is a short form of it.
+- Dan, after reading the live page: "now that i read it, i don't like that opening bio as all, let's impove that." Shown two new ones, he chose: "ok thats better, go with A for now."
+- What was wrong, in Claude's reading: it opened with labels ("Professional overthinker, amateur life-enjoyer, tired parent"), so nobody learned what he does until the third sentence; it repeated the line above his name; and the paragraph added earlier that day made it 84 words, with "overthinker" twice. The new one is 45.
+- Where the words come from: "the things we usually don’t say out loud" is from his first Home bio (October 24, 2026), and helping people feel less alone is why he writes, by his Substack's own About page. "Make confusing things simple" is from the line he kept that day. The headache is Claude's.
+- Not chosen: B, which began with the reader ("Life is confusing enough. So I write about the parts we usually don’t talk about, like mental health, burnout, and being a tired parent …").
+- What goes with the old words: "mental health" is no longer in the opening, and AI is only in the line above his name ("Writer · I build apps with AI · Southern California"). Claude told him about the first before he chose.
+- Replaces: the opening of December 22, 2026 ("Shorten my bio"), and the second paragraph of pull request 195. It also settles the open question of rewriting the bio ("the website has no About page").
+- Checked (December 23, 2026, on Dan's Mac, in Chrome without a window): `node themes/tests/check.mjs`, 255 passed, 0 failed; `node scripts/check-projects-page.mjs`, 102 passed, 0 failed; Home and the three themes in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
+- Revisit if: he wants other words. "For now" was his.

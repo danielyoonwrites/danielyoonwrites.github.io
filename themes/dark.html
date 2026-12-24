@@ -330,7 +330,7 @@
   <a class="way-out" href="../index.html">Regular site</a>
   <button class="lights" id="lights" type="button" aria-pressed="false">Lights on</button>
 
-  <script src="content.js?v=8"></script>
+  <script src="content.js?v=9"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -366,7 +366,7 @@
         make('div', { class: 'trail glow', 'aria-hidden': 'true' }, make('i'), make('i'), make('i'))));
 
       /* Dan's opening, one sentence at a time */
-      S.intro.concat(S.work).forEach(function (sentence) {
+      S.intro.forEach(function (sentence) {
         wall.appendChild(piece('say', make('p', null, sentence)));
       });
 

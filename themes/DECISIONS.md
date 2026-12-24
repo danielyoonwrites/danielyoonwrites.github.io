@@ -104,3 +104,7 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - Loud's boxes were colored for three sentences. More are fine now: the colors repeat, so two in a row are never the same (checked with seven).
 - Each theme links the site's new tab icon. `content.js?v=8`.
 - Checked: `node themes/tests/check.mjs`, 280 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
+
+### December 23, 2026: the new opening (pull request PRNUM)
+- Decision: every theme shows Home's new opening, three sentences again. The paragraph about the kind of work he likes is gone, and so is `work` in `content.js` (`?v=9`). It replaces the entry above; Loud's repeating colors and the tab icon stay.
+- Checked: `node themes/tests/check.mjs`, 255 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.

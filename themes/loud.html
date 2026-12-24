@@ -316,7 +316,7 @@
   <!-- The way back to the regular site -->
   <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=8"></script>
+  <script src="content.js?v=9"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -358,7 +358,7 @@
     /* ---------- Hello: the opening, one box to a sentence ---------- */
     (function () {
       var list = make('div', { class: 'stack' });
-      S.intro.concat(S.work).forEach(function (sentence, i) {
+      S.intro.forEach(function (sentence, i) {
         list.appendChild(make('p', { class: 'say in' + (i % 2 ? ' from-right' : ''), style: '--i:' + (i + 1) }, sentence));
       });
       screens.hello.appendChild(make('div', { class: 'column' },
