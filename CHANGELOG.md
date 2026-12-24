@@ -108,6 +108,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 197: Home's opening is one sentence, Dan's own (December 23, 2026: "maybe something even more simple and professional"), in the three themes and the link summary too (root `DECISIONS.md`).
 
+198: Loud's Hello screen says his opening in six slanted boxes instead of one small one (Dan, December 23, 2026: "let's do A"; `themes/DECISIONS.md`).
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
