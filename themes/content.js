@@ -18,13 +18,21 @@ window.SITE = {
     'I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know.'
   ],
 
+  /* The work he has done: the smaller paragraph under the opening on Home, one
+     sentence at a time. Each theme shows it right after the opening. */
+  work: [
+    'For four years I worked on the web content team at Extron, which makes audiovisual equipment.',
+    'I built about 40 new product pages, looked after more than 100, and checked the names, photos, and links before they went live.',
+    'My favorite kind of work is taking something confusing and making it easy to use.'
+  ],
+
   writingNote: 'From The Shy Korean, my newsletter on Substack.',
   posts: [
     {
       tag: 'Most read',
       title: 'Relearning wonder',
       url: 'https://thingsdandoes.substack.com/p/relearning-wonder',
-      opening: 'Recently while my wife was putting balm on our daughter’s face, our daughter was fixated with the lid from the container. She stared at it from multiple angles, flipped it upside down, grabbed it in many different ways, and would not give it back: she was captivated.'
+      opening: 'Recently, while my wife was applying balm to our daughter’s face, our daughter became fascinated with the lid of the container. She turned it over, examined it from different angles, tried holding it in different ways, and refused to give it back. She was captivated.'
     },
     {
       tag: '',

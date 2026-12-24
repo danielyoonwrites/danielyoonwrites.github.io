@@ -25,3 +25,7 @@ Each decision with its reason, oldest first. Only add to this file; if a decisio
 
 ### December 22, 2026: second on Home too (pull request 182)
 - Decision: Home always shows the three latest projects now (Dan's rule), so My Buena Park is first there and Bearings second, on the phone at the left. It replaces first on Home. Details in the root `DECISIONS.md`.
+
+### December 23, 2026: a score's badge keeps its size (pull request PRNUM)
+- Decision: the badge with an option's score never shrinks (`flex: none` on `.score`). Beside a long title it was squeezed to 33 pixels while "8/10" needed 38, so the score ran past the orange edge (the first card in Maya's example, on a phone and on a computer).
+- Checked: every badge in Maya's and James's examples, at 320, 360, 768 and 1280 pixels wide.

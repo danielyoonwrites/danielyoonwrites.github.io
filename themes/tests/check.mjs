@@ -93,6 +93,7 @@ let site, credits;     // credits: the photo credits the projects' pictures need
       name: t(document.querySelector('.hero h1')),
       kicker: t(document.querySelector('.hero-kicker')),
       intro: t(document.querySelector('.hero .intro')),
+      work: t(document.querySelector('.hero .work')),
       writingNote: t([...document.querySelectorAll('main .section-head')].find(h => t(h.querySelector('h2')) === 'Writing').querySelector('.section-note')),
       projects: cards.filter(c => c.classList.contains('has-shot')).map(c => ({
         label: t(c.querySelector('.label')), name: t(c.querySelector('h3')), line: t(c.querySelector('.post-excerpt')),
@@ -110,6 +111,7 @@ let site, credits;     // credits: the photo credits the projects' pictures need
   ok(same(site.name, home.name), 'words: the name matches Home');
   ok(same(site.kicker, home.kicker), 'words: the line above the name matches Home');
   ok(same(site.intro.join(' '), home.intro), 'words: the opening sentences, joined, are Home\'s paragraph exactly');
+  ok(same(site.work.join(' '), home.work), 'words: the sentences about his work, joined, are Home\'s second paragraph exactly');
   ok(same(site.writingNote, home.writingNote), 'words: the line under "Writing" matches Home');
   ok(site.posts.length === 3 && home.posts.length === 3, 'words: three posts here and on Home');
   site.posts.forEach((p, i) => {
@@ -173,6 +175,7 @@ for (const size of SIZES) {
     }));
     ok(found.words.includes(site.name), `${label}: shows the name`);
     site.intro.forEach((sentence, i) => ok(found.words.includes(sentence), `${label}: has sentence ${i + 1} of Dan's opening`));
+    site.work.forEach((sentence, i) => ok(found.words.includes(sentence), `${label}: has sentence ${i + 1} about his work`));
     site.posts.forEach(p => {
       ok(found.words.includes(p.title), `${label}: has the post "${p.title}"`);
       ok(found.links.includes(p.url), `${label}: links to the post "${p.title}"`);

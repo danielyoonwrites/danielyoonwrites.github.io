@@ -325,6 +325,29 @@ nav ul {
   line-height: 1.45;
 }
 
+/* The work he has done, under his own words: smaller and quieter, so his words still lead */
+.hero .work {
+  margin: 1.1rem 0 0;
+  max-width: 38rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--on-night-2);
+}
+
+/* On a phone the two buttons come first and these lines go under them, so
+   "See my projects" stays on the first screen */
+@media (max-width: 959px) {
+  .hero > div:first-child {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero .work {
+    order: 1;
+    margin-top: 1.75rem;
+  }
+}
+
 .hero-links {
   display: flex;
   flex-wrap: wrap;
