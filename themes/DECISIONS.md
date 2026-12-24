@@ -113,7 +113,7 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - Decision: every theme shows Home's new opening, one sentence, Dan's own words (`content.js?v=10`). It replaces the entry above.
 - Checked: `node themes/tests/check.mjs`, 243 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
 
-### December 23, 2026: Loud says the opening in six boxes (pull request PRNUM)
+### December 23, 2026: Loud says the opening in six boxes (pull request 198)
 - Dan, after pull request 197 went live: "ok this looks better on the main page, the painting page, and the dark room. but not in LOUD. not sure how we should fix that." Loud's Hello screen was built for a stack of boxes, one to a sentence, so one sentence left one small box on an empty screen.
 - Decision: shown two on the real page, he chose A ("let's do A"): the sentence, word for word, cut into six slanted boxes that step down the screen. "mental health," "and family life," and "simple apps" are big; the words between them are small.
 - Turned down: B, the whole sentence in one giant box with those words highlighted. It read more like a poster than a game's menu, and on a small phone it broke "family life" and "simple apps" across two lines.
