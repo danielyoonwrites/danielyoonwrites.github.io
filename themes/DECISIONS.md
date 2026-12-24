@@ -101,6 +101,6 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 
 ### December 23, 2026: the kind of work he likes, in every theme (pull request 195)
 - Decision: Home's new, smaller paragraph about the kind of work he likes is in each theme too, one sentence at a time, right after his opening (`work` in `content.js`), so the themes still hold what Home holds.
-- Loud's boxes were colored for three sentences. More are fine now: the colors repeat, so two in a row are never the same, up to six.
+- Loud's boxes were colored for three sentences. More are fine now: the colors repeat, so two in a row are never the same (checked with seven).
 - Each theme links the site's new tab icon. `content.js?v=8`.
-- Checked: `node themes/tests/check.mjs`, 262 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
+- Checked: `node themes/tests/check.mjs`, 280 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.

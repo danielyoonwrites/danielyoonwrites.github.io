@@ -21,7 +21,10 @@ window.SITE = {
   /* The kind of work he likes: the smaller paragraph under the opening on Home,
      one sentence at a time. Each theme shows it right after the opening. */
   work: [
-    'My favorite kind of work is taking something confusing and making it easy to use.'
+    'My favorite kind of work is taking something confusing and making it easy to use.',
+    'It’s the one place where being an overthinker actually helps.',
+    'I worry about every spot where you might get stuck, and I keep fixing it until you don’t.',
+    'I do the overthinking so you don’t have to.'
   ],
 
   writingNote: 'From The Shy Korean, my newsletter on Substack.',

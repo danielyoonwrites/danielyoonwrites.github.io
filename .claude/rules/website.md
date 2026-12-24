@@ -71,7 +71,7 @@ Each pattern in `paths` at the top starts with `/`, which means "at the top of t
 
 Words already chosen (use them exactly)
 - Home (since December 22, 2026, when Dan shortened it, "Shorten my bio"; the first two sentences are his own, and the last is the one he chose on December 21, "Say the apps help others too"): "Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent. I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know." Don't add to it unless he asks. The page's description for search engines and shared links is a short form: "Korean American dad. I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know."
-- Home, the work paragraph (since December 23, 2026): "My favorite kind of work is taking something confusing and making it easy to use." In `themes/content.js` it is `work`. No job history or numbers there: "i don't want this to read like a resume" (Dan, the same day).
+- Home, the work paragraph (since December 23, 2026; "for now," he said, so ask him again before treating it as final): "My favorite kind of work is taking something confusing and making it easy to use. It’s the one place where being an overthinker actually helps. I worry about every spot where you might get stuck, and I keep fixing it until you don’t. I do the overthinking so you don’t have to." In `themes/content.js` it is `work`. No job history or numbers there: "i don't want this to read like a resume" (Dan, the same day).
 - Email for readers: thingsdanwrites@gmail.com (his writing email).
 
 ## Links
