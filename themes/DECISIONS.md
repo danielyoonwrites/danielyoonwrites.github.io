@@ -99,7 +99,7 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - `content.js?v=7`.
 - Not checked: a real Android phone, the KakaoTalk in-app browser, Safari, an iPhone.
 
-### December 23, 2026: the work he has done, in every theme (pull request PRNUM)
+### December 23, 2026: the work he has done, in every theme (pull request 195)
 - Decision: Home's new, smaller paragraph about his work is in each theme too, as three sentences right after his opening (`work` in `content.js`), so the themes still hold what Home holds.
 - Loud's boxes were colored for three sentences. With six, the last two came out the same color, so the sixth now takes the second one's black.
 - Each theme links the site's new tab icon. `content.js?v=8`.

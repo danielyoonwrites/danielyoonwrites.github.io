@@ -442,7 +442,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Result: on since December 22, 2026, with Dan's paste and merge. It stopped Claude's next question to him, minutes later.
 - Revisit if: it stops Claude for nothing so often that Dan waits longer, or a wrong step still gets through.
 
-### December 23, 2026: Home says what work he has done, and five small fixes (pull request PRNUM)
+### December 23, 2026: Home says what work he has done, and five small fixes (pull request 195)
 - Decision: a second, smaller paragraph on Home about his four years on Extron's web content team, in the exact words now in `.claude/rules/website.md`. His own words above it didn't change. The three themes show it too, right after his opening.
 - Dan: "i like that A thing you wrote," of two versions, then "let's do all this," after Claude listed the fixes, said that the last sentence (his favorite kind of work) was its own guess, and asked if it was true.
 - Why: Claude went through the live site the way a visitor coming from his resume would, at 360 and 1280 pixels wide. The biggest thing missing was where he has worked.
