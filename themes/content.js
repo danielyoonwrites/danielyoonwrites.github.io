@@ -10,12 +10,10 @@ window.SITE = {
   name: 'Daniel Yoon',
   kicker: 'Writer · I build apps with AI · Southern California',
 
-  /* Dan's opening, one sentence at a time. Joined with spaces, it is the
-     paragraph on Home, word for word. */
+  /* Dan's opening, one sentence at a time (just one since December 23, 2026).
+     Joined with spaces, it is the paragraph on Home, word for word. */
   intro: [
-    'I’m a Korean American dad who overthinks everything.',
-    'So I write about the things we usually don’t say out loud, and I build apps that make confusing things simple.',
-    'I hope something here makes you feel less alone, or at least saves you a headache.'
+    'I write about mental health and family life, and I build simple apps for everyday problems.'
   ],
 
   writingNote: 'From The Shy Korean, my newsletter on Substack.',

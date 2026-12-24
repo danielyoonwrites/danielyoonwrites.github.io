@@ -69,7 +69,7 @@ Each pattern in `paths` at the top starts with `/`, which means "at the top of t
   - He does more than choose what to leave out: "Because I do more than just notice and pick what to leave out. Strengthen that section, document what I do, how I think and make me an architect".
 
 Words already chosen (use them exactly)
-- Home (since December 23, 2026; Dan: "go with A for now," so it may change again): "I’m a Korean American dad who overthinks everything. So I write about the things we usually don’t say out loud, and I build apps that make confusing things simple. I hope something here makes you feel less alone, or at least saves you a headache." It's one short paragraph, about 45 words: a second one under it lasted a few hours. No labels in a row ("professional this, amateur that"), no job history and no numbers ("i don't want this to read like a resume"). The page's description for search engines and shared links is a short form: "I’m a Korean American dad who overthinks everything. I write about the things we usually don’t say out loud, and I build apps that make confusing things simple."
+- Home (since December 23, 2026; Dan's own sentence, after "maybe something even more simple and professional"): "I write about mental health and family life, and I build simple apps for everyday problems." One sentence, and nothing under it. No labels in a row ("professional this, amateur that"), no job history and no numbers ("i don't want this to read like a resume"). The page's description for search engines and shared links is the same sentence.
 - Email for readers: thingsdanwrites@gmail.com (his writing email).
 
 ## Links

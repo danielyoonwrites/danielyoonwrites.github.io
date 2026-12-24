@@ -108,3 +108,7 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 ### December 23, 2026: the new opening (pull request 196)
 - Decision: every theme shows Home's new opening, three sentences again. The paragraph about the kind of work he likes is gone, and so is `work` in `content.js` (`?v=9`). It replaces the entry above; Loud's repeating colors and the tab icon stay.
 - Checked: `node themes/tests/check.mjs`, 255 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
+
+### December 23, 2026: the opening is one sentence (pull request PRNUM)
+- Decision: every theme shows Home's new opening, one sentence, Dan's own words (`content.js?v=10`). It replaces the entry above.
+- Checked: `node themes/tests/check.mjs`, 243 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
