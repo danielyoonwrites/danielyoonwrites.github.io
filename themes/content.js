@@ -16,6 +16,18 @@ window.SITE = {
     'I write about mental health and family life, and I build simple apps for everyday problems.'
   ],
 
+  /* The same opening for Loud, cut into boxes. "big" ones are the words to shout.
+     Joined with spaces, the pieces must be the opening above, word for word
+     (the check compares them): when the opening changes, cut it again here. */
+  shout: [
+    { words: 'I write about' },
+    { words: 'mental health', big: true },
+    { words: 'and family life,', big: true },
+    { words: 'and I build' },
+    { words: 'simple apps', big: true },
+    { words: 'for everyday problems.' }
+  ],
+
   writingNote: 'From The Shy Korean, my newsletter on Substack.',
   posts: [
     {

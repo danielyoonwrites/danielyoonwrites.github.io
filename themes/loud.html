@@ -175,19 +175,29 @@
     .stack > :first-child { margin-top: auto; }
     .stack > :last-child { margin-bottom: auto; }
 
-    /* Hello: Dan's opening, one slanted box to a sentence */
-    .say {
-      align-self: flex-start;
-      max-width: 90%; margin: 0; padding: min(12px, 1.6vh) 18px;
-      background: var(--white); color: var(--black);
-      font: 400 clamp(17px, min(6vw, 3.3vh), 34px)/1.14 Anton, Impact, sans-serif;
-      text-transform: uppercase; letter-spacing: 0.01em;
-      transform: skewX(-8deg) rotate(-1.5deg);
-      box-shadow: 6px 6px 0 var(--pink);
+    /* Hello: Dan's opening as one sentence cut into slanted boxes that step down the
+       screen: the words to shout are big, the ones in between small. No box ever
+       breaks onto a second line, so the sizes follow the screen's width and height. */
+    .stack.wide { margin-right: -18px; } /* out to the screen's edge, so no box or shadow is cut off */
+    .shout {
+      margin: 0;
+      display: flex; flex-direction: column; align-items: flex-start; gap: clamp(6px, 1.8vh, 18px);
+      font: 400 20px/1.05 Anton, Impact, sans-serif;
+      text-transform: uppercase; letter-spacing: 0.01em; white-space: nowrap;
     }
-    .say:nth-child(4n+2) { align-self: flex-end; background: var(--black); color: var(--white); box-shadow: 6px 6px 0 var(--lime); outline: 2px solid var(--white); transform: skewX(-8deg) rotate(1.5deg); }
-    .say:nth-child(3) { background: var(--lime); box-shadow: 6px 6px 0 var(--white); transform: skewX(-8deg) rotate(-1deg); }
-    .say:nth-child(4) { align-self: flex-end; background: var(--pink); box-shadow: 6px 6px 0 var(--white); transform: skewX(-8deg) rotate(2deg); }
+    .shout span { display: block; transform: skewX(-8deg) rotate(-1.5deg); }
+    .shout .small {
+      margin-left: calc(var(--step) * 1%); padding: 0.28em 0.6em;
+      font-size: clamp(13px, min(6.2vw, 3.6vh), 36px);
+      background: var(--black); color: var(--white); outline: 2px solid var(--white);
+    }
+    .shout .big {
+      margin-left: calc(var(--step) * 1%); padding: 0.12em 0.3em;
+      font-size: clamp(20px, min(12vw, 9.4vh), 108px);
+      background: var(--white); color: var(--black); box-shadow: 7px 7px 0 var(--pink);
+    }
+    .shout .pink { background: var(--pink); box-shadow: 7px 7px 0 var(--white); transform: skewX(-8deg) rotate(1deg); }
+    .shout .lime { background: var(--lime); box-shadow: 7px 7px 0 var(--white); transform: skewX(-8deg) rotate(-1deg); }
 
     /* Writing: three posts, each a card with one corner cut off */
     .card-wrap { filter: drop-shadow(6px 6px 0 var(--pink)); }
@@ -277,6 +287,16 @@
       .menu { position: absolute; left: 46%; right: 0; bottom: 60px; margin: 0; }
       .item { font-size: min(56px, 6.4vh); }
       .stack { margin-left: 12%; margin-right: 12%; }
+      /* More room, so the boxes step further across */
+      .stack.wide { margin-right: 0; }
+      .shout .small, .shout .big { margin-left: calc(var(--step) * 2.4%); }
+    }
+
+    /* A phone turned sideways: everything a little smaller, so the last box still shows */
+    @media (max-height: 420px) {
+      .shout { gap: 4px; }
+      .shout .big { font-size: 7.2vh; }
+      .shout .small { font-size: 12px; }
     }
 
     /* Less motion: no sliding, no bands, no slamming */
@@ -316,7 +336,7 @@
   <!-- The way back to the regular site -->
   <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=10"></script>
+  <script src="content.js?v=11"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -355,14 +375,22 @@
     screens.menu.appendChild(make('p', { class: 'ticker', 'aria-hidden': 'true' },
       make('span', null, new Array(121).join('Pick one · '))));
 
-    /* ---------- Hello: the opening, one box to a sentence ---------- */
+    /* ---------- Hello: the opening, cut into boxes ---------- */
     (function () {
-      var list = make('div', { class: 'stack' });
-      S.intro.forEach(function (sentence, i) {
-        list.appendChild(make('p', { class: 'say in' + (i % 2 ? ' from-right' : ''), style: '--i:' + (i + 1) }, sentence));
+      /* One paragraph with spaces between the boxes, so a screen reader hears one sentence */
+      var line = make('p', { class: 'shout' });
+      var colors = ['', ' pink', ' lime'], bigs = 0;
+      S.shout.forEach(function (part, i) {
+        var kind = part.big ? 'big' + colors[bigs++ % colors.length] : 'small';
+        if (i) line.appendChild(document.createTextNode(' '));
+        line.appendChild(make('span', {
+          class: kind + ' in' + (i % 2 ? ' from-right' : ''),
+          style: '--i:' + (i + 1) + ';--step:' + Math.round(i * 16 / (S.shout.length - 1))
+        }, part.words));
       });
       screens.hello.appendChild(make('div', { class: 'column' },
-        make('h1', { class: 'head in from-right', style: '--i:0' }, 'Hello'), list));
+        make('h1', { class: 'head in from-right', style: '--i:0' }, 'Hello'),
+        make('div', { class: 'stack wide' }, line)));
     })();
 
     /* ---------- Writing: three posts ---------- */
