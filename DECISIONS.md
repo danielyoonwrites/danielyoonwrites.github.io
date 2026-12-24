@@ -459,7 +459,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Revisit if: he wants other words, another icon, or another picture.
 
 ### December 23, 2026: a new opening on Home (pull request 196)
-- Status: replaced the same day by one sentence in Dan's own words (pull request PRNUM, below).
+- Status: replaced the same day by one sentence in Dan's own words (pull request 197, below).
 - Decision: Home's opening is one short paragraph: "I’m a Korean American dad who overthinks everything. So I write about the things we usually don’t say out loud, and I build apps that make confusing things simple. I hope something here makes you feel less alone, or at least saves you a headache." The three themes show it as three sentences. The summary for search engines and shared links is a short form of it.
 - Dan, after reading the live page: "now that i read it, i don't like that opening bio as all, let's impove that." Shown two new ones, he chose: "ok thats better, go with A for now."
 - What was wrong, in Claude's reading: it opened with labels ("Professional overthinker, amateur life-enjoyer, tired parent"), so nobody learned what he does until the third sentence; it repeated the line above his name; and the paragraph added earlier that day made it 84 words, with "overthinker" twice. The new one is 45.
@@ -470,7 +470,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Checked (December 23, 2026, on Dan's Mac, in Chrome without a window): `node themes/tests/check.mjs`, 255 passed, 0 failed; `node scripts/check-projects-page.mjs`, 102 passed, 0 failed; Home and the three themes in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
 - Revisit if: he wants other words. "For now" was his.
 
-### December 23, 2026: Home's opening is one sentence, Dan's own (pull request PRNUM)
+### December 23, 2026: Home's opening is one sentence, Dan's own (pull request 197)
 - Decision: "I write about mental health and family life, and I build simple apps for everyday problems." The three themes show it too, and it's also the summary for search engines and shared links. The line above his name didn't change.
 - Dan: "i am rethinking the bio. maybe something even more simple and professional." Shown two, he wrote his own from the start of B: "maybe something like this: I write about mental health and family life, and I build simple apps for everyday problems," (it ended in a comma; Claude put a period there and told him).
 - Not used: A, "I write about mental health, and I build apps that make confusing things simple."; and the end of B, "like spam calls, bus times, and planning a project" (the project cards right below show them).

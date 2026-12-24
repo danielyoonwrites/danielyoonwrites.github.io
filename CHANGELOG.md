@@ -106,7 +106,7 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 196: a new, shorter opening on Home and in the three themes (Dan, December 23, 2026: "i don't like that opening bio," then "go with A for now"); it replaces the old one and the second paragraph from 195 (root `DECISIONS.md`).
 
-PRNUM: Home's opening is one sentence, Dan's own (December 23, 2026: "maybe something even more simple and professional"), in the three themes and the link summary too (root `DECISIONS.md`).
+197: Home's opening is one sentence, Dan's own (December 23, 2026: "maybe something even more simple and professional"), in the three themes and the link summary too (root `DECISIONS.md`).
 
 ## Session summaries
 
