@@ -18,11 +18,9 @@ window.SITE = {
     'I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know.'
   ],
 
-  /* The work he has done: the smaller paragraph under the opening on Home, one
-     sentence at a time. Each theme shows it right after the opening. */
+  /* The kind of work he likes: the smaller paragraph under the opening on Home,
+     one sentence at a time. Each theme shows it right after the opening. */
   work: [
-    'For four years I worked on the web content team at Extron, which makes audiovisual equipment.',
-    'I built about 40 new product pages, looked after more than 100, and checked the names, photos, and links before they went live.',
     'My favorite kind of work is taking something confusing and making it easy to use.'
   ],
 

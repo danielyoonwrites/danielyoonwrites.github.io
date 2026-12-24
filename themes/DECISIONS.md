@@ -99,8 +99,8 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - `content.js?v=7`.
 - Not checked: a real Android phone, the KakaoTalk in-app browser, Safari, an iPhone.
 
-### December 23, 2026: the work he has done, in every theme (pull request 195)
-- Decision: Home's new, smaller paragraph about his work is in each theme too, as three sentences right after his opening (`work` in `content.js`), so the themes still hold what Home holds.
-- Loud's boxes were colored for three sentences. With six, the last two came out the same color, so the sixth now takes the second one's black.
+### December 23, 2026: the kind of work he likes, in every theme (pull request 195)
+- Decision: Home's new, smaller paragraph about the kind of work he likes is in each theme too, one sentence at a time, right after his opening (`work` in `content.js`), so the themes still hold what Home holds.
+- Loud's boxes were colored for three sentences. More are fine now: the colors repeat, so two in a row are never the same, up to six.
 - Each theme links the site's new tab icon. `content.js?v=8`.
 - Checked: `node themes/tests/check.mjs`, 274 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.

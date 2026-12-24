@@ -18,7 +18,7 @@ Each pattern in `paths` at the top starts with `/`, which means "at the top of t
 - Home (`index.html`), Writing (`writing.html`), Projects (`projects.html`).
 - There is no About page (since December 21, 2026, Dan's choice; root `DECISIONS.md`, "the website has no About page"). Who he is is said on Home, in his own words; what he builds, and how he decides, is on Projects. Don't add an About page back, and don't draft one, unless he asks.
 - Home, from top to bottom. Each list has three items, so the page stays short on a phone (Dan's "A, both," December 7, 2026; this look since December 19, 2026):
-  - His words (below, exactly), a smaller paragraph about the work he has done (below, exactly), two buttons ("See my projects," then "Read my writing"), and three phones with real screenshots: the same three apps as the cards below, the newest in front.
+  - His words (below, exactly), a smaller paragraph about the kind of work he likes (below, exactly), two buttons ("See my projects," then "Read my writing"), and three phones with real screenshots: the same three apps as the cards below, the newest in front.
   - On a phone or tablet (under 960 pixels) the work paragraph sits under the buttons, so "See my projects" stays on the first screen; on a computer it sits between his words and the buttons.
   - "Projects": three cards with screenshots, always the three latest: the first three on the Projects page ("Newest first," below), each with the same one line as there. Under them, a small line credits the photo in My Buena Park's picture, as long as that picture shows. Then a short "What my projects are built with" list: each item is checked in the code, and one is added only when a project really uses it.
   - "Writing": the first three posts from the Writing page's "Start here," with their opening lines.
@@ -71,7 +71,7 @@ Each pattern in `paths` at the top starts with `/`, which means "at the top of t
 
 Words already chosen (use them exactly)
 - Home (since December 22, 2026, when Dan shortened it, "Shorten my bio"; the first two sentences are his own, and the last is the one he chose on December 21, "Say the apps help others too"): "Korean American dad. Professional overthinker, amateur life-enjoyer, tired parent. I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know." Don't add to it unless he asks. The page's description for search engines and shared links is a short form: "Korean American dad. I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know."
-- Home, the work paragraph (since December 23, 2026; Claude wrote it, and Dan chose it over another version): "For four years I worked on the web content team at Extron, which makes audiovisual equipment. I built about 40 new product pages, looked after more than 100, and checked the names, photos, and links before they went live. My favorite kind of work is taking something confusing and making it easy to use." In `themes/content.js` it is `work`.
+- Home, the work paragraph (since December 23, 2026): "My favorite kind of work is taking something confusing and making it easy to use." In `themes/content.js` it is `work`. No job history or numbers there: "i don't want this to read like a resume" (Dan, the same day).
 - Email for readers: thingsdanwrites@gmail.com (his writing email).
 
 ## Links

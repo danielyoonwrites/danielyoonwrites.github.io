@@ -325,7 +325,7 @@ nav ul {
   line-height: 1.45;
 }
 
-/* The work he has done, under his own words: smaller and quieter, so his words still lead */
+/* The kind of work he likes, under his own words: smaller and quieter, so his words still lead */
 .hero .work {
   margin: 1.1rem 0 0;
   max-width: 38rem;
@@ -334,7 +334,7 @@ nav ul {
   color: var(--on-night-2);
 }
 
-/* On a phone the two buttons come first and these lines go under them, so
+/* On a phone the two buttons come first and this paragraph goes under them, so
    "See my projects" stays on the first screen */
 @media (max-width: 959px) {
   .hero > div:first-child {

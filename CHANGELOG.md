@@ -102,7 +102,7 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 193: a real lock for the diary in the writer app (`writer-app/`; Dan, December 23, 2026: "Can we make it secure?" and "A," a passcode that scrambles the diary, over B, one that only covers the screen): a passcode and a recovery code on paper, in this browser and in the backup file; it locks when the app is closed or after five minutes away; the database moved to version 2; an old tab can't save over a newer one, and a failed save tries again by itself; a second reading of the code before Dan saw it found eight problems, all fixed; 217 and 301 checks.
 
-195: Home says what work he has done (Dan, December 23, 2026: "i like that A thing you wrote"), in the three themes too; "HTML and CSS by hand" loses "by hand"; the opening of "Relearning wonder" matches the post again; a tab icon and a picture for shared links; and a score in Bearings no longer spills out of its badge (root `DECISIONS.md`).
+195: Home says what kind of work he likes (Dan, December 23, 2026: "i don't want this to read like a resume"), in the three themes too; "HTML and CSS by hand" loses "by hand"; the opening of "Relearning wonder" matches the post again; a tab icon and a picture for shared links; and a score in Bearings no longer spills out of its badge (root `DECISIONS.md`).
 
 ## Session summaries
 
