@@ -13,18 +13,9 @@ window.SITE = {
   /* Dan's opening, one sentence at a time. Joined with spaces, it is the
      paragraph on Home, word for word. */
   intro: [
-    'Korean American dad.',
-    'Professional overthinker, amateur life-enjoyer, tired parent.',
-    'I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know.'
-  ],
-
-  /* The kind of work he likes: the smaller paragraph under the opening on Home,
-     one sentence at a time. Each theme shows it right after the opening. */
-  work: [
-    'My favorite kind of work is taking something confusing and making it easy to use.',
-    'It’s the one place where being an overthinker actually helps.',
-    'I worry about every spot where you might get stuck, and I keep fixing it until you don’t.',
-    'I do the overthinking so you don’t have to.'
+    'I’m a Korean American dad who overthinks everything.',
+    'So I write about the things we usually don’t say out loud, and I build apps that make confusing things simple.',
+    'I hope something here makes you feel less alone, or at least saves you a headache.'
   ],
 
   writingNote: 'From The Shy Korean, my newsletter on Substack.',
