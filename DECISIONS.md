@@ -33,7 +33,8 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - December 19, 2026: Bearings is on the Projects page and on Home, before the Shared Bible commentary (Dan: "move bearings up, before the Bible one"), as "Web app," with a link and a line saying it's free, with no sign-in, and saved in the visitor's browser (Dan's "Add it"). Home's "What these are built with" now reads "What my projects are built with," since Living in the Word, which uses the Claude API and Cloudflare, is no longer among Home's three.
 - December 22, 2026: My Buena Park is on the Projects page and on Home, as "Web app · Unofficial," with a link (Dan: "this app should be public and on my portfolio site"). Every page that shows its picture credits the park photo in it.
 - December 22, 2026: Assistant to the Project Manager is first on the Projects page and on Home, as "Planning app · For anyone with a deadline," with a link (Dan: "i want everyone to see it because it is impressive"). The Shared Bible commentary leaves Home.
-- October 24, 2026: version numbers on the stylesheet and script links, raised on every change (`style.css?v=8` since December 21, 2026).
+- October 24, 2026: version numbers on the stylesheet and script links, raised on every change (`style.css?v=9` since December 23, 2026).
+- December 23, 2026: Home says what kind of work he likes, in a smaller paragraph under his own words, with no job history or numbers (Dan: "i don't want this to read like a resume"); the site has a tab icon and a picture for shared links; "HTML and CSS by hand" lost "by hand."
 
 **The notes and handoffs**
 - October 24 and 28, 2026: `HANDOFF.md` is a short index read at the start of each session; each app has a `PROGRESS.md` and a `DECISIONS.md`; history is in `CHANGELOG.md`.
@@ -440,3 +441,18 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Replaces: the last two lines of the entry above ("Not done" and "Revisit if").
 - Result: on since December 22, 2026, with Dan's paste and merge. It stopped Claude's next question to him, minutes later.
 - Revisit if: it stops Claude for nothing so often that Dan waits longer, or a wrong step still gets through.
+
+### December 23, 2026: Home says what kind of work he likes, and five small fixes (pull request 195)
+- Decision: a second, smaller paragraph on Home about the kind of work he likes, in the exact words now in `.claude/rules/website.md`. His own words above it didn't change. The three themes show it too, right after his opening.
+- Dan: "let's not put the whole [job] and the amount of pages and stuff. we can just keep the my favorite kind of work... line and then expand on that! i don't want this to read like a resume." Then, shown two longer versions: "this is better, let's go with these updates for now and we can update it again later." He didn't name a letter, so Claude used A, the one it had recommended and shown on a phone and a computer, and told him so.
+- The first sentence is the one he kept. The other three are Claude's, built on "Professional overthinker" in his own words above it.
+- Not used: B, about what the apps save people from ("which calls are spam, what to do first, what to say no to"). It was longer, and the project cards already say it.
+- Turned down: Claude's first version, with his last job and how many pages he built. He first liked it, then saw the whole thing and took the job out. It never went live.
+- Why there's a paragraph at all: Claude went through the live site the way a visitor coming from his resume would, at 360 and 1280 pixels wide, and couldn't tell what kind of work he does. His resume has the job history; the site doesn't repeat it.
+- Where it sits: on a phone, under the two buttons. Tried first above them, the longer first version pushed "See my projects" from 474 to 696 pixels down, off the first screen on many phones. On a computer it's between his words and the buttons.
+- "HTML and CSS by hand," in the line for This website on the Projects page, is now "HTML and CSS." Claude wrote the old words (pull request 142), and Dan didn't remember them. They didn't fit his answer of November 24, 2026 that he never edits the code by hand. This settles that open question in "the website has no About page."
+- "Relearning wonder": its opening lines on Home, Writing and the themes are the post's own again; he had changed the post since they were copied. The openings of Home's other two posts were read against the posts, and stay.
+- The tab icon is a mint "D" in the site's own typeface. The link picture is his name and the line above it. Claude chose both looks and showed them with the pull request. A picture with the app screenshots was turned down: it would go out of date with each new app, and the park photo in one needs a credit.
+- Bearings: a score's badge no longer gets squeezed by a long title (`bearings/DECISIONS.md`).
+- Checked (December 23, 2026, on Dan's Mac, in Chrome without a window): `node themes/tests/check.mjs`, 280 passed, 0 failed; `node scripts/check-projects-page.mjs`, 102 passed, 0 failed; `node video-editor/tests/projects-listing.mjs`, 20 passed, 0 failed; the icon, the link picture, the badges and sideways scrolling at 320, 360, 768 and 1280 pixels wide. Not checked: a real phone, Safari, and how KakaoTalk shows the link picture.
+- Revisit if: he wants other words, another icon, or another picture.

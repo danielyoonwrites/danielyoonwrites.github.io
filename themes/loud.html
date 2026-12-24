@@ -9,6 +9,9 @@
   <!-- A themed copy of the front page: asks search engines to list the regular one instead -->
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0B0B0C">
+  <!-- The small picture in the browser tab, and the one a phone uses on its home screen -->
+  <link rel="icon" type="image/png" sizes="96x96" href="../images/icon-96.png">
+  <link rel="apple-touch-icon" href="../images/icon-180.png">
 
   <!-- Fonts from Google Fonts: Anton (tall, heavy capitals) for everything loud, Inter for the small print -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -182,7 +185,7 @@
       transform: skewX(-8deg) rotate(-1.5deg);
       box-shadow: 6px 6px 0 var(--pink);
     }
-    .say:nth-child(2) { align-self: flex-end; background: var(--black); color: var(--white); box-shadow: 6px 6px 0 var(--lime); outline: 2px solid var(--white); transform: skewX(-8deg) rotate(1.5deg); }
+    .say:nth-child(4n+2) { align-self: flex-end; background: var(--black); color: var(--white); box-shadow: 6px 6px 0 var(--lime); outline: 2px solid var(--white); transform: skewX(-8deg) rotate(1.5deg); }
     .say:nth-child(3) { background: var(--lime); box-shadow: 6px 6px 0 var(--white); transform: skewX(-8deg) rotate(-1deg); }
     .say:nth-child(4) { align-self: flex-end; background: var(--pink); box-shadow: 6px 6px 0 var(--white); transform: skewX(-8deg) rotate(2deg); }
 
@@ -313,7 +316,7 @@
   <!-- The way back to the regular site -->
   <a class="way-out" href="../index.html">Regular site</a>
 
-  <script src="content.js?v=7"></script>
+  <script src="content.js?v=8"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -355,7 +358,7 @@
     /* ---------- Hello: the opening, one box to a sentence ---------- */
     (function () {
       var list = make('div', { class: 'stack' });
-      S.intro.forEach(function (sentence, i) {
+      S.intro.concat(S.work).forEach(function (sentence, i) {
         list.appendChild(make('p', { class: 'say in' + (i % 2 ? ' from-right' : ''), style: '--i:' + (i + 1) }, sentence));
       });
       screens.hello.appendChild(make('div', { class: 'column' },

@@ -9,6 +9,9 @@
   <!-- A themed copy of the front page: asks search engines to list the regular one instead -->
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0A0806">
+  <!-- The small picture in the browser tab, and the one a phone uses on its home screen -->
+  <link rel="icon" type="image/png" sizes="96x96" href="../images/icon-96.png">
+  <link rel="apple-touch-icon" href="../images/icon-180.png">
 
   <!-- Fonts from Google Fonts: Fraunces for the words on the wall, Inter for the small labels -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -327,7 +330,7 @@
   <a class="way-out" href="../index.html">Regular site</a>
   <button class="lights" id="lights" type="button" aria-pressed="false">Lights on</button>
 
-  <script src="content.js?v=7"></script>
+  <script src="content.js?v=8"></script>
   <script>
   (function () {
     var S = window.SITE, make = window.make;
@@ -363,7 +366,7 @@
         make('div', { class: 'trail glow', 'aria-hidden': 'true' }, make('i'), make('i'), make('i'))));
 
       /* Dan's opening, one sentence at a time */
-      S.intro.forEach(function (sentence) {
+      S.intro.concat(S.work).forEach(function (sentence) {
         wall.appendChild(piece('say', make('p', null, sentence)));
       });
 

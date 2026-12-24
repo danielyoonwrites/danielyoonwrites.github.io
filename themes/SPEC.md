@@ -18,6 +18,7 @@ The same things as Home, from `content.js`:
 
 - His name and the line above it.
 - His opening, as three sentences. Joined together they are Home's paragraph, word for word.
+- The kind of work he likes, right after it, one sentence at a time (since December 23, 2026): Home's smaller paragraph, word for word (`work` in `content.js`).
 - "Writing": the line under it, and Home's three posts (tag, title, opening lines, "Read on Substack").
 - "Projects": Home's three projects (label, name, one line, its link, its screenshot), and the credit for a photo in a screenshot when it needs one, the same line as on Home.
 - The way back to the regular site.
