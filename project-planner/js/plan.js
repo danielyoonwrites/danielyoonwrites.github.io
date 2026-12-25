@@ -1,17 +1,17 @@
 // The Plan screen: the same tasks, shown four ways.
 
-import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday, daysWaited } from './engine.js?v=8';
-import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=8';
-import { tipFor, tipContext, nextUp } from './coach.js?v=8';
-import { openLesson } from './learn.js?v=8';
-import { openTask, openPriorities, openOrder } from './tasks.js?v=8';
-import { openWork, lastWord } from './work.js?v=8';
-import { openNote } from './notes.js?v=8';
-import { openSettings } from './home.js?v=8';
-import { WAYS, openWhich } from './ways.js?v=8';
-import { REAL, NOT_REAL } from './example.js?v=8';
-import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=8';
-import * as state from './state.js?v=8';
+import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday, daysWaited } from './engine.js?v=9';
+import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=9';
+import { tipFor, tipContext, nextUp } from './coach.js?v=9';
+import { openLesson } from './learn.js?v=9';
+import { openTask, openPriorities, openOrder } from './tasks.js?v=9';
+import { openWork, lastWord } from './work.js?v=9';
+import { openNote } from './notes.js?v=9';
+import { openSettings } from './home.js?v=9';
+import { WAYS, openWhich } from './ways.js?v=9';
+import { REAL, NOT_REAL } from './example.js?v=9';
+import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=9';
+import * as state from './state.js?v=9';
 
 // ---------- The yellow strip: one tip at a time ----------
 const quietNow = new Set();                       // screens where a tip was put away since the app was opened

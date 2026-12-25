@@ -8,7 +8,7 @@
 //
 // When the video editor moves on, update the lists below. Never add anything that didn't happen.
 
-import { cleanProject } from './store.js?v=8';
+import { cleanProject } from './store.js?v=9';
 
 const PULL = 'https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/';
 

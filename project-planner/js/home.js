@@ -1,18 +1,19 @@
 // The first screen, making a project, its settings, and the backup file.
 
-import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=8';
-import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS, goInstead } from './ui.js?v=8';
-import { cleanProject, backupText, readBackup, compare, typedIn, uid } from './store.js?v=8';
-import { LESSONS } from './lessons.js?v=8';
-import { TERMS } from './terms.js?v=8';
-import { timeline } from './plan.js?v=8';
-import { learnRows } from './learn.js?v=8';
-import { LIST_STEP, listStep, stage, fromList, fromDraft, unused, aboutLinks, openSent } from './draft.js?v=8';
-import { wayList, openWhich } from './ways.js?v=8';
-import { look } from './ai.js?v=8';
-import { full } from './actions.js?v=8';
-import { exampleProject } from './example.js?v=8';
-import * as state from './state.js?v=8';
+import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=9';
+import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS, goInstead } from './ui.js?v=9';
+import { cleanProject, backupText, readBackup, compare, typedIn, uid } from './store.js?v=9';
+import { LESSONS } from './lessons.js?v=9';
+import { TERMS } from './terms.js?v=9';
+import { timeline } from './plan.js?v=9';
+import { learnRows } from './learn.js?v=9';
+import { LIST_STEP, listStep, stage, fromList, fromDraft, unused, aboutLinks } from './draft.js?v=9';
+import { openSent } from './sent.js?v=9';
+import { wayList, openWhich } from './ways.js?v=9';
+import { look } from './ai.js?v=9';
+import { full } from './actions.js?v=9';
+import { exampleProject } from './example.js?v=9';
+import * as state from './state.js?v=9';
 
 // ---------- The first screen ----------
 function projectRow(p) {
@@ -38,7 +39,7 @@ export function homeScreen() {
   justMade = false;
   const list = state.projects(), any = list.length > 0, some = any || typedIn(state.draft());          // some: there's something to keep, even if it's only the project somebody has started
   const backup = fold('backup', 'Where your plans are kept', [
-    h('p', {}, 'Only in this browser, on this device. Nothing you type is sent anywhere, unless you ask the AI for a draft. ', button('What’s sent then?', openSent, { class: 'plain' })),
+    h('p', {}, 'Only in this browser, on this device. Nothing you type is sent anywhere, unless you tap “Let AI draft it” or “Ask AI if it’s enough.” ', button('What’s sent then?', () => openSent(), { class: 'plain' })),
     h('p', {}, 'If you clear the browser’s data, your plans go with it, so save a backup file now and then.'),
     state.everything().backedUp && h('p', { class: 'hint' }, `Last backup: ${day(state.everything().backedUp)}.`),
     h('div', { class: 'row-buttons' }, some && button('Save a backup file', saveBackup, { class: 'second' }), button('Open a backup file', openBackup, { class: some ? 'plain' : 'second' }))]);
