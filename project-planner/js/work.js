@@ -1,16 +1,16 @@
 // The sheet for working on a task. “Start” opens it: what would be enough, what you did today and on the days before, and an AI that says whether
 // that's enough. Everything is saved while it's typed. The AI gets it only after a tap on “Ask AI if it’s enough.”
 
-import { planFor, toNum } from './engine.js?v=6';
-import { h, button, link, rich, sheet, day, dayWithName, toast, hideToast, closeAll, copyText, announce } from './ui.js?v=6';
-import { LONGEST, A_DAY } from './store.js?v=6';
-import { checkRequest } from './ask.js?v=6';
-import { getCheck, look, lastLook, passcode, passTrouble } from './ai.js?v=6';
-import { hasWritten, markOf, forCheck, readCheck } from './check.js?v=6';
-import { openTask } from './tasks.js?v=6';
-import { tryToStart } from './plan.js?v=6';
-import { finishTask } from './actions.js?v=6';
-import * as state from './state.js?v=6';
+import { planFor, toNum } from './engine.js?v=7';
+import { h, button, link, rich, sheet, day, dayWithName, toast, hideToast, closeAll, copyText, announce } from './ui.js?v=7';
+import { LONGEST, A_DAY } from './store.js?v=7';
+import { checkRequest } from './ask.js?v=7';
+import { getCheck, look, lastLook, passcode, passTrouble } from './ai.js?v=7';
+import { hasWritten, markOf, forCheck, readCheck } from './check.js?v=7';
+import { openTask } from './tasks.js?v=7';
+import { tryToStart } from './plan.js?v=7';
+import { finishTask } from './actions.js?v=7';
+import * as state from './state.js?v=7';
 
 const taskOf = (pid, id) => state.project(pid)?.tasks.find(t => t.id === id);
 let open = null;          // the sheet that's open now: { pid, id, s, save }
@@ -82,14 +82,14 @@ function askBlock(p, t, save) {
   if (p.example) return h('p', { class: 'hint gap' }, 'In a project of your own, an AI can tell you here if it’s enough.');
   const job = asking.get(t.id); if (job) return h('section', { class: 'verdict', 'data-key': 'verdict' }, h('h3', {}, 'The AI is reading it'), answerLines(readCheck(whole(job.text)), t) || h('div', { class: 'busy', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')));
   const c = lastLook()?.checks, known = !!lastLook(), bad = trouble.get(t.id), off = known && !c, none = known && !c?.left && !(bad === 'off' && off), old = t.look && t.look.of !== markOf(t);
-  const may = !none && (!t.look || old || bad), said = t.look && !bad && answer(p, t, old);
+  const may = !none && (!t.look || old || bad), said = t.look && !bad && answer(p, t, old), more = !may && !none && c && !['enough', 'help'].includes(readCheck(t.look.text)?.answer);          // more: writing on brings “Ask again” back
   return h('div', { class: 'ask-ai' },
     passTrouble() && h('p', { class: 'trouble', role: 'alert' }, WENT_WRONG[passTrouble() === 'changed' ? 'passcode' : passTrouble()], ' ', link('Type the new one', '#/owner')),
     bad && !NONE_LEFT[bad] && h('p', { class: 'trouble', role: 'alert' }, WENT_WRONG[bad] || WENT_WRONG.other),
     !old && said,
     may && button(t.look ? 'Ask again' : 'Ask AI if it’s enough', () => { save(); ask(p.id, t.id); }, { class: 'second', 'data-key': 'ask' }),
     none && h('p', {}, NONE_LEFT[c?.why]?.() || 'The AI isn’t answering right now.'),
-    h('p', { class: 'hint' }, may && c?.left > 0 && `${c.left}${passcode() ? '' : ' free'} ${c.left === 1 ? 'check' : 'checks'} left today. `, button('What’s sent?', openSent, { class: 'plain', 'data-key': 'sent' }), none && [' ', copyButton(p.id, t.id, save)]),
+    h('p', { class: 'hint' }, more && 'Write more above, and you can ask again. ', (may || more) && c?.left > 0 && `${c.left}${passcode() ? '' : ' free'} ${c.left === 1 ? 'check' : 'checks'} left today. `, button('What’s sent?', openSent, { class: 'plain', 'data-key': 'sent' }), none && [' ', copyButton(p.id, t.id, save)]),
     old && said);
 }
 const copyButton = (pid, id, save) => button('Copy it for your own AI chat', async e => { const b = e.currentTarget; save(); const t = taskOf(pid, id); if (!hasWritten(t)) return writeFirst(); const ok = await copyText(checkRequest(forCheck(state.project(pid), t))); b.textContent = ok ? 'Copied. Paste it into any AI chat' : 'It wouldn’t copy'; }, { class: 'plain', 'data-key': 'copy-check' });
@@ -119,7 +119,7 @@ const call = n => link(n, `tel:${n}`);
 const helpLines = a => [h('h3', {}, SAYS.help), a.why && h('p', {}, a.why), h('p', { class: 'reading gap' }, 'In the United States, call ', call('988'), ', day or night. If a life is in danger right now, call ', call('911'), '.'), h('p', { class: 'reading gap' }, 'Anywhere else, call your local emergency number.')];
 function answerLines(a, t, use) {
   if (a?.answer === 'help') return helpLines(a);
-  return a && [h('h3', { class: `says ${a.answer}` }, SAYS[a.answer]), a.why && h('p', {}, a.why), list('Do this next', a.missing), list('What’s good', a.good), a.fits && [h('h4', {}, 'Is it the right work?'), h('p', {}, a.fits)], list('Check this yourself', a.check),
+  return a && [h('h3', { class: `says ${a.answer}` }, SAYS[a.answer]), a.why && h('p', {}, a.why), list('Do this next', a.missing), list('Ideas that could help', a.idea), list('What’s good', a.good), a.fits && [h('h4', {}, 'Is it the right work?'), h('p', {}, a.fits)], list('Check this yourself', a.check),
     a.doneWhen && !t.doneWhen?.trim() && [h('h4', {}, 'What would be enough'), h('p', {}, a.doneWhen), use && button('Use this', () => use(a.doneWhen), { class: 'small', 'data-key': 'use-done-when' })]];
 }
 function answer(p, t, old) {

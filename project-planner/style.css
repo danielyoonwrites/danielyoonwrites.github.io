@@ -128,6 +128,20 @@ footer { padding: 0 var(--side) 40px; color: var(--muted); font-size: 15.5px; }
 .segments { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 2px solid var(--ink); }
 .segments button { min-height: 46px; text-align: center; font-size: 15.5px; font-weight: 500; font-stretch: 94%; border-radius: 5px 5px 0 0; }
 .segments button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 600; }
+/* The ways of working in a new project: the one that's picked is open */
+.way-list { margin: 16px 0 12px; }
+.way-list li { border: 1.5px solid var(--edge); border-radius: 6px; scroll-margin: 70px 0 90px; }
+.way-list li + li { margin-top: 10px; }
+.way-list li.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.way-list li > button { display: block; width: 100%; padding: 12px 15px; border-radius: 5px; }
+.way-list li.on > button { background: var(--wash); }
+.way-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.way-name strong { font-size: 18px; }
+.way-fits { display: block; margin-top: 1px; color: var(--muted); }
+.way-list li.on .way-fits { color: inherit; }
+.way-about { padding: 11px 15px 13px; border-top: 1px solid var(--line); }
+.way-about p + p, .way-about .plain { margin-top: 8px; }
+.tag { font-size: 14px; color: var(--muted); }
 .answers { margin-top: 16px; }
 .answers li + li { margin-top: 10px; }
 .answers button, .answers li.right, .answers li.wrong, .answers li.other { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 14px; border: 1.5px solid var(--edge); border-radius: 6px; padding: 13px 15px; min-height: 52px; line-height: 1.35; }

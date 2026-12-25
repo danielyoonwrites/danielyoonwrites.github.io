@@ -1,14 +1,16 @@
 // “Let AI draft it”: asking, watching it being written, and looking it over before anything is added.
 // Also the two ways without the button: an answer that's copied from any AI chat, and a list that's typed or pasted.
 
-import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=6';
-import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=6';
-import { cleanProject, isMine } from './store.js?v=6';
-import { readList, makeTasks, addTasks, keepAll } from './read.js?v=6';
-import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=6';
-import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=6';
-import { tell, full } from './actions.js?v=6';
-import * as state from './state.js?v=6';
+import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=7';
+import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=7';
+import { cleanProject, isMine } from './store.js?v=7';
+import { readList, makeTasks, addTasks, keepAll } from './read.js?v=7';
+import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=7';
+import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=7';
+import { tell, full } from './actions.js?v=7';
+import * as state from './state.js?v=7';
+
+export const LIST_STEP = '#/new/4';          // the last step of a new project, where its tasks go
 
 // ---------- From words to tasks ----------
 const notesFrom = read => [...read.risks.map(r => ({ type: 'risk', ...r })), ...read.assumptions.map(a => ({ type: 'note', text: `We’re assuming: ${a}` }))];
@@ -84,7 +86,7 @@ function putBack(key, a) { if (state.answer(key)) return toast('There’s a newe
 // what's there now, and so does anybody whose button is gone (`up`), or goes on at another one (`to`). Everybody else stays where they are, and
 // hears about it (`say`).
 function redraw(key, { begins, up, to, say } = {}) {
-  const inSheet = open?.key === key, inStep = isNew(key) && location.hash === '#/new/3', nowhere = () => !document.activeElement || document.activeElement.matches('body, dialog, .toast *');
+  const inSheet = open?.key === key, inStep = isNew(key) && location.hash === LIST_STEP, nowhere = () => !document.activeElement || document.activeElement.matches('body, dialog, .toast *');
   const top = begins || up || nowhere() || !!document.activeElement.closest('.draft-head');
   if (inSheet) open.s.draw(); else if (inStep || location.hash === `#/p/${key}/tasks`) dispatchEvent(new Event('redraw'));
   if (!inSheet && !inStep) return false;
@@ -97,7 +99,7 @@ function news(key) {
   if (document.hidden) return document.addEventListener('visibilitychange', () => news(key), { once: true });
   const step = isNew(key), p = step ? state.draft() : state.project(key), its = state.answer(key), ready = !!its?.text && its.end !== 'writing'; if (!p || !ready && !trouble.has(key)) return;          // it's gone, or another tab has used it already
   toast(ready ? `The draft for “${p.name}” is ready.` : `The draft for “${p.name}” didn’t work out.`, [ready ? 'Look at it' : 'See why', () => closeAll(() => {
-    const there = step ? '#/new/3' : `#/p/${key}/tasks`, then = () => { if (!step) openAdd(key, true); };
+    const there = step ? LIST_STEP : `#/p/${key}/tasks`, then = () => { if (!step) openAdd(key, true); };
     if (location.hash === there) return then(); addEventListener('hashchange', () => setTimeout(then), { once: true }); location.hash = there; })]);
 }
 

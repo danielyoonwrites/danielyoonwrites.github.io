@@ -1,6 +1,6 @@
 // “Is it enough?” without the screen: what the AI gets to see of a task, and how its answer is read. (work.js shows it, ask.js has the words.)
 
-import { newestDays, WORK } from './ask.js?v=6';
+import { newestDays, WORK } from './ask.js?v=7';
 
 export const hasWritten = t => !!t.log?.length;
 // A short mark of everything the AI judges. Once it's another one, the last answer is about something older.
@@ -18,12 +18,12 @@ export function forCheck(p, t) {
 
 // ---------- Its answer ----------
 const ANSWERS = [['enough', /^enough\b/], ['almost', /^almost\b/], ['not', /^not (yet|enough)\b/], ['unsure', /^can(['’]?t|not) tell\b/], ['other', /^another task\b/], ['help', /^get help\b/]];          // help: somebody wrote that they're in danger
-const MOST = { good: 2, missing: 3, check: 2 };
-// Gives back { answer, why, good: [], missing: [], fits, check: [], doneWhen }, or null as long as there's no answer in it that the app knows.
+const MOST = { good: 2, missing: 3, idea: 2, check: 2 };
+// Gives back { answer, why, good: [], missing: [], idea: [], fits, check: [], doneWhen }, or null as long as there's no answer in it that the app knows.
 export function readCheck(text) {
-  const out = { answer: '', why: '', good: [], missing: [], fits: '', check: [], doneWhen: '' };
+  const out = { answer: '', why: '', good: [], missing: [], idea: [], fits: '', check: [], doneWhen: '' };
   for (const l of text.split('\n')) {
-    const m = /^[\s>*_`-]*(answer|why|good|missing|right work|check|done when)[\s*_`]*\|\s*(.+?)[\s|`]*$/i.exec(l); if (!m) continue;
+    const m = /^[\s>*_`-]*(answer|why|good|missing|idea|right work|check|done when)[\s*_`]*\|\s*(.+?)[\s|`]*$/i.exec(l); if (!m) continue;
     const what = m[1].toLowerCase(), words = m[2].replace(/\*\*/g, '').trim(); if (!words || /^(none|nothing|n\/a|-|–|—)\.?$/i.test(words)) continue;
     if (what === 'answer') out.answer ||= ANSWERS.find(([, say]) => say.test(words.toLowerCase().replace(/^[“"']/, '')))?.[0] || '';
     else if (what === 'why') out.why ||= words; else if (what === 'right work') out.fits ||= words; else if (what === 'done when') out.doneWhen ||= words;

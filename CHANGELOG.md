@@ -112,6 +112,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 199: the planner gets a place to write down what you do, and an AI that says if it's enough (Dan, December 24, 2026: "I need to know if each step I'm doing is enough. Or not enough"): "Start" opens a sheet with what would be enough and a box for each day; "Ask AI if it's enough" answers with It's enough, Almost, Not yet, Can't tell yet or This looks like another task, and what to do next; 2 checks a day for each visitor and 20 for all (his numbers), 20 for him; the server gets `/check`, and the $60 a month now covers drafts and checks together; what's written is kept twice, so a tab with the old app can't lose it; the "Notes" box under "More" is gone; 390, 105 and 888 checks.
 
+200: the planner asks how you want to work while you set up a project, its AI gives ideas that could help, and a visitor gets 3 checks a day (Dan, December 24, 2026, after his first real check: "this is a good start, but maybe also give me some tips of what I can do or add that would help"; "raise the amount of tries to 3 per day instead of 2"; "I should be able to choose between scrum, waterfall, agile, etc"): a new step with four boxes, each with when it fits, what it is, an example and its full definition; "Which one fits?" there, too; up to two ideas in an answer; all visitors together still 20 checks a day, drafts unchanged; 390, 105 and 908 checks.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

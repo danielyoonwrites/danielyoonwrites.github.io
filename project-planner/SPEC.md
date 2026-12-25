@@ -13,13 +13,13 @@ The first version does planning best (his choice; `DECISIONS.md`).
 ## The screens
 
 - **Home.** What the app does for you, "Plan a project," "Look at a real one," a piece of the real example, the trainer, and where your plans are kept. With plans saved, it lists them, each with its finish date.
-- **A new project, three short steps.** What it is, and what done looks like. When you can work on it: start, due date, weekdays, days off. What needs doing: tap "Let AI draft it," or type one task a line, or paste a list from a spreadsheet.
-- **Plan.** A very big finish date and how much time there is to spare. "Start with this": what to do today. Then the plan in one of four ways, switched with one tap, the tasks staying the same:
+- **A new project, four short steps.** What it is, and what done looks like. When you can work on it: start, due date, weekdays, days off. How you want to work: see "Choosing a way of working." What needs doing: tap "Let AI draft it," or type one task a line, or paste a list from a spreadsheet.
+- **Plan.** A very big finish date and how much time there is to spare. "Start with this": what to do today. It opens in the way of working you chose, and one tap switches to another, the tasks staying the same:
   - Waterfall: a timeline. Red bars can't slip; blue bars can, and the thin line behind each shows how far.
   - Scrum: two-week sprints (one to four weeks) with a goal, how full each person is, a Definition of Done, and what's next.
   - Kanban: a board with a limit on how much goes at once, and a forecast from how long your own finished tasks took.
   - Hybrid: milestones hold the dates on the outside, sprints move the work on the inside.
-  - "Which one fits?" asks up to three questions and suggests one.
+  - "Which one fits?" is here, too.
 - **Tasks.** Quick-add, paste a list, have an AI write what's missing, check the order one link at a time, set the lengths, sort by must, should, could. A task opens on its own sheet: how long, what has to finish first, who, and the rest under "More." A button there leads to what you wrote down for it.
 - **Working on it.** "Start" opens it: what would be enough, what you did today, and an AI that says if it's enough. See "Working on a task."
 - **Notes.** Notes, decisions, risks (chance times impact, and what to do if it happens), problems with a name on each, and changes.
@@ -27,6 +27,16 @@ The first version does planning best (his choice; `DECISIONS.md`).
 - **Learn.** Practice (five questions at a time; the ones you get right come back after 1, 3, 7, 21 and 60 days, a missed one the next day), 60 tips with their reasons in the order a project happens, 90 terms, and all 38 sources with links.
 
 On a phone the tabs are at the bottom and sheets come up from below. On a computer the tabs are at the top and sheets open on the right.
+
+## Choosing a way of working
+
+The third step of a new project, "How do you want to work?" All of it is in `js/ways.js`.
+
+- Four boxes: Waterfall, Scrum, Kanban, Hybrid. Under each name is when it fits ("You already know the steps."). Scrum and Kanban are marked "Agile," and the word "Agile" under the boxes opens its definition.
+- A tap picks one and opens it: what it is, and an example. "The full definition" shows the words of its source, with the link. Only the one that's picked is open.
+- "Which one fits?" asks up to three questions and suggests one. One tap uses it. The app says that it's a rule of thumb.
+- Waterfall is picked at the start, so "Next" is enough for somebody who doesn't care. Nothing is fixed: the plan can switch any time.
+- What each one is comes from `terms.js`, with its source. When it fits is the same rule of thumb as in the tip "Choose the method by how much you know," and the examples are the app's own.
 
 ## How the dates are worked out
 
@@ -112,13 +122,14 @@ What leaves the app: a project's words when you tap "Let AI draft it," what you 
 - It's saved half a second after the last letter, and when you close the sheet or leave the app. If the sheet stays open past midnight, what was in "Today" moves to "Earlier."
 - **Waiting, a milestone or an event** has only the box for the day. In the example, everything can be tried but the AI.
 
-**"Ask AI if it's enough"** reads what you wrote for that one task and says one of these: It's enough. Almost. Not yet. Can't tell yet. This looks like another task. Under it are what to do next (three steps at most), what's good, whether it's the right work, and what to check yourself. If you haven't said what would be enough, it suggests something, and "Use this" puts it in the box.
+**"Ask AI if it's enough"** reads what you wrote for that one task and says one of these: It's enough. Almost. Not yet. Can't tell yet. This looks like another task. Under it are what to do next (three steps at most), ideas that could help (two at most), what's good, whether it's the right work, and what to check yourself. If you haven't said what would be enough, it suggests something, and "Use this" puts it in the box.
 
 - **What the AI sees.** The project's name and what done looks like, this task with what would be enough and its note, what you wrote for it (the newest 8,000 letters), the names of the tasks right before and after it, and its own last answer about the task. Nothing before the tap. "What's sent?" says so on the screen.
 - **What it measures against.** What would be enough for this one task, not perfection. If the task was to learn something, you have to have explained it in your own words. It says "Not yet" even if somebody asks it to say yes. It gives no dates.
 - **When something depends on it.** If a mistake could seriously hurt somebody's health, safety, money or rights, it isn't enough until you say that somebody who knows about it has looked. If you write that you want to hurt yourself or that somebody is in danger, the app puts the work aside and shows the numbers to call.
+- **Ideas that could help.** Something you could use right away for the next step: an example made for your project, a question that gets you going, or an easier way in. They're offers, not more work. If the task is to learn something, they say how to find out or how to test yourself, and don't give the answer away. If somebody could get hurt, they only help you ask the right person. When it's enough, there are none. The next answer brings new ones.
 - **After you write more,** the old answer says it's from before, and "Ask again" is there. The plan and the task's own sheet say what the last answer was. The answer changes nothing in the plan: "Done" is always yours to tap.
-- **How many.** 2 free checks a day for each visitor and 20 a day for all visitors together, counted apart from the drafts. Dan has 20 of his own with his passcode. When none are left, or the server doesn't answer, "Copy it for your own AI chat" copies the same question with the same rules.
+- **How many.** 3 free checks a day for each visitor and 20 a day for all visitors together, counted apart from the drafts. Under an answer, the app says to write more to ask again, and how many are left. Dan has 20 of his own with his passcode. When none are left, or the server doesn't answer, "Copy it for your own AI chat" copies the same question with the same rules.
 
 ## The server
 

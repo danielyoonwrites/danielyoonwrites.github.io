@@ -1,17 +1,18 @@
 // The first screen, making a project, its settings, and the backup file.
 
-import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=6';
-import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS, goInstead } from './ui.js?v=6';
-import { cleanProject, backupText, readBackup, compare, typedIn, uid } from './store.js?v=6';
-import { LESSONS } from './lessons.js?v=6';
-import { TERMS } from './terms.js?v=6';
-import { timeline } from './plan.js?v=6';
-import { learnRows } from './learn.js?v=6';
-import { listStep, stage, fromList, fromDraft, unused, aboutLinks, openSent } from './draft.js?v=6';
-import { look } from './ai.js?v=6';
-import { full } from './actions.js?v=6';
-import { exampleProject } from './example.js?v=6';
-import * as state from './state.js?v=6';
+import { planFor, moveDue, daysText, quoted, today, DAY } from './engine.js?v=7';
+import { h, button, icon, rich, fold, sheet, dateBox, day, dayWithName, standing, count, toast, closeAll, download, LONG_DAYS, goInstead } from './ui.js?v=7';
+import { cleanProject, backupText, readBackup, compare, typedIn, uid } from './store.js?v=7';
+import { LESSONS } from './lessons.js?v=7';
+import { TERMS } from './terms.js?v=7';
+import { timeline } from './plan.js?v=7';
+import { learnRows } from './learn.js?v=7';
+import { LIST_STEP, listStep, stage, fromList, fromDraft, unused, aboutLinks, openSent } from './draft.js?v=7';
+import { wayList, openWhich } from './ways.js?v=7';
+import { look } from './ai.js?v=7';
+import { full } from './actions.js?v=7';
+import { exampleProject } from './example.js?v=7';
+import * as state from './state.js?v=7';
 
 // ---------- The first screen ----------
 function projectRow(p) {
@@ -77,7 +78,7 @@ function whichOne(older, then) {
 }
 
 // ---------- A new project, one thing on each screen ----------
-const fresh = () => ({ id: uid('n'), name: '', goal: '', start: state.now(), due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], list: '' });          // the id says whose draft it is, while an AI writes one
+const fresh = () => ({ id: uid('n'), name: '', goal: '', start: state.now(), due: '', workdays: [1, 2, 3, 4, 5], daysOff: [], method: 'waterfall', list: '' });          // the id says whose draft it is, while an AI writes one
 const dayChips = (value, set) => h('div', { class: 'chips week' }, [1, 2, 3, 4, 5, 6, 0].map(d => button(LONG_DAYS[d].slice(0, 3), () => set(value.includes(d) ? value.filter(x => x !== d) : [...value, d].sort()), { 'aria-pressed': String(value.includes(d)), 'aria-label': LONG_DAYS[d], 'data-key': `weekday-${d}` })));
 // `off` is a day that's been picked but not added yet. Going on without “Add” adds it, so it's never lost.
 const withOff = ({ daysOff, off }) => off ? [...new Set([...daysOff, off])].sort() : daysOff;
@@ -90,7 +91,7 @@ export function startOver() {
   toast(was.name.trim() ? `“${was.name.trim()}” is gone.` : 'All of that is gone.', ['Undo', () => { state.setDraft(was); if (its) state.setAnswer(was.id, its); dispatchEvent(new Event('redraw')); }]);
 }
 
-// After a plan is made, the three steps behind it are over: going back passes them by and ends on the first screen.
+// After a plan is made, the four steps behind it are over: going back passes them by and ends on the first screen.
 let justMade = false;
 const passBy = () => { history.back(); setTimeout(() => { if (justMade && location.hash.startsWith('#/new')) { justMade = false; dispatchEvent(new Event('redraw')); } }, 500); };
 
@@ -99,7 +100,7 @@ export function newScreen(step = 1) {
   const was = state.draft(), d = { ...fresh(), ...was }; if (was && !was.id) { d.id = uid('n'); state.setDraft(d); }          // from before they had one
   const keep = change => { Object.assign(d, change); state.setDraft(d); }, again = change => { keep(change); dispatchEvent(new Event('redraw')); };
   const to = n => { location.hash = `#/new/${n}`; };
-  const head = h('p', { class: 'kicker' }, `Step ${step} of 3`);
+  const head = h('p', { class: 'kicker' }, `Step ${step} of 4`);
   const missing = text => { toast(text); };
   if (step > 1 && !d.name) { queueMicrotask(() => goInstead('#/new/1')); return { title: 'New project', back: '#/', body: [] }; }
   if (step > 1) look();                    // so the last step knows already whether there's a draft left
@@ -114,6 +115,12 @@ export function newScreen(step = 1) {
     h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Which days?'), h('span', { class: 'hint' }, 'Only the days you’ll really have for this project.'), dayChips(d.workdays, v => again({ workdays: v }))),
     fold('new-off', 'Days off', daysOffBox(d, (v, quiet) => (quiet ? keep : again)(v)), { extra: d.daysOff.length ? String(d.daysOff.length) : '' }),
     h('div', { class: 'row-buttons' }, button('Next', () => { if (!d.workdays.length) return missing('Pick at least one day.'); if (d.due && d.due < d.start) return missing('It’s due before it starts. Check the two dates.'); keep({ daysOff: withOff(d), off: '' }); to(3); }, { class: 'main' }))] };
+  if (step === 3) {
+    // What was open above the one that's tapped closes, so it's brought back into view.
+    const pick = method => { again({ method }); document.querySelector(`[data-key=way-${method}]`)?.closest('li').scrollIntoView({ block: 'nearest' }); };
+    return { title: 'How do you want to work?', back: '#/new/2', body: [head, h('p', { class: 'reading gap' }, 'Tap one to see what it is. Not sure? ', button('Which one fits?', () => openWhich(d.method, pick), { class: 'plain', 'data-key': 'which' })), wayList(d.method, pick),
+      h('div', { class: 'row-buttons' }, button('Next', () => { keep({}); location.hash = LIST_STEP; }, { class: 'main' }))] };
+  }
   const how = { perWeek: d.workdays.length, from: d.start };
   const make = () => {
     if (state.draft()?.id !== d.id) return;          // made already: a second tap on a slow phone, or in another tab
@@ -124,7 +131,7 @@ export function newScreen(step = 1) {
     state.put(p, { quiet: true, boxes: unused(d.id) }); state.setDraft(null); justMade = true; goInstead(`#/p/${p.id}`);
     if (made.broken || made.lost) toast(aboutLinks(made));
   };
-  return { title: 'What needs doing?', back: '#/new/2', body: [head, listStep(d, how, { keep, make })] };
+  return { title: 'What needs doing?', back: '#/new/3', body: [head, listStep(d, how, { keep, make })] };
 }
 
 // ---------- Settings of one project ----------

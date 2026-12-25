@@ -678,11 +678,11 @@ all('and things that only mention one', ['Food for the party', 'Write the talk',
   same('as words', checkQuestion(w), '<work>\nProject: Room\nThe project is done when: it’s blue\nTask: Paint\nPart of: Walls\nThis task is done when: no old color shows\nWhat comes before it: Buy paint (done)\nWhat waits for it: Hang shelves\nWhat they wrote down:\n2026-12-21: First coat\nYour last answer, from 2026-12-21:\nAnswer | almost\nWhy | One corner\n</work>');
   ok('the rules stay apart from what somebody typed', !checkRules().includes('Paint') && checkRequest(w).includes('Task: Paint') && !checkRequest(w).includes('<work>'));
 
-  const read = text => { const a = readCheck(text); return a && [a.answer, a.why, a.good.length, a.missing.length, a.check.length, a.fits, a.doneWhen]; };
+  const read = text => { const a = readCheck(text); return a && [a.answer, a.why, a.good.length, a.missing.length, a.idea.length, a.check.length, a.fits, a.doneWhen]; };
   same('its five answers, however they’re written', ['enough', 'Enough.', '**almost**', 'Not yet', 'not enough', 'can’t tell', "can't tell", 'Cannot tell', 'another task', 'get help now', 'maybe', ''].map(x => readCheck(`Answer | ${x}`)?.answer ?? null), ['enough', 'enough', 'almost', 'not', 'not', 'unsure', 'unsure', 'unsure', 'other', 'help', null, null]);
-  same('a whole answer', read('Answer | not yet\nWhy | Because.\nGood | a\nMissing | b\nMissing | c\nRight work | Yes.\nCheck | d\nDone when | e'), ['not', 'Because.', 1, 2, 1, 'Yes.', 'e']);
-  same('stars, dashes and a sentence in front don’t matter', read('Sure!\n\n- **Answer** | almost\n- **Why** | **Because.**\n* Missing | b'), ['almost', 'Because.', 0, 1, 0, '', '']);
-  same('no more than there’s room for, and no “none”', read(`Answer | enough\n${'Good | x\n'.repeat(5)}${'Missing | x\n'.repeat(5)}Check | none\nCheck | N/A`), ['enough', '', 2, 3, 0, '', '']);
+  same('a whole answer', read('Answer | not yet\nWhy | Because.\nGood | a\nMissing | b\nMissing | c\nIdea | f\nRight work | Yes.\nCheck | d\nDone when | e'), ['not', 'Because.', 1, 2, 1, 1, 'Yes.', 'e']);
+  same('stars, dashes and a sentence in front don’t matter', read('Sure!\n\n- **Answer** | almost\n- **Why** | **Because.**\n* Missing | b'), ['almost', 'Because.', 0, 1, 0, 0, '', '']);
+  same('no more than there’s room for, and no “none”', read(`Answer | enough\n${'Good | x\n'.repeat(5)}${'Missing | x\n'.repeat(5)}${'Idea | x\n'.repeat(5)}Check | none\nCheck | N/A`), ['enough', '', 2, 3, 2, 0, '', '']);
   same('without an answer it isn’t one', [read('Why | Because.'), read(''), read('Looks good!')], [null, null, null]);
 }
 

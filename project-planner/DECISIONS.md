@@ -331,3 +331,29 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 24, 2026: a tab with the old app can't lose what somebody wrote
 - Decision: what's written for the tasks is kept twice in the browser, and plans are saved as version 3.
 - Why: a tab that was open since before this change knows nothing of the new boxes. When it saved, they were gone from the plan. Claude found that by running the real old version next to the new one. Now the new app puts them back.
+
+### December 24, 2026: the AI also gives ideas that could help (Dan's request)
+- Decision: when it isn't enough, the answer has up to two ideas under "Ideas that could help," right after "Do this next." Each is something to use right away for that one project: an example to keep or change, a question to start with, or an easier way in.
+- Dan, after his first real check: "ok this is a good start, but maybe also give me some tips of what I can do or add that would help"
+- Why "ideas" and not "tips": in this app a tip has a source, and these are an AI's own.
+- Why two at most: with three, the answer got long on a phone, and one stand-in said its last idea was close to filler.
+- If the task is to learn something, an idea says how to find out or how to test yourself. It doesn't give the explanation away, because writing that is the task. If somebody could get hurt, the ideas only help to ask the person who knows. Without that rule, a stand-in's idea built on a list of medicines that nobody had checked yet.
+- None when it's enough: then the task is done, and an idea would only make somebody go on.
+- Tried with helpers in Claude's session standing in for the real AI: ten made-up cases, and two of them again after the rules were changed.
+- With it: under an answer the app now says "Write more above, and you can ask again," and how many checks are left. Before, both were gone until something new was written.
+
+### December 24, 2026: three checks a day (Dan's choice)
+- Decision: each visitor gets 3 checks a day. All visitors together still get 20, Dan 20 with his passcode, and drafts keep their numbers. The stop at $60 a month stays.
+- Dan: "let's raise the amount of tries to 3 per day instead of 2"
+- What it means: seven people who use all of theirs use up the day's 20.
+- Replaces: 2 a day, from earlier the same day.
+
+### December 24, 2026: choose the way of working while setting up a project (Dan's request)
+- Decision: a new project has a step for it, "How do you want to work?", before the tasks. Four boxes say when each way fits. A tap opens one, with what it is, an example, and its full definition with the source. The plan opens in that way.
+- Dan: "when planning a task, I should be able to choose between scrum, waterfall, agile, etc" Then: "there should be a brief explanation that someone can click on, like which of them like waterfall or scrum might match what they are trying to do, and a definition for each process"
+- Claude read "planning a task" as planning a project, and told him so. One way of working is for a whole project: a sprint or a board needs all of its tasks.
+- Why Agile isn't a fifth box: it's the family. Scrum and Kanban are two ways to do it, so they're marked "Agile," and the word opens its definition.
+- Why one is picked at the start (Waterfall, as before): nobody has to know these words to go on. "Which one fits?" is right there for somebody who isn't sure.
+- Why a step of its own: one thing on each screen.
+- When each one fits is this app's rule of thumb, the same as in the tip "Choose the method by how much you know," which has its sources. The four examples are the app's own.
+- Thrown away: starting every project as Waterfall without a word.
