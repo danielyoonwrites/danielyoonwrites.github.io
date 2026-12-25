@@ -114,7 +114,7 @@ const show = () => { const box = open.s.box; if (!document.activeElement?.matche
 const SAYS = { enough: 'It’s enough', almost: 'Almost', not: 'Not yet', unsure: 'Can’t tell yet', other: 'This looks like another task', help: 'Please talk to somebody now' };
 export const lastWord = t => { const a = t.look && readCheck(t.look.text); return a && a.answer !== 'help' ? SAYS[a.answer] : ''; };
 const list = (title, lines) => lines.length > 0 && [h('h4', {}, title), h('ul', { class: 'dots' }, lines.map(x => h('li', {}, x)))];
-// 988 and its hours: https://www.usa.gov/features/the-988-lifeline-and-other-mental-health-services (opened December 25, 2026). It says “call,” not “text.”
+// 988 and its hours: https://www.usa.gov/features/the-988-lifeline-and-other-mental-health-services (opened December 24, 2026). It says “call,” not “text.”
 const call = n => link(n, `tel:${n}`);
 const helpLines = a => [h('h3', {}, SAYS.help), a.why && h('p', {}, a.why), h('p', { class: 'reading gap' }, 'In the United States, call ', call('988'), ', day or night. If a life is in danger right now, call ', call('911'), '.'), h('p', { class: 'reading gap' }, 'Anywhere else, call your local emergency number.')];
 function answerLines(a, t, use) {

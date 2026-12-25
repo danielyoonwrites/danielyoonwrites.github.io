@@ -110,6 +110,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 198: Loud's Hello screen says his opening in six slanted boxes instead of one small one (Dan, December 23, 2026: "let's do A"; `themes/DECISIONS.md`).
 
+199: the planner gets a place to write down what you do, and an AI that says if it's enough (Dan, December 24, 2026: "I need to know if each step I'm doing is enough. Or not enough"): "Start" opens a sheet with what would be enough and a box for each day; "Ask AI if it's enough" answers with It's enough, Almost, Not yet, Can't tell yet or This looks like another task, and what to do next; 2 checks a day for each visitor and 20 for all (his numbers), 20 for him; the server gets `/check`, and the $60 a month now covers drafts and checks together; what's written is kept twice, so a tab with the old app can't lose it; the "Notes" box under "More" is gone; 390, 105 and 888 checks.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

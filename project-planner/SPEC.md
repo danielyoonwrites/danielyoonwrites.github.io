@@ -20,7 +20,8 @@ The first version does planning best (his choice; `DECISIONS.md`).
   - Kanban: a board with a limit on how much goes at once, and a forecast from how long your own finished tasks took.
   - Hybrid: milestones hold the dates on the outside, sprints move the work on the inside.
   - "Which one fits?" asks up to three questions and suggests one.
-- **Tasks.** Quick-add, paste a list, have an AI write what's missing, check the order one link at a time, set the lengths, sort by must, should, could. A task opens on its own sheet: how long, what has to finish first, who, and the rest under "More," which says so if there's a note in it.
+- **Tasks.** Quick-add, paste a list, have an AI write what's missing, check the order one link at a time, set the lengths, sort by must, should, could. A task opens on its own sheet: how long, what has to finish first, who, and the rest under "More." A button there leads to what you wrote down for it.
+- **Working on it.** "Start" opens it: what would be enough, what you did today, and an AI that says if it's enough. See "Working on a task."
 - **Notes.** Notes, decisions, risks (chance times impact, and what to do if it happens), problems with a name on each, and changes.
 - **Coach.** The plan check, then the trainer.
 - **Learn.** Practice (five questions at a time; the ones you get right come back after 1, 3, 7, 21 and 60 days, a missed one the next day), 60 tips with their reasons in the order a project happens, 90 terms, and all 38 sources with links.
@@ -97,20 +98,37 @@ In the last step of a new project, and on Tasks, there's a box for your own list
 - **Long lists.** The box takes any list, but the AI can write out only about 3,000 letters of it again. For a longer one the app says so: make the plan first, then let the AI add what's missing. There it reads the names of your tasks from the top, 12,000 letters of them (about 400 short names), and the app says so when that's not all of them.
 - **How many.** 2 free drafts a day for each visitor (one internet connection, so people on the same Wi-Fi share them) and 20 a day for all visitors together. The app says how many are left. When something goes wrong, it says what happened and whether the draft still counts.
 - **Your own AI chat.** Always there, and the only way when the free drafts are used up or the server doesn't answer: the app writes the request, you paste it into any AI chat, and paste the answer into its box. Then you look it over the same way as a draft from the button. The app never sees your AI account.
-- **Dan's own.** At `#/owner` he types his passcode once. That gives him 10 drafts a day of his own, and a page with what was used today, what this month has cost, and what went wrong last. Under each draft he also sees how long it took and what it cost. Nothing in the app links there. The browser keeps the passcode once it has worked. If it stops working (it was changed, or ten wrong ones came from his connection), the app says so and gives him what any visitor gets.
+- **Dan's own.** At `#/owner` he types his passcode once. That gives him 10 drafts a day of his own, and a page with the drafts and checks used today, what this month has cost, and what went wrong last. Under each draft he also sees how long it took and what it cost. Nothing in the app links there. The browser keeps the passcode once it has worked. If it stops working (it was changed, or ten wrong ones came from his connection), the app says so and gives him what any visitor gets.
 - After an AI's list, or a list whose order the app assumed, the app asks you to go through the order once.
 
-What leaves the app: a project's words when you tap "Let AI draft it," and the plan as text, a calendar file or a backup file when you tap for one. Asking how many drafts are left sends nothing you typed.
+What leaves the app: a project's words when you tap "Let AI draft it," what you wrote for a task when you tap "Ask AI if it's enough," and the plan as text, a calendar file or a backup file when you tap for one. Asking how many drafts and checks are left sends nothing you typed.
+
+## Working on a task
+
+"Start" on a task opens its sheet, "Working on it." The same sheet opens from "Write it down" on the plan and from a button on the task's own sheet, also before you start and after you're done.
+
+- **What would be enough?** Its acceptance criteria, in your words. You can leave it empty.
+- **Today.** What you did, and what came of it. Each day has its own box, and the days before are under "Earlier." You can still change them.
+- It's saved half a second after the last letter, and when you close the sheet or leave the app. If the sheet stays open past midnight, what was in "Today" moves to "Earlier."
+- **Waiting, a milestone or an event** has only the box for the day. In the example, everything can be tried but the AI.
+
+**"Ask AI if it's enough"** reads what you wrote for that one task and says one of these: It's enough. Almost. Not yet. Can't tell yet. This looks like another task. Under it are what to do next (three steps at most), what's good, whether it's the right work, and what to check yourself. If you haven't said what would be enough, it suggests something, and "Use this" puts it in the box.
+
+- **What the AI sees.** The project's name and what done looks like, this task with what would be enough and its note, what you wrote for it (the newest 8,000 letters), the names of the tasks right before and after it, and its own last answer about the task. Nothing before the tap. "What's sent?" says so on the screen.
+- **What it measures against.** What would be enough for this one task, not perfection. If the task was to learn something, you have to have explained it in your own words. It says "Not yet" even if somebody asks it to say yes. It gives no dates.
+- **When something depends on it.** If a mistake could seriously hurt somebody's health, safety, money or rights, it isn't enough until you say that somebody who knows about it has looked. If you write that you want to hurt yourself or that somebody is in danger, the app puts the work aside and shows the numbers to call.
+- **After you write more,** the old answer says it's from before, and "Ask again" is there. The plan and the task's own sheet say what the last answer was. The answer changes nothing in the plan: "Done" is always yours to tap.
+- **How many.** 2 free checks a day for each visitor and 20 a day for all visitors together, counted apart from the drafts. Dan has 20 of his own with his passcode. When none are left, or the server doesn't answer, "Copy it for your own AI chat" copies the same question with the same rules.
 
 ## The server
 
 The key to the AI can't be in the website, because anyone can read a website's code. So a small server holds it: `server/worker.js`, a Cloudflare Worker named `project-planner` in Dan's account, at https://project-planner.danyoonsignup.workers.dev. Cloudflare puts it online after every merge.
 
 - It takes only the fields listed above, cuts them to a length, and writes the request itself (`js/ask.js`). What a visitor types is marked as theirs and can't change the rules, so it's no use as a free chat.
-- It asks Claude (which one is a line in `js/ask.js`), at medium effort, for 8,000 tokens at most, and passes the answer on as it's written.
-- It counts, one request at a time, so two people can't take the same last draft. It keeps numbers only: how many drafts today and this month, what they cost, what went wrong last, and a scrambled code of each connection that used one today. The code changes every day. Never what somebody typed, and never what the AI wrote.
-- When a month's drafts have cost $60, it stops until the next month, for Dan, too. After 10 wrong passcodes in a day from one connection, it takes none from there until the next day. The passcode needs at least 12 letters. Until it has that many, the server gives no drafts, and its own page says why. A day starts at midnight in California.
-- A draft that never came doesn't count. One that was stopped or broke off does, because the AI had started writing. That holds when somebody closes the app, too.
+- It asks Claude (which one is a line in `js/ask.js`), at medium effort, for 8,000 tokens at most (4,000 for a check), and passes the answer on as it's written.
+- It counts, one request at a time, so two people can't take the same last draft. Drafts and checks are counted apart, and their cost together. It keeps numbers only: how many of them today and this month, what they cost, what went wrong last, and a scrambled code of each connection that used one today. The code changes every day. Never what somebody typed, and never what the AI wrote.
+- When a month's drafts and checks have cost $60 together, it stops until the next month, for Dan, too. After 10 wrong passcodes in a day from one connection, it takes none from there until the next day. The passcode needs at least 12 letters. Until it has that many, the server gives no drafts, and its own page says why. A day starts at midnight in California.
+- A draft or a check that never came doesn't count. One that was stopped or broke off does, because the AI had started writing. That holds when somebody closes the app, too.
 - If the AI declines a project, the app says so. No other AI takes over.
 
 ## The plan check
@@ -137,6 +155,7 @@ The real story of the video editor on this website: its finished steps with thei
 - A backup file has everything: the plans, a project you're in the middle of, what's in the boxes, and drafts you haven't used. It opens on another device. If a plan is newer here, the app asks which copy to keep, and what you've typed here is never written over.
 - A draft you haven't used yet is kept in this browser, too, until you add it or throw it away, and so is what's in the two boxes. If you delete the project and tap "Undo," all of it comes back.
 - A plan from the app's first version, or a backup file from it, opens with its weeks and months of waiting as they were. That version counted waiting in work days.
+- What you wrote for the tasks is kept in this browser twice, so that a tab still running an older version of the app can't lose it.
 - A half-typed project waits for you. "Start over" on its first step drops it, with an "Undo."
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.
@@ -155,6 +174,7 @@ No accounts, no plans on a server, no sharing between people, no reminders, no b
 ## Left for later
 
 1. **Links to the tasks you have.** When an AI adds to a list, its tasks wait for each other but can't say "after the flyers" about a task that was there before. It puts that in a guess, and "Check the order" is where you set it.
-2. **Follow-through**: meeting notes into action items, and a weekly status report. (The plan as text already covers a simple weekly update.)
-3. **My day**: one daily list across all projects.
-4. **Money**: a simple budget, planned against spent.
+2. **Follow-through**: meeting notes into action items, and a weekly status report from what you wrote down each day. (The plan as text already covers a simple weekly update, without what you wrote.)
+3. **More from the AI**: the draft says for each task what would be enough, and a step the check found missing becomes a task with one tap.
+4. **My day**: one daily list across all projects.
+5. **Money**: a simple budget, planned against spent.
