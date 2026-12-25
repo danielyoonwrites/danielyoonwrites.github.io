@@ -1,10 +1,11 @@
 // What the buttons do. Each one changes the project, then says what happened, with a way back.
 
 import { planFor, isSet, lastDayOf, settle, onHold, quoted, takeBaseline, withoutTask } from './engine.js?v=5';
-import { toast, day, count, moved, download, copyText, fileName } from './ui.js?v=5';
+import { toast, closeAll, day, count, moved, download, copyText, fileName } from './ui.js?v=5';
 import { planAsText, calendarFile } from './read.js?v=5';
 import { openNote } from './notes.js?v=5';
 import { openTask } from './tasks.js?v=5';
+import { openWork } from './work.js?v=5';
 import { uid, MOST_TASKS } from './store.js?v=5';
 import * as state from './state.js?v=5';
 
@@ -44,7 +45,8 @@ export function finishTask(pid, id) {
 }
 export function startTask(pid, id) {
   const now = state.now(), p = state.project(pid), t = p.tasks.find(x => x.id === id), early = p.tasks.filter(x => t.needs.includes(x.id) && x.status !== 'done');
-  const r = state.change(pid, x => patch(x, id, { status: 'doing', startedOn: now }));
+  const r = state.change(pid, x => patch(x, id, { status: 'doing', startedOn: now })), work = t.kind === 'work' && openWork(pid, id);          // the place to write down what you do
+  if (work) return tell({ ...r, undo: () => closeAll(r.undo) }, early.length ? `Started, before ${count(early.length, 'task')} it was waiting for.` : 'Started.');          // the sheet has its name
   tell(r, early.length ? `Started: ${t.name}, before ${count(early.length, 'task')} it was waiting for.` : `Started: ${t.name}.`);
 }
 // It happens on the due date: the plan now leads up to it.

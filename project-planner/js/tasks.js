@@ -2,11 +2,12 @@
 
 import { DAY, planFor, daysText, quoted, wouldLoop, reopen, redate, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=5';
 import { h, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll } from './ui.js?v=5';
-import { cleanTask, uid, LONGEST } from './store.js?v=5';
+import { cleanTask, uid } from './store.js?v=5';
 import { readList, makeTasks, addTasks } from './read.js?v=5';
 import { openAdd, aboutLinks, stage } from './draft.js?v=5';
 import { tipContext, checkPlan } from './coach.js?v=5';
 import { tipStrip, tryToStart, go } from './plan.js?v=5';
+import { openWork, lastWord } from './work.js?v=5';
 import { openLesson } from './learn.js?v=5';
 import { finishTask, deleteTask, tell, full } from './actions.js?v=5';
 import * as state from './state.js?v=5';
@@ -70,6 +71,10 @@ export function openTask(pid, id, preset = {}) {
       a.isUp ? 'Its time is up. If it isn’t over yet, give it more days.' : a.critical ? rich(`It can’t slip: it’s on the [critical path|critical-path].${holding.length ? ` “${holding[0]}” comes right after it.` : ''}`) : a.past ? `${slack(p, plan, a)}, so it can’t make you late for it.` : rich(a.wait ? `It can take until ${day(a.latestEndDate)}. That’s ${daysText(a.float)} of [float|float], weekends included.` : `It can wait until ${day(a.latestEndDate)}. That’s ${daysText(a.float)} of [float|float].`)),
       h('div', { class: 'row-buttons' }, t.status === 'todo' && t.kind !== 'milestone' && button('Start', () => closeAll(() => tryToStart(pid, t.id)), { class: 'second' }), button('Done', () => closeAll(() => finishTask(pid, t.id)), { class: 'second' }))); };
 
+  // What's written about it has a sheet of its own (work.js), and that one saves by itself. So this one closes first.
+  const written = () => { const days = (was.log || []).length, said = lastWord(was);
+    return h('div', { class: 'written' }, button(days ? 'What you wrote' : was.note ? 'See the note' : 'Write something down', () => closeAll(() => openWork(pid, was.id)), { class: 'second', 'data-key': 'write' }), (days > 0 || said) && h('span', { class: 'hint' }, [days > 0 && count(days, 'day'), said && `the AI said “${said}”`].filter(Boolean).join(', '))); };
+
   const length = () => t.kind === 'milestone' || t.status === 'done' ? null : h('div', { class: 'field' }, h('span', { class: 'field-name' }, t.kind === 'wait' ? 'How long is the wait?' : t.kind === 'event' ? 'How long does it last?' : 'How long will it take?'), h('span', { class: 'hint' }, t.kind === 'event' ? 'In days, weekends too.' : t.kind === 'wait' ? 'In days, weekends too. Think of the last time.' : 'In work days. Think of the last time.'),
     choices('Length', lengthsFor(t), t.days, n => set({ days: n }), { key: 'len' }),
     h('label', { class: 'inline' }, 'or ', h('input', { type: 'number', inputmode: 'decimal', min: .25, max: 400, step: .25, value: t.days !== null && !lengthsFor(t).some(([n]) => n === t.days) ? t.days : '', 'aria-label': 'Another number of days', 'data-key': 'len-other', on: { change: e => set({ days: cleanTask({ days: e.target.value }).days }) } }), ' days'));
@@ -83,7 +88,7 @@ export function openTask(pid, id, preset = {}) {
   const date = (label, key, hint, more = {}) => h('div', { class: 'field' }, h('label', {}, h('span', { class: 'field-name' }, label), hint && h('span', { class: 'hint' }, rich(hint)), h('span', { class: 'date-row' }, dateBox(label, t[key], v => set({ [key]: v }), { 'data-key': `date-${key}`, ...more }), t[key] && !more.required && button('Clear', e => { e.preventDefault(); set({ [key]: null }); }, { class: 'plain' }))));
 
   const s = sheet({ title: () => was ? { work: 'Task', wait: 'Waiting time', milestone: 'Milestone', event: 'Event' }[t.kind] : { work: 'New task', wait: 'New waiting time', milestone: 'New milestone', event: 'New event' }[t.kind], cls: 'task-sheet',
-    body: () => [name, status(),
+    body: () => [name, status(), was && written(),
       t.kind === 'milestone' && t.status !== 'done' && date('Firm date', 'target', 'If it has to happen by a certain day. The app says so when the plan runs past it.'),
       t.kind === 'event' && t.status !== 'done' && date('What day is it?', 'on', 'It can be a weekend or a day off. The plan leads up to it.'),
       t.kind === 'wait' && t.status === 'doing' && date('Waiting since', 'startedOn', '', { required: true, max: now }),
@@ -95,15 +100,14 @@ export function openTask(pid, id, preset = {}) {
         t.status !== 'done' && h('div', { class: 'field' }, h('span', { class: 'field-name' }, 'Could it go if time runs short?'), h('span', { class: 'hint' }, rich('This sorting is called [MoSCoW|moscow].')), choices('Priority', [['must', 'Must have'], ['should', 'Should have'], ['could', 'Could have']], t.priority, v => set({ priority: v }), { key: 'pri' })),
         h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Part of'), h('span', { class: 'hint' }, rich('The [deliverable|deliverable] it belongs to, like “Guest list.”')), h('input', { type: 'text', list: 'groups', maxlength: 140, value: t.group, 'data-key': 'group', on: { input: e => { t.group = e.target.value; } } }), h('datalist', { id: 'groups' }, [...new Set(p.tasks.map(x => x.group).filter(Boolean))].map(g => h('option', { value: g })))),
         t.status === 'todo' && t.kind !== 'event' && date('Not before', 'notBefore', 'Only if something outside the project picks the day. It’s a [constraint|constraint].'),
-        h('label', { class: 'field' }, h('span', { class: 'field-name' }, 'Notes'), h('textarea', { rows: 3, value: t.note, maxlength: LONGEST, 'data-key': 'note', on: { input: e => { t.note = e.target.value; } } })),
         was && h('div', { class: 'row-buttons' }, t.status === 'done' ? button('It isn’t done after all', () => set({ status: 'todo', doneOn: null, startedOn: null }), { class: 'plain' }) : t.status === 'doing' ? button('It hasn’t started', () => set({ status: 'todo', startedOn: null }), { class: 'plain' }) : null,
-          isOpen(t) && t.kind !== 'milestone' && t.kind !== 'event' && button('Put it on hold', () => set({ status: 'hold' }), { class: 'plain' }), button('Delete', () => { gone = true; closeAll(() => deleteTask(pid, t.id)); }, { class: 'plain danger' }))], { extra: t.note.trim() && 'Has a note' })],
+          isOpen(t) && t.kind !== 'milestone' && t.kind !== 'event' && button('Put it on hold', () => set({ status: 'hold' }), { class: 'plain' }), button('Delete', () => { gone = true; closeAll(() => deleteTask(pid, t.id)); }, { class: 'plain danger' }))])],
     foot: () => { const next = planOf(t); if (t.status === 'done' || next.loop || !next.finishDate && !next.paused) return null; const m = moved(before, next);
       return h('p', {}, h('span', {}, m.before ? [h('b', {}, m.now), `, ${m.before}`] : [m.now, was && m.now === standing(before) ? ', no change' : '']), button(was ? 'Close' : 'Add it', () => { if (!was && !t.name.trim()) return name.focus(); s.close(); }, { class: 'main' })); },
     onClose: () => {
       if (gone) return;
-      const kept = { ...t, name: t.name.trim() || was?.name || '' }; if (!kept.name) return;
-      if (was && JSON.stringify(cleanTask(kept)) === JSON.stringify(cleanTask(was))) return;
+      const here = was && state.project(pid)?.tasks.find(x => x.id === t.id), kept = { ...t, name: t.name.trim() || was?.name || '', ...(here && { look: here.look }) }; if (!kept.name) return;          // an AI's answer may have come in the meantime
+      if (was && JSON.stringify(cleanTask(kept)) === JSON.stringify(cleanTask(here || was))) return;
       const r = state.change(pid, x => ({ ...x, due: dueOf(kept), tasks: put(x.tasks, kept) })), along = was && was.status !== 'hold' && kept.status === 'hold' ? r.after.held - r.before.held - 1 : 0;
       const back = was?.status === 'done' ? r.is.tasks.filter(x => x.id !== t.id && x.status === 'todo' && r.was.tasks.some(y => y.id === x.id && y.status !== 'todo')).map(x => x.name) : [];
       tell(r, !was ? `Added “${kept.name}.”` : back.length ? `Saved. ${quoted(back)} ${back.length > 1 ? 'aren’t' : 'isn’t'} done either.` : along > 0 ? `Saved. ${count(along, 'task')} that ${along > 1 ? 'wait' : 'waits'} for it can’t go on either.` : 'Saved.');

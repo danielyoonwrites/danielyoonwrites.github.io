@@ -49,7 +49,18 @@ export function cleanTask(t = {}) {
     group: line(t.group, 140),
     note: block(t.note, LONGEST),
     link: web(t.link),
+    ...workOf(t),
   };
+}
+// What somebody wrote about working on it, each only if it's there:
+//   doneWhen   what has to be true before it's enough
+//   log        what they did, one entry for each day: [{ on, text }], the oldest first
+//   look       what the AI said about it last: { on, of: a mark of what it had read, text: its lines (check.js), whole }
+export const A_DAY = 6000;                // letters
+function workOf(t) {
+  const days = new Map(); for (const d of items(t.log, 1000)) { const on = date(d.on), text = typeof d.text === 'string' ? d.text.slice(0, A_DAY) : ''; if (on && text.trim()) days.set(on, days.has(on) ? `${days.get(on)}\n${text}`.slice(0, A_DAY) : text); }
+  const log = [...days].map(([on, text]) => ({ on, text })).sort((a, b) => a.on.localeCompare(b.on)), doneWhen = typeof t.doneWhen === 'string' ? t.doneWhen.slice(0, 600) : '', l = t.look;
+  return { ...(doneWhen.trim() && { doneWhen }), ...(log.length && { log }), ...(l && typeof l === 'object' && date(l.on) && block(l.text) && { look: { on: l.on, of: line(l.of, 40), text: block(l.text, 4000), whole: l.whole !== false } }) };
 }
 
 // Takes out links to tasks that aren't there and links that go round in a circle. Says how many circles it broke.
