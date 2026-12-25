@@ -1,17 +1,17 @@
 // The Plan screen: the same tasks, shown four ways.
 
-import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday, daysWaited } from './engine.js?v=7';
-import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=7';
-import { tipFor, tipContext, nextUp } from './coach.js?v=7';
-import { openLesson } from './learn.js?v=7';
-import { openTask, openPriorities, openOrder } from './tasks.js?v=7';
-import { openWork, lastWord } from './work.js?v=7';
-import { openNote } from './notes.js?v=7';
-import { openSettings } from './home.js?v=7';
-import { WAYS, openWhich } from './ways.js?v=7';
-import { REAL, NOT_REAL } from './example.js?v=7';
-import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=7';
-import * as state from './state.js?v=7';
+import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday, daysWaited } from './engine.js?v=8';
+import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=8';
+import { tipFor, tipContext, nextUp } from './coach.js?v=8';
+import { openLesson } from './learn.js?v=8';
+import { openTask, openPriorities, openOrder } from './tasks.js?v=8';
+import { openWork, lastWord } from './work.js?v=8';
+import { openNote } from './notes.js?v=8';
+import { openSettings } from './home.js?v=8';
+import { WAYS, openWhich } from './ways.js?v=8';
+import { REAL, NOT_REAL } from './example.js?v=8';
+import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=8';
+import * as state from './state.js?v=8';
 
 // ---------- The yellow strip: one tip at a time ----------
 const quietNow = new Set();                       // screens where a tip was put away since the app was opened
@@ -174,8 +174,8 @@ function heldList(p, plan) {
 }
 
 // ---------- Scrum: sprints ----------
-const taskLine = (p, plan, id, buttons) => { const t = p.tasks.find(x => x.id === id), a = plan.tasks.get(id), going = t.status === 'doing', ready = going || !t.needs.some(n => plan.tasks.get(n) && !plan.tasks.get(n).done && !plan.tasks.get(n).hold);
-  return h('li', {}, button([h('strong', {}, t.name), h('small', {}, [t.kind === 'milestone' ? 'Milestone' : isSet(t) ? `Event, ${day(t.on)}` : a.isUp ? 'Should be over by now' : a.wait ? going ? `Waiting until ${day(a.endDate)}` : `${daysText(a.steps)} of waiting` : daysText(a.steps), whose(t), t.priority !== 'must' && t.priority, going && !a.wait && 'going'].filter(Boolean).join(', '))], () => openTask(p.id, id), { class: 'today-name', 'data-key': `item-${id}` }), buttons && ready && taskButtons(p.id, t, true)); };
+const taskLine = (p, plan, id, buttons) => { const t = p.tasks.find(x => x.id === id), a = plan.tasks.get(id), going = t.status === 'doing', atIt = buttons && isGoing(t), ready = going || !t.needs.some(n => plan.tasks.get(n) && !plan.tasks.get(n).done && !plan.tasks.get(n).hold);
+  return h('li', { class: atIt ? 'going' : '' }, button([h('strong', {}, t.name), h('small', {}, [[t.kind === 'milestone' ? 'Milestone' : isSet(t) ? `Event, ${day(t.on)}` : a.isUp ? 'Should be over by now' : a.wait ? going ? `Waiting until ${day(a.endDate)}` : `${daysText(a.steps)} of waiting` : daysText(a.steps), whose(t), t.priority !== 'must' && t.priority, going && !a.wait && 'going'].filter(Boolean).join(', '), atIt && aiSaid(t)].filter(Boolean).join('. '))], () => (atIt ? openWork : openTask)(p.id, id), { class: 'today-name', 'data-key': `item-${id}` }), atIt ? goingButtons(p.id, t) : buttons && ready && taskButtons(p.id, t, true)); };
 
 function sprintCard(p, sp, s, now) {
   const first = s.n === 0, goal = p.sprintGoals[s.startDate], name = first ? 'This sprint' : s.n === 1 ? 'Next sprint' : `Sprint ${s.n + 1}`;

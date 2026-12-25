@@ -115,7 +115,7 @@ What leaves the app: a project's words when you tap "Let AI draft it," what you 
 
 ## Working on a task
 
-"Start" on a task opens its sheet, "Working on it." The same sheet opens from "Write it down" on the plan and from a button on the task's own sheet, also before you start and after you're done.
+"Start" on a task opens its sheet, "Working on it." The same sheet opens from "Write it down" on the plan, in all four ways of working, and from a button on the task's own sheet, also before you start and after you're done.
 
 - **What would be enough?** Its acceptance criteria, in your words. You can leave it empty.
 - **Today.** What you did, and what came of it. Each day has its own box, and the days before are under "Earlier." You can still change them.

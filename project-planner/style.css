@@ -210,7 +210,7 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 .today .small-title { margin-top: 0; }
 .today li, .items li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 7px 0; }
 .today li:last-child, .items li:last-child { border-bottom: 1px solid var(--line); }
-.today li.going, .card.going { display: block; }          /* two things to do with it, so they get a line of their own */
+.today li.going, .items li.going, .card.going { display: block; }          /* two things to do with it, so they get a line of their own */
 .going .today-name { display: block; width: 100%; }
 .going-buttons { display: flex; gap: 10px; padding: 5px 0 6px; }
 .today-name { flex: 1; min-width: 0; padding: 4px 0; line-height: 1.3; }

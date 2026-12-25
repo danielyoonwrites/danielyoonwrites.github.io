@@ -1,14 +1,14 @@
 // “Let AI draft it”: asking, watching it being written, and looking it over before anything is added.
 // Also the two ways without the button: an answer that's copied from any AI chat, and a list that's typed or pasted.
 
-import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=7';
-import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=7';
-import { cleanProject, isMine } from './store.js?v=7';
-import { readList, makeTasks, addTasks, keepAll } from './read.js?v=7';
-import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=7';
-import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=7';
-import { tell, full } from './actions.js?v=7';
-import * as state from './state.js?v=7';
+import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=8';
+import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=8';
+import { cleanProject, isMine } from './store.js?v=8';
+import { readList, makeTasks, addTasks, keepAll } from './read.js?v=8';
+import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=8';
+import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=8';
+import { tell, full } from './actions.js?v=8';
+import * as state from './state.js?v=8';
 
 export const LIST_STEP = '#/new/4';          // the last step of a new project, where its tasks go
 

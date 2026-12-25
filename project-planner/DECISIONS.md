@@ -357,3 +357,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Why a step of its own: one thing on each screen.
 - When each one fits is this app's rule of thumb, the same as in the tip "Choose the method by how much you know," which has its sources. The four examples are the app's own.
 - Thrown away: starting every project as Waterfall without a word.
+
+### December 24, 2026: a started task has "Write it down" in every way of working
+- Decision: in a sprint (Scrum and Hybrid), a task that's going on has both buttons, "Write it down" and "Done," and shows what the AI last said, like on the Waterfall and Kanban plans.
+- Why: Claude found it missing on the live app, right after pull request 200. Going back to what was written took a tap on the name, then one on "What you wrote." Since a project can open as Scrum or Hybrid now, more people would have met that.
