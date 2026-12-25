@@ -114,6 +114,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 200: the planner asks how you want to work while you set up a project, its AI gives ideas that could help, and a visitor gets 3 checks a day (Dan, December 24, 2026, after his first real check: "this is a good start, but maybe also give me some tips of what I can do or add that would help"; "raise the amount of tries to 3 per day instead of 2"; "I should be able to choose between scrum, waterfall, agile, etc"): a new step with four boxes, each with when it fits, what it is, an example and its full definition; "Which one fits?" there, too; up to two ideas in an answer; all visitors together still 20 checks a day, drafts unchanged; 390, 105 and 908 checks.
 
+201: in the planner's Scrum and Hybrid plans, a started task has "Write it down," too (found on the live app right after pull request 200); 390, 105 and 920 checks.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

@@ -1,6 +1,6 @@
 // “Is it enough?” without the screen: what the AI gets to see of a task, and how its answer is read. (work.js shows it, ask.js has the words.)
 
-import { newestDays, WORK } from './ask.js?v=7';
+import { newestDays, WORK } from './ask.js?v=8';
 
 export const hasWritten = t => !!t.log?.length;
 // A short mark of everything the AI judges. Once it's another one, the last answer is about something older.
