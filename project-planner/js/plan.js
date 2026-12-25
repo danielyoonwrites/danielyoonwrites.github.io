@@ -1,15 +1,16 @@
 // The Plan screen: the same tasks, shown four ways.
 
-import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday, daysWaited } from './engine.js?v=5';
-import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=5';
-import { tipFor, tipContext, nextUp } from './coach.js?v=5';
-import { openLesson } from './learn.js?v=5';
-import { openTask, openPriorities, openOrder } from './tasks.js?v=5';
-import { openNote } from './notes.js?v=5';
-import { openSettings } from './home.js?v=5';
-import { REAL, NOT_REAL } from './example.js?v=5';
-import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=5';
-import * as state from './state.js?v=5';
+import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday, daysWaited } from './engine.js?v=6';
+import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=6';
+import { tipFor, tipContext, nextUp } from './coach.js?v=6';
+import { openLesson } from './learn.js?v=6';
+import { openTask, openPriorities, openOrder } from './tasks.js?v=6';
+import { openWork, lastWord } from './work.js?v=6';
+import { openNote } from './notes.js?v=6';
+import { openSettings } from './home.js?v=6';
+import { REAL, NOT_REAL } from './example.js?v=6';
+import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=6';
+import * as state from './state.js?v=6';
 
 export const METHODS = {
   waterfall: ['Waterfall', 'One plan from start to finish.'],
@@ -89,11 +90,15 @@ export function taskButtons(pid, t, small) {
   return t.status === 'doing' || t.kind === 'milestone' || t.kind === 'event' ? button('Done', () => finishTask(pid, t.id), { class: cls, 'aria-label': `Done: ${t.name}` })
     : t.status === 'todo' ? button('Start', () => startTask(pid, t.id), { class: cls, 'aria-label': `Start: ${t.name}` }) : null;
 }
+// Work that's going on: its name and “Write it down” both lead to the place for that (work.js).
+const isGoing = t => t.status === 'doing' && t.kind === 'work';
+const goingButtons = (pid, t) => h('div', { class: 'going-buttons' }, button('Write it down', () => openWork(pid, t.id), { class: 'small', 'data-key': `write-${t.id}`, 'aria-label': `Write it down: ${t.name}` }), button('Done', () => finishTask(pid, t.id), { class: 'small', 'aria-label': `Done: ${t.name}` }));
+const aiSaid = t => { const said = lastWord(t); return said && `The AI said “${said}”`; };
 function todayBlock(p, plan, now) {
   const { doing, ready } = nextUp(p, plan, now); if (!doing.length && !ready.length) return null;
   const line = t => { const at = plan.tasks.get(t.id), begun = t.status === 'doing', days = begun && t.startedOn ? toNum(now) - toNum(t.startedOn) + 1 : 0;
-    const about = [whose(t), begun ? (at.isUp ? 'Should be over by now' : t.kind === 'wait' ? `Waiting until ${day(at.endDate)}` : `Day ${days}, should end ${at.endDate === now ? 'today' : day(at.endDate)}`) : at.startDate > now ? `Planned for ${day(at.startDate)}` : t.kind === 'event' ? (t.on === now ? 'Today' : `It was ${day(t.on)}`) : slack(p, plan, at)].filter(Boolean).join('. ');
-    return h('li', {}, button([h('strong', {}, t.name), h('small', {}, about)], () => openTask(p.id, t.id), { class: 'today-name', 'data-key': `today-${t.id}` }), taskButtons(p.id, t, true)); };
+    const about = [whose(t), begun ? (at.isUp ? 'Should be over by now' : t.kind === 'wait' ? `Waiting until ${day(at.endDate)}` : `Day ${days}, should end ${at.endDate === now ? 'today' : day(at.endDate)}`) : at.startDate > now ? `Planned for ${day(at.startDate)}` : t.kind === 'event' ? (t.on === now ? 'Today' : `It was ${day(t.on)}`) : slack(p, plan, at), isGoing(t) && aiSaid(t)].filter(Boolean).join('. ');
+    return h('li', { class: isGoing(t) ? 'going' : '' }, button([h('strong', {}, t.name), h('small', {}, about)], () => (isGoing(t) ? openWork : openTask)(p.id, t.id), { class: 'today-name', 'data-key': `today-${t.id}` }), isGoing(t) ? goingButtons(p.id, t) : taskButtons(p.id, t, true)); };
   return h('section', { class: 'today' }, h('h2', { class: 'small-title' }, doing.length ? 'Going on now' : 'Start with this'), h('ul', {}, [...doing.slice(0, 4), ...ready].map(line)));
 }
 
@@ -226,13 +231,13 @@ export function tryToStart(pid, id) {
 function kanban(p, plan, now) {
   const f = flow(p, now), by = id => p.tasks.find(t => t.id === id), done = doneTasks(p);
   const ready = plan.order.filter(id => f.ready.includes(id) && !(by(id).notBefore > now)), blocked = plan.order.filter(id => by(id).status === 'todo' && !ready.includes(id) && by(id).kind !== 'milestone' && by(id).kind !== 'event');
-  const card = (id, extra, action) => { const t = by(id); return h('li', { class: 'card' }, button([h('strong', {}, t.name), h('small', {}, [extra, whose(t)].filter(Boolean).join('. '))], () => openTask(p.id, id), { class: 'today-name', 'data-key': `card-${id}` }), action); };
+  const card = (id, extra, action) => { const t = by(id); return h('li', { class: isGoing(t) ? 'card going' : 'card' }, button([h('strong', {}, t.name), h('small', {}, [extra, whose(t), isGoing(t) && aiSaid(t)].filter(Boolean).join('. '))], () => (isGoing(t) ? openWork : openTask)(p.id, id), { class: 'today-name', 'data-key': `card-${id}` }), action); };
   const needs = id => { const names = by(id).needs.map(by).filter(t => t && t.status !== 'done').map(t => t.name); return names.length ? `After ${names[0]}${names.length > 1 ? ` and ${names.length - 1} more` : ''}` : by(id).notBefore ? `Not before ${day(by(id).notBefore)}` : ''; };
   const list = (ids, make, empty, key, n = 4) => ids.length ? [h('ul', { class: 'cards' }, ids.slice(0, n).map(make)), ids.length > n && fold(`${key}-${p.id}`, `${ids.length - n} more`, h('ul', { class: 'cards' }, ids.slice(n).map(make)))] : h('p', { class: 'empty' }, empty);
   const stat = (number, word, plain) => h('li', {}, h('strong', {}, number), h('span', {}, rich(word)), h('small', {}, plain));
   return [h('div', { class: 'board' },
     h('section', { class: 'column doing' }, h('div', { class: 'column-head' }, h('h2', {}, 'Doing'), h('span', { class: f.wip > p.wipLimit ? 'late' : '' }, `${f.wip} of `, button(`${p.wipLimit} at most`, () => openLimit(p.id), { class: 'plain', 'data-key': 'limit' }))),
-      list(f.doing.map(d => d.id), id => { const age = f.doing.find(d => d.id === id).age; return card(id, by(id).kind === 'wait' ? `Waiting, day ${age}${plan.tasks.get(id).isUp ? '. Should be over by now' : ''}` : `Day ${age}`, button('Done', () => finishTask(p.id, id), { class: 'small', 'aria-label': `Done: ${by(id).name}` })); }, ready.length ? 'Nothing yet. Pull in the first one.' : 'Nothing going on.', 'doing', 8)),
+      list(f.doing.map(d => d.id), id => { const age = f.doing.find(d => d.id === id).age; return card(id, by(id).kind === 'wait' ? `Waiting, day ${age}${plan.tasks.get(id).isUp ? '. Should be over by now' : ''}` : `Day ${age}`, isGoing(by(id)) ? goingButtons(p.id, by(id)) : button('Done', () => finishTask(p.id, id), { class: 'small', 'aria-label': `Done: ${by(id).name}` })); }, ready.length ? 'Nothing yet. Pull in the first one.' : 'Nothing going on.', 'doing', 8)),
     h('section', { class: 'column' }, h('div', { class: 'column-head' }, h('h2', {}, 'Ready'), h('span', {}, String(ready.length))),
       list(ready, id => card(id, slack(p, plan, plan.tasks.get(id)), button('Start', () => tryToStart(p.id, id), { class: 'small', 'aria-label': `Start: ${by(id).name}` })), 'Nothing is ready to start.', 'ready'),
       blocked.length > 0 && fold(`blocked-${p.id}`, 'Not yet, waiting for something', h('ul', { class: 'cards' }, blocked.map(id => card(id, needs(id)))), { extra: String(blocked.length) })),

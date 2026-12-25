@@ -430,6 +430,7 @@ Every decision below that still holds, one line each; it's rewritten at each han
 - Thrown away: "learn how project managers think" in the card's line, "Web app" in its label, and the commentary's place on Home.
 - Checked (December 22, 2026, on Claude's cloud computer): `node scripts/check-projects-page.mjs`, 102 passed, 0 failed; `node themes/tests/check.mjs`, 255 passed, 0 failed; `node video-editor/tests/projects-listing.mjs`, 20 passed, 0 failed; the card's line in 3 lines at most at 25 widths from 320 to 1440 pixels; the planner's own checks (`project-planner/PROGRESS.md`); Home, Projects and the three themes in pictures. Not checked: a real phone, Safari, the KakaoTalk in-app browser, and what real people make of the card.
 - Revisit if: Dan wants other words, or people he shows it to still ask what it does.
+- After the merge, asked to look at it on his phone: "It's good!"
 
 ### December 22, 2026: a check that runs by itself before Claude gives Dan steps (pull request 180)
 - Decision: Claude Code itself now stops Claude at two moments. Before an answer that asks Dan for something, it stops Claude once with a list to go through. After an answer that gives steps without "Checked:" and "Not seen:", it makes Claude send what's missing. How it works, and where: `CLOUD-NOTES.md`, "The automatic check."

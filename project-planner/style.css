@@ -196,6 +196,9 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 .today .small-title { margin-top: 0; }
 .today li, .items li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 7px 0; }
 .today li:last-child, .items li:last-child { border-bottom: 1px solid var(--line); }
+.today li.going, .card.going { display: block; }          /* two things to do with it, so they get a line of their own */
+.going .today-name { display: block; width: 100%; }
+.going-buttons { display: flex; gap: 10px; padding: 5px 0 6px; }
 .today-name { flex: 1; min-width: 0; padding: 4px 0; line-height: 1.3; }
 .today-name strong { font-weight: 500; }
 .today-name small { display: block; margin-top: 2px; line-height: 1.3; }
@@ -315,6 +318,27 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 
 /* ---------- A draft from the AI ---------- */
 .ask-ai { margin-top: 16px; }
+
+/* Working on a task: what would be enough, what you did, and what the AI says about it */
+.work-name { font-size: 22px; line-height: 1.25; font-weight: 600; text-wrap: balance; margin-bottom: 4px; }
+.work-sheet .field-name small { font-weight: 400; color: var(--muted); font-size: inherit; }
+.grows { field-sizing: content; min-height: 80px; max-height: 60vh; }
+.field textarea[data-key=today] { min-height: 132px; }
+.sheet.work-sheet .ask-ai { margin-top: 14px; }
+.ask-ai .hint + .verdict { margin-top: 16px; }
+.written { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.verdict { scroll-margin-top: 6px; background: var(--wash); border-radius: 6px; padding: 14px 15px 15px; margin: 4px 0 14px; }
+.verdict h3 { font-size: 22px; line-height: 1.2; }
+.verdict h3 + p { margin-top: 5px; }
+.verdict h4 { font-size: inherit; font-weight: 600; margin: 15px 0 3px; }
+.verdict .dots { margin: 0; }
+.verdict .small { margin-top: 9px; }
+.verdict > .hint:last-child { margin-top: 15px; }
+.verdict > .hint:first-child { margin-bottom: 8px; }
+.verdict .busy { padding: 18px 0 8px; }
+.earlier { margin-top: 30px; }
+.earlier .field { margin-top: 14px; }
+.hint.gap { margin-top: 14px; }
 .sheet .ask-ai { margin-top: 4px; }
 .ask-ai > .state { margin: 0 0 16px; }
 .ask-ai > .second { margin-bottom: 9px; }

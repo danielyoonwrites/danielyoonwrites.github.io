@@ -1,7 +1,7 @@
 // Everything the app remembers, kept in this browser only (localStorage). Nothing in this file sends anything.
 // clean…() makes sure that whatever comes in (an old save, a backup file, a pasted list) is safe to use.
 
-import { findLoop, isDate, today } from './engine.js?v=5';
+import { findLoop, isDate, today } from './engine.js?v=6';
 
 const KEY = 'project-planner:v1';
 export const KINDS = ['work', 'wait', 'milestone', 'event'];
@@ -49,7 +49,18 @@ export function cleanTask(t = {}) {
     group: line(t.group, 140),
     note: block(t.note, LONGEST),
     link: web(t.link),
+    ...workOf(t),
   };
+}
+// What somebody wrote about working on it, each only if it's there:
+//   doneWhen   what has to be true before it's enough
+//   log        what they did, one entry for each day: [{ on, text }], the oldest first
+//   look       what the AI said about it last: { on, of: a mark of what it had read, text: its lines (check.js), whole }
+export const A_DAY = 6000;                // letters
+function workOf(t) {
+  const days = new Map(); for (const d of items(t.log, 1000)) { const on = date(d.on), text = typeof d.text === 'string' ? d.text.slice(0, A_DAY) : ''; if (on && text.trim()) days.set(on, days.has(on) ? `${days.get(on)}\n${text}`.slice(0, A_DAY) : text); }
+  const log = [...days].map(([on, text]) => ({ on, text })).sort((a, b) => a.on.localeCompare(b.on)), doneWhen = typeof t.doneWhen === 'string' ? t.doneWhen.slice(0, 600) : '', l = t.look;
+  return { ...(doneWhen.trim() && { doneWhen }), ...(log.length && { log }), ...(l && typeof l === 'object' && date(l.on) && block(l.text) && { look: { on: l.on, of: line(l.of, 40), text: block(l.text, 4000), whole: l.whole !== false } }) };
 }
 
 // Takes out links to tasks that aren't there and links that go round in a circle. Says how many circles it broke.
@@ -152,13 +163,24 @@ export function cleanAll(raw = {}) {
   };
 }
 
+// The second version (v: 2) didn't know what somebody wrote about working on a task, and leaves it out when it saves. A tab that's been open since then
+// is still that version. So what was written is kept a second time, where that version doesn't look, and comes back once it has saved over it.
+const WROTE = `${KEY}:wrote`, KEPT = ['doneWhen', 'log', 'look'];
+const written = projects => Object.fromEntries(projects.flatMap(p => p.tasks).filter(t => KEPT.some(k => t[k])).map(t => [t.id, Object.fromEntries(KEPT.filter(k => t[k]).map(k => [k, t[k]]))]));
+function keepTwice(db) { try { localStorage.setItem(WROTE, JSON.stringify(written(db.projects))); } catch { try { localStorage.removeItem(WROTE); } catch { /* it doesn't matter then */ } } }
+function bringBackWritten(raw) {
+  let was = null; try { was = JSON.parse(localStorage.getItem(WROTE)); } catch { /* there's none */ } if (!was) return raw;
+  return { ...raw, projects: items(raw.projects).map(p => ({ ...p, tasks: items(p.tasks).map(t => KEPT.some(k => t[k]) ? t : { ...t, ...was[t.id] }) })) };
+}
+
 export function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* nothing saved, or it can't be read */ }
-  return cleanAll(raw && typeof raw === 'object' ? raw : {});
+  return cleanAll(!raw || typeof raw !== 'object' ? {} : raw.v === 2 ? bringBackWritten(raw) : raw);
 }
 export function save(db) {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 2, ...db })); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, ...db })); } catch { return false; }
+  keepTwice(db); return true;
 }
 export const isMine = event => event.key === KEY || event.key === null;
 

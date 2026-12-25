@@ -1,9 +1,9 @@
 // What's open right now, and the one way to change it: change(id, fn). Everything saves by itself.
 
-import { load, save, cleanProject, cleanOrder, typedIn, sameWords, isMine } from './store.js?v=5';
-import { exampleProject } from './example.js?v=5';
-import { planFor, today } from './engine.js?v=5';
-import { toast, hideToast, sheetIsOpen } from './ui.js?v=5';
+import { load, save, cleanProject, cleanTask, cleanOrder, typedIn, sameWords, isMine } from './store.js?v=6';
+import { exampleProject } from './example.js?v=6';
+import { planFor, today } from './engine.js?v=6';
+import { toast, hideToast, sheetIsOpen } from './ui.js?v=6';
 
 export const now = () => today();
 export const isAfternoon = () => new Date().getHours() >= 12;
@@ -42,6 +42,14 @@ export function change(id, fn, { quiet } = {}) {
   const undo = () => { const here = id === 'example' ? example : fresh().projects.find(p => p.id === id); if (here?.changed === is.changed) { put(was); return true; } toast('It has changed again since, so that can’t be undone.'); return false; };
   if (before.mistake || after.mistake) throw before.mistake || after.mistake;
   return { was, is, before, after, undo };
+}
+// For what's written about working on one task (work.js). It's saved while somebody types, and it never moves a date, so the plan isn't worked out again
+// and nothing on the screen changes. `fn` gets the task and gives back what's new about it. False: the task is gone.
+export function write(id, task, fn) {
+  const patch = p => ({ ...p, tasks: p.tasks.map(t => t.id === task ? cleanTask({ ...t, ...fn(t) }) : t) });
+  if (id === 'example') { example = patch(project(id)); return true; }
+  const all = fresh(), was = all.projects.find(p => p.id === id); if (!was?.tasks.some(t => t.id === task)) return false;
+  keep({ ...all, projects: all.projects.map(p => p.id === id ? { ...patch(p), changed: stamp(p) } : p) }); return true;
 }
 export function put(p, { quiet, its, boxes } = {}) {          // `its`: what an AI wrote for it, and `boxes`: what's in its boxes, if that comes back, too
   hideToast();

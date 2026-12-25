@@ -4,7 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { cleanAll, cleanProject, cleanTask, cleanNote, cleanDays, backupText, readBackup, compare } from '../js/store.js?v=1';
 import { readList, makeTasks, addTasks, pairUp, keepTyped, keepAll, planAsText, calendarFile } from '../js/read.js?v=1';
-import { aiRequest, withoutRequest, rules, question, centsFor, whatFits, MOST } from '../js/ask.js?v=1';
+import { aiRequest, withoutRequest, rules, question, centsFor, whatFits, MOST, WORK, newestDays, checkRules, checkQuestion, checkRequest } from '../js/ask.js?v=1';
+import { hasWritten, markOf, forCheck, readCheck } from '../js/check.js?v=1';
 import { listener } from '../js/ai.js?v=1';
 import { makePlan, planFor, sprintPlan, inSprints, flow, waysToFinishSooner, takeBaseline, settle, reopen, addDays, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
 import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
@@ -657,10 +658,38 @@ all('and things that only mention one', ['Food for the party', 'Write the talk',
   same('1,200 strange plans: nothing stops with an error or says something like NaN', [bad.length, ...bad.sort((a, b) => a[1].length - b[1].length)[0] || []], [0]);
 }
 
+// ---------- What somebody wrote about a task, and whether it's enough ----------
+{
+  const t = more => cleanTask({ id: 'a', name: 'Paint', days: 1, ...more }), log = x => (t({ log: x }).log || []).map(d => [d.on, d.text]);
+  same('a task that nobody wrote about has nothing extra', ['doneWhen', 'log', 'look'].filter(k => k in t({ doneWhen: '  ', log: [], look: null })), []);
+  same('the oldest day comes first, and two entries for a day are one', log([{ on: '2026-12-22', text: 'b' }, { on: '2026-12-21', text: 'a' }, { on: '2026-12-22', text: 'c' }]), [['2026-12-21', 'a'], ['2026-12-22', 'b\nc']]);
+  same('what isn’t an entry is left out', log([null, 7, { on: 'soon', text: 'x' }, { on: '2026-12-21' }, { on: '2026-12-21', text: ' \n' }, { on: '2026-12-23', text: 'x' }]), [['2026-12-23', 'x']]);
+  same('strange things in a file don’t stop it', [{ log: 'x' }, { log: { on: 1 } }, { look: 'x' }, { look: { on: '2026-12-21' } }, { doneWhen: 4 }].map(x => Object.keys(t(x)).filter(k => ['doneWhen', 'log', 'look'].includes(k))), [[], [], [], [], []]);
+  const full = { doneWhen: 'no old color shows', log: [{ on: '2026-12-21', text: 'First coat ' }], look: { on: '2026-12-21', of: 'x1', text: 'Answer | almost\nWhy | One corner', whole: false } }, one = t(full), plan = { projects: [{ id: 'p', name: 'Room', goal: 'it’s blue', start: NOW, tasks: [one] }] };
+  same('it comes back the same from saving, and from a backup', [cleanTask(JSON.parse(JSON.stringify(one))), readBackup(backupText(cleanAll(plan))).projects[0].tasks[0]].map(x => [x.doneWhen, x.log, x.look]), [[full.doneWhen, full.log, full.look], [full.doneWhen, full.log, full.look]]);
+  same('a mark changes with everything the AI judges, and with nothing else', [{ name: 'Paint it' }, { doneWhen: 'x' }, { note: 'x' }, { log: [{ on: NOW, text: 'First coat' }] }, { days: 3 }, { status: 'done' }, { look: null }].map(x => markOf({ ...one, ...x }) !== markOf(one)), [true, true, true, true, false, false, false]);
+  same('has something been written?', [hasWritten(one), hasWritten(t({ note: 'x', doneWhen: 'x' }))], [true, false]);
+
+  const days = [{ on: '2026-12-20', text: 'a'.repeat(5000) }, { on: '2026-12-21', text: 'b'.repeat(5000) }, { on: '2026-12-22', text: 'c'.repeat(1000) }], kept = newestDays(days);
+  same('of a lot, the newest goes along', [kept.map(d => [d.on.slice(8), d.text.length]), kept.reduce((n, d) => n + d.text.length, 0) === WORK.wrote], [[['20', 2000], ['21', 5000], ['22', 1000]], true]);
+  same('and the list itself stays as it was', days.map(d => d.text.length), [5000, 5000, 1000]);
+  const p = cleanProject({ id: 'p', name: 'Room', goal: 'it’s blue', start: NOW, tasks: [{ id: 'z', name: 'Buy paint', status: 'done', doneOn: NOW }, { ...one, needs: ['z'], group: 'Walls' }, { id: 'n', name: 'Hang shelves', needs: ['a'], note: 'secret' }] }), w = forCheck(p, p.tasks[1]);
+  same('what the AI gets to see of it', w, { project: 'Room', goal: 'it’s blue', task: 'Paint', part: 'Walls', doneWhen: 'no old color shows', note: '', days: [{ on: '2026-12-21', text: 'First coat' }], before: [{ name: 'Buy paint', done: true }], after: ['Hang shelves'], last: { on: '2026-12-21', text: 'Answer | almost\nWhy | One corner' } });
+  same('as words', checkQuestion(w), '<work>\nProject: Room\nThe project is done when: it’s blue\nTask: Paint\nPart of: Walls\nThis task is done when: no old color shows\nWhat comes before it: Buy paint (done)\nWhat waits for it: Hang shelves\nWhat they wrote down:\n2026-12-21: First coat\nYour last answer, from 2026-12-21:\nAnswer | almost\nWhy | One corner\n</work>');
+  ok('the rules stay apart from what somebody typed', !checkRules().includes('Paint') && checkRequest(w).includes('Task: Paint') && !checkRequest(w).includes('<work>'));
+
+  const read = text => { const a = readCheck(text); return a && [a.answer, a.why, a.good.length, a.missing.length, a.check.length, a.fits, a.doneWhen]; };
+  same('its five answers, however they’re written', ['enough', 'Enough.', '**almost**', 'Not yet', 'not enough', 'can’t tell', "can't tell", 'Cannot tell', 'another task', 'get help now', 'maybe', ''].map(x => readCheck(`Answer | ${x}`)?.answer ?? null), ['enough', 'enough', 'almost', 'not', 'not', 'unsure', 'unsure', 'unsure', 'other', 'help', null, null]);
+  same('a whole answer', read('Answer | not yet\nWhy | Because.\nGood | a\nMissing | b\nMissing | c\nRight work | Yes.\nCheck | d\nDone when | e'), ['not', 'Because.', 1, 2, 1, 'Yes.', 'e']);
+  same('stars, dashes and a sentence in front don’t matter', read('Sure!\n\n- **Answer** | almost\n- **Why** | **Because.**\n* Missing | b'), ['almost', 'Because.', 0, 1, 0, '', '']);
+  same('no more than there’s room for, and no “none”', read(`Answer | enough\n${'Good | x\n'.repeat(5)}${'Missing | x\n'.repeat(5)}Check | none\nCheck | N/A`), ['enough', '', 2, 3, 0, '', '']);
+  same('without an answer it isn’t one', [read('Why | Because.'), read(''), read('Looks good!')], [null, null, null]);
+}
+
 // ---------- What the website says about it ----------
 // The app's card and its note are on the Projects page. How many drafts a visitor gets is decided in server/worker.js.
 {
-  const text = path => readFileSync(new URL(path, import.meta.url), 'utf8'), page = text('../../projects.html'), each = text('../server/worker.js').match(/const EACH = (\d+);/)?.[1];
+  const text = path => readFileSync(new URL(path, import.meta.url), 'utf8'), page = text('../../projects.html'), each = text('../server/worker.js').match(/draft: \{ each: (\d+),/)?.[1];
   same('the website and the server agree on a visitor’s drafts a day', [...page.matchAll(/(\d+) (?:free )?drafts a day/g)].map(m => m[1]), [each, each]);
   const { name } = JSON.parse(text('../manifest.webmanifest')), title = text('../index.html').match(/<title>(.*?)<\/title>/)?.[1];
   same('its name is the same everywhere', ['../index.html', '../js/app.js', '../js/read.js', '../server/worker.js', '../../projects.html'].filter(f => !text(f).includes(name)), []);

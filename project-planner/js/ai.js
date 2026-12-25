@@ -1,7 +1,7 @@
 // The one place where this app sends anything: to its own small server (server/worker.js), which asks the AI.
-// Something typed goes out only when somebody taps “Let AI draft it.” Asking how many drafts are left sends nothing that was typed.
+// Something typed goes out only when somebody taps “Let AI draft it” or “Ask AI if it’s enough.” Asking how many are left sends nothing that was typed.
 
-import { centsFor } from './ask.js?v=5';
+import { centsFor } from './ask.js?v=6';
 
 export const SERVER = 'https://project-planner.danyoonsignup.workers.dev';
 const send = (where, body, more = {}) => fetch(SERVER + where, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...more });
@@ -18,9 +18,9 @@ export const passTrouble = () => trouble;
 export const passcode = () => trouble ? '' : pass;
 export function forgetPasscode() { keepPass(''); trouble = ''; forget(); }
 
-// ---------- How many drafts are left ----------
-// What the server said last: { left, why }, and for Dan the numbers, too. `why` says why there's none left:
-// you, everyone, month or credit (used up), setup (a secret is missing), off (no answer at all).
+// ---------- How many are left ----------
+// What the server said last: { left, why } for drafts, the same for looks at somebody's work in `checks`, and for Dan the numbers, too.
+// `why` says why there's none left: you, everyone, month or credit (used up), setup (a secret is missing), off (no answer at all).
 let known = null, asking = null;
 export const lastLook = () => known;
 const learn = said => known = { ...said, at: performance.now() }, forget = () => { known = asking = null; };          // an answer that's still on its way is old, too
@@ -50,7 +50,7 @@ export async function tryPasscode(typed) {
   return said.today ? '' : said.why;
 }
 
-// ---------- One draft ----------
+// ---------- One answer ----------
 // Reads the AI's events out of whatever pieces the network brings (https://platform.claude.com/docs/en/build-with-claude/streaming).
 // `got` fills up with how much was used and how it stopped. No word about how it stopped means that it broke off.
 export function listener({ onTitle = () => {}, onText = () => {} } = {}) {
@@ -65,20 +65,22 @@ export function listener({ onTitle = () => {}, onText = () => {} } = {}) {
   return { take, got };
 }
 
-// Asks for a draft and hands it on as it's written. Gives back { end, seconds, cents }, and `why` when the AI never began. `end` is
+// Asks, and hands the answer on as it's written. Gives back { end, seconds, cents }, and `why` when the AI never began. `end` is
 //   done       cut: it ran out of room       declined: the AI said no       lost: it broke off       stopped       none
 // `stop` is an AbortController. 45 seconds without a sound from the server count as broken off (while it thinks, the AI sends
 // something about once a second). They're counted in ticks and not on the clock, so a phone that slept for a while doesn't give up as it wakes.
 const QUIET = 45;
-export async function getDraft(project, { stop, onTitle, onText }) {
+export const getDraft = (project, how) => getAnswer('/draft', { project }, how);
+export const getCheck = (work, how) => getAnswer('/check', { work }, how);
+async function getAnswer(where, what, { stop, onTitle, onText }) {
   const began = performance.now(), stopped = () => stop.signal.aborted && stop.signal.reason !== 'quiet'; let still = 0;
   const watch = setInterval(() => { if ((still += 5) >= QUIET) stop.abort('quiet'); }, 5000), after = more => { clearInterval(watch); return { seconds: Math.round((performance.now() - began) / 1000), cents: null, ...more }; };
-  let answer = null; try { answer = await send('/draft', { project, ...(passcode() ? { passcode: passcode() } : {}) }, { signal: stop.signal }); } catch { /* no answer, or somebody tapped Stop */ }
+  let answer = null; try { answer = await send(where, { ...what, ...(passcode() ? { passcode: passcode() } : {}) }, { signal: stop.signal }); } catch { /* no answer, or somebody tapped Stop */ }
   forget();                                     // it may have counted, even without an answer: the next look asks how many are left now
   if (!answer) return after({ end: stopped() ? 'stopped' : 'none', why: 'off' });
   if (!answer.ok) {
     let why = 'server'; try { why = (await answer.json()).error || why; } catch { /* it didn't say */ }
-    if (['you', 'everyone', 'month', 'credit'].includes(why)) learn({ left: 0, why });
+    if (where === '/draft' && ['you', 'everyone', 'month', 'credit'].includes(why)) learn({ left: 0, why });
     return after({ end: 'none', why });
   }
   const { take, got } = listener({ onTitle, onText }), reader = answer.body.getReader(), words = new TextDecoder();
