@@ -1,7 +1,7 @@
 // Building blocks for every screen: making elements, sheets, short messages, dates in words.
 // Text always goes in as text, never as HTML, so nothing anyone types or pastes can run as code.
 
-import { DAY, toNum, weekday, day, daysText } from './engine.js?v=5';
+import { DAY, toNum, weekday, day, daysText } from './engine.js?v=6';
 export { day };
 
 // h('button', { class: 'main', on: { click: … } }, 'Save') makes one element.

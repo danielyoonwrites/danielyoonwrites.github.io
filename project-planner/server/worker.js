@@ -28,7 +28,7 @@ const SITE = 'https://danielyoonwrites.github.io';
 //   room       how much the AI may write, in tokens, its thinking included
 const LIMITS = {
   draft: { each: 2, everyone: 20, owner: 10, aside: 10, room: 8000 },          // December 22, 2026
-  check: { each: 3, everyone: 30, owner: 20, aside: 5, room: 4000 },           // SUGGESTED, not decided yet
+  check: { each: 2, everyone: 20, owner: 20, aside: 5, room: 4000 },           // December 25, 2026
 };
 const MONTH = 6000;         // cents. When a month's drafts and checks have cost $60 together, nobody gets another one until the next month.
 const TRIES = 10;           // wrong passcodes a day from one connection

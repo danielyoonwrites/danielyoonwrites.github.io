@@ -1,13 +1,13 @@
 // What the buttons do. Each one changes the project, then says what happened, with a way back.
 
-import { planFor, isSet, lastDayOf, settle, onHold, quoted, takeBaseline, withoutTask } from './engine.js?v=5';
-import { toast, closeAll, day, count, moved, download, copyText, fileName } from './ui.js?v=5';
-import { planAsText, calendarFile } from './read.js?v=5';
-import { openNote } from './notes.js?v=5';
-import { openTask } from './tasks.js?v=5';
-import { openWork } from './work.js?v=5';
-import { uid, MOST_TASKS } from './store.js?v=5';
-import * as state from './state.js?v=5';
+import { planFor, isSet, lastDayOf, settle, onHold, quoted, takeBaseline, withoutTask } from './engine.js?v=6';
+import { toast, closeAll, day, count, moved, download, copyText, fileName } from './ui.js?v=6';
+import { planAsText, calendarFile } from './read.js?v=6';
+import { openNote } from './notes.js?v=6';
+import { openTask } from './tasks.js?v=6';
+import { openWork } from './work.js?v=6';
+import { uid, MOST_TASKS } from './store.js?v=6';
+import * as state from './state.js?v=6';
 
 const name = t => `“${t.name}”`;
 

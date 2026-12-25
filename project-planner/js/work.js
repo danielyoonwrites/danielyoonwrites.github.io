@@ -1,16 +1,16 @@
 // The sheet for working on a task. “Start” opens it: what would be enough, what you did today and on the days before, and an AI that says whether
 // that's enough. Everything is saved while it's typed. The AI gets it only after a tap on “Ask AI if it’s enough.”
 
-import { planFor, toNum } from './engine.js?v=5';
-import { h, button, link, rich, sheet, day, dayWithName, toast, hideToast, closeAll, copyText, announce } from './ui.js?v=5';
-import { LONGEST, A_DAY } from './store.js?v=5';
-import { checkRequest } from './ask.js?v=5';
-import { getCheck, look, lastLook, passcode, passTrouble } from './ai.js?v=5';
-import { hasWritten, markOf, forCheck, readCheck } from './check.js?v=5';
-import { openTask } from './tasks.js?v=5';
-import { tryToStart } from './plan.js?v=5';
-import { finishTask } from './actions.js?v=5';
-import * as state from './state.js?v=5';
+import { planFor, toNum } from './engine.js?v=6';
+import { h, button, link, rich, sheet, day, dayWithName, toast, hideToast, closeAll, copyText, announce } from './ui.js?v=6';
+import { LONGEST, A_DAY } from './store.js?v=6';
+import { checkRequest } from './ask.js?v=6';
+import { getCheck, look, lastLook, passcode, passTrouble } from './ai.js?v=6';
+import { hasWritten, markOf, forCheck, readCheck } from './check.js?v=6';
+import { openTask } from './tasks.js?v=6';
+import { tryToStart } from './plan.js?v=6';
+import { finishTask } from './actions.js?v=6';
+import * as state from './state.js?v=6';
 
 const taskOf = (pid, id) => state.project(pid)?.tasks.find(t => t.id === id);
 let open = null;          // the sheet that's open now: { pid, id, s, save }

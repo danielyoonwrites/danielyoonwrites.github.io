@@ -1,8 +1,8 @@
 // Dan's own page, at #/owner: his passcode, and what the AI's drafts and checks have used and cost. Nothing in the app links to it, and
 // without the passcode there's nothing to see. The limits themselves are in server/worker.js.
 
-import { h, button, link, day, toast } from './ui.js?v=5';
-import { passcode, passTrouble, tryPasscode, forgetPasscode, look, lastLook } from './ai.js?v=5';
+import { h, button, link, day, toast } from './ui.js?v=6';
+import { passcode, passTrouble, tryPasscode, forgetPasscode, look, lastLook } from './ai.js?v=6';
 
 const dollars = cents => `$${(cents / 100).toFixed(2)}`;
 const KEYS = () => link('Make a new key', 'https://platform.claude.com/keys/api-keys'), CLOUDFLARE = () => link('in Cloudflare', 'https://dash.cloudflare.com/?to=/:account/workers/services/view/project-planner/production/settings');
@@ -11,7 +11,7 @@ const PLACE = ', under “Runtime variables and secrets,” ';
 // The last draft or check that didn't work, and what to do about it. It goes away with the next one that does.
 const TROUBLE = {
   key: on => [`The AI turned the key down on ${on}. It may have run out. `, KEYS(), ', then put it ', CLOUDFLARE(), `${PLACE}as the new ANTHROPIC_API_KEY.`],
-  credit: on => [`The API credit was used up on ${on}. `, link('See what’s left', 'https://platform.claude.com/settings/billing'), '.'],
+  credit: on => [`The API credit was used up on ${on}. `, link('See what’s left', 'https://platform.claude.com/spending/billing'), '.'],
   busy: on => `The AI had too much to do on ${on}. That goes away by itself.`,
   ai: on => `The AI answered with an error on ${on}. If it doesn’t work the next time either, ask Claude Code to look into it.`,
 };
