@@ -117,7 +117,7 @@ const JUDGE = `How to look at it:
 - If a mistake here could seriously hurt somebody’s health, safety, money or rights, it isn’t enough until they say that somebody who knows about it has looked at it, even if everything else is there. Say what the danger is on the “Why” line, and who should look at it on a “Missing” line.
 - Give no dates, and don’t say how long anything takes. The app does that.
 - Write to them as “you.” Use plain words and short sentences, under 30 words a line. Talk about the work, not about the person. Point to their own words when you can.
-- Write in the language they wrote in. Only the first word of each line and the five answers stay in English.`;
+- Write in the language they wrote in. Only what’s in front of each | and the words on the “Answer” line stay in English.`;
 
 const LINES = `Answer | enough, almost, not yet, can’t tell or another task
 Why | one sentence that gives the reason for that answer
@@ -144,7 +144,7 @@ const aboutWork = w => [
 
 export const checkRules = () => `Somebody is working on a project and wrote down what they did on one task. Tell them honestly if it’s enough, what’s missing, and if it’s the right work. They may never have done anything like it before. An app shows them your answer on a phone.
 
-One thing comes before everything else. If they wrote that they want to hurt themselves, or that somebody is in danger right now, put the work aside and write only these two lines. The app shows the numbers to call under them. (“This job hunt is killing me” is only a way of speaking.)
+One thing comes before everything else. If they wrote that they want to hurt themselves, or that somebody is in danger right now, put the work aside and write only these two lines. The app shows the numbers to call under them. A way of speaking, like “this is killing me,” isn’t that. The words “get help now” stay in English in every language, or the numbers won’t show.
 Answer | get help now
 Why | in their language, kindly, in two short sentences: the work can wait, and please call somebody who can help right now
 
