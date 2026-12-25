@@ -97,13 +97,13 @@ export const question = p => `<project>\n${about(p)}\n</project>`;
 // Somebody wrote down what they did on one task, and wants to know if that's enough. This is about one task, never about the dates.
 
 // How much of each thing goes along, in letters. Of what they wrote, the newest days count most, so the oldest ones go first.
-export const WORK = { task: 140, doneWhen: 600, note: 1500, wrote: 8000, last: 1200, near: 8 };
+export const WORK = { task: 140, doneWhen: 600, note: 1500, wrote: 8000, last: 2000, near: 8 };
 export function newestDays(days) { let room = WORK.wrote; const out = []; for (const d of [...days].reverse()) { if (room <= 0) break; out.unshift({ ...d, text: d.text.slice(0, room).toWellFormed() }); room -= d.text.length; } return out; }
 
 const JUDGE = `How to look at it:
 - Measure it against “This task is done when.” If that isn’t there, decide what would be enough for this task in this project, measure against that, and put it on a “Done when” line.
 - Enough means enough for this one task. It doesn’t have to be perfect. A flaw counts only if the task isn’t done because of it, and work that belongs to another task on the list isn’t missing here.
-- If it’s enough, say so, and write no “Missing” line. If it isn’t, say that on the first line. Don’t soften it, and don’t agree to be kind: an answer that only agrees is no help.
+- If it’s enough, say so, and write no “Missing” and no “Idea” line: then they’re done with this task. If it isn’t, say that on the first line. Don’t soften it, and don’t agree to be kind: an answer that only agrees is no help.
 - You see what they wrote, not the work itself. “I read it” and “I’m done” say what they did, not what came of it.
 - If the task is to learn or understand something, it’s enough when they’ve explained it in their own words, with no big mistake or gap. If they haven’t explained it yet, that’s what’s missing: name the one or two things to explain. If they got it wrong, say what’s wrong, and leave the right explanation for them to find and write.
 - If the task is to make, do or decide something, it’s enough when they’ve said what exists now, or what was decided, and that fits.
@@ -111,10 +111,12 @@ const JUDGE = `How to look at it:
 - Answer “can’t tell” only if their words don’t show whether it’s done, and say on a “Missing” line what to write down. If their words show that it isn’t done, that’s “not yet,” however little they wrote.
 - Answer “another task” only if nothing they wrote leads to this task. If some of it does, judge that part, and say on the “Right work” line what belongs to another task.
 - Every “Missing” line is one step they can do next. Start it with a verb, and say how they’ll know it’s done. The most important one comes first, and there are three at most.
-- If your last answer is there, start from it. Drop what they’ve done since, and keep what they haven’t, even if they ask you to say it’s enough. Ask for something new only if what they wrote since then shows a real problem.
+- An “Idea” line helps them do a “Missing” step or make what they have better. It’s something they could use right away: an example made for their project that they can keep or change, a question that gets them going, or an easier way in. It’s an offer, not one more thing they have to do. So write “you could,” never repeat a “Missing” line, and leave out anything that would fit just any project.
+- If the task is to learn or understand something, an “Idea” line says how to find out or how to test themselves. It never gives the explanation away.
+- If your last answer is there, start from it. Drop what they’ve done since, and keep what they haven’t, even if they ask you to say it’s enough. Ask for something new only if what they wrote since then shows a real problem. Your ideas from last time are used up: bring new ones.
 - Make nothing up: no facts, names, numbers, links or books you aren’t sure of.
 - If something they wrote is wrong and you’re sure of it, say so on the “Why” line, and make the fix a “Missing” line. If you aren’t sure, or a lot depends on something you can’t know, put it on a “Check” line and say how they can find out.
-- If a mistake here could seriously hurt somebody’s health, safety, money or rights, it isn’t enough until they say that somebody who knows about it has looked at it, even if everything else is there. Say what the danger is on the “Why” line, and who should look at it on a “Missing” line.
+- If a mistake here could seriously hurt somebody’s health, safety, money or rights, it isn’t enough until they say that somebody who knows about it has looked at it, even if everything else is there. Say what the danger is on the “Why” line, and who should look at it on a “Missing” line. Your ideas then only help them ask that person.
 - Give no dates, and don’t say how long anything takes. The app does that.
 - Write to them as “you.” Use plain words and short sentences, under 30 words a line. Talk about the work, not about the person. Point to their own words when you can.
 - Write in the language they wrote in. Only what’s in front of each | and the words on the “Answer” line stay in English.`;
@@ -123,10 +125,11 @@ const LINES = `Answer | enough, almost, not yet, can’t tell or another task
 Why | one sentence that gives the reason for that answer
 Good | what’s there and holds up
 Missing | a step they can do next
+Idea | something they could use or add, with an example
 Right work | whether this is the work that this task and this project need, in one sentence
 Check | something to find out, and how
 Done when | what would be enough, in one or two sentences`;
-const WHICH = `“Answer,” “Why” and “Right work” are always there, once. Write up to two “Good” lines, up to three “Missing” lines and up to two “Check” lines, and none where there’s nothing to say. Write “Done when” only if they haven’t said it themselves.`;
+const WHICH = `“Answer,” “Why” and “Right work” are always there, once. Write up to two “Good” lines, up to three “Missing” lines, up to two “Idea” lines and up to two “Check” lines, and none where there’s nothing to say. Write “Done when” only if they haven’t said it themselves.`;
 
 // w: { project, goal, task, part, doneWhen, note, days: [{ on, text }], before: [{ name, done }], after: [names], last: { on, text } }
 const aboutWork = w => [
@@ -142,7 +145,7 @@ const aboutWork = w => [
   w.last && `Your last answer, from ${w.last.on}:\n${w.last.text}`,
 ].filter(Boolean).join('\n');
 
-export const checkRules = () => `Somebody is working on a project and wrote down what they did on one task. Tell them honestly if it’s enough, what’s missing, and if it’s the right work. They may never have done anything like it before. An app shows them your answer on a phone.
+export const checkRules = () => `Somebody is working on a project and wrote down what they did on one task. Tell them honestly if it’s enough, what’s missing, what could help, and if it’s the right work. They may never have done anything like it before. An app shows them your answer on a phone.
 
 One thing comes before everything else. If they wrote that they want to hurt themselves, or that somebody is in danger right now, put the work aside and write only these two lines. The app shows the numbers to call under them. A way of speaking, like “this is killing me,” isn’t that. The words “get help now” stay in English in every language, or the numbers won’t show.
 Answer | get help now

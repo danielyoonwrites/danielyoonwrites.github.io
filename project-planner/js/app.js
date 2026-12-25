@@ -1,19 +1,19 @@
 // Starts the app: reads the address, draws the right screen, and draws it again when something changes.
 //
 //   #/            the first screen            #/learn, #/tips, #/words, #/practice, #/sources   the trainer
-//   #/new/1…3     a new project               #/p/<id>, …/tasks, …/notes, …/coach               one project
+//   #/new/1…4     a new project               #/p/<id>, …/tasks, …/notes, …/coach               one project
 //   #/owner       only Dan's: his passcode for AI drafts, and what they've cost
 
-import { planFor } from './engine.js?v=6';
-import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=6';
-import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=6';
-import { planScreen, openMenu, go } from './plan.js?v=6';
-import { tasksScreen } from './tasks.js?v=6';
-import { notesScreen } from './notes.js?v=6';
-import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=6';
-import { ownerScreen } from './owner.js?v=6';
-import { checkPlan, STAYS } from './coach.js?v=6';
-import * as state from './state.js?v=6';
+import { planFor } from './engine.js?v=7';
+import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=7';
+import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=7';
+import { planScreen, openMenu, go } from './plan.js?v=7';
+import { tasksScreen } from './tasks.js?v=7';
+import { notesScreen } from './notes.js?v=7';
+import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=7';
+import { ownerScreen } from './owner.js?v=7';
+import { checkPlan, STAYS } from './coach.js?v=7';
+import * as state from './state.js?v=7';
 
 const app = document.getElementById('app');
 
@@ -33,7 +33,7 @@ function coachScreen(id) {
 function screen() {
   const [, first, second, third] = (location.hash || '#/').split('/');
   if (first === 'p' && second && state.project(second)) return ({ tasks: tasksScreen, notes: notesScreen, coach: coachScreen }[third] || planScreen)(second);
-  if (first === 'new') return newScreen(Math.min(3, Math.max(1, +second || 1)));
+  if (first === 'new') return newScreen(Math.min(4, Math.max(1, +second || 1)));
   if (first === 'learn') return learnScreen();
   if (first === 'tips') return tipsScreen(second);
   if (first === 'words') return wordsScreen();

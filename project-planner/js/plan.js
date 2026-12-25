@@ -1,23 +1,17 @@
 // The Plan screen: the same tasks, shown four ways.
 
-import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday, daysWaited } from './engine.js?v=6';
-import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=6';
-import { tipFor, tipContext, nextUp } from './coach.js?v=6';
-import { openLesson } from './learn.js?v=6';
-import { openTask, openPriorities, openOrder } from './tasks.js?v=6';
-import { openWork, lastWord } from './work.js?v=6';
-import { openNote } from './notes.js?v=6';
-import { openSettings } from './home.js?v=6';
-import { REAL, NOT_REAL } from './example.js?v=6';
-import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=6';
-import * as state from './state.js?v=6';
-
-export const METHODS = {
-  waterfall: ['Waterfall', 'One plan from start to finish.'],
-  scrum: ['Scrum', 'Short rounds, called sprints.'],
-  kanban: ['Kanban', 'A board with a limit.'],
-  hybrid: ['Hybrid', 'Sprints inside firm dates.'],
-};
+import { DAY, makePlan, planFor, inSprints, sprintPlan, flow, waysToFinishSooner, daysText, quoted, toNum, toIso, addDays, personOf, isSet, moveEvent, weekday, daysWaited } from './engine.js?v=7';
+import { h, button, icon, rich, fold, choices, sheet, dateBox, day, slack, dayWithName, range, count, toast, closeAll } from './ui.js?v=7';
+import { tipFor, tipContext, nextUp } from './coach.js?v=7';
+import { openLesson } from './learn.js?v=7';
+import { openTask, openPriorities, openOrder } from './tasks.js?v=7';
+import { openWork, lastWord } from './work.js?v=7';
+import { openNote } from './notes.js?v=7';
+import { openSettings } from './home.js?v=7';
+import { WAYS, openWhich } from './ways.js?v=7';
+import { REAL, NOT_REAL } from './example.js?v=7';
+import { startTask, finishTask, makeEvent, saveBaseline, copyPlan, saveCalendar, tieEnds, tell } from './actions.js?v=7';
+import * as state from './state.js?v=7';
 
 // ---------- The yellow strip: one tip at a time ----------
 const quietNow = new Set();                       // screens where a tip was put away since the app was opened
@@ -261,11 +255,11 @@ function hybrid(p, sp, now) {
 // ---------- The screen ----------
 export function planScreen(id) {
   const p = state.project(id), now = state.now(), sp = inSprints(p) ? sprintPlan(p, { now, weeks: p.sprintWeeks }) : null, plan = sp ? sp.plan : planFor(p, now);
-  const context = tipContext(p, plan, now, sp?.sprints[0]);
+  const context = tipContext(p, plan, now, sp?.sprints[0]), use = method => state.change(id, x => ({ ...x, method }));
   return { title: p.name, back: '#/', project: p, tab: 'plan', body: [
     p.example && h('p', { class: 'example-note' }, 'A real project: the video editor on this site. Change anything, nothing is saved. ', button('What’s real here?', openReal, { class: 'plain' })),
-    h('div', { class: 'method' }, choices('Way of working', Object.entries(METHODS).map(([k, [name]]) => [k, name]), p.method, m => { state.change(id, x => ({ ...x, method: m })); }, { cls: 'segments', key: 'method' }),
-      h('p', {}, `${METHODS[p.method][1]} `, button('Which one fits?', () => openWhich(id), { class: 'plain' }))),
+    h('div', { class: 'method' }, choices('Way of working', Object.entries(WAYS).map(([k, w]) => [k, w.name]), p.method, use, { cls: 'segments', key: 'method' }),
+      h('p', {}, `${WAYS[p.method].view} `, button('Which one fits?', () => openWhich(p.method, use), { class: 'plain' }))),
     h('div', { class: 'top' }, finishBlock(p, plan, sp && makePlan(p, { now }), now), h('div', { class: 'margin' }, plan.order.length > 0 && tipStrip(id, p.method, context), !plan.allDone && ['waterfall'].includes(p.method) && todayBlock(p, plan, now))),
     p.method === 'waterfall' ? waterfall(p, plan, now) : p.method === 'kanban' ? kanban(p, plan, now) : p.method === 'scrum' ? scrum(p, sp, now) : hybrid(p, sp, now)] };
 }
@@ -299,19 +293,6 @@ export function openDue(pid) {
       due && (plan.margin !== null || over) && h('p', { class: 'reading' }, plan.margin === null ? `“${was.tasks.find(t => t.id === over).name}” was that day, so nothing that’s left can be late for it.` : plan.margin < 0 ? [h('b', { class: 'late' }, `${daysText(plan.margin)} late.`), ' You’ll see what could give, and what each one costs.'] : plan.margin < DAY ? 'It fits, with nothing to spare. One bad day, and it’s late.' : [h('b', {}, `${count(Math.floor(plan.margin / DAY), 'work day')} to spare.`), ' Spare time at the end has a name: ', ...rich('[margin|margin].')]),
       h('div', { class: 'row-buttons' }, button('Use this date', () => s.close(), { class: 'main' }))]; },
     onClose: () => { if (due !== was.due) { const r = state.change(pid, x => ({ ...x, due })); toast(due ? `Due ${day(due)}.` : 'No due date now.', ['Undo', r.undo]); } } });
-}
-
-function openWhich(pid) {
-  const answers = {};
-  const QUESTIONS = [['arrive', 'How does the work come in?', [['one', 'It’s one project with an end'], ['stream', 'New requests keep arriving']]], ['steps', 'Do you know the steps already?', [['yes', 'Yes, most of them'], ['no', 'No, I’ll learn as I go']]], ['date', 'Is there a date you can’t move?', [['yes', 'Yes'], ['no', 'No']]]];
-  const result = () => answers.arrive === 'stream' ? ['kanban', 'When work keeps arriving, a long plan is out of date by lunch. Keep a board, limit what’s going on at once, and pull the next thing when there’s room.']
-    : answers.steps === 'yes' ? ['waterfall', 'You know the steps, so lay them all out, find the chain that decides the date, and watch it.']
-      : answers.date === 'yes' ? ['hybrid', 'The date is firm and the way there isn’t. Hold the date with milestones, and work toward it in short rounds.']
-        : answers.date === 'no' ? ['scrum', 'You’ll learn as you go, so work in short rounds and change course at the end of each one.'] : null;
-  sheet({ title: 'Which one fits?', body: s => { const r = result(), next = !r && QUESTIONS.find(([k]) => !answers[k]);
-    return [next && [h('p', { class: 'reading' }, next[1]), h('ul', { class: 'answers' }, next[2].map(([v, text]) => h('li', {}, button(text, () => { answers[next[0]] = v; s.draw(); }))))],
-      r && [h('p', { class: 'big-answer' }, METHODS[r[0]][0]), h('p', { class: 'reading' }, r[1]), h('p', { class: 'aside' }, 'It’s a rule of thumb. Your tasks stay the same whichever one you use, so you can switch whenever you like.'),
-        h('div', { class: 'row-buttons' }, button(state.project(pid).method === r[0] ? 'You’re using it' : `Use ${METHODS[r[0]][0]}`, () => closeAll(() => state.change(pid, x => ({ ...x, method: r[0] }))), { class: 'main' }), button('Why?', () => openLesson('fit'), { class: 'plain' }))]]; } });
 }
 
 const writer = (title, hint, value, save, label = 'Save', rows = 3) => { let text = value || '';

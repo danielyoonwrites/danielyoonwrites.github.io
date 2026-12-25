@@ -1,7 +1,7 @@
 // Everything the app remembers, kept in this browser only (localStorage). Nothing in this file sends anything.
 // clean…() makes sure that whatever comes in (an old save, a backup file, a pasted list) is safe to use.
 
-import { findLoop, isDate, today } from './engine.js?v=6';
+import { findLoop, isDate, today } from './engine.js?v=7';
 
 const KEY = 'project-planner:v1';
 export const KINDS = ['work', 'wait', 'milestone', 'event'];
@@ -137,7 +137,7 @@ const cleanBoxes = v => {
   return out;
 };
 // A project that's still being typed in. Its words stay as they are, even half a name with a space at the end.
-const cleanDraft = d => !d || typeof d !== 'object' ? null : { id: line(d.id, 40), name: text(d.name), goal: text(d.goal), start: date(d.start) || today(), due: date(d.due) || '', workdays: weekdays(d.workdays), daysOff: dates(d.daysOff), off: date(d.off) || '', list: text(d.list), answer: text(d.answer) };
+const cleanDraft = d => !d || typeof d !== 'object' ? null : { id: line(d.id, 40), name: text(d.name), goal: text(d.goal), start: date(d.start) || today(), due: date(d.due) || '', workdays: weekdays(d.workdays), daysOff: dates(d.daysOff), off: date(d.off) || '', method: oneOf(d.method, METHODS, 'waterfall'), list: text(d.list), answer: text(d.answer) };
 const wordsIn = d => [d?.name, d?.goal, d?.list, d?.answer].map(x => (x || '').trim());
 export const typedIn = d => wordsIn(d).some(Boolean), sameWords = (a, b) => wordsIn(a).join('\n') === wordsIn(b).join('\n');
 const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };

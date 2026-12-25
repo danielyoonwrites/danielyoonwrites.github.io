@@ -7,7 +7,7 @@
 // Each rule belongs to a lesson (lessons.js), where the reason and its source are.
 // Where a number is this app's own pick and not a source's, the comment says so.
 
-import { DAY, addDays, day, daysText, quoted, flow, isSet, stillWaitingFor, personOf } from './engine.js?v=6';
+import { DAY, addDays, day, daysText, quoted, flow, isSet, stillWaitingFor, personOf } from './engine.js?v=7';
 
 const list = (tasks, end) => quoted(tasks.map(t => t.name), { end });
 const some = (n, one, many) => n === 1 ? one : many.replace('#', n);

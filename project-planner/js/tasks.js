@@ -1,16 +1,16 @@
 // The Tasks screen, the sheet for one task, and the sheets for the order and the musts.
 
-import { DAY, planFor, daysText, quoted, wouldLoop, reopen, redate, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=6';
-import { h, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll } from './ui.js?v=6';
-import { cleanTask, uid } from './store.js?v=6';
-import { readList, makeTasks, addTasks } from './read.js?v=6';
-import { openAdd, aboutLinks, stage } from './draft.js?v=6';
-import { tipContext, checkPlan } from './coach.js?v=6';
-import { tipStrip, tryToStart, go } from './plan.js?v=6';
-import { openWork, lastWord } from './work.js?v=6';
-import { openLesson } from './learn.js?v=6';
-import { finishTask, deleteTask, tell, full } from './actions.js?v=6';
-import * as state from './state.js?v=6';
+import { DAY, planFor, daysText, quoted, wouldLoop, reopen, redate, personOf, peopleOf, isSet, moveEvent } from './engine.js?v=7';
+import { h, button, link, icon, rich, fold, choices, sheet, dateBox, day, dayWithName, range, slack, standing, moved, count, toast, closeAll } from './ui.js?v=7';
+import { cleanTask, uid } from './store.js?v=7';
+import { readList, makeTasks, addTasks } from './read.js?v=7';
+import { openAdd, aboutLinks, stage } from './draft.js?v=7';
+import { tipContext, checkPlan } from './coach.js?v=7';
+import { tipStrip, tryToStart, go } from './plan.js?v=7';
+import { openWork, lastWord } from './work.js?v=7';
+import { openLesson } from './learn.js?v=7';
+import { finishTask, deleteTask, tell, full } from './actions.js?v=7';
+import * as state from './state.js?v=7';
 
 const LENGTHS = [[0.25, '¼', 'a quarter of a day'], [0.5, '½', 'half a day'], [1, '1', '1 day'], [2, '2', '2 days'], [3, '3', '3 days'], [5, '5', '5 days']];
 const WAITS = [...LENGTHS.slice(1, 5), [7, '7', '7 days, a week'], [14, '14', '14 days, two weeks']], lengthsFor = t => t.kind === 'wait' ? WAITS : LENGTHS;      // a week of waiting has its weekend in it

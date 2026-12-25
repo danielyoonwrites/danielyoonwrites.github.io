@@ -1,8 +1,8 @@
 // Turns a typed or pasted list into tasks, and writes the plan out again (as text to send, and as a calendar file).
 // No page code here, so it can be tested on its own.
 
-import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=6';
-import { uid, cleanTask, cleanLinks, cleanDays, LONGEST } from './store.js?v=6';
+import { addDays, isDate, today, day as dayText, daysText, wouldLoop, DAY } from './engine.js?v=7';
+import { uid, cleanTask, cleanLinks, cleanDays, LONGEST } from './store.js?v=7';
 
 // ---------- Reading a list ----------
 // One rule stands over all of this: nothing goes missing without a word. What can't be read as a length, a day, a link or a person stays in the
