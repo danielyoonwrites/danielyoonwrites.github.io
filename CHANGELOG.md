@@ -116,6 +116,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 201: in the planner's Scrum and Hybrid plans, a started task has "Write it down," too (found on the live app right after pull request 200); 390, 105 and 920 checks.
 
+202: the planner's first screen names both buttons that send something to the AI (it had named only the draft since pull request 199), and "What's sent?" is in one place; its handoff notes, and two scripts: every check at once, and a walk through the live app; 390, 105 and 925 checks.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
@@ -211,6 +213,14 @@ Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so
 - With a screenshot from his phone, he asked for the Edit tabs to look like buttons of one size, in a row that scrolls left to right (pull request 146).
 - Learned: workers.dev addresses are blocked from Claude's session too; the merge of 145 didn't wake the session after it had restarted, so Dan had to say "It merged" (both in `CLOUD-NOTES.md`).
 - Three merged pull requests (144 to 146), then Dan asked for a handoff (pull request 147). Waiting on him: his phone checks (the tabs, text, better sound, trim and speed, the looks and private test uploads). Next: `/pickup video editor`, build step 8, shape and crop (first question: which shapes).
+
+### Assistant to the Project Manager session (December 21 to 24, 2026)
+
+- One long session built the app, from the research to what's live now: pull requests 174 (the first version), 175 (the AI draft and its server), 180 (a check that runs by itself before Claude gives Dan steps), 181 (better dates), 185 (its name and its place on the website), 199 (write it down, then ask if it's enough), 200 (how to work, ideas, 3 checks a day) and 201 (a missing button), all merged, and 202 (what's sent to the AI, said right, with the handoff notes).
+- What Dan chose, in order: planning first; one of his own apps as the example; the AI for everyone, with limits; the name, a joke from "The Office"; the words of the card, after his own objection, "maybe not knowing what it does?"; and after using it, the four things in pull requests 199 and 200. The reasons and his words are in `project-planner/DECISIONS.md`.
+- What changed the way of working: Dan had to say twice that every step has to be checked before he sees it. That's now the first rule under "Working with Dan" in `CLAUDE.md`, and the check from pull request 180 reminds Claude of it.
+- Learned at the end: after pull request 200, Claude tried the steps with Hybrid and found "Write it down" missing on a started task, in Scrum, too. The saved checks covered that button only in the other two. `project-planner/tests/live.mjs` now goes through all four after a merge.
+- After pull request 201, Claude suggested a handoff, and Dan ran `/handoff`. Next: `/pickup project planner`, where Dan says what he found when he tried it on his phone.
 
 ## The handoff notes as of October 28, 2026, before the cleanup
 

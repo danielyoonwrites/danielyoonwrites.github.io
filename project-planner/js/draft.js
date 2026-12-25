@@ -1,14 +1,15 @@
 // “Let AI draft it”: asking, watching it being written, and looking it over before anything is added.
 // Also the two ways without the button: an answer that's copied from any AI chat, and a list that's typed or pasted.
 
-import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=8';
-import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=8';
-import { cleanProject, isMine } from './store.js?v=8';
-import { readList, makeTasks, addTasks, keepAll } from './read.js?v=8';
-import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=8';
-import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=8';
-import { tell, full } from './actions.js?v=8';
-import * as state from './state.js?v=8';
+import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=9';
+import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=9';
+import { cleanProject, isMine } from './store.js?v=9';
+import { readList, makeTasks, addTasks, keepAll } from './read.js?v=9';
+import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=9';
+import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=9';
+import { tell, full } from './actions.js?v=9';
+import { openSent } from './sent.js?v=9';
+import * as state from './state.js?v=9';
 
 export const LIST_STEP = '#/new/4';          // the last step of a new project, where its tasks go
 
@@ -174,7 +175,7 @@ function askBlock(key, { about, how, hint, own, may = () => true }) {
   const el = h('div', { class: 'ask-ai' }), draw = () => {
     const s = lastLook(), bad = trouble.get(key), again = bad === 'off' && s?.why === 'off', off = !again && (s?.why === 'off' || s?.why === 'setup'), none = !!s && !s.left && !again, find = remember(el);
     fill(el, passTrouble() && h('p', { class: 'trouble', role: 'alert' }, PASSCODE[passTrouble()]()), bad && !SAID_BELOW.has(bad) && whatHappened(bad),
-      !none && [may() && button('Let AI draft it', () => start(key, { about, how }), { class: 'second', 'data-key': 'draft-it' }), hint, may() && h('p', { class: 'hint' }, s?.left > 0 && `${s.left}${passcode() ? '' : ' free'} ${s.left === 1 ? 'draft' : 'drafts'} left today. `, button('What’s sent?', openSent, { class: 'plain', 'data-key': 'sent' }))],
+      !none && [may() && button('Let AI draft it', () => start(key, { about, how }), { class: 'second', 'data-key': 'draft-it' }), hint, may() && h('p', { class: 'hint' }, s?.left > 0 && `${s.left}${passcode() ? '' : ' free'} ${s.left === 1 ? 'draft' : 'drafts'} left today. `, button('What’s sent?', () => openSent('draft'), { class: 'plain', 'data-key': 'sent' }))],
       none && !off && h('p', {}, NONE_LEFT[s.why]?.() || WENT_WRONG.other), own(off, none));
     find(el)?.focus({ preventScroll: true });
   };
@@ -182,13 +183,6 @@ function askBlock(key, { about, how, hint, own, may = () => true }) {
   look().then(s => { if (s !== was && el.isConnected && !typing()) draw(); });
   return { el, draw };
 }
-export const openSent = () => sheet({ title: 'What’s sent?', body: () => [
-  h('p', { class: 'reading' }, 'Nothing, until you tap “Let AI draft it.” Then only this:'),
-  h('ul', { class: 'dots' }, ['The project’s name, and what done looks like', 'Its dates and work days', 'What you’ve typed into the box', 'The names of the tasks that are on its list already'].map(x => h('li', {}, x))),
-  h('p', { class: 'reading gap' }, 'It goes to this app’s own server, and from there to Claude, an AI made by Anthropic.'),
-  h('p', { class: 'reading gap' }, 'This app doesn’t keep any of it. It only counts the drafts, with a scrambled code of your internet connection that changes every day.'),
-  h('p', { class: 'reading gap' }, 'Anthropic keeps it for 30 days, or longer if its safety checks flag something, and says it won’t train an AI on it without permission. ', link('Read that on Anthropic’s page', 'https://platform.claude.com/docs/en/manage-claude/api-and-data-retention'), '.'),
-  h('p', { class: 'reading gap' }, h('b', {}, 'So leave out anything private,'), ' like a password or somebody’s health.')] });
 
 // ---------- Without the button: any AI chat, by copy and paste ----------
 const ownChat = (key, { about, how, write, off, open: isOpen }) => { const box = textBox(key, 'answer', { label: 'The AI’s answer', example: '1 | Choose a menu | 1 day | none | must', how, write });

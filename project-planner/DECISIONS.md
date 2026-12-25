@@ -2,14 +2,21 @@
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces. "Claude's" marks what Claude chose; Dan can change any of it.
 
-## In force (December 22, 2026)
+## In force (December 24, 2026)
 
 One line each; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
-- Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps; the AI inside the app is for him with a passcode, and for visitors 2 free drafts a day each, 20 a day for all of them together; it's on his website for everyone; its name is "Assistant to the Project Manager"; he approved the words of its card and its note; and its look stays as it is.
-- How it works (Claude's): dates never come from an AI; plain files, saved in the browser; one person does one task at a time; waiting counts every day on the calendar; a plan that somebody follows doesn't move by itself, and its tasks keep their order; what somebody has begun goes first; events stay on their day, and the days to spare before one are the least room anything has; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
-- The AI draft (Claude's): a small server of its own that keeps numbers only; 10 drafts a day for Dan, and a stop at $60 a month for everyone; the draft shows while it's written; nothing is added before someone looks it over; copy and paste with any AI chat is always there; if the AI declines, no other AI takes over.
-- Lists and boxes (Claude's): what's in a box stays there until it's used, and only a tap leads on; an AI's answer is always looked over first; nothing from a list goes missing without a word; when in doubt, the words stay in the task's name; the backup file holds everything that's typed, never the passcode.
+- Dan's, the app: an app and a trainer in one; the first version does planning best; the example is one of his own apps; it's on his website for everyone; its name is "Assistant to the Project Manager"; he approved the words of its card and its note; its look stays as it is.
+- Dan's, who can use the AI: everyone. Each visitor gets 2 free drafts and 3 checks a day, all visitors together 20 drafts and 20 checks. Dan uses it with a passcode.
+- Dan's, working on a task: "Start" opens a place to write down what you do, and an AI says if it's enough. When it isn't, it also gives ideas that could help.
+- Dan's, ways of working: a new project asks "How do you want to work?" before its tasks, with a short explanation of each way that opens with a tap, when it fits, and its definition.
+- Ways of working (Claude's): one way for a whole project, not for each task; Agile isn't a fifth box, because Scrum and Kanban are two ways to do it; Waterfall is picked at the start; a started task has "Write it down" in every way.
+- How the AI judges (Claude's): it measures the work against "What would be enough?" and says so on the first line; it's told not to agree just to be kind; for a learning task, the ideas don't give the explanation away; if somebody could get hurt, a person who knows about it has to look first; nothing somebody wrote goes to it without a tap, and the first screen names both buttons that send something; two ideas at most, and they're called ideas, because in this app a tip has a source.
+- Dates and plans (Claude's): dates never come from an AI; one person does one task at a time; waiting counts every day on the calendar; what a length means depends on the task; a plan that somebody follows doesn't move by itself, and its tasks keep their order; what somebody has begun goes first; events stay on their day, and the days to spare before one are the least room anything has; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; "Make it fit" tries every task in a small plan.
+- Saving (Claude's): plain files, no accounts, plans in the visitor's own browser; 500 tasks at most, and nothing lost without a word; one tab writes, the others wait; what's written for the tasks is kept twice, so a tab with the old app can't lose it; the backup file holds everything that's typed, never the passcode.
+- The AI's server (Claude's): a small one of its own that keeps numbers only, never words; for Dan 10 drafts and 20 checks a day; a stop at $60 a month for everything together; if the AI declines, no other AI takes over.
+- The AI's draft (Claude's): it shows while it's written; nothing is added before someone looks it over; what somebody typed beats what the AI wrote; copy and paste with any AI chat is always there; no AI button on the example.
+- Lists and boxes (Claude's): what's in a box stays there until it's used, and only a tap leads on; the button under a box says what comes next; tables are read by their titles, or by what's in them; nothing from a list goes missing without a word; when in doubt, the words stay in the task's name.
 - Getting around (Claude's): two quick taps on one spot count as one, except on the Back arrow; Back never leads around in a circle.
 - How it teaches (Claude's): one tip at a time; every tip shows who says so, and the app's own picks are labeled; every way to finish sooner shows its price.
 - How it looks (Claude's, and good with Dan): "Red pen, blue pen."
@@ -47,11 +54,13 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 21, 2026: plain files, no server, saved in the browser
 - Decision: no build step, no framework, no accounts. A security line in the page keeps it from sending anything anywhere.
 - Why: it opens fast, costs nothing to run, and a stranger can try it without giving anything away. The price: plans don't follow you to another device, so there's a backup file.
+- Status: replaced in part by December 22, 2026: "the AI draft has a small server of its own." The rest still holds.
 
 ### December 21, 2026: AI by copy and paste first
 - Decision: the app writes the request, you paste it into any AI chat and bring the answer back.
 - Why: a button inside the app needs a server on Dan's Cloudflare account and costs him money for every draft. Who may use it is his choice, so it waits for his answer. Copy and paste is free, and works with whatever AI someone already has.
 - Correction (December 22, 2026): it wouldn't be a new bill. The drafts would be paid from the $100 a month of API credit in Dan's Max plan, which Living in the Word already uses. When it's used up, requests stop until the next month's credit arrives (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, read December 22, 2026).
+- Status: replaced by December 22, 2026: "who can use the AI inside the app." Copy and paste stays next to the button.
 
 ### December 21, 2026: one person, one task at a time
 - Decision: the plan counts people, not only links. Two tasks that could run side by side still take turns if one person does both.
@@ -99,6 +108,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 
 ### December 22, 2026: not on the website yet
 - Decision: the page isn't linked from the website and asks search engines not to list it, until Dan has tried it and chosen its name. Then a card on the Projects page, a "How I built it" note, and a screenshot.
+- Status: replaced by December 22, 2026: "it goes on the website, for everyone (Dan's choice)."
 
 ### December 22, 2026: the AI draft has a small server of its own
 - Decision: a Cloudflare Worker named `project-planner` in Dan's account, next to Living in the Word's.
@@ -312,6 +322,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - His own 20 is what Claude had suggested in both options. He didn't change it.
 - The stop at $60 a month stays as it was, and now it's for drafts and checks together. So the most this app can take from the credit is the same as before.
 - Turned down: 3 for each visitor and 30 for all (Claude's suggestion), and checks for Dan only.
+- Status: replaced in part by December 24, 2026: "three checks a day (Dan's choice)." A visitor gets 3 checks a day now, not 2; the other numbers still hold.
 
 ### December 24, 2026: "I won't run out and get charged right?" (Dan's question, answered from the companies' own pages)
 - It can run out: then the AI stops, and the rest of the app works on. By itself that charges nobody. Anthropic: "If the organization has no credits left, API requests stop until your next monthly API credits arrive. Usage is never charged to your Claude plan." (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, opened December 24, 2026)
@@ -361,3 +372,9 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 24, 2026: a started task has "Write it down" in every way of working
 - Decision: in a sprint (Scrum and Hybrid), a task that's going on has both buttons, "Write it down" and "Done," and shows what the AI last said, like on the Waterfall and Kanban plans.
 - Why: Claude found it missing on the live app, right after pull request 200. Going back to what was written took a tap on the name, then one on "What you wrote." Since a project can open as Scrum or Hybrid now, more people would have met that.
+
+### December 24, 2026: one place says what's sent (pull request 202)
+- Decision: under "Where your plans are kept," the first screen names both buttons that send something, "Let AI draft it" and "Ask AI if it's enough." "What's sent then?" shows what goes with each. Next to a button, "What's sent?" shows only that one. All of it is in `js/sent.js`.
+- Decided by: Claude, while writing the handoff notes.
+- Why: since pull request 199 the first screen was wrong. It said that nothing is sent "unless you ask the AI for a draft," but a check sends what somebody wrote, too. A helper that read only the notes noticed it. What an app says about privacy has to be right.
+- Thrown away: the old line, and the two separate texts that said nearly the same.

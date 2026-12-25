@@ -1,16 +1,17 @@
 // The sheet for working on a task. “Start” opens it: what would be enough, what you did today and on the days before, and an AI that says whether
 // that's enough. Everything is saved while it's typed. The AI gets it only after a tap on “Ask AI if it’s enough.”
 
-import { planFor, toNum } from './engine.js?v=8';
-import { h, button, link, rich, sheet, day, dayWithName, toast, hideToast, closeAll, copyText, announce } from './ui.js?v=8';
-import { LONGEST, A_DAY } from './store.js?v=8';
-import { checkRequest } from './ask.js?v=8';
-import { getCheck, look, lastLook, passcode, passTrouble } from './ai.js?v=8';
-import { hasWritten, markOf, forCheck, readCheck } from './check.js?v=8';
-import { openTask } from './tasks.js?v=8';
-import { tryToStart } from './plan.js?v=8';
-import { finishTask } from './actions.js?v=8';
-import * as state from './state.js?v=8';
+import { planFor, toNum } from './engine.js?v=9';
+import { h, button, link, rich, sheet, day, dayWithName, toast, hideToast, closeAll, copyText, announce } from './ui.js?v=9';
+import { LONGEST, A_DAY } from './store.js?v=9';
+import { checkRequest } from './ask.js?v=9';
+import { getCheck, look, lastLook, passcode, passTrouble } from './ai.js?v=9';
+import { hasWritten, markOf, forCheck, readCheck } from './check.js?v=9';
+import { openTask } from './tasks.js?v=9';
+import { tryToStart } from './plan.js?v=9';
+import { finishTask } from './actions.js?v=9';
+import { openSent } from './sent.js?v=9';
+import * as state from './state.js?v=9';
 
 const taskOf = (pid, id) => state.project(pid)?.tasks.find(t => t.id === id);
 let open = null;          // the sheet that's open now: { pid, id, s, save }
@@ -89,7 +90,7 @@ function askBlock(p, t, save) {
     !old && said,
     may && button(t.look ? 'Ask again' : 'Ask AI if it’s enough', () => { save(); ask(p.id, t.id); }, { class: 'second', 'data-key': 'ask' }),
     none && h('p', {}, NONE_LEFT[c?.why]?.() || 'The AI isn’t answering right now.'),
-    h('p', { class: 'hint' }, more && 'Write more above, and you can ask again. ', (may || more) && c?.left > 0 && `${c.left}${passcode() ? '' : ' free'} ${c.left === 1 ? 'check' : 'checks'} left today. `, button('What’s sent?', openSent, { class: 'plain', 'data-key': 'sent' }), none && [' ', copyButton(p.id, t.id, save)]),
+    h('p', { class: 'hint' }, more && 'Write more above, and you can ask again. ', (may || more) && c?.left > 0 && `${c.left}${passcode() ? '' : ' free'} ${c.left === 1 ? 'check' : 'checks'} left today. `, button('What’s sent?', () => openSent('check'), { class: 'plain', 'data-key': 'sent' }), none && [' ', copyButton(p.id, t.id, save)]),
     old && said);
 }
 const copyButton = (pid, id, save) => button('Copy it for your own AI chat', async e => { const b = e.currentTarget; save(); const t = taskOf(pid, id); if (!hasWritten(t)) return writeFirst(); const ok = await copyText(checkRequest(forCheck(state.project(pid), t))); b.textContent = ok ? 'Copied. Paste it into any AI chat' : 'It wouldn’t copy'; }, { class: 'plain', 'data-key': 'copy-check' });
@@ -128,10 +129,3 @@ function answer(p, t, old) {
   return h('section', { class: 'verdict' }, (old || t.look.on !== state.now()) && h('p', { class: 'hint' }, `From ${t.look.on === state.now() ? 'earlier today' : day(t.look.on)}${old ? ', before you wrote more' : ''}.`), answerLines(a, t, use), !t.look.whole && h('p', { class: 'hint' }, 'It broke off here.'),
     a.answer !== 'help' && h('p', { class: 'hint' }, 'That’s an AI’s opinion. It only knows what you wrote here, and it can be wrong.'));
 }
-const openSent = () => sheet({ title: 'What’s sent?', body: () => [
-  h('p', { class: 'reading' }, 'Nothing, until you tap “Ask AI if it’s enough.” Then only this:'),
-  h('ul', { class: 'dots' }, ['The project’s name, and what done looks like', 'This task, what would be enough, and its note', 'What you wrote down for it, the newest 8,000 letters', 'The names of the tasks right before and after it', 'The AI’s last answer about it'].map(x => h('li', {}, x))),
-  h('p', { class: 'reading gap' }, 'It goes to this app’s own server, and from there to Claude, an AI made by Anthropic.'),
-  h('p', { class: 'reading gap' }, 'This app doesn’t keep any of it. It only counts the checks, with a scrambled code of your internet connection that changes every day.'),
-  h('p', { class: 'reading gap' }, 'Anthropic keeps it for 30 days, or longer if its safety checks flag something, and says it won’t train an AI on it without permission. ', link('Read that on Anthropic’s page', 'https://platform.claude.com/docs/en/manage-claude/api-and-data-retention'), '.'),
-  h('p', { class: 'reading gap' }, h('b', {}, 'So leave out anything private,'), ' like a password or somebody’s health.')] });

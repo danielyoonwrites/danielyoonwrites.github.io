@@ -1,9 +1,9 @@
 // The four ways of working: what each one is and what it fits, the step of a new project where somebody picks one, and three questions for
 // whoever isn't sure. The tasks and their dates stay the same in all of them. What each one is comes from terms.js, with its source.
 
-import { h, button, rich, sheet, closeAll } from './ui.js?v=8';
-import { termById } from './terms.js?v=8';
-import { openWord, openLesson } from './learn.js?v=8';
+import { h, button, rich, sheet, closeAll } from './ui.js?v=9';
+import { termById } from './terms.js?v=9';
+import { openWord, openLesson } from './learn.js?v=9';
 
 // view: what the plan looks like. fits: what somebody may be trying to do. like: this app's own examples.
 export const WAYS = {
