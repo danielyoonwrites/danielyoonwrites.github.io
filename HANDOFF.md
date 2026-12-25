@@ -40,7 +40,7 @@ This repository is public. Keep personal details out of this file.
 
 To merge: Photo Filters (item 7). Everything else is a check or a question. Item 2 has a date.
 
-1. Assistant to the Project Manager (the project planner): merge pull request 199, then write down what he did on a real task and ask the AI if it's enough (`project-planner/PROGRESS.md`, "Waiting on Dan"). It's on the website, and its look stays ("It's good!").
+1. Assistant to the Project Manager (the project planner): it's live (pull request 199, merged December 24, 2026); next he writes down what he did on a real task and asks the AI if it's enough (`project-planner/PROGRESS.md`, "Waiting on Dan"). It's on the website, and its look stays ("It's good!").
 2. Living in the Word's AI key works (seen in the live app December 22, 2026) and runs out January 11, 2027. On January 5 a reminder comes to his phone, with every step (`living-in-the-word/PROGRESS.md`, "Waiting on Dan," item 7).
 3. Living in the Word, after that: three example sets from his phone, and the older checks for pull requests 119, 120, 126, 127, 128, 130, 132, 133, 134 and 136, and 77, 93 and 95. Every step is in `living-in-the-word/PROGRESS.md` ("Waiting on Dan").
 4. Idea board: the Projects page on his phone, the dots on his computer, photos on his phone. Every step is in `idea-board/PROGRESS.md` (its item 1 still starts with merging pull request 124, already done).
