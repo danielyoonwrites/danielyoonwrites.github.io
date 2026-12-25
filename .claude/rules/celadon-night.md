@@ -28,7 +28,8 @@ Layout
 - A project's one line always shows whole. Only a post's opening lines stop after 3 lines with "…".
 - Home's last section, "Try a different look" (December 21, 2026): white, quieter than the sections above it (a smaller heading, one muted line), with three small pictures side by side, each with rounded corners (12 pixels), a thin edge and the soft shadow, and its name under it. On a computer the words sit on the left and the pictures on the right. The themes themselves (`themes/`) have their own looks and are not part of this design.
 - The footer is the same dark band: the name, Substack, GitHub, Email, and the copyright line.
-- No logo image: "Daniel Yoon" is the only mark (a browser-tab icon is still an open question for Dan).
+- No logo image on the pages: "Daniel Yoon" is the only mark there. The browser tab has an icon (since December 23, 2026): a mint "D" in Fraunces (600) on night, `images/icon-96.png`, and `images/icon-180.png` for a phone's home screen. Home, Writing, Projects and the three themes link both.
+- The picture that comes with a shared link is `images/link-preview.png` (1200 by 630): his name and the line above it on Home, on night. It has words only, so it never goes out of date and needs no photo credit. When that line on Home changes, make it again.
 - Pages stay short on a phone: screenshots are short (5 by 2) there, tabs and fold-outs stay.
 
 Screenshots

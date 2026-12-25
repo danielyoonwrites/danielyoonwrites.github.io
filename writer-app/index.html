@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover">
+<!-- The page may load only its own files, and may send nothing to anyone (connect-src 'none'). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Writer app: a typewriter that keeps every draft</title>
+<meta name="description" content="Write a novel, a document or a diary on a page that crosses words out instead of erasing them, and compare any two drafts.">
+<meta name="theme-color" content="#F3A898" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2B1613" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preload" href="fonts/courier-prime-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="images/cover-red.webp" as="image" type="image/webp" media="(prefers-color-scheme: light)">
+<link rel="preload" href="images/cover-red-night.webp" as="image" type="image/webp" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="style.css?v=3d96ff29">
+</head>
+<body>
+<div id="stage" hidden>
+  <header id="top">
+    <a href="#/" id="up"><span id="where"></span></a>
+    <a href="#/" id="days">All days</a>
+    <a href="#/" id="notes">Notes</a>
+    <a href="#/" id="drafts"><span id="draftno">Drafts</span></a>
+    <a href="#/" id="more">More</a>
+  </header>
+  <p id="trouble" class="notice" role="alert" hidden>Couldn’t save just now. Copy your words before you close this. <button id="copyall">Copy this page</button></p>
+  <main id="desk">
+    <div id="paper">
+      <input id="title" aria-label="Title" maxlength="200" autocomplete="off" enterkeyhint="done">
+      <p id="date" hidden></p>
+      <div id="editor"></div>
+    </div>
+  </main>
+  <div id="ghost" role="dialog" aria-label="What you tapped" hidden></div>
+  <footer id="foot">
+    <div id="roller" aria-hidden="true"><div id="ruler"><i id="pointer"></i></div></div>
+    <div id="strip">
+      <button id="undo">Undo</button><button id="redo">Redo</button>
+      <span id="today"></span>
+      <button id="marks" aria-pressed="true">Hide marks</button>
+    </div>
+  </footer>
+</div>
+<p id="nosave" class="notice" role="alert" hidden>This browser won’t let the app save, so it can’t keep your words here. Open this page in Chrome or Safari, outside a private window.</p>
+<p id="blocked" class="notice" role="alert" hidden>The writer app is also open in another tab, and that one is in the way. Close it, and this one opens by itself.</p>
+<section id="panel" aria-labelledby="heading" hidden></section>
+<div id="toast" role="status" hidden></div>
+<div id="elsewhere" role="alertdialog" aria-label="Open in another tab" hidden><div><h2>You’re writing in another tab</h2><p>This one stopped so the two don’t save over each other. Everything typed here is saved.</p><button id="here" class="main">Write here instead</button></div></div>
+<noscript><p class="notice">This app needs JavaScript to keep your drafts.</p></noscript>
+<script type="module" src="app.js?v=2c7b82da"></script>
+</body>
+</html>

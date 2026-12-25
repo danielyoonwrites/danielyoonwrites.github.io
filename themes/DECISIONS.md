@@ -98,3 +98,25 @@ Dan saw screenshots before the pull request. These are Claude's, and he can chan
 - Its name is the longest so far. Under its picture in the Dark room it broke into a long line and a single word, so names there now break into two lines of about the same length, and so do the small labels (`text-wrap: balance` in `dark.html`). Loud and Painting needed nothing.
 - `content.js?v=7`.
 - Not checked: a real Android phone, the KakaoTalk in-app browser, Safari, an iPhone.
+
+### December 23, 2026: the kind of work he likes, in every theme (pull request 195)
+- Decision: Home's new, smaller paragraph about the kind of work he likes is in each theme too, one sentence at a time, right after his opening (`work` in `content.js`), so the themes still hold what Home holds.
+- Loud's boxes were colored for three sentences. More are fine now: the colors repeat, so two in a row are never the same (checked with seven).
+- Each theme links the site's new tab icon. `content.js?v=8`.
+- Checked: `node themes/tests/check.mjs`, 280 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
+
+### December 23, 2026: the new opening (pull request 196)
+- Decision: every theme shows Home's new opening, three sentences again. The paragraph about the kind of work he likes is gone, and so is `work` in `content.js` (`?v=9`). It replaces the entry above; Loud's repeating colors and the tab icon stay.
+- Checked: `node themes/tests/check.mjs`, 255 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
+
+### December 23, 2026: the opening is one sentence (pull request 197)
+- Decision: every theme shows Home's new opening, one sentence, Dan's own words (`content.js?v=10`). It replaces the entry above.
+- Checked: `node themes/tests/check.mjs`, 243 passed, 0 failed, and all three in pictures at 360 and 1280 pixels wide. Not checked: a real phone, Safari.
+
+### December 23, 2026: Loud says the opening in six boxes (pull request 198)
+- Dan, after pull request 197 went live: "ok this looks better on the main page, the painting page, and the dark room. but not in LOUD. not sure how we should fix that." Loud's Hello screen was built for a stack of boxes, one to a sentence, so one sentence left one small box on an empty screen.
+- Decision: shown two on the real page, he chose A ("let's do A"): the sentence, word for word, cut into six slanted boxes that step down the screen. "mental health," "and family life," and "simple apps" are big; the words between them are small.
+- Turned down: B, the whole sentence in one giant box with those words highlighted. It read more like a poster than a game's menu, and on a small phone it broke "family life" and "simple apps" across two lines.
+- How it's made: the pieces are `shout` in `content.js` (`?v=11`), and the page draws them as one paragraph, so a screen reader hears one sentence. The saved check compares the joined pieces with Home. The colors that repeated for any number of sentences (pull request 195) are gone with the old boxes.
+- Found on the way: the first size check looked only at the screen's edges, and missed a box cut off by the list that holds it ("write about" without its "I" on a computer). The saved check looks at both now.
+- Checked (December 23, 2026, on Dan's Mac, in Chrome without a window): `node themes/tests/check.mjs`, 246 passed, 0 failed; Loud's Hello in pictures at ten sizes, from 320 by 568 to 1920 by 1080, with a phone turned sideways, and while the boxes slam in. Not checked: a real phone, Safari.

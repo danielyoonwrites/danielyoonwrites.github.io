@@ -10,12 +10,22 @@ window.SITE = {
   name: 'Daniel Yoon',
   kicker: 'Writer · I build apps with AI · Southern California',
 
-  /* Dan's opening, one sentence at a time. Joined with spaces, it is the
-     paragraph on Home, word for word. */
+  /* Dan's opening, one sentence at a time (just one since December 23, 2026).
+     Joined with spaces, it is the paragraph on Home, word for word. */
   intro: [
-    'Korean American dad.',
-    'Professional overthinker, amateur life-enjoyer, tired parent.',
-    'I write about mental health, and I build apps with AI to help with everyday things, for me and for people I know.'
+    'I write about mental health and family life, and I build simple apps for everyday problems.'
+  ],
+
+  /* The same opening for Loud, cut into boxes. "big" ones are the words to shout.
+     Joined with spaces, the pieces must be the opening above, word for word
+     (the check compares them): when the opening changes, cut it again here. */
+  shout: [
+    { words: 'I write about' },
+    { words: 'mental health', big: true },
+    { words: 'and family life,', big: true },
+    { words: 'and I build' },
+    { words: 'simple apps', big: true },
+    { words: 'for everyday problems.' }
   ],
 
   writingNote: 'From The Shy Korean, my newsletter on Substack.',
@@ -24,7 +34,7 @@ window.SITE = {
       tag: 'Most read',
       title: 'Relearning wonder',
       url: 'https://thingsdandoes.substack.com/p/relearning-wonder',
-      opening: 'Recently while my wife was putting balm on our daughter’s face, our daughter was fixated with the lid from the container. She stared at it from multiple angles, flipped it upside down, grabbed it in many different ways, and would not give it back: she was captivated.'
+      opening: 'Recently, while my wife was applying balm to our daughter’s face, our daughter became fascinated with the lid of the container. She turned it over, examined it from different angles, tried holding it in different ways, and refused to give it back. She was captivated.'
     },
     {
       tag: '',

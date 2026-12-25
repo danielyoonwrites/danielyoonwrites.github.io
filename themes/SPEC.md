@@ -17,7 +17,7 @@ For a few hours that day each look also held the About page, at his ask ("the ab
 The same things as Home, from `content.js`:
 
 - His name and the line above it.
-- His opening, as three sentences. Joined together they are Home's paragraph, word for word.
+- His opening, one sentence at a time (just one since December 23, 2026): Home's words, exactly.
 - "Writing": the line under it, and Home's three posts (tag, title, opening lines, "Read on Substack").
 - "Projects": Home's three projects (label, name, one line, its link, its screenshot), and the credit for a photo in a screenshot when it needs one, the same line as on Home.
 - The way back to the regular site.
@@ -36,7 +36,7 @@ Each theme goes in the order of his own sentence: who he is, then "I write…" (
 
 ## Loud (`loud.html`), from Dan's "persona style screens"
 
-A menu that shouts: slanted slabs, heavy capitals (Anton), hard cuts and wipes between screens, in black, off-white, lime and pink. Screens: the menu, Hello, Writing and Projects. Each screen has its own address (`loud.html#projects`), so the phone's Back button (<) steps back to the menu. A strip of small words ("Pick one") runs along the bottom of the menu, right across the screen. Arrow keys move through the menu. On the menu the corner link reads "Regular site"; on the inner screens "Back" takes its place. The photo credit comes last in the list of projects, black on the lime, because each card there is one big link and can't hold others; on a very small phone it scrolls with the cards. Its look is its own, not a copy of any game's. Less motion: no wipes.
+A menu that shouts: slanted slabs, heavy capitals (Anton), hard cuts and wipes between screens, in black, off-white, lime and pink. Screens: the menu, Hello, Writing and Projects. Each screen has its own address (`loud.html#projects`), so the phone's Back button (<) steps back to the menu. Hello is his opening cut into slanted boxes that step down the screen and slam in one after another: the words to shout ("mental health," "and family life," and "simple apps") are big, the ones between them small. Joined, the boxes are Home's sentence, word for word (`shout` in `content.js`). A strip of small words ("Pick one") runs along the bottom of the menu, right across the screen. Arrow keys move through the menu. On the menu the corner link reads "Regular site"; on the inner screens "Back" takes its place. The photo credit comes last in the list of projects, black on the lime, because each card there is one big link and can't hold others; on a very small phone it scrolls with the cards. Its look is its own, not a copy of any game's. Less motion: no wipes.
 
 ## Painting (`painting.html`)
 

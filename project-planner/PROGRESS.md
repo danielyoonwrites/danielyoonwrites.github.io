@@ -16,10 +16,18 @@ A planner and a trainer in one, in the folder `project-planner`. Live at https:/
 - **Not checked**: what real people make of its card; what a draft costs (Dan's own page shows it); the new dates on a real phone, and how fast a big plan is there; Safari and Firefox; the KakaoTalk in-app browser; a screen reader; how a phone opens the calendar file; the copied request in a real ChatGPT, Gemini or Claude app.
 
 ## Waiting on Dan
-Nothing. If he likes, two short checks of the new dates on his phone, in pull request 181 under "How to check it." Claude did both on the live page on December 22, 2026, in a test browser.
+One question at a time, before anything is drawn or built:
+1. A real moment: which task was he on, what would he have written down, and what did he want to know? Asked December 24, 2026. His answer is also the first test for the AI. What the project is about stays out of these notes: the repository is public.
+2. Then the limits. Every look the AI takes costs money, like a draft, so how many a day for him and for visitors is his decision.
+
+If he likes, two short checks of the new dates on his phone, in pull request 181 under "How to check it."
 
 ## Next step
-None is chosen: the planner is finished for now. Later ideas are in `SPEC.md`, "Left for later." What nobody has tried yet is a real person who sees the card without having heard of the app: do they know what it does?
+Write down what you're doing on each task, and let an AI look at it. Dan, December 24, 2026, after using the app: "I think, at least when I use it, I need more functionality. Like for each step, I should be able to record it in the app, like what I'm doing when it asks me to do a task, and maybe AI could help me see if that is good, if I need to do more, if that is what I should be doing etc"
+
+What the app has now (checked in the code that day): a task has one "Notes" box, but it's inside "More" on the task's own sheet, and nothing leads there when you tap "Start" or "Done." The AI never sees it: it gets the project's name, what done looks like, the dates, the names of the tasks, and what's typed in the draft's box (`js/ask.js`, `about`). It can write a list, and that's all it can do.
+
+Other ideas are in `SPEC.md`, "Left for later."
 
 ## How to run and check it
 - See it: from the repository folder, `python3 -m http.server 8123`, then http://127.0.0.1:8123/project-planner/. The server answers only the real website, so the AI button can't be tried there; the checks play the server's part.
