@@ -163,13 +163,24 @@ export function cleanAll(raw = {}) {
   };
 }
 
+// The second version (v: 2) didn't know what somebody wrote about working on a task, and leaves it out when it saves. A tab that's been open since then
+// is still that version. So what was written is kept a second time, where that version doesn't look, and comes back once it has saved over it.
+const WROTE = `${KEY}:wrote`, KEPT = ['doneWhen', 'log', 'look'];
+const written = projects => Object.fromEntries(projects.flatMap(p => p.tasks).filter(t => KEPT.some(k => t[k])).map(t => [t.id, Object.fromEntries(KEPT.filter(k => t[k]).map(k => [k, t[k]]))]));
+function keepTwice(db) { try { localStorage.setItem(WROTE, JSON.stringify(written(db.projects))); } catch { try { localStorage.removeItem(WROTE); } catch { /* it doesn't matter then */ } } }
+function bringBackWritten(raw) {
+  let was = null; try { was = JSON.parse(localStorage.getItem(WROTE)); } catch { /* there's none */ } if (!was) return raw;
+  return { ...raw, projects: items(raw.projects).map(p => ({ ...p, tasks: items(p.tasks).map(t => KEPT.some(k => t[k]) ? t : { ...t, ...was[t.id] }) })) };
+}
+
 export function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* nothing saved, or it can't be read */ }
-  return cleanAll(raw && typeof raw === 'object' ? raw : {});
+  return cleanAll(!raw || typeof raw !== 'object' ? {} : raw.v === 2 ? bringBackWritten(raw) : raw);
 }
 export function save(db) {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 2, ...db })); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, ...db })); } catch { return false; }
+  keepTwice(db); return true;
 }
 export const isMine = event => event.key === KEY || event.key === null;
 

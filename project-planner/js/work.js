@@ -111,10 +111,14 @@ const draw = (pid, id) => { if (isOpen(pid, id)) open.s.draw(); };
 const show = () => { const box = open.s.box; if (!document.activeElement?.matches('textarea')) box.querySelector('.verdict, .ask-ai')?.scrollIntoView({ block: 'start' }); };          // at once: a slow slide would stop halfway when the sheet is drawn again
 
 // ---------- Its answer ----------
-const SAYS = { enough: 'It’s enough', almost: 'Almost', not: 'Not yet', unsure: 'Can’t tell yet', other: 'This looks like another task' };
-export const lastWord = t => { const a = t.look && readCheck(t.look.text); return a ? SAYS[a.answer] : ''; };
+const SAYS = { enough: 'It’s enough', almost: 'Almost', not: 'Not yet', unsure: 'Can’t tell yet', other: 'This looks like another task', help: 'Please talk to somebody now' };
+export const lastWord = t => { const a = t.look && readCheck(t.look.text); return a && a.answer !== 'help' ? SAYS[a.answer] : ''; };
 const list = (title, lines) => lines.length > 0 && [h('h4', {}, title), h('ul', { class: 'dots' }, lines.map(x => h('li', {}, x)))];
+// 988 and its hours: https://www.usa.gov/features/the-988-lifeline-and-other-mental-health-services (opened December 25, 2026). It says “call,” not “text.”
+const call = n => link(n, `tel:${n}`);
+const helpLines = a => [h('h3', {}, SAYS.help), a.why && h('p', {}, a.why), h('p', { class: 'reading gap' }, 'In the United States, call ', call('988'), ', day or night. If a life is in danger right now, call ', call('911'), '.'), h('p', { class: 'reading gap' }, 'Anywhere else, call your local emergency number.')];
 function answerLines(a, t, use) {
+  if (a?.answer === 'help') return helpLines(a);
   return a && [h('h3', { class: `says ${a.answer}` }, SAYS[a.answer]), a.why && h('p', {}, a.why), list('Do this next', a.missing), list('What’s good', a.good), a.fits && [h('h4', {}, 'Is it the right work?'), h('p', {}, a.fits)], list('Check this yourself', a.check),
     a.doneWhen && !t.doneWhen?.trim() && [h('h4', {}, 'What would be enough'), h('p', {}, a.doneWhen), use && button('Use this', () => use(a.doneWhen), { class: 'small', 'data-key': 'use-done-when' })]];
 }
@@ -122,7 +126,7 @@ function answer(p, t, old) {
   const a = readCheck(t.look.text); if (!a) return null;
   const use = words => { open?.save(); open?.mine.delete('done-when'); state.write(p.id, t.id, x => { const next = { ...x, doneWhen: words }; return { doneWhen: words, ...(!old && { look: { ...x.look, of: markOf(next) } }) }; }); draw(p.id, t.id); };
   return h('section', { class: 'verdict' }, (old || t.look.on !== state.now()) && h('p', { class: 'hint' }, `From ${t.look.on === state.now() ? 'earlier today' : day(t.look.on)}${old ? ', before you wrote more' : ''}.`), answerLines(a, t, use), !t.look.whole && h('p', { class: 'hint' }, 'It broke off here.'),
-    h('p', { class: 'hint' }, 'That’s an AI’s opinion. It only knows what you wrote here, and it can be wrong.'));
+    a.answer !== 'help' && h('p', { class: 'hint' }, 'That’s an AI’s opinion. It only knows what you wrote here, and it can be wrong.'));
 }
 const openSent = () => sheet({ title: 'What’s sent?', body: () => [
   h('p', { class: 'reading' }, 'Nothing, until you tap “Ask AI if it’s enough.” Then only this:'),

@@ -17,7 +17,7 @@ export function forCheck(p, t) {
 }
 
 // ---------- Its answer ----------
-const ANSWERS = [['enough', /^enough\b/], ['almost', /^almost\b/], ['not', /^not (yet|enough)\b/], ['unsure', /^can(['’]?t|not) tell\b/], ['other', /^another task\b/]];
+const ANSWERS = [['enough', /^enough\b/], ['almost', /^almost\b/], ['not', /^not (yet|enough)\b/], ['unsure', /^can(['’]?t|not) tell\b/], ['other', /^another task\b/], ['help', /^get help\b/]];          // help: somebody wrote that they're in danger
 const MOST = { good: 2, missing: 3, check: 2 };
 // Gives back { answer, why, good: [], missing: [], fits, check: [], doneWhen }, or null as long as there's no answer in it that the app knows.
 export function readCheck(text) {
