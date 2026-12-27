@@ -1,5 +1,5 @@
 // Hands-on parts for getting started: choosing an app, a practice chat, and six first jobs.
-import { h, fill, rich, button, tell } from '../dom.js?v=1';
+import { h, fill, rich, button, calm } from '../dom.js?v=1';
 import { icon } from '../draw.js?v=1';
 import { store } from '../store.js?v=1';
 import { take } from './basic.js?v=1';
@@ -67,6 +67,7 @@ export function rehearse(spec, ctx = {}) {
     if (what !== now.tap) { say(`${DOES[what]} ${now.look}`, now.ask); return; }
     at++;
     draw();
+    chat.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); // it grows as you go
     if (what === 'old') ask.focus({ preventScroll: true }); // the button that was pressed is gone
   };
   const top = h('div', { class: 'chat-top' }, button(icon('menu'), () => press('menu'), { 'aria-label': 'Your chats' }), h('span', null, 'Practice chat'), button('New chat', () => press('new')));
@@ -79,18 +80,19 @@ export function rehearse(spec, ctx = {}) {
     count.textContent = now ? `${at + 1} of ${STEPS.length}` : 'Done';
     fill(body, at === 4
       ? [h('p', { class: 'label' }, 'Your chats'), button(GOLDFISH, () => press('old'), { class: 'slip chat-old' })]
-      : turns.length ? turns.map(([you, it]) => [h('div', { class: 'bubble you' }, h('span', { class: 'who' }, 'You'), h('p', null, you)), h('div', { class: 'bubble it' }, h('span', { class: 'who' }, 'Practice answer'), h('p', null, it))])
+      : turns.length ? turns.map(([you, it]) => [h('p', { class: 'bubble you' }, h('span', { class: 'who' }, 'You: '), you), h('p', { class: 'bubble it' }, h('span', { class: 'who' }, 'Practice answer: '), it)])
         : at === 3 ? h('p', { class: 'chat-empty' }, 'A new chat') : null);
     text.textContent = TURNS[at]?.[0] || '';
     text.hidden = !text.textContent;
     more.hidden = Boolean(now);
     if (now) { say(now.said, now.ask); fill(end); return; }
-    say('Whatever you choose there goes along with your message, so that it can see it too.', 'That’s all of it. The real ones look a little different, and put these buttons in other places.');
+    say('Photos and files go along with your message, so that it can see them too.', 'That’s all of it. The real ones look a little different, and put these buttons in other places.');
     fill(end, button('Do it again', () => { at = 0; draw(); ask.focus({ preventScroll: true }); }, { class: 'quiet' }));
     ctx.done?.();
   }
+  const chat = h('div', { class: 'chat-window', role: 'group', 'aria-label': 'A practice chat' }, top, body, foot);
   draw();
-  return h('div', { class: 'rehearse' }, count, ask, h('div', { class: 'chat-window', role: 'group', 'aria-label': 'A practice chat' }, top, body, foot),
+  return h('div', { class: 'rehearse' }, count, ask, chat,
     h('p', { class: 'count' }, 'Nothing you tap in here leaves this page.'), end);
 }
 

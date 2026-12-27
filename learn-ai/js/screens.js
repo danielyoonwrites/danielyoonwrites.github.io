@@ -45,7 +45,7 @@ export function learn() {
     ? h('section', { class: 'hero first' },
       h('div', null, h1('Learn what AI really is, and how to use it well'),
         h('p', null, 'You don’t need any experience. This small machine has read two books. Tap a word, and it guesses again.')),
-      WIDGETS.machine({ start: 'The White', first: FIRST, rows: 5, tools: ['restart'] }),
+      WIDGETS.machine({ start: 'The White', first: FIRST, rows: 4, tools: ['restart'] }),
       h('div', { class: 'row' }, link(lessonHref(LESSONS[0]), 'Start the first lesson', 'main')),
       h('p', null, 'Want to use AI today? Start with ', link(lessonHref(lesson('first-chat')), 'your first chat'), '.'))
     : next

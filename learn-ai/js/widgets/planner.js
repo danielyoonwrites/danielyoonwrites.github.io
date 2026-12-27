@@ -115,7 +115,7 @@ export function makePlan(a) {
 
   p.where = act === 'write'
     ? { none: 'In the chat app you use now. Save the instructions, so that you don’t have to paste them each time.', few: 'In the chat app you use now. Look for a place that keeps instructions and files together. It’s often called a project.', lots: 'Try the chat app you use now first. Look for a place that keeps instructions and files together, often called a project. If your pages don’t fit there, it takes somebody who builds.', live: 'In the chat app you use now, with web search on, or with the app that has the facts connected to it.' }[a.facts]
-    : reply ? 'Test it by yourself first, in the chat app you use now. To let other people ask it things, somebody has to build a page for it.'
+    : reply ? 'Test it by yourself first, in the chat app you use now. For other people to ask it things, it usually needs a page of its own, and somebody to build that.'
       : 'Look in your chat app’s settings, under “connectors” or “connected apps.” If the one you need isn’t there, it takes somebody who builds.';
 
   p.test.push('A question that you already know the answer to', 'The same question in very different words');

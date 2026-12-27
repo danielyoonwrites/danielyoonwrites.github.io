@@ -22,7 +22,7 @@ Anyone with no experience: no code, no math, no AI account needed to start. It's
 ## What a person can do at the end
 
 1. Say in their own words what a language model is, and why it makes things up.
-2. Ask it for something and get what they needed, with fewer tries.
+2. Open an AI app, ask it for something, and get what they needed, with fewer tries.
 3. Decide what to hand over, what to check, and what to keep to themselves.
 4. Look at any AI setup and name its parts, and choose the simplest setup that does a job.
 
@@ -35,9 +35,9 @@ Whether it really does that for anyone is untested. Nobody but Claude and its he
 
 Every idea in AI architecture is one of two things: a way to put something on the desk (instructions, files, looked-up pages, memory, tool results), or something done with the words that come out (shown to you, carried out as an order, passed to another desk, checked). The app says plainly that nobody is sitting at the desk, and always gives the real term too.
 
-## The lessons (34)
+## The lessons (36)
 
-Each lesson is three to seven short screens. The person does something first, then the idea gets its name. Nearly every lesson has a question near the end. The last screen has one sentence to keep, one thing to try for real (most of them in the AI chat they already use), the new words, a "Go deeper" fold-out, and "Where this comes from," with the sources' own words.
+Each lesson is three to seven short screens. The person does something first, then the idea gets its name. Nearly every lesson has a question near the end. The last screen has one sentence to keep, one thing to try for real, the new words, a "Go deeper" fold-out, and "Where this comes from," with the sources' own words.
 
 **Part 1. What it is**
 1. One word, then the next (the word machine, on two books)
@@ -51,44 +51,52 @@ Each lesson is three to seven short screens. The person does something first, th
 9. Is it thinking? (what's known, what's argued about)
 
 **Part 2. Asking well**
-10. Only what's on the desk
-11. Say what done looks like
-12. Show it one
-13. Give it a way out
-14. The first answer is a draft
-15. Magic words
-16. Build one, and test it
+10. Your first chat (which app, a practice chat to tap through, two habits)
+11. Only what's on the desk
+12. What to keep off the desk
+13. Say what done looks like
+14. Show it one
+15. Give it a way out
+16. The first answer is a draft
+17. Magic words
+18. Build one, and test it
 
 **Part 3. Using it well**
-17. What to hand over
-18. Check what matters
-19. It likes to agree with you
-20. What to keep off the desk
-21. Keep your own skill
-22. It's still yours
+19. What it's good for (jobs you can check at a glance, six requests to copy)
+20. What to hand over
+21. Check what matters
+22. It likes to agree with you
+23. Keep your own skill
+24. It's still yours
 
 **Part 4. Setting it up** (AI architecture)
-23. The model is one part
-24. How big is the desk?
-25. Standing instructions
-26. Give it your papers
-27. Give it hands
-28. Let it run
-29. Fixed path or open road
-30. One desk or many
-31. Signs and locks
-32. Try it before you trust it
-33. What it costs
-34. Draw your own
+25. The model is one part
+26. How big is the desk?
+27. Standing instructions
+28. Give it your papers
+29. Give it hands
+30. Let it run
+31. Fixed path or open road
+32. One desk or many
+33. Signs and locks
+34. Try it before you trust it
+35. What it costs
+36. Draw your own (the setup planner, with a guess first)
 
-Lessons can be opened in any order. Nothing is locked, and Next works before the hands-on part is done.
+Lessons can be opened in any order. Nothing is locked, and Next works before the hands-on part is done. In these notes, call a lesson by its title: the numbers change when one is added.
+
+## From the lesson to the real thing
+
+- The app has no AI in it, so a lot of the learning happens in the chat app the person already has, or picks in "Your first chat." Nearly every lesson ends with a request to copy, a button that opens that app (or the way to "Your first chat," if they haven't picked one), and one thing to look for in the answer.
+- A request that needs something of the person's own says to leave out names, numbers and anything a stranger shouldn't read. "What to keep off the desk" comes early, because most of those requests come after it.
+- "Your first chat" names ChatGPT, Claude and Gemini, in the order of the alphabet, as three of the big ones. It doesn't rank them. It gives what a beginner needs to be safe: the web address, the maker's name to look for in the phone's store, the age it's for, and whether it may show ads. All of that is from the stores' and the makers' own pages.
 
 ## The other tabs
 
-- **Practice**: five questions at a time, from the lessons the person has done (or from anywhere, before the first one). The ones missed come first, then the ones never asked, then the ones it's time to see again.
+- **Practice**: five questions at a time, from the lessons the person has done (or from anywhere, before the first one). The ones missed come first, then the ones never asked, then the ones it's time to see again. Nearly every lesson has a question about a case that the lesson didn't use.
 - **Tools** (six): the word machine, the piece counter, the request builder, standing instructions, the setup planner, and the cost calculator.
 - **Words**: every term in a plain sentence or two, with the lesson that shows it.
-- **About**: what's real and what isn't, what's saved and a button that erases it, every source, and thanks.
+- **About**: who made it and with which AI, what's real and what isn't, what's saved and a button that erases it, every source, and thanks.
 
 ## The machines are real
 
@@ -98,11 +106,19 @@ Nothing on screen is faked to look like AI.
 - The tiny network really learns, on the phone, from American town names.
 - The word meanings and the search by meaning use real, public word vectors (GloVe).
 - The planner is a set of rules from the lessons, not an AI.
-- The example answers from an AI chat are written for the lessons, and the app says so. One chat is real and comes from a study (lesson 19).
+- An example answer that was written for a lesson is labeled "An AI might write." One chat is real: "It likes to agree with you" shows it word for word as a study printed it, and says so.
+- The practice chat in "Your first chat" is a drawing, and says so.
+
+## The setup planner
+
+- Seven questions: the job, what it needs to know, what happens to the answer, what the steps look like, what happens if it's wrong, who uses it, and three warning signs.
+- The plan: the simplest setup that could work, as a drawing; the reasons, each with its lesson; the locks; where to start; what to test it with; and what to add later, only if a test fails.
+- Its shapes come from "Fixed path or open road": one good request, one after another, sort first, side by side, or an agent. In the lesson, a guess at the shape comes first, and the plan compares it.
+- What it holds to for every mix of answers (`tests/machines-test.mjs` goes through all 5,760): where someone could be hurt, a person decides. What can't be undone waits for a yes. An answer that goes straight to the person who asked comes with the name of someone to call, and the setup is given only what everyone who asks may see. When strangers' words, something private and a way out come together, the plan says to stop and take one away.
 
 ## What it leaves out, and why
 
-- **No live AI.** It stays free and private, with no key and no account. The person practices in the AI chat they already use, with requests they can copy.
+- **No live AI.** It stays free and private, with no key and no account.
 - **No accounts, no server, no tracking.** Progress is saved in the browser.
 - **No streaks, points or badges.**
 - **No certificate.**
@@ -110,7 +126,7 @@ Nothing on screen is faked to look like AI.
 
 ## Accuracy
 
-Every fact in a lesson has a source that was opened, and a quotation from it. `tests/check-quotes.mjs` opens every page again and compares each quotation with it, word for word; it checks the prices in lesson 33 too. Where experts disagree, the lesson says so. Findings from one study say which study, when, and on whom.
+Every fact in a lesson has a source that was opened, and a quotation from it. `tests/check-quotes.mjs` opens every page again and compares each quotation with it, word for word; it checks the prices in "What it costs" too. Where experts disagree, the lesson says so. Findings from one study say which study, when, and on whom. Where only a study's summary could be read, its source line says so.
 
 A quotation that matches only shows that the words are there. Whether the lesson says the right thing about them takes a reader, so a new lesson, or a changed fact, gets a fresh helper that reads the claim beside its source.
 
@@ -124,6 +140,7 @@ A quotation that matches only shows that the words are there. Whether the lesson
 - A button starts with a verb and says what it does.
 - Questions are fair: three answers, one right, a reason with each, and nothing given away by length. Being wrong is never scolded.
 - Every term in Words is said in the lesson it points to.
+- A request to copy that asks for something of the person's own is marked `own`, so that the line about private things comes with it.
 
 ## The look: a pencil
 

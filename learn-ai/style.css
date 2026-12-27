@@ -242,20 +242,24 @@ button.guess-row:hover .w { text-decoration: underline; text-decoration-thicknes
 /* ---- Getting started ---- */
 .apps .choice strong { font-size: 1.1875rem; }
 .apps .choice span { display: block; color: var(--slip-soft); font-size: 1rem; }
-.guide { min-height: 6.25rem; }
+.guide { min-height: 5rem; }
 .guide > * + * { margin-top: 4px; }
-.chat-window { max-width: 30rem; border: 2px solid var(--desk-ink); border-radius: 10px; }
+.chat-window { max-width: 30rem; scroll-margin: 200px 0 84px; border: 2px solid var(--desk-ink); border-radius: 10px; }
 .chat-top, .chat-box > div { display: flex; align-items: center; justify-content: space-between; }
 .chat-top { border-bottom: 2px solid var(--desk-ink); }
 .chat-top button, .chat-box button { display: grid; place-items: center; min-width: 52px; min-height: 48px; padding: 6px 14px; border: 0; background: none; font-weight: 600; }
-.chat-body { min-height: 16.5rem; padding: 14px 16px; }
+.chat-body { min-height: 11.5rem; padding: 12px; }
+.chat-body .bubble { padding: 8px 12px; }
+.chat-body .bubble.you { margin-left: 2.25rem; }
+.chat-body .bubble.it { padding-inline: 4px; }
+.chat-body .bubble + .bubble { margin-top: 8px; }
+.chat-body .who { display: inline; }
 .chat-body .label + .slip { margin-top: 8px; }
 .chat-old { min-height: 52px; }
-.chat-empty { padding-top: 6.5rem; color: var(--desk-soft); font-size: 1.25rem; text-align: center; }
+.chat-empty { padding-top: 4rem; color: var(--desk-soft); font-size: 1.25rem; text-align: center; }
 .chat-box { margin: 0 10px 10px; padding: 4px; border-radius: 6px; background: var(--slip); color: var(--slip-ink); }
 .chat-text { padding: 10px 12px 2px; }
-.chat-more { padding: 6px 12px; border-bottom: 1px solid var(--slip-line); }
-.chat-more li { padding: 7px 0; }
+.chat-more { display: flex; gap: 24px; padding: 10px 12px; border-bottom: 1px solid var(--slip-line); }
 .chat-box .chat-send { border-radius: 4px; background: var(--slip-ink); color: var(--slip); }
 .job:empty { display: none; }
 .take > * + *, .job > * + * { margin-top: 14px; }
