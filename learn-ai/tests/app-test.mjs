@@ -51,7 +51,7 @@ async function tryLesson(page, l) {
       if (process.env.SAY) console.log(`\n== ${name} (${got.kind})\n${got.seen.map((x) => `   ${x}`).join('\n')}`);
     }
     is(`${name} fits the width`, await sideways(page), 0);
-    if (shots) pics.push(await page.screenshot({ fullPage: true, animations: 'disabled' }));
+    if (shots) pics.push(await page.screenshot({ fullPage: true, animations: 'disabled', path: `${shots}/${l.id}-${at}-${got.kind}.png` }));
     await page.evaluate(() => document.querySelector('.steps .main, .steps .second').click());
     await page.waitForFunction((n) => document.querySelector('.bar .n')?.textContent.startsWith(`${n} of`), at + 1);
   }

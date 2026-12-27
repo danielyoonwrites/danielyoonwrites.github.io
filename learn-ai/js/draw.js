@@ -19,7 +19,7 @@ export const MAPS = {
   side: { tall: 150, boxes: { a: ['Money', 104, 6, 92], b: ['Dates', 104, 57, 92], c: ['Ways out', 104, 108, 92], z: ['One report', 232, 57, 86], s: ['Contract', 2, 57, 74, 'paper'] }, lines: [['s', 'a'], ['s', 'b'], ['s', 'c'], ['a', 'z'], ['b', 'z'], ['c', 'z']] },
   lead: { tall: 150, boxes: { s: ['The lead', 2, 57, 78], a: ['Helper', 112, 6, 84, 'maybe'], b: ['Helper', 112, 57, 84, 'maybe'], c: ['Helper', 112, 108, 84, 'maybe'], z: ['The lead', 238, 57, 80] }, lines: [['s', 'a'], ['s', 'b'], ['s', 'c'], ['a', 'z'], ['b', 'z'], ['c', 'z']] },
   loop: { tall: 112, boxes: { a: ['Writer', 2, 38, 84], b: ['Checker', 134, 38, 84], c: ['Done', 254, 38, 64, 'paper'] }, lines: [['a', 'b', 'over'], ['b', 'a', 'under', 'not yet'], ['b', 'c']] },
-  agent: { tall: 112, boxes: { a: ['Model', 2, 38, 84], b: ['The world', 134, 38, 92, 'paper'], c: ['Done', 258, 38, 60, 'paper'] }, lines: [['a', 'b', 'over', 'acts'], ['b', 'a', 'under', 'sees what happened'], ['a', 'c', 'far', '']] },
+  agent: { tall: 128, boxes: { a: ['Model', 2, 54, 84], b: ['The world', 134, 54, 92, 'paper'], c: ['Done', 258, 54, 60, 'paper'] }, lines: [['a', 'b', 'over', 'acts'], ['b', 'a', 'under', 'sees what happened'], ['a', 'c', 'far', '']] },
 };
 export function arrangement(id, words) {
   const m = MAPS[id];
@@ -28,7 +28,7 @@ export function arrangement(id, words) {
     const a = mid(from), b = mid(to);
     if (how === 'over') return `M${a.cx + 14},${a.y} C${a.cx + 26},${a.y - 26} ${b.cx - 26},${b.y - 26} ${b.cx - 10},${b.y - 3}`;
     if (how === 'under') return `M${a.cx - 14},${a.y + HIGH} C${a.cx - 26},${a.y + HIGH + 26} ${b.cx + 26},${b.y + HIGH + 26} ${b.cx + 10},${b.y + HIGH + 3}`;
-    if (how === 'far') return `M${a.cx - 18},${a.y} C${a.cx},${a.y - 48} ${b.cx - 30},${b.y - 48} ${b.cx},${b.y - 3}`;
+    if (how === 'far') return `M${a.cx - 18},${a.y} C${a.cx},${a.y - 68} ${b.cx - 30},${b.y - 68} ${b.cx},${b.y - 3}`;
     const x = a.r, X = b.x - 4;
     return a.cy === b.cy ? `M${x},${a.cy} L${X},${b.cy}` : `M${x},${a.cy} C${x + 18},${a.cy} ${X - 20},${b.cy} ${X},${b.cy}`;
   };

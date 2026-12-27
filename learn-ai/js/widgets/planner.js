@@ -2,6 +2,7 @@
 import { h, fill, rich, button, copy } from '../dom.js?v=1';
 import { arrangement, setup } from '../draw.js?v=1';
 import { store } from '../store.js?v=1';
+import { lesson } from '../lessons/index.js?v=1';
 
 const SIX = [
   { id: 'chain', name: 'One after another', what: 'Each step uses the one before it, and you can check in between.', like: 'Write an outline. Check that it covers the three main points. Then write the talk from it.', when: 'the steps are always the same.', alt: 'Outline leads to a check, and the check leads to writing it.' },
@@ -133,7 +134,7 @@ export function planner(spec, ctx = {}) {
     fill(box, h('p', { class: 'count' }, p.job || 'Your job'), h('h3', { class: 'huge small', tabindex: '-1' }, p.name),
       p.three && h('p', { class: 'because bad' }, h('span', { class: 'mark no' }, 'Stop here first'), ' ', p.locks[0]),
       setup(p),
-      h('h4', null, 'Why this one'), h('ul', null, p.why.map(([t]) => h('li', null, t))),
+      h('h4', null, 'Why this one'), h('ul', null, p.why.map(([t, id]) => h('li', null, t, ' ', h('a', { href: `#/lesson/${id}/1` }, `Lesson ${lesson(id).n}`)))),
       h('h4', null, 'Locks'), list(p.three ? p.locks.slice(1).length ? p.locks.slice(1) : ['See the warning above.'] : p.locks),
       h('h4', null, 'Test it with'), list(p.test),
       h('h4', null, 'Add later, only if a test fails'), list(p.later.map((x) => x[0].toUpperCase() + x.slice(1))),

@@ -182,7 +182,7 @@ export const PART1 = [
       { title: 'Now do that thousands of times', say: ['Each round is 32 guesses and one nudge. Let it practice, and watch the towns it makes up.'],
         do: { kind: 'train' } },
       { title: 'Nobody told it the rules', say: ['It found out by itself that towns can end in “ville,” “ton” and “burg.” No teacher marked its work. The answer was always the next letter, already sitting there in the list.', 'That’s why a large model can learn from so much text: the text is its own answer key.'],
-        do: { kind: 'bars', rows: [ { label: 'This network, on your phone', value: 0.6, shown: '4,649 numbers' }, { label: 'GPT-3, in 2020', value: 100, shown: '175 billion numbers' } ], note: 'The top bar is drawn far too long. At this scale you couldn’t see it: GPT-3 has about 38 million times as many numbers.' } },
+        do: { kind: 'bars', rows: [ { label: 'The network in this lesson', value: 0.6, shown: '4,649 numbers' }, { label: 'GPT-3, in 2020', value: 100, shown: '175 billion numbers' } ], note: 'The top bar is drawn far too long. At this scale you couldn’t see it: GPT-3 has about 38 million times as many numbers.' } },
       { title: 'Then the numbers are frozen', say: ['When training ends, the numbers stop changing. The model you chat with isn’t learning from you as you type.', 'It also knows nothing that happened after its training text was gathered. That date is called its **knowledge cutoff**.'],
         do: { kind: 'sort', ask: 'Would a model know this from its training?', bins: [{ id: 'yes', label: 'Likely' }, { id: 'no', label: 'No' }], items: [
           { text: 'How to boil an egg', bin: 'yes', because: 'It has been written down thousands of times.' },

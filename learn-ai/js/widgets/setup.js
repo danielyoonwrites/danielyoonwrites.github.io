@@ -283,8 +283,8 @@ export function testpick(spec, ctx = {}) {
 
 // ---- Lesson 33: what it costs ----
 export const PRICES = { // dollars for a million pieces: what it reads, what it writes. Seen December 27, 2026.
-  small: { name: 'The smallest model', in: 0.10, out: 0.50 },
-  large: { name: 'The largest model', in: 8, out: 40 },
+  small: { name: 'Smallest model', in: 0.10, out: 0.50 },
+  large: { name: 'Largest model', in: 8, out: 40 },
 };
 export const PER_WORD = 1.5; // pieces for each English word, roughly
 export const costOf = (p, times, read, write) => (times * PER_WORD * (read * p.in + write * p.out)) / 1e6;

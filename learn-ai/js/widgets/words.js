@@ -162,7 +162,7 @@ export function pieces(spec, ctx = {}) {
     let ids = Boolean(spec.numbers);
     const out = h('div', { class: 'pieces', 'aria-live': 'polite' });
     const count = h('p', { class: 'huge small' });
-    const input = h('textarea', { id: 'cut-this', rows: spec.rows || 2, spellcheck: 'false', autocapitalize: 'off', oninput: () => { draw(); ctx.done?.(); } });
+    const input = h('textarea', { id: 'cut-this', rows: spec.rows || 2, placeholder: spec.hint, spellcheck: 'false', autocapitalize: 'off', oninput: () => { draw(); ctx.done?.(); } });
     input.value = spec.start || '';
     const draw = () => {
       const got = cutUp(list, input.value);

@@ -176,7 +176,7 @@ export function practice() {
 // ---- Tools ----
 const TOOLS = [
   { id: 'words', name: 'The word machine', line: 'Give it a start, turn the dial, and see why it says what it says.', from: 'next-word', make: () => WIDGETS.machine({ start: 'Alice said', tools: ['write', 'why', 'back', 'dial', 'type'], rows: 6 }) },
-  { id: 'pieces', name: 'The piece counter', line: 'See your own text the way a model does, and how many pieces it takes.', from: 'pieces', make: () => WIDGETS.pieces({ rows: 5, start: 'Paste your own text here.', label: 'Your text' }) },
+  { id: 'pieces', name: 'The piece counter', line: 'See your own text the way a model does, and how many pieces it takes.', from: 'pieces', make: () => WIDGETS.pieces({ rows: 5, hint: 'Paste or type something here', label: 'Your text' }) },
   { id: 'request', name: 'Write a request', line: 'Five boxes make one good request, ready to copy.', from: 'build-one', make: () => WIDGETS.request({}) },
   { id: 'standing', name: 'Standing instructions', line: 'Three boxes to fill in once, and paste into your AI app’s settings.', from: 'standing', make: () => WIDGETS.standing({}) },
   { id: 'plan', name: 'Plan a setup', line: 'Answer seven questions, and get the simplest setup that could do your job.', from: 'draw', make: () => WIDGETS.planner({}) },
@@ -231,7 +231,7 @@ export function about(redraw) {
     h('p', { class: 'lead' }, `${NAME} teaches what a language model is, how to ask it for things, when to trust it, and how the systems built around it fit together.`),
     h('p', null, 'Made by ', link('../', 'Daniel Yoon'), ', with AI. It’s free, and there’s nothing to sign up for.'),
     h('h2', null, 'What’s real, and what isn’t'),
-    h('p', null, 'The machines in the lessons are real, and they run on your phone. The word machine counts the words in two books. The little network really learns. The piece counter uses the list of pieces that OpenAI publishes for some of its models.'),
+    h('p', null, 'The machines in the lessons are real, and they run in your browser. The word machine counts the words in two books. The little network really learns. The piece counter uses the list of pieces that OpenAI publishes for some of its models.'),
     h('p', null, 'No AI company’s model runs in this app. The chats in the lessons were written for them, except where a lesson says that a chat is real.'),
     h('h2', null, 'What it knows about you'),
     h('p', null, 'Nothing leaves your browser. There are no accounts, no ads and no tracking. Your progress and what you type are saved on this device only, so another phone won’t have them.'),

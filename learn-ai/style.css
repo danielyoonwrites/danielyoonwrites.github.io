@@ -157,6 +157,7 @@ textarea { display: block; resize: vertical; }
 .text dl > div:first-child { border-top: 0; }
 .text dt { font-size: 1.125rem; font-weight: 650; }
 .here { margin: 0 -12px; padding-inline: 12px !important; background: var(--desk); color: var(--desk-ink); }
+.here dt { color: var(--says); }
 
 /* ---- Shared by the hands-on parts ---- */
 .stack > * + * { margin-top: 14px; }
