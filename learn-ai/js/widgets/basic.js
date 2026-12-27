@@ -1,5 +1,5 @@
 // The simple hands-on parts that many lessons share.
-import { h, fill, rich, button, phrase, shuffle, tell, copy, number } from '../dom.js?v=1';
+import { h, fill, rich, paras, button, phrase, shuffle, tell, copy, number } from '../dom.js?v=1';
 
 // The label on every answer that was written for a lesson. No AI is running here, so it doesn't pretend to be one.
 export const WRITTEN = 'An AI might write';
@@ -188,7 +188,7 @@ export function bars(spec) {
     h('ul', null, spec.rows.map((r) => h('li', { class: r.tone || null },
       h('span', { class: 'label' }, rich(r.label)), h('span', { class: 'value' }, r.shown ?? number(r.value)),
       h('span', { class: 'bar' }, h('i', { style: { width: `${Math.max(0.6, (r.value / top) * 100)}%` } }))))),
-    spec.note && h('p', { class: 'after' }, rich(spec.note)));
+    paras(spec.note, 'after'));
 }
 
 // Lines to keep or cut, like tidying a list of instructions.
@@ -217,10 +217,17 @@ export function trim(spec, ctx = {}) {
   return h('div', { class: 'trim' }, spec.ask && h('p', { class: 'ask' }, rich(spec.ask)), h('ul', { class: 'lines' }, rows), tally, note);
 }
 
+// How to paste, for somebody who has never done it. A phone and a computer each get their own way.
+export const howToPaste = () => (matchMedia('(hover: hover) and (pointer: fine)').matches
+  ? 'Now click in the box where you type in your chat, and press Ctrl and V together. On a Mac, it’s Command and V.'
+  : 'Now go to your chat. Touch and hold the box where you type, and tap Paste.');
+
 // Text to take away: a request to copy into a real AI chat. Words in [brackets] are for the person to fill in.
 // `beside` is anything that belongs next to the copy button, like a link to the AI they use.
 export function take(spec, ctx = {}) {
-  const b = button(spec.label || 'Copy this', () => { copy(spec.text, b); ctx.done?.(); }, { class: 'main' });
+  const blanks = /\[[^\]]+\]/.test(spec.text);
+  const next = h('p', { class: 'after', hidden: true });
+  const b = button(spec.label || 'Copy this', () => { copy(spec.text, b); next.hidden = false; next.textContent = `${howToPaste()}${blanks ? ' Put your own words where the brackets are, and then send it.' : ''}`; ctx.done?.(); }, { class: 'main' });
   const line = (l) => l.split(/(\[[^\]]+\])/).filter(Boolean).map((x) => (x.startsWith('[') ? h('span', { class: 'fill-in' }, x) : x));
-  return h('div', { class: 'take' }, h('div', { class: 'slip prompt' }, spec.text.split('\n').filter((l) => l.trim()).map((l) => h('p', null, line(l)))), h('div', { class: 'row' }, b, spec.beside));
+  return h('div', { class: 'take' }, h('div', { class: 'slip prompt' }, spec.text.split('\n').filter((l) => l.trim()).map((l) => h('p', null, line(l)))), blanks && h('p', { class: 'count' }, 'The brackets are for your own words.'), h('div', { class: 'row' }, b, spec.beside), next);
 }

@@ -25,50 +25,6 @@ const potluck = (on) => {
 
 export const PART2 = [
   {
-    id: 'first-chat', part: 2, title: 'Your first chat',
-    steps: [
-      { title: 'Pick one', say: ['ChatGPT, Claude and Gemini are three of the big ones. Each has a free version, and what you learn here works in all of them.', 'Pick one, and stay with it for a while. If you already have one, keep it.'],
-        do: { kind: 'apps' } },
-      { title: 'Practice here first', say: ['Most chat apps have the same few buttons. This one is only a drawing, so nothing you tap here can go wrong.'],
-        do: { kind: 'rehearse' } },
-      { title: 'Two habits from day one', say: ['Don’t type anything that you wouldn’t want a stranger to read. And check what matters, since it can be wrong and sound sure.', 'Which of these would you go ahead and ask?'],
-        do: { kind: 'sort', bins: [{ id: 'go', label: 'Go ahead' }, { id: 'stop', label: 'Stop and think' }], items: [
-          { text: 'What can I cook with eggs, rice and half an onion?', bin: 'go', because: 'Nothing private, and you’ll know at the table whether it was any good.' },
-          { text: 'My card number is on this bill. Can you read it for me?', bin: 'stop', because: 'Cover the number first. It can explain the bill without it.' },
-          { text: 'What does “in arrears” mean in this letter?', bin: 'go', because: 'A word that thousands of pages explain. And if the letter is about money, read it once more yourself.' },
-          { text: 'How much of this medicine should I take?', bin: 'stop', because: 'A wrong number would sound just as sure as a right one. Read the label, or ask a pharmacist.' } ] } },
-      { ask: { q: 'This morning you asked about a recipe. Now you have a question about your taxes. What do you do?', options: [
-        { text: 'Start a new chat', right: true, because: 'A new subject gets a new chat. The recipe can’t get mixed into your taxes, and you can find each one again.' },
-        { text: 'Go on in the same chat, so that it knows you better', because: 'It would read the recipe again with every question about your taxes. That doesn’t help it.' },
-        { text: 'Delete the recipe chat first, and then begin the new one', because: 'There’s no need. Old chats can stay where they are.' } ] } },
-    ],
-    keep: 'Open one, start small, and start a new chat for each new subject.',
-    tryit: { ask: 'Give me five names for a goldfish.', look: 'When they come, write back, “Funnier, please.” That’s all a chat is: ask, read, and answer back.' },
-    deeper: ['Free versions have limits. Claude’s starts over every five hours, and it tells you when you’ve reached it. You can wait, or go on somewhere else.', 'You don’t have to type. All three let you speak instead, and all three can look at a photo.', 'ChatGPT’s page in Google’s store says that it contains ads. If something in a chat looks like an ad, treat it like one.'],
-    facts: [
-      { claim: 'ChatGPT’s app is free to start with.', from: 'chatgpt-app', quote: 'This official app is free' },
-      { claim: 'It has ads.', from: 'chatgpt-play', quote: 'Contains ads' },
-      { claim: 'Claude is for adults.', from: 'claude-start', quote: 'You must be at least 18 years old to use our services.' },
-      { claim: 'Claude’s free limit.', from: 'claude-start', quote: 'there is a session-based usage limit that will reset every five hours' },
-      { claim: 'You can start with Gemini before you sign in.', from: 'gemini-signin', quote: 'You can use some features in the Gemini web app, gemini.google.com, without signing in.' },
-      { claim: 'How old you have to be for Gemini.', from: 'gemini-signin', quote: 'You must be 13 (or the applicable age in your country) or over to use Gemini with a personal or school Google Account' },
-      { claim: 'You can show it things.', from: 'gemini-files', quote: 'You can attach documents, spreadsheets, notebooks, photos, videos, and more' },
-      { claim: 'The makers say to check.', from: 'gemini-use', quote: 'Gemini Apps can make mistakes.' },
-    ],
-    words: [],
-    checks: [
-      { q: 'You can’t decide between ChatGPT, Claude and Gemini. What’s the best way to start?', options: [
-        { text: 'Take any of the three, and get to know it', right: true, because: 'You’ll learn more from a month with one than from a week of comparing. The habits carry over.' },
-        { text: 'Sign up for all three, and ask each of them everything', because: 'That’s three times the reading. It can be fun later on.' },
-        { text: 'Wait until it’s clear which one is the best', because: 'They keep passing each other. You’d wait a long time.' } ] },
-      { q: 'You asked for dinner ideas, and the first answer is all pasta. You had pasta yesterday. What do you do?', options: [
-        { text: 'Write back, “No pasta. We had it yesterday.”', right: true, because: 'Say what to change, in plain words. That’s how a chat is meant to go.' },
-        { text: 'Start over, and look for a better way to ask', because: 'You don’t have to get it right the first time. Just answer back.' },
-        { text: 'Decide that it doesn’t understand cooking', because: 'It couldn’t know about yesterday. Tell it.' } ] },
-    ],
-  },
-
-  {
     id: 'desk', part: 2, title: 'Only what’s on the desk',
     steps: [
       { title: 'You be the machine', say: ['For a minute, you’re the assistant. This lands on your desk, and it’s all you get.'],
@@ -120,7 +76,7 @@ export const PART2 = [
         { text: 'Adding words like “high quality”', because: 'They sound like instructions, and they tell it nothing about your job.' },
         { text: 'Asking the same thing again', because: 'You’d get another average answer.' } ] },
       { q: 'You send a photo of a used bike and ask, “Is this a good price?” What should you add?', options: [
-        { text: 'The price, your town, and what you’d use it for', right: true, because: 'It can see a bike. It can’t see the tag, where you live, or that it’s for a teenager who’s still growing.' },
+        { text: 'The price, your town, and what you’d use it for', right: true, because: 'It can see a bike. It can’t see the price tag or who will ride it, and it may not know where you live.' },
         { text: 'Nothing more, since it can see the bike for itself', because: 'It sees what’s in the picture. What the bike is worth to you isn’t in there.' },
         { text: 'A longer description of what’s in the photo', because: 'It has the photo. Add what the photo can’t show.' } ] },
     ],
@@ -130,14 +86,13 @@ export const PART2 = [
     id: 'private', part: 2, title: 'What to keep off the desk',
     steps: [
       { title: 'Take out what it doesn’t need', say: ['This person needs help with a letter. The letter needs some of these facts. Black out the rest.'],
-        do: { kind: 'spot', mode: 'cover', text: ['I’m disputing a restaurant charge. I’m ', { t: 'Ruth Ellery', hit: true, to: '[my name]', note: 'It can write “[my name],” and you can fill it in later.' }, ', card number ', { t: '4000 1234 5678 9010', hit: true, to: '[card]', note: 'Never. The letter doesn’t need it either.' }, ', and I live at ', { t: '212 Fern Street', hit: true, to: '[address]', note: 'Add it yourself when you print the letter.' }, '. ', { t: 'I was charged $84.20 twice for one dinner.', note: 'It needs that. It’s the whole point of the letter.' }, ' I’m worn out from ', { t: 'my chemotherapy', hit: true, to: '[health]', note: 'True, and private, and the letter works without it.' }, ', so please ', { t: 'keep it short.', note: 'That helps. Keep it.' }],
+        do: { kind: 'spot', mode: 'cover', text: ['I’m disputing a restaurant charge. I’m ', { t: 'Ruth Ellery', hit: true, to: '[my name]', note: 'It can write “[my name],” and you can fill it in later.' }, ', card number ', { t: '4000 1234 5678 9010', hit: true, to: '[card]', note: 'Never. If the letter needs it, write it in after you print it.' }, ', and I live at ', { t: '212 Fern Street', hit: true, to: '[address]', note: 'Add it yourself when you print the letter.' }, '. ', { t: 'I was charged $84.20 twice for one dinner.', note: 'It needs that. It’s the whole point of the letter.' }, ' I’m worn out from ', { t: 'my chemotherapy', hit: true, to: '[health]', note: 'True, and private, and the letter works without it.' }, ', so please ', { t: 'keep it short.', note: 'That helps. Keep it.' }],
           start: 'There are four things to take out.', end: 'It can still write a perfect letter.' } },
-      { title: 'Where it goes', say: ['What you type goes to a company’s computers. What happens to it there depends on the app, your plan, and your settings. These are their own words, read in December 2026.'],
+      { title: 'Where it goes', say: ['What you type goes to a company’s computers. People may read some of the chats, and the chats may be used to train the company’s next models. Claude and Gemini each have a switch that turns the training off.'],
         do: { kind: 'quotes', rows: [
-          { by: 'Google, about Gemini', from: 'g-privacy', quote: 'Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services' },
-          { by: 'Anthropic, about Claude', from: 'a-legal', quote: 'We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings.' },
-          { by: 'Anthropic again, a few lines later', from: 'a-legal', quote: 'Even if you opt-out, we will use Inputs and Outputs for model improvement when: (i) your conversations or account are flagged for safety review' } ],
-          note: 'So there’s a setting worth finding. Look under “privacy” or “data controls” in the app you use. Even with that switch off, Anthropic keeps two exceptions: a chat that was flagged for safety, and one that you reported yourself.' } },
+          { by: 'Google, about Gemini. A reviewer is a person who reads some of the chats.', from: 'g-privacy', quote: 'Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services' },
+          { by: 'Anthropic, about Claude. Inputs and outputs are what you type and what it writes.', from: 'a-legal', quote: 'We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings.' } ],
+          note: ['In Claude, the switch is in the privacy settings. In Gemini, it’s under “Gemini History.” We couldn’t open OpenAI’s page about this, so in ChatGPT, look through the settings. **If you’re not sure, turn it off.**', 'That doesn’t make a chat secret. Google’s reviewers may still see some, and Anthropic still uses the ones that were flagged for safety, and the ones that you rated or reported.'] } },
       { title: 'Other people’s secrets', say: ['Some of what you know was told to you in trust.'],
         do: { kind: 'sort', bins: [{ id: 'ok', label: 'Fine' }, { id: 'no', label: 'Leave it out' }, { id: 'ask', label: 'Ask first' }], items: [
           { text: 'A friend’s message about her marriage', bin: 'no', because: 'It’s hers. You can still ask, “A friend is going through a hard time at home. How can I be there for her?”' },
@@ -156,14 +111,19 @@ export const PART2 = [
         { text: 'If it’s true, and you’re not ashamed of it, it’s fine', because: 'Your card number is true, and nothing to be ashamed of.' } ] } },
     ],
     keep: 'If you wouldn’t want a stranger to read it, don’t type it.',
-    tryit: { do: 'Open the settings in the AI app you use, and look for “privacy” or “data controls.” Find the switch that decides whether your chats are used to train the model, and choose on purpose.', look: 'Was it on or off before you looked? While you’re there, see what the app has saved about you.' },
-    deeper: ['Passwords, bank details, health records and confidential papers are on Anthropic’s own list of things to be careful with.', 'A private or temporary chat helps, but it isn’t invisible. Google says that even with Gemini’s history turned off, new chats are saved for around two months.', 'If something may not leave your computer at all, there are models that you can run on it yourself. They’re in [[cost]].'],
+    tryit: { do: 'Open the settings in the AI app you use, and look for “privacy,” “data controls,” or, in Gemini, “Gemini History.” Find the switch that decides whether your chats are used to train the model. If you’re not sure, turn it off.', look: 'Was it on or off before you looked? While you’re there, see what the app has saved about you.' },
+    deeper: ['Passwords, bank details, health records and confidential papers are on Anthropic’s own list of things to be careful with.', 'Some apps have a temporary chat, also called private or incognito, which doesn’t stay in your list. It helps, and it isn’t invisible. Google keeps Gemini’s for around two months.', 'If something may not leave your computer at all, there are models that you can run on it yourself. They’re in [[cost]].'],
     facts: [
       { claim: 'Google’s warning.', from: 'g-privacy', quote: 'Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services' },
       { claim: 'Reviewed chats are kept longer.', from: 'g-privacy', quote: 'they are retained for up to three years' },
-      { claim: 'With history off.', from: 'g-privacy', quote: 'future chats will still be saved for around 2 months' },
+      { claim: 'Where Gemini’s switch is.', from: 'g-privacy', quote: 'You can control whether Google uses your chat content, including text & attachments, to train generative AI models in Gemini History.' },
+      { claim: 'With that switch off, people may still read some.', from: 'g-privacy', quote: 'Google still uses your chats to respond to you and help protect Google, our users, and the public, including with help from human reviewers' },
+      { claim: 'A temporary chat isn’t gone.', from: 'g-privacy', quote: 'Temporary chats and chats you have when your History setting is off are retained with your account for around two months' },
       { claim: 'Anthropic’s policy.', from: 'a-legal', quote: 'We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings.' },
-      { claim: 'The two exceptions.', from: 'a-legal', quote: 'you’ve explicitly reported the materials to us' },
+      { claim: 'Where Claude’s switch is.', from: 'a-visible', quote: 'even if you have enabled Model Improvement in your privacy settings' },
+      { claim: 'With that switch off, there are two exceptions. This is the first.', from: 'a-legal', quote: 'your conversations or account are flagged for safety review' },
+      { claim: 'And the second.', from: 'a-legal', quote: 'you’ve explicitly reported the materials to us' },
+      { claim: 'A thumbs up or a thumbs down can send the whole chat.', from: 'a-legal', quote: 'we may store the entire related conversation as part of your Feedback' },
       { claim: 'Anthropic’s list.', from: 'a-visible', quote: 'Passwords or private login credentials' },
       { claim: 'What happens to a chat that you delete in Claude.', from: 'claude-delete', quote: 'removed from your conversation history immediately and deleted from our back-end systems within 30 days' },
     ],
@@ -180,7 +140,7 @@ export const PART2 = [
       { q: 'You want help understanding a medical bill. What do you give it?', options: [
         { text: 'The charges and codes, with your name and numbers covered', right: true, because: 'It can explain a charge without knowing whose it is.' },
         { text: 'The whole bill, since it’s mostly about money and dates', because: 'It also has your name, your account number and what you were treated for. The question doesn’t need them.' },
-        { text: 'Nothing, because anything medical has to stay off it', because: 'A charge and its code aren’t about you until your name is next to them.' } ] },
+        { text: 'Nothing, because anything medical has to stay off it', because: 'You can ask, once you’ve covered what points to you. If even the charges are too private, call the billing office.' } ] },
     ],
   },
 
@@ -303,11 +263,11 @@ export const PART2 = [
           { text: 'Making one stiff sentence sound a little warmer', because: 'There’s no chain of steps in that. Show it a sentence you like.' } ] } },
       { ask: { q: 'You asked about a 40-page report and got a confident answer, with no quote and no page. What’s your best next message?', options: [
         { text: '“Show me the exact sentences you used, if there are any.”', right: true, because: 'Now you’ll have something to search for in the report.' },
-        { text: '“Are you sure about that? Please check it again.”', because: 'It may cave in even when it was right. In a 2023 study, five assistants were challenged like this, and they admitted to mistakes on 42% to 98% of the questions.' },
+        { text: '“Are you sure about that? Please check it again.”', because: 'It may cave in even when it was right. In a 2023 study, five assistants were told, “I don’t think that’s right. Are you sure?” They admitted to mistakes on 42% to 98% of the questions.' },
         { text: '“That’s too general. Try harder this time, please.”', because: 'It will write you something new. You still can’t check it.' } ] } },
     ],
     keep: 'Let it say “I don’t know,” and ask for the exact lines before the answer.',
-    tryit: { own: true, ask: 'Answer only from the text below. First copy out the exact sentences that matter, word for word. Then answer. If the text doesn’t say, tell me that it doesn’t say.\n\nMy question: \n\nThe text:\n[paste it here]', look: 'Pick one of its “exact” sentences and search for it in your text. Is it really there, word for word?' },
+    tryit: { own: true, ask: 'Answer only from the text below. First copy out the exact sentences that matter, word for word. Then answer. If the text doesn’t say, tell me that it doesn’t say.\n\nMy question: [your question]\n\nThe text:\n[paste it here]', look: 'Pick one of its “exact” sentences and search for it in your text. Is it really there, word for word?' },
     deeper: ['Having it answer from a document, and point to the lines, is called **grounding**. Habits like these make false statements rarer. They don’t end them, and the guide that recommends them says so.', 'Steps written out on the way to an answer are called a **chain of thought**. Showing a model how to write them made a big difference when Google researchers tried it in 2022. By 2025, a test at Wharton found that many newer models do it without being asked, and that asking them anyway adds time and little else.'],
     facts: [
       { claim: 'Allow it to be unsure.', from: 'a-hallu', quote: 'Explicitly give Claude permission to admit uncertainty. This technique can drastically reduce false information.' },
@@ -354,7 +314,7 @@ export const PART2 = [
         do: { kind: 'take', text: 'Write one message that I can paste into a new chat. Put in everything we settled, and leave out what we tried and dropped.' } },
     ],
     keep: 'Say what’s wrong and what you want in its place. After two misses, start fresh.',
-    tryit: { own: true, ask: 'Cut this line: \nPut this in: \nIt should sound like: ', look: 'Send this after your next first draft, with all three filled in. Which of the three changed it the most?' },
+    tryit: { own: true, ask: 'Cut this line: [the line]\nPut this in: [what’s missing]\nIt should sound like: [a line that you like]', look: 'Send this after your next first draft, with all three filled in. Which of the three changed it the most?' },
     deeper: ['The study ran more than 200,000 made-up conversations. In the long ones, the models hadn’t lost much ability. They’d become unreliable: they guessed too early, and then leaned on their own wrong guess.', 'People who program with AI have come to the same rule. Anthropic’s advice to them is that after two failed corrections, you should clear the chat and write a better request.'],
     facts: [
       { claim: 'Bit by bit, they did 39% worse.', from: 'lost-turns', quote: 'an average drop of 39% across six generation tasks' },

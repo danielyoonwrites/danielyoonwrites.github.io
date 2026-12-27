@@ -58,16 +58,60 @@ export const PART1 = [
   },
 
   {
+    id: 'first-chat', part: 1, title: 'Your first chat',
+    steps: [
+      { title: 'Pick one', say: ['ChatGPT, Claude and Gemini are three of the big ones. Each has a free version, and what you learn here works in all of them.', 'Pick one, and stay with it for a while. If you already have one, keep it.'],
+        do: { kind: 'apps' } },
+      { title: 'Practice here first', say: ['This chat is only a drawing, so nothing you tap here can go wrong. It has the same kinds of buttons as a real one.'],
+        do: { kind: 'rehearse' } },
+      { title: 'Two habits from day one', say: ['Don’t type anything that you wouldn’t want a stranger to read. And check what matters, since it can be wrong and sound sure.', 'Which of these would you go ahead and ask?'],
+        do: { kind: 'sort', bins: [{ id: 'go', label: 'Go ahead' }, { id: 'stop', label: 'Stop and think' }], items: [
+          { text: 'What can I cook with eggs, rice and half an onion?', bin: 'go', because: 'Nothing private, and you’ll know at the table whether it was any good.' },
+          { text: 'My card number is on this bill. Can you read it for me?', bin: 'stop', because: 'Cover the number first. It can explain the bill without it.' },
+          { text: 'What does “in arrears” mean in this letter?', bin: 'go', because: 'A word that thousands of pages explain. And if the letter is about money, read it once more yourself.' },
+          { text: 'How much of this medicine should I take?', bin: 'stop', because: 'A wrong number would sound just as sure as a right one. Read the label, or ask a pharmacist.' } ] } },
+      { ask: { q: 'This morning you asked about a recipe. Now you have a question about your taxes. What do you do?', options: [
+        { text: 'Start a new chat', right: true, because: 'A new subject gets a new chat. The recipe won’t be in the way, and you can find each one again.' },
+        { text: 'Go on in the same chat, so that it knows you better', because: 'It would read the recipe again with every question about your taxes. That doesn’t help it.' },
+        { text: 'Delete the recipe chat first, and then begin the new one', because: 'There’s no need. Old chats can stay where they are.' } ] } },
+    ],
+    keep: 'Open one, start small, and start a new chat for each new subject.',
+    tryit: { ask: 'Give me five names for a goldfish.', look: 'When they come, write back, “Funnier, please.” That’s all a chat is: ask, read, and answer back.' },
+    deeper: ['Free versions have limits. Claude’s starts over every five hours. If you reach it, you can wait, or go on somewhere else.', 'You don’t have to type. All three let you speak instead, and all three can look at a photo, though some of that works only after you’ve signed in.', 'ChatGPT’s page in Google’s store says that it contains ads. If something in a chat looks like an ad, treat it like one.', 'We couldn’t open OpenAI’s own help pages. What this lesson says about ChatGPT comes from its pages in the two stores. If you’re under 18, read its rules before you sign up.'],
+    facts: [
+      { claim: 'ChatGPT’s app is free to start with.', from: 'chatgpt-app', quote: 'This official app is free' },
+      { claim: 'It has ads.', from: 'chatgpt-play', quote: 'Contains ads' },
+      { claim: 'Claude is for adults.', from: 'claude-start', quote: 'You must be at least 18 years old to use our services.' },
+      { claim: 'Claude’s free limit.', from: 'claude-start', quote: 'there is a session-based usage limit that will reset every five hours' },
+      { claim: 'You can start with Gemini before you sign in.', from: 'gemini-signin', quote: 'You can use some features in the Gemini web app, gemini.google.com, without signing in.' },
+      { claim: 'How old you have to be for Gemini.', from: 'gemini-signin', quote: 'You must be 13 (or the applicable age in your country) or over to use Gemini with a personal or school Google Account' },
+      { claim: 'On an Android phone, its app takes the place of Google Assistant.', from: 'gemini-play', quote: 'it will replace your Google Assistant as the primary assistant on the phone' },
+      { claim: 'Sending it a file takes an account.', from: 'gemini-use', quote: 'Features like image generation, Gems, and file upload won’t be available.' },
+      { claim: 'You can show it things.', from: 'gemini-files', quote: 'You can attach documents, spreadsheets, notebooks, photos, videos, and more' },
+      { claim: 'The makers say to check.', from: 'gemini-use', quote: 'Gemini Apps can make mistakes.' },
+    ],
+    words: [],
+    checks: [
+      { q: 'You can’t decide between ChatGPT, Claude and Gemini. What’s the best way to start?', options: [
+        { text: 'Take any of the three, and get to know it', right: true, because: 'You ask all three in the same way, in plain words. So nothing is lost if you change your mind later.' },
+        { text: 'Sign up for all three, and ask each of them everything', because: 'That’s three times the reading. It can be fun later on.' },
+        { text: 'Wait until it’s clear which one is the best', because: 'It may never be clear. For a first chat, any of them will do.' } ] },
+      { q: 'You asked for dinner ideas, and the first answer is all pasta. You had pasta yesterday. What do you do?', options: [
+        { text: 'Write back, “No pasta. We had it yesterday.”', right: true, because: 'Say what to change, in plain words. That’s how a chat is meant to go.' },
+        { text: 'Start over, and look for a better way to ask', because: 'You don’t have to get it right the first time. Just answer back.' },
+        { text: 'Decide that it doesn’t understand cooking', because: 'It couldn’t know about yesterday. Tell it.' } ] },
+    ],
+  },
+
+  {
     id: 'pieces', part: 1, title: 'It reads in pieces',
     steps: [
       { title: 'Cut up a word', say: ['Before a model reads your message, a program cuts it into pieces called **tokens**. Short, common words stay whole. Longer or rarer ones get split.', 'This uses the real list that OpenAI publishes for GPT-4o and GPT-5. Type anything.'],
         do: { kind: 'pieces', start: 'The babysitter forgot the marshmallows again.', tries: ['strawberry', 'Hallelujah', 'supercalifragilisticexpialidocious', 'lol'] } },
       { title: 'It never sees the letters', say: ['Each piece has a number, and the number is all the model gets. You see the word “strawberry.” It sees 101830.', 'So counting the letter r in it is hard, the way it would be hard for you to count the strokes in a word you only heard. Some newer models get around it by spelling the word out first.'],
         do: { kind: 'pieces', start: 'How many r’s are in strawberry?', numbers: true, tries: ['How many r’s are in strawberry?', 's-t-r-a-w-b-e-r-r-y'] } },
-      { title: 'Some languages take more', say: ['Here’s the same question in three languages. Lists like this one fit English best, so Korean gets cut finer.', 'Companies that build with a model pay by the piece. So the same question costs them more in Korean, and takes up more of the model’s room.'],
+      { title: 'Some languages take more', say: ['Here’s the same question in three languages. Lists like this one fit English best, so Korean gets cut finer.', 'More pieces means more for the model to read, and less room for everything else.'],
         do: { kind: 'pieces', start: '도서관이 어디에 있어요?', tries: ['Where is the library?', '¿Dónde está la biblioteca?', '도서관이 어디에 있어요?'] } },
-      { title: 'How much is a page?', say: ['Prices and limits are counted in pieces, so it helps to have a feel for them.'],
-        do: { kind: 'guess', ask: 'A full page is about 500 English words. By Google’s rule of thumb, how many pieces is that?', min: 100, max: 2000, step: 50, start: 1000, unit: ' pieces', truth: 700, after: 'Google’s rule is that 100 pieces is about 60 to 80 English words, so 500 words comes to roughly 625 to 830 pieces. Every company cuts differently. On Claude’s newest list, it would be nearer 900.' } },
       { ask: { q: 'You ask an AI how many times the letter “s” appears in “possesses,” and it gets it wrong. What’s the likeliest reason?', options: [
         { text: 'It works with numbered pieces, not letters', right: true, because: 'The word arrives as one or two numbers. It has to have learned how a piece is spelled; it can’t just look.' },
         { text: 'It’s bad at counting, whatever it’s given to count', because: 'Counting is a weak spot, but it does better when each thing to count is its own piece. The trouble here is that the letters are hidden inside the pieces.' },
@@ -82,8 +126,7 @@ export const PART1 = [
       { claim: 'Why letters are hard for it.', from: 'gpt3', quote: 'solving these tasks requires character-level manipulations, whereas our BPE encoding operates on significant fractions of a word' },
       { claim: 'Some newer models get letters right by spelling the word out.', from: 'hallucinate', quote: 'the DeepSeek-R1 reasoning model reliably counts letters' },
       { claim: 'On GPT-4’s older list, the same text took 3 times as many pieces in Arabic as in English, and up to 15 times as many in Shan, a language of Myanmar.', from: 'petrov', quote: 'that difference can be as high as 15 times' },
-      { claim: 'About how many words 100 pieces is, by Google’s rule.', from: 'g-tokens', quote: '100 tokens is equal to about 60-80 English words' },
-      { claim: 'About how many words a million pieces is, on Claude’s newest list.', from: 'a-models', quote: '1M tokens is roughly 555k words' },
+      { claim: 'More pieces takes more time, and leaves less room.', from: 'petrov', quote: 'the processing time and latency, as well as the amount of content that can be provided as context to the models' },
     ],
     words: ['token', 'byte-pair encoding'],
     checks: [
@@ -91,10 +134,10 @@ export const PART1 = [
         { text: 'A number that stands for that piece', right: true, because: 'The text is cut into pieces, and each piece is swapped for its number in the list.' },
         { text: 'The seven letters, one by one', because: 'Letters are what you see. It gets a number for the whole piece.' },
         { text: 'A definition of the word, from a dictionary', because: 'There’s no dictionary step. What the word means to it comes later, from learned numbers.' } ] },
-      { q: 'Why might the same question cost more in Korean than in English?', options: [
-        { text: 'It’s cut into more pieces', right: true, because: 'Cost is counted in pieces, and lists like this one fit English best.' },
-        { text: 'Korean is a harder language', because: 'Neither language is harder for a machine in itself. The list of pieces just fits English better.' },
-        { text: 'The company charges extra for other languages', because: 'The price for each piece is usually the same. There are more pieces.' } ] },
+      { q: 'Why does the same question take more pieces in Korean than in English?', options: [
+        { text: 'The list of pieces fits English better', right: true, because: 'Common English words are on it whole. Korean ones are more often cut up.' },
+        { text: 'Korean is harder for a machine to learn', because: 'Neither language is harder in itself. The list of pieces just fits one of them better.' },
+        { text: 'Korean needs more letters to say the same thing', because: 'It needs fewer. “Where is the library?” is 21 characters long, and “도서관이 어디에 있어요?” is 13.' } ] },
       { q: 'You ask for a line to print on a mug, exactly 40 letters long. It comes back with 47. Why?', options: [
         { text: 'It doesn’t see letters as it writes', right: true, because: 'It writes in pieces, and a piece can be one letter or ten. Count them yourself, or ask for something shorter than you need.' },
         { text: 'It thought that a longer line would look better', because: 'It wasn’t a choice. It has no easy way to see how long the line is.' },
@@ -210,7 +253,7 @@ export const PART1 = [
       { ask: { q: 'You correct a mistake in a chat, and it thanks you. Next week you ask the same thing in a new chat. What should you expect?', options: [
         { text: 'It may well make the same mistake', right: true, because: 'Your correction was in that chat, not in its numbers. If the app has a memory feature, a note might carry over, but the model itself hasn’t changed.' },
         { text: 'It learned, so it will get it right', because: 'It sounded as if it learned. The numbers were frozen before you ever met.' },
-        { text: 'It will remember you and apologize', because: 'A new chat starts empty, unless the app saved a note about you.' } ] } },
+        { text: 'It will remember you and apologize', because: 'A new chat starts without the old one, unless the app saved a note about you.' } ] } },
     ],
     keep: 'Training is guess, check, nudge, over and over. Then the numbers are frozen.',
     tryit: { ask: 'What is your knowledge cutoff? Name three kinds of questions you’d be likely to get wrong because of it.', look: 'It can be unsure of its own date. The company’s page about the model is the place to check.' },
@@ -267,7 +310,7 @@ export const PART1 = [
         { text: 'Most of what it read on the internet is polite', because: 'If only. The politeness was added afterward.' } ] } },
     ],
     keep: 'People’s likes and dislikes turned it into a helper. That’s part of why it’s pleasant, and part of why it leans toward telling you what you’d like to hear.',
-    tryit: { own: true, ask: 'I’m going to give you an idea. Don’t tell me whether you like it. Tell me the two strongest reasons it could fail, and what I’d need to find out first.\n\nMy idea: ', look: 'Compare this with what you get when you just ask, “Is this a good idea?”' },
+    tryit: { own: true, ask: 'I’m going to give you an idea. Don’t tell me whether you like it. Tell me the two strongest reasons it could fail, and what I’d need to find out first.\n\nMy idea: [your idea]', look: 'Compare this with what you get when you just ask, “Is this a good idea?”' },
     deeper: ['The second training is often called **reinforcement learning from human feedback**, or RLHF. For a well-known paper in 2022, 40 people were hired to write and rate the answers.', 'There’s a newer way as well. For problems with a clear right answer, like math and programming, a model can be trained on whether it got the answer right, and nobody’s taste comes into it.'],
     facts: [
       { claim: 'Without the second training, models aren’t good at answering.', from: 'a-glossary', quote: 'These pretrained models are not inherently good at answering questions or following instructions' },
@@ -331,13 +374,14 @@ export const PART1 = [
     ],
     keep: 'It can sound just as sure when it’s making things up. Smooth isn’t true.',
     tryit: { ask: 'Tell me five facts about the town of [a small town you know well].', look: 'You’re the expert here. Mark each one true, false or half true. Then ask how sure it is of each, and see whether that matches your marks.' },
-    deeper: ['The researchers’ point is about arithmetic. Some facts, like the birthday of a private person, have no pattern to learn: you’ve either seen it or you haven’t. A model that has to say something will then be wrong at least some of the time, however good it is.', 'Giving it a search tool helps a lot, and it doesn’t cure it. In 2024, legal research tools that did look things up still gave a wrong answer, or a source that didn’t back it up, between 17% and 33% of the time.', 'Newer models are trained to hold back more. When Anthropic’s researchers looked inside one of theirs, they found that its starting point was not to answer, and that recognizing a name could switch that off. If it knew the name and nothing else, it might make something up.'],
+    deeper: ['The researchers’ point is about arithmetic. Some facts, like the birthday of a private person, have no pattern to learn: you’ve either seen it or you haven’t. A model that has to say something will then be wrong at least some of the time, however good it is.', 'Giving it a search tool helps a lot, and it doesn’t cure it. In 2024, legal research tools that did look things up still gave a wrong answer, or a source that didn’t back it up, between 17% and 33% of the time.', 'Companies do train against it. Anthropic says that its own training for this works fairly well, and not perfectly. When its researchers looked inside one of its models, they found that the starting point was not to answer, and that recognizing a name could switch that off. If it knew the name and nothing else, it might make something up.'],
     facts: [
       { claim: 'They sometimes guess when they’re unsure, like students.', from: 'hallucinate', quote: 'Like students facing hard exam questions, large language models sometimes guess when uncertain, producing plausible yet incorrect statements instead of admitting uncertainty.' },
       { claim: 'Tests reward guessing.', from: 'nature', quote: 'accuracy systematically reward guessing over admitting uncertainty' },
       { claim: 'Asked about court cases, they made things up more than half the time.', from: 'legal', quote: 'we show that LLMs hallucinate at least 58% of the time' },
       { claim: 'Tools that looked things up still did it.', from: 'legaltools', quote: 'each hallucinate between 17% and 33% of the time' },
       { claim: 'What that study counted as making things up.', from: 'legaltools', quote: 'A response is considered hallucinated if it is either incorrect or misgrounded.' },
+      { claim: 'How well Anthropic’s training against it works, in its own words.', from: 'tracing', quote: 'relatively successful (though imperfect) anti-hallucination training' },
       { claim: 'Recognizing a name can switch off its caution.', from: 'tracing', quote: 'such misfires can occur when Claude recognizes a name but doesn’t know anything else about that person' },
     ],
     words: ['hallucination', 'benchmark'],
@@ -352,7 +396,7 @@ export const PART1 = [
         { text: 'They tie, since neither one knows', because: 'Over enough questions, some guesses land.' } ] },
       { q: 'You ask for the phone number of a small restaurant in your town. It gives you one, with no link. Where did the number come from?', options: [
         { text: 'It wrote something shaped like a phone number', right: true, because: 'With no page to show for it, that’s the safest guess. It may still ring somebody, and it may not be the restaurant.' },
-        { text: 'It found the number on the restaurant’s own page', because: 'If it had searched, there would usually be a link to show you. Ask where it got the number.' },
+        { text: 'It found the number on the restaurant’s own page', because: 'If it had searched, there would usually be a link to show you. Look at the restaurant’s own page.' },
         { text: 'It remembers the number from its training', because: 'For a famous place, it might. A small one’s number went by once, or never.' } ] },
     ],
   },
@@ -397,7 +441,7 @@ export const PART1 = [
       { q: 'You ask the same question in three new chats and get the same answer each time. What does that prove?', options: [
         { text: 'It’s a good sign, not a proof', right: true, because: 'A mistake that’s common in what it read will come out the same every time.' },
         { text: 'The answer is right, or it would wobble', because: 'It could be wrong the same way three times.' },
-        { text: 'It remembered your question', because: 'New chats start empty, unless the app has a memory feature.' } ] },
+        { text: 'It remembered your question', because: 'A new chat starts without the old ones, unless the app has a memory feature.' } ] },
       { q: 'You ask for your great-grandfather’s middle name in three new chats, and you get three names. What do you have?', options: [
         { text: 'Three guesses, and a reason to look elsewhere', right: true, because: 'It never read about him, so it wrote names that fit. Ask your family, or look for the papers.' },
         { text: 'One name that’s right, and two that it got mixed up', because: 'Nothing says that any of them is right. It has no reason to know.' },
@@ -432,6 +476,13 @@ export const PART1 = [
         { text: 'A likely-sounding reason', right: true, because: 'It was written after the fact, to answer a new question: what would explain this? It may be right. It isn’t a report from inside.' },
         { text: 'A true account of how it decided', because: 'When researchers compared the explanation with what went on inside, the two didn’t always match.' },
         { text: 'Proof that it isn’t thinking at all', because: 'It isn’t proof of that either. People, too, explain themselves after the fact, and not always correctly.' } ] } },
+      { title: 'Now say it yourself', say: ['That’s the end of part 1. A friend asks you, “So what is ChatGPT, really?”', 'Say your answer out loud, or write it here. It’s only for you: nothing that you write in this box is saved or sent.'],
+        do: { kind: 'retell', points: [
+          { t: 'It writes one piece at a time, whatever is likely to come next.', at: 'next-word' },
+          { t: 'It learned by guessing at a huge pile of text.', at: 'learned' },
+          { t: 'Then it was trained on what people liked, to make it a helper.', at: 'helping' },
+          { t: 'It has no list of facts inside, so it can be wrong and sound just as sure.', at: 'makes-things-up' } ],
+          one: '“It’s a program that writes one piece at a time, whatever is likely to come next. It learned that by guessing at a huge pile of text, and then it was trained on what people liked, so it’s good at helping. It has no list of facts inside. So it can be wrong, and sound just as sure.”' } },
     ],
     keep: 'It does more than “autocomplete” suggests, and less than its voice suggests. Judge the answer, not the manner.',
     tryit: { ask: 'What is 36 + 59? Then tell me how you worked it out.', look: 'You’ll most likely get the schoolbook method. Now you know that may not be what happened inside.' },
@@ -456,10 +507,10 @@ export const PART1 = [
         { text: 'As useful, but not the full story', right: true, because: 'Models often leave out what really swayed them.' },
         { text: 'As proof that the answer is right', because: 'Neat steps can lead to a wrong answer.' },
         { text: 'As decoration that you can always skip', because: 'Writing out steps does help on hard problems. It’s just not a window into its mind.' } ] },
-      { q: 'In the middle of an answer, it writes, “Let me double-check that. Yes, it’s right.” What happened?', options: [
-        { text: 'It wrote a sentence about checking', right: true, because: 'Those words are easy to write. Sometimes a model does work a thing out again, and then you’d see the work. The sentence by itself isn’t a check.' },
-        { text: 'It looked over the answer again, and found no mistakes', because: 'It may have, or it may have written what people write at that point. The sentence can’t tell you which.' },
-        { text: 'It asked another model to go over its work', because: 'Some setups do that, and somebody has to build it in. A sentence in the answer doesn’t show it.' } ] },
+      { q: 'In the middle of an answer, it writes, “Let me double-check that. Yes, it’s right.” What can you be sure of?', options: [
+        { text: 'That it wrote a sentence about checking', right: true, because: 'Those words are easy to write. Sometimes a model does work a thing out again, and then you may see the work. The sentence by itself isn’t a check.' },
+        { text: 'That it looked over the answer, and found no mistakes', because: 'It may have, or it may have written what people write at that point. The sentence can’t tell you which.' },
+        { text: 'That another model went over its work', because: 'Some setups do that, and somebody has to build it in. A sentence in the answer doesn’t show it.' } ] },
     ],
   },
 ];

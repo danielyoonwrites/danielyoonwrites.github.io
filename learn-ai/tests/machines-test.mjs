@@ -84,32 +84,48 @@ yes('it can make up a name', /^[A-Z][a-z]{2,13}$/.test(invent(net, { random: dic
 // ---- What it costs, small mistakes that add up, and the planner. These files expect a browser, so give them a little of one. ----
 globalThis.addEventListener ??= () => {}; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 const { PRICES, costOf, dollars } = await import('../js/widgets/setup.js');
-const { makePlan, planText } = await import('../js/widgets/planner.js');
+const { makePlan, planText, compared, HOME_STEP } = await import('../js/widgets/planner.js');
 same('the largest model costs 80 times as much as the smallest', [PRICES.large.in / PRICES.small.in, PRICES.large.out / PRICES.small.out].map(Math.round), [80, 80]);
 same('500 emails, 200 words in and 5 out', [costOf(PRICES.small, 500, 200, 5), costOf(PRICES.large, 500, 200, 5)].map(dollars), ['2 cents', '$1.35']);
 same('20 steps that are each right 95% of the time', Math.round(0.95 ** 20 * 100), 36);
 const some3 = (list) => list.reduce((all, x) => [...all, ...all.map((y) => [...y, x])], [[]]);
 let plans = 0; const wrong = new Set();
-for (const facts of ['none', 'few', 'lots', 'live']) for (const act of ['write', 'reply', 'undo', 'send']) for (const steps of ['one', 'same', 'kinds', 'parts', 'open']) for (const wrongs of ['fix', 'cost', 'hurt']) for (const who of ['me', 'known', 'any']) for (const t of some3(['strangers', 'private', 'out'])) {
+for (const facts of ['none', 'few', 'lots', 'own', 'live']) for (const act of ['write', 'reply', 'undo', 'send']) for (const steps of ['one', 'same', 'kinds', 'parts', 'open']) for (const wrongs of ['fix', 'cost', 'hurt']) for (const who of ['me', 'known', 'any']) for (const t of some3(['strangers', 'private', 'out'])) {
   const p = makePlan({ job: 'x', facts, act, steps, wrong: wrongs, who, true: t }), text = planText(p), id = [facts, act, steps, wrongs, who, t].join(' '); plans++;
   const must = (what, ok) => { if (!ok) wrong.add(`${what}, for example: ${id}`); };
   const reply = act === 'reply' && who !== 'me', acts = act === 'undo' || act === 'send'; // an answer that goes straight to me is one that I read
   must('every part of the plan is filled in', p.name && p.shape && p.where && p.form && ['desk', 'out', 'why', 'locks', 'test', 'later'].every((k) => p[k].length) && !/undefined|null|NaN/.test(text));
   must('five to eight things to test', p.test.length >= 5 && p.test.length <= 8);
-  must('no line twice', new Set(p.test).size === p.test.length && new Set(p.locks).size === p.locks.length);
+  must('no line twice', ['test', 'locks', 'desk', 'later'].every((k) => new Set(p[k]).size === p[k].length));
   must('every reason leads to a lesson', p.why.every(([, l]) => LESSONS.some((x) => x.id === l)));
-  if (act === 'send' || (wrongs === 'hurt' && (acts || reply))) must('it waits for a person', p.out.some((o) => o.lock));
-  if (wrongs === 'hurt') must('a person decides', /person/.test(text) && !/^An agent/.test(p.name));
+
+  // The three warning signs, worked out here a second time, on their own.
+  const strangers = t.includes('strangers') || who === 'any' || facts === 'live';
+  const secret = t.includes('private') || facts === 'own';
+  const out = t.includes('out') || acts || facts === 'live' || (reply && who === 'any');
+  const three = strangers && secret && out, two = [strangers, secret, out].filter(Boolean).length === 2;
+  must('all three signs together always get a warning, and only then', three === /Take one of the three away/.test(p.locks[0]) && three === p.three);
+  must('two of them are named, with the third to stay away from', two === p.locks.some((l) => /^It has two of the three warning signs: .+, and .+\. Don’t add the third/.test(l)));
+  must('it never says to stay away from a sign that it already has', !(strangers && /third: letting it read what strangers/.test(text)) && !(secret && /third: letting it see/.test(text)) && !(out && /third: letting it send/.test(text)));
+
+  if (act === 'send' || (acts && three) || (wrongs === 'hurt' && (acts || reply))) must('it waits for a person', p.out.some((o) => o.lock));
+  if (wrongs === 'hurt') must('a person decides', /person/.test(text) && !/^An agent/.test(p.name) && p.form !== 'agent');
   if (wrongs === 'hurt' && acts) must('it only suggests', p.name === 'It suggests, and a person decides');
   if (wrongs === 'hurt' && reply) must('it only drafts', p.name === 'It drafts, and a person answers');
   if (reply) must('it names a person, and gives nothing away', /someone to call/.test(text) && /Give it only what everyone who asks may see/.test(text));
-  must('it says that somebody reads it first only when somebody does', !/somebody reads it first/.test(text) || (!reply && !acts));
-  must('when it can see something private, it says that a model can run at home', t.includes('private') === /models that you can run there yourself/.test(text));
-  if (steps === 'open') must('an agent has a reason to stop', p.locks.some((l) => l.startsWith('It stops')));
-  const three = (who === 'any' || t.includes('strangers')) && t.includes('private') && (act === 'send' || t.includes('out') || (reply && who === 'any'));
-  must('all three warning signs together always get a warning, and only then', three === /Take one of the three away/.test(p.locks[0]));
+  must('it says that it can only write when that’s so', !/It can only write/.test(text) || (!reply && !acts && !out));
+  must('when they say it sees something private, it says that a model can run at home', t.includes('private') === /models that you can run there yourself/.test(text));
+  if (steps === 'open') must('something that picks its own steps has a reason to stop', p.locks.some((l) => l.startsWith('It stops')));
+
+  // The guess, against the plan.
+  for (const guess of ['one', 'chain', 'route', 'side', 'agent']) {
+    const says = compared(p, guess), hit = guess === { one: 'one', same: 'chain', kinds: 'route', parts: 'side', open: 'agent' }[steps], hurt = steps === 'open' && wrongs === 'hurt';
+    must('the guess is compared', says.startsWith('You guessed “') && !/undefined/.test(says) && (hurt ? /a person decides\.$/.test(says) : hit === /The plan starts with that, too\.$/.test(says)));
+  }
 }
 same(`the planner’s rules hold for all ${plans} ways to answer`, [...wrong].slice(0, 5), []);
+same('that is five times four times five times three times three times eight', plans, 7200);
+same('and its link leads to the screen about your own computer', /yourself/.test(LESSONS.find((l) => l.id === 'cost').steps[HOME_STEP() - 1].title), true);
 
 console.log(bad.length ? `${bad.length} wrong:\n  ${bad.join('\n  ')}` : `All ${good} are right.`);
 process.exit(bad.length ? 1 : 0);

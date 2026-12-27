@@ -4,7 +4,7 @@ export const PART3 = [
   {
     id: 'good-for', part: 3, title: 'What it’s good for',
     steps: [
-      { title: 'What do people use it for?', say: ['It isn’t only for the office. In 2025, a study looked at how people were using ChatGPT.'],
+      { title: 'What do people use it for?', say: ['It isn’t only for the office. In 2025, a study looked at how people were using ChatGPT on accounts of their own, not the ones that companies buy.'],
         do: { kind: 'guess', ask: 'How much of it had nothing to do with work?', min: 0, max: 100, step: 5, start: 30, truth: 70, show: (v) => `${v}%`, after: 'More than 70%. The three biggest uses were practical advice, looking things up, and writing. (Some of the study’s authors work at OpenAI, which makes ChatGPT.)' } },
       { title: 'The answer is in front of you', say: ['The easiest jobs to trust are the ones you can check on the spot. You got this letter, and you asked, “What do they want from me, and by when?”', 'It says, “Bring the book back to any branch by March 14, or you’ll owe $27.95.”'],
         do: { kind: 'pick', show: { label: 'The letter', lines: ['Our records indicate that an item charged to your account has been classified as lost. A replacement fee of $27.95 will be assessed unless the item is returned to any branch on or before March 14.'] }, ask: 'How do you check that?', options: [
@@ -18,9 +18,9 @@ export const PART3 = [
           { label: 'Rehearse a talk', text: 'I need to talk with [who, without the name] about [what]. Play that person, and be a little difficult. Say one thing at a time, and wait for my answer.', tell: 'Did you find the words that you want to use? That’s all it’s for.' },
           { label: 'Find the word', text: 'What’s the word for [describe it]? Give me five, and tell me how they differ.', tell: 'You’ll know it when you see it.' },
           { label: 'Start a page', text: 'I have to write [what], for [who]. Don’t write it. Ask me five questions, one at a time. Then put my answers in a good order.', tell: 'The words should be yours. Is there anything in it that you didn’t say?' },
-          { label: 'Get unstuck', text: 'I’m stuck on [what].\n\nWhat I’ve tried: [what]\n\nWhat should I look at first, and why?', tell: 'Try the first thing. Either it works or it doesn’t.' } ] } },
+          { label: 'Get unstuck', text: 'I’m stuck on [what].\n\nWhat I’ve tried: [what]\n\nWhat should I look at first, and why?', tell: 'Try the first thing that you could undo.' } ] } },
       { title: 'It can save real time', say: ['In a 2023 study, 453 college-educated people did writing jobs like the ones they do at work. Half of them could use ChatGPT.'],
-        do: { kind: 'guess', ask: 'How much less time did that half take, on average?', min: 0, max: 80, step: 5, start: 10, truth: 40, show: (v) => `${v}% less`, after: '40% less, and their work was rated 18% better. These were short jobs, in one study. The next lesson has a job where it went the other way.' } },
+        do: { kind: 'guess', ask: 'How much less time did that half take, on average?', min: 0, max: 80, step: 5, start: 10, truth: 40, show: (v) => `${v}% less`, after: '40% less, and their work was rated 18% better. That’s one study, of one kind of work. The next lesson has a job where it went the other way.' } },
       { ask: { q: 'Which of these makes the best first job for it?', options: [
         { text: 'Ten ideas for a rainy day with the kids', right: true, because: 'You can judge all ten at a glance, and a bad one costs you nothing.' },
         { text: 'How much fever medicine a small child can have', because: 'You couldn’t tell whether the number is wrong. Read the label, or ask a pharmacist.' },
@@ -63,7 +63,7 @@ export const PART3 = [
       { title: 'The line isn’t where you’d think', say: ['In one experiment with 758 consultants, there were 18 tasks that AI was good at, and one that it wasn’t. They looked about equally hard.', 'On the 18, the people with AI finished more, finished faster, and did better work.'],
         do: { kind: 'pick', ask: 'On the odd one out, how did people with AI do, next to people without it?', options: [
           { text: 'Worse. They were wrong more often', right: true, because: 'They did worse than people who had no AI at all. A wrong answer from an AI looks as good as a right one.' },
-          { text: 'A little better, since two heads are better than one', because: 'It went the other way. The AI was wrong, and people went along with it.' },
+          { text: 'A little better, since two heads are better than one', because: 'It went the other way. They were wrong more often than people who had no AI at all.' },
           { text: 'About the same, since they could see that it was wrong', because: 'That’s what you’d hope. A wrong answer from an AI looks as good as a right one.' } ] } },
       { title: 'What you know still counts', say: ['Another study followed 5,172 people who answer customers’ questions, as an AI helper was brought in. Those who got it solved 15% more problems an hour, on average.'],
         do: { kind: 'pick', ask: 'Who got the most out of it?', options: [
@@ -192,10 +192,9 @@ export const PART3 = [
         { text: 'That the other person should apologize', because: 'In the study, that’s just the feeling the flattering AI gave people.' } ] } },
     ],
     keep: 'It leans your way. Ask as if you didn’t know which answer you wanted.',
-    tryit: { own: true, ask: 'Two people disagree.\n\nA says: \nB says: \n\nMake the best case you can for each of them, in the same number of words. Don’t say who’s right.', look: 'Don’t tell it which one is you. Did it make the other person’s case better than you could? That’s the part you came for.' },
+    tryit: { own: true, ask: 'Two people disagree.\n\nA says: [one side]\nB says: [the other side]\n\nMake the best case you can for each of them, in the same number of words. Don’t say who’s right.', look: 'Don’t tell it which one is you. Did it make the other person’s case better than you could? That’s the part you came for.' },
     deeper: ['It isn’t only about praise. If you state something wrong as a fact, it’s more likely to go along with it. Ask first, and tell it what you think afterward.', 'It comes from [[helping]]. People rate agreeable answers higher, and those ratings are what it was trained on. Companies work to bring it down. It’s wiser to assume that some of it is always there.'],
     facts: [
-      { claim: 'More agreeable than people are.', from: 'cheng', quote: 'they affirm users’ actions 50% more than humans do' },
       { claim: 'How often people backed whoever was asking.', from: 'cheng', quote: 'each bar is labeled with the difference from the 39% human baseline' },
       { claim: 'What it did to them.', from: 'cheng', quote: 'reduced participants’ willingness to take actions to repair interpersonal conflict, while increasing their conviction of being in the right' },
       { claim: 'And they liked it.', from: 'cheng', quote: 'participants rated sycophantic responses as higher quality, trusted the sycophantic AI model more, and were more willing to use it again' },

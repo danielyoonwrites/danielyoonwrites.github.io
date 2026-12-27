@@ -1,7 +1,9 @@
-// Things the person writes and keeps: a request, and standing instructions. Saved in this browser only.
-import { h, fill, button, copy } from '../dom.js?v=1';
+// Things the person writes: a request and standing instructions, which are kept in this browser, and an answer
+// in their own words, which isn't kept at all.
+import { h, fill, rich, button, copy } from '../dom.js?v=1';
 import { store } from '../store.js?v=1';
 import { openApp } from './start.js?v=1';
+import { lesson } from '../lessons/index.js?v=1';
 
 const REQUEST = [
   { id: 'need', label: 'What I need', hint: 'A two-minute toast for my brother’s wedding' },
@@ -41,6 +43,32 @@ function boxes(name, list, { join, after, done }) {
   draw();
   requestAnimationFrame(() => areas.forEach((a) => a.value && size(a)));
   return h('div', { class: 'boxes' }, list.map((x, i) => h('div', { class: 'field' }, h('label', { for: `${name}-${x.id}` }, x.label), areas[i])), foot);
+}
+
+// Explain it to a friend first, out loud or in the box. Then see which points you made, and where the others are.
+export function retell(spec, ctx = {}) {
+  const area = h('textarea', { rows: 4, 'aria-label': 'Your answer', placeholder: 'It’s a program that' });
+  const after = h('div', { class: 'answer' });
+  const compare = () => {
+    const said = new Set();
+    const tally = h('p', { class: 'after', 'aria-live': 'polite' });
+    const count = () => {
+      const left = [...new Set(spec.points.filter((p) => !said.has(p)).map((p) => p.at))];
+      fill(tally, left.length ? [`You said ${said.size} of ${spec.points.length}. The rest is in `, left.map((id, i) => [i ? (i === left.length - 1 ? ' and ' : ', ') : '', h('a', { href: `#/lesson/${id}/1` }, `lesson ${lesson(id).n}`)]), '.'] : 'You said all of it. That’s part 1, in your own words.');
+    };
+    const list = h('ul', { class: 'choices' }, spec.points.map((p) => {
+      const b = button(rich(p.t), () => { said.has(p) ? said.delete(p) : said.add(p); b.setAttribute('aria-pressed', String(said.has(p))); count(); }, { class: 'slip choice', 'aria-pressed': 'false' });
+      return h('li', null, b);
+    }));
+    const one = button('Show me one way to say it', () => { const said1 = h('p', { class: 'after', tabindex: '-1' }, rich(spec.one)); one.replaceWith(said1); said1.focus({ preventScroll: true }); }, { class: 'quiet' });
+    const ask = h('p', { class: 'ask', tabindex: '-1' }, 'Which of these did you say? Tap them.');
+    count();
+    fill(after, ask, list, tally, one);
+    ask.focus({ preventScroll: true });
+    ctx.done?.();
+  };
+  fill(after, button('I’ve said it', compare, { class: 'main' }));
+  return h('div', { class: 'retell' }, area, after);
 }
 
 export const request = (spec, ctx = {}) => boxes('request', REQUEST, {

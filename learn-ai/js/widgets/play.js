@@ -1,5 +1,5 @@
 // Hands-on parts for the first three parts: small games and experiments.
-import { h, fill, rich, button, weigh, shuffle, tell, number, wait, calm } from '../dom.js?v=1';
+import { h, fill, rich, paras, button, weigh, shuffle, tell, number, wait, calm } from '../dom.js?v=1';
 import { say, lines } from './basic.js?v=1';
 import { switcher } from './words.js?v=1';
 import { store } from '../store.js?v=1';
@@ -166,7 +166,7 @@ export function chat(spec, ctx = {}) {
 export function quotes(spec) {
   return h('div', { class: 'quotes' }, spec.rows.map((r) => h('blockquote', { class: 'slip' }, h('p', null, `“${r.quote}”`),
     h('cite', null, r.by, ' ', h('a', { href: SOURCES[r.from].url, target: '_blank', rel: 'noopener' }, 'Read the page')))),
-  h('p', { class: 'after' }, rich(spec.note)));
+  paras(spec.note, 'after'));
 }
 
 // Skills worth keeping. There are no right answers, and the list is saved.

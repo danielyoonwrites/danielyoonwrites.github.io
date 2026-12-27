@@ -21,12 +21,22 @@ const lessonHref = (l) => `#/lesson/${l.id}/${store.isDone(l.id) ? 1 : store.pla
 
 // ---- Learn ----
 
+// The lesson that comes after this one. The front page lets people take the first chat before lesson 1. Then
+// lesson 1 comes after it, and after lesson 1 the chat isn't offered a second time.
+function after(l) {
+  const chat = lesson('first-chat');
+  if (l === chat && !store.isDone(LESSONS[0].id)) return LESSONS[0];
+  const next = LESSONS[l.n]; // n counts from 1, so this is the one after
+  return next === chat && store.isDone(chat.id) ? LESSONS[chat.n] : next;
+}
+
 // The lesson they're in the middle of, or the first one not done after the one they were in last.
 // Somebody who looks at lesson 30 first and then does lesson 1 should be sent to 2, not to 31.
 function nextUp() {
   const last = lesson(store.last());
   if (last && !store.isDone(last.id) && store.place(last.id)) return last;
-  return LESSONS.slice(last ? last.n : 0).find((l) => !store.isDone(l.id)) || LESSONS.find((l) => !store.isDone(l.id));
+  const next = last && after(last);
+  return (next && LESSONS.slice(next.n - 1).find((l) => !store.isDone(l.id))) || LESSONS.find((l) => !store.isDone(l.id));
 }
 
 function partRows(next) {
@@ -89,9 +99,9 @@ export function lessonAt(id, at) {
   const me = open.made.get(at);
   if (at === last) store.finish(id); else store.setPlace(id, at);
 
-  const next = LESSONS[l.n]; // n counts from 1, so this is the one after
+  const next = after(l);
   const onward = at < last ? button('Next', () => go(`#/lesson/${id}/${at + 1}`, { near: true }), { class: 'main' })
-    : next ? link(lessonHref(next), 'Next lesson', 'main') : button('All the lessons', () => leave('#/'), { class: 'main' });
+    : next ? link(lessonHref(next), next.n < l.n ? 'Go to the first lesson' : 'Next lesson', 'main') : button('All the lessons', () => leave('#/'), { class: 'main' });
   const settle = () => { if (at < last) onward.className = me.done ? 'main' : 'second'; };
   me.settle = settle;
   settle();
@@ -128,7 +138,7 @@ function ending(l) {
   return { done: true, app: store.kept('app') || 'none',
     read: h('div', { class: 'read' }, h('p', { class: 'finished' }, icon('check'), `That’s lesson ${l.n}. One thing to keep:`), h1(l.keep, 'keep')),
     desk: desk(h('h2', null, t.ask ? 'Try it in a real chat' : 'Try it for real'),
-      t.ask ? [h('p', null, 'Paste this into the AI you use.', t.own && ' Fill in your part, and leave out names, numbers, and anything that a stranger shouldn’t read.'),
+      t.ask ? [h('p', null, 'Paste this into the AI you use.', t.own && ' Leave out names, numbers, and anything that a stranger shouldn’t read.'),
         WIDGETS.take({ text: t.ask, beside: openApp() }),
         !hasApp() && l !== start && h('p', { class: 'after' }, 'Don’t have one yet? ', link(lessonHref(start), `Lesson ${start.n}`), ' gets you started.')] : paras(t.do),
       t.look && h('p', { class: 'after' }, h('strong', null, 'Look for this: '), rich(t.look))),

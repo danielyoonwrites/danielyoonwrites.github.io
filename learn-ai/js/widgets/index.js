@@ -20,7 +20,7 @@ export const WIDGETS = {
   nudge, train,
   scale, pull, rater, gamble, again, luck, blind, chat, quotes, keepers,
   parts, fall, lookup, orders, loop, odds, handoff, testpick, cost,
-  request: write.request, standing: write.standing,
+  request: write.request, standing: write.standing, retell: write.retell,
   paths: planner.paths, planner: planner.planner,
   apps: start.apps, rehearse: start.rehearse, jobs: start.jobs,
 };

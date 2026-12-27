@@ -6,10 +6,11 @@ import { take } from './basic.js?v=1';
 
 // ---- Choosing an app ----
 // The makers' names are the ones that the two stores show. Seen December 27, 2026.
+// `web` is what the button opens. `maker` and `also` are for whoever wants the phone app later.
 export const APPS = [
   { id: 'chatgpt', name: 'ChatGPT', by: 'OpenAI', web: 'https://chatgpt.com/', note: 'Rated 13 and up in Apple’s store. It may show ads.', maker: '**OpenAI** in Google’s store, and **OpenAI OpCo, LLC** in Apple’s' },
   { id: 'claude', name: 'Claude', by: 'Anthropic', web: 'https://claude.ai/', note: 'You have to be 18 or older.', maker: '**Anthropic PBC** in both stores' },
-  { id: 'gemini', name: 'Gemini', by: 'Google', web: 'https://gemini.google.com/', note: 'You have to be 13, or older in some countries.', maker: '**Google LLC** in Google’s store, and **Google** in Apple’s' },
+  { id: 'gemini', name: 'Gemini', by: 'Google', web: 'https://gemini.google.com/', note: 'You have to be 13, or older in some countries.', maker: '**Google LLC** in Google’s store, and **Google** in Apple’s', also: 'On an Android phone, this app takes the place of Google Assistant. You can switch back in the settings.' },
 ];
 const mine = () => APPS.find((a) => a.id === store.kept('app'));
 export const hasApp = () => Boolean(store.kept('app'));
@@ -30,7 +31,9 @@ export function apps(spec, ctx = {}) {
   const draw = () => {
     const id = store.kept('app'), a = mine();
     rows.forEach((r) => { const b = r.firstChild; b.setAttribute('aria-pressed', String(b.dataset.app === id)); });
-    if (a) fill(after, h('p', { class: 'after' }, 'On a computer, go to ', h('strong', null, new URL(a.web).host), '. On a phone, get the app from the phone’s own store, and check the maker’s name before you install it. It’s ', rich(a.maker), '.'), h('div', { class: 'row' }, openApp()));
+    if (a) fill(after, h('p', { class: 'after' }, 'It’s a website, ', h('strong', null, new URL(a.web).host), ', so there’s nothing to install. If it asks you to sign in or make an account, that’s normal.'),
+      h('div', { class: 'row' }, openApp()),
+      h('p', { class: 'after' }, h('strong', null, 'If you’d like the phone app later: '), 'get it from your phone’s own store, and check the maker’s name first. It’s ', rich(a.maker), '.', a.also && ` ${a.also}`));
     else fill(after, id && h('p', { class: 'after' }, 'Then stay with it. The requests in these lessons are in plain words, so you can paste them there too.'));
   };
   draw();
@@ -45,7 +48,7 @@ const STEPS = [
   { tap: 'send', ask: 'There’s a message waiting in the box. Send it.', look: 'Look for Send.' },
   { tap: 'send', said: 'You wrote, and it answered. That’s a chat.', ask: 'Not what you hoped for? Say so. Send the next one.', look: 'Look for Send.' },
   { tap: 'new', said: 'You didn’t have to say “goldfish” again. It can still see what’s above.', ask: 'Now you have a question about your phone bill. That’s a new subject, so start a new chat.', look: 'Look for New chat.' },
-  { tap: 'menu', said: 'It’s empty. The goldfish can’t get mixed up with your phone bill.', ask: 'So where did the goldfish go? Your old chats are behind the three lines.', look: 'Look for the three lines, at the top.' },
+  { tap: 'menu', said: 'A clean page. The goldfish won’t be in the way of your phone bill.', ask: 'So where did the goldfish go? Your old chats are behind the three lines.', look: 'Look for the three lines, at the top.' },
   { tap: 'old', said: 'Here’s the list.', ask: 'Open the one about the goldfish.', look: 'Tap “Names for a goldfish.”' },
   { tap: 'plus', said: 'Nothing was lost.', ask: 'You’d like it to see a photo of the tank. That’s behind the plus sign.', look: 'Look for the plus sign, by the box.' },
 ];

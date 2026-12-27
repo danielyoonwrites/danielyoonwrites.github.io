@@ -6,8 +6,8 @@ import { PART3 } from './part3.js?v=1';
 import { PART4 } from './part4.js?v=1';
 
 export const PARTS = [
-  { n: 1, title: 'What it is', about: 'What a language model does, and why it makes things up.' },
-  { n: 2, title: 'Asking well', about: 'Start a chat, and get what you need in fewer tries.' },
+  { n: 1, title: 'What it is', about: 'Your first chat, what a language model does, and why it makes things up.' },
+  { n: 2, title: 'Asking well', about: 'Get what you need in fewer tries, and know what to leave out.' },
   { n: 3, title: 'Using it well', about: 'What it’s good for, what to check, and what to keep for yourself.' },
   { n: 4, title: 'Setting it up', about: 'AI architecture: the parts, how they fit together, and when you need them.' },
 ];

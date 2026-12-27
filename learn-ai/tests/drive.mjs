@@ -81,6 +81,15 @@ export async function use([id, at, v]) {
     paths() { for (const c of [0, 1, 2, 3, 4, 5]) press(all('.chip')[c], 'an arrangement'); },
     request() { type(all('textarea')[0], 'A note to the neighbors'); type(all('textarea')[1], 'The water will be off on Tuesday'); need(/9 words|1[0-9] words/.test(desk.textContent), 'counts the words'); },
     standing() { ways.request(); },
+    retell() {
+      need(!called(plain(spec.points[0].t)), 'asks before it shows the points');
+      type(one('textarea'), 'It guesses the next piece'); tap('I’ve said it');
+      need(/You said 0 of 4\. The rest is in lesson/.test(desk.textContent), 'counts none yet');
+      for (const p of spec.points.slice(0, 3)) tap(plain(p.t));
+      need(new RegExp(`You said 3 of 4\\. The rest is in lesson ${lesson(spec.points[3].at).n}\\.`).test(desk.textContent), 'says where the one they missed is');
+      tap(plain(spec.points[3].t)); need(/You said all of it/.test(desk.textContent), 'says when that’s all of them');
+      tap('Show me one way to say it'); seen.push(desk.textContent);
+    },
     planner() {
       type(one('textarea'), 'Answer our neighbors’ questions'); tap('Next question');
       if (spec.guess) tap('An agent');

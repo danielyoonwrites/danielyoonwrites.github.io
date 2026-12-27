@@ -111,6 +111,14 @@ const app = {
     is('and with another one, there’s nothing to open', await page.locator('.desk a').count(), 0);
     return page;
   },
+  async 'the first chat before the first lesson'() {
+    const page = await fresh(), last = (id) => `#/lesson/${id}/${lesson(id).steps.length + 1}`;
+    await open(page, last('first-chat')); await tap(page, 'Go to the first lesson');
+    is('lesson 1 comes after it', await hash(page), '#/lesson/next-word/1');
+    await open(page, last('next-word')); await tap(page, 'Next lesson');
+    is('and after lesson 1, the chat isn’t offered again', await hash(page), '#/lesson/pieces/1');
+    return page;
+  },
   async 'going back and forth'() {
     const page = await fresh();
     await open(page); await tap(page, /^Asking well/);
@@ -174,6 +182,7 @@ const app = {
       const q = await title(page);
       const c = CARDS.find((x) => x.q.replace(/\*/g, '') === q);
       is(`question ${i + 1} is one of ours`, Boolean(c));
+      await page.waitForTimeout(470); // the app counts two quick taps on one spot as one
       if (i === 0) await page.locator('.choice', { hasText: c.options.find((o) => !o.right).text.replace(/\*/g, '') }).first().click();
       await page.waitForTimeout(470);
       await page.evaluate((t) => [...document.querySelectorAll('.choice')].find((b) => b.textContent === t).click(), c.options.find((o) => o.right).text.replace(/\*/g, ''));
@@ -184,15 +193,15 @@ const app = {
     return page;
   },
   async 'practice after some lessons'() {
-    const page = await fresh({ before: saved(['next-word', 'pieces'], { cards: { 'pieces/1': { box: 0, day: 20000 } } }) });
+    const page = await fresh({ before: saved(['next-word', 'first-chat', 'pieces'], { cards: { 'pieces/1': { box: 0, day: 20000 } } }) });
     await open(page, '#/practice');
     is('starts with the one missed', await title(page), CARDS.find((c) => c.id === 'pieces/1').q.replace(/\*/g, ''));
     await open(page);
-    is('the front page offers the next lesson', await title(page), `Next: ${LESSONS[2].title}`);
-    is('and counts what’s done', (await page.locator('main').innerText()).includes(`2 of ${LESSONS.length} done`));
+    is('the front page offers the next lesson', await title(page), `Next: ${LESSONS[3].title}`);
+    is('and counts what’s done', (await page.locator('main').innerText()).includes(`3 of ${LESSONS.length} done`));
     // Out of order: the next one follows the lesson they were in last, not the farthest one they've done.
-    for (const [last, next] of [['next-word', 'pieces'], ['run', 'paths']]) {
-      const other = await fresh({ before: saved(['next-word', 'run'], { last }) });
+    for (const [done, last, next] of [[['next-word', 'run'], 'next-word', 'first-chat'], [['next-word', 'run'], 'run', 'paths'], [['first-chat'], 'first-chat', 'next-word'], [['first-chat', 'next-word'], 'next-word', 'pieces']]) {
+      const other = await fresh({ before: saved(done, { last }) });
       await open(other);
       is(`after “${lesson(last).title},” it offers the one that follows`, await title(other), `Next: ${lesson(next).title}`);
       await other.context().close();
@@ -234,6 +243,14 @@ const app = {
     is('the word machine takes your words', (await page.locator('.sofar').innerText()).trim(), 'I wish');
     await tap(page, 'see why'); await page.locator('.guess-row').first().click();
     is('and shows the lines behind a guess', await page.locator('.lines-from blockquote').count() > 0);
+    return page;
+  },
+  async 'a plan from last time'() {
+    const page = await fresh({ before: saved([], { kept: { plan: { job: 'Sort my mail', guess: 'route', facts: 'own', act: 'undo', steps: 'kinds', wrong: 'fix', who: 'me', true: ['strangers', 'private'] } } }) });
+    await open(page, '#/lesson/draw/1');
+    is('is still there', await page.locator('.planner .head').innerText(), 'Sort first, then act');
+    is('with its warning', /Take one of the three away before you use it\. If you can’t, let nothing happen without your yes\./.test(await page.locator('.because.bad').innerText()));
+    is('and Next is lit', await page.locator('.steps .main').innerText(), 'Next');
     return page;
   },
   async 'words'() {
