@@ -1,4 +1,4 @@
-// Where the trainer's quotations come from. Every page here was opened and read on December 21, 2026.
+// Where the trainer's quotations come from. Every page here was opened and read on December 21, 2026, and ca-pmf and red-team on December 27, 2026.
 // tests/check-trainer.mjs compares each quotation in lessons.js and terms.js with the saved text of its source.
 //
 //   by     who is speaking (shown under the quotation)
@@ -30,7 +30,12 @@ export const SOURCES = {
   onet: { by: 'U.S. Department of Labor (O*NET)', name: 'Project Management Specialists', year: 2026, licence: 'CC BY 4.0', group: 'Planning and schedules',
     url: 'https://www.onetonline.org/link/summary/13-1082.00' },
 
-  // The paperwork: California's free project templates
+  'red-team': { by: 'UK Ministry of Defence', name: 'Red Teaming Handbook, 3rd edition', year: 2021, pdf: true, group: 'Planning and schedules',
+    url: 'https://assets.publishing.service.gov.uk/media/61702155e90e07197867eb93/20210625-Red_Teaming_Handbook.pdf' },
+
+  // The paperwork: California's free project templates, and its guide to them
+  'ca-pmf': { by: 'California Department of Technology', name: 'Project Management Framework', year: null, pdf: true, group: 'Everyday paperwork',
+    url: 'https://www.capmf.cdt.ca.gov/pdf/CA-PMF.pdf' },
   'ca-charter': { by: 'California Department of Technology', name: 'Project Charter mini, with instructions', year: null, file: 'Word file', group: 'Everyday paperwork',
     url: CA + 'Initiating_Templates_with_Instructions/Project_Charter_Mini_Template_with_Instructions.docx' },
   'ca-stake': { by: 'California Department of Technology', name: 'Stakeholder Register, with instructions', year: null, file: 'Word file', group: 'Everyday paperwork',

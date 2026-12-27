@@ -2,7 +2,7 @@
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces. "Claude's" marks what Claude chose; Dan can change any of it.
 
-## In force (December 24, 2026)
+## In force (December 26, 2026)
 
 One line each; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
@@ -10,6 +10,8 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Dan's, who can use the AI: everyone. Each visitor gets 2 free drafts and 3 checks a day, all visitors together 20 drafts and 20 checks. Dan uses it with a passcode.
 - Dan's, working on a task: "Start" opens a place to write down what you do, and an AI says if it's enough. When it isn't, it also gives ideas that could help.
 - Dan's, ways of working: a new project asks "How do you want to work?" before its tasks, with a short explanation of each way that opens with a tap, when it fits, and its definition.
+- Dan's, a first project: beginners can tap one button at the start and be walked through setting up their project, with guidance and explanations.
+- Being walked through (Claude's): it's a second way next to the short one; eleven steps with one question on each; only the name and the tasks are needed; every reason opens a tip with a public source; the answers end up as one page in the project's notes, and only the pieces and tasks go to the AI, after a tap.
 - Ways of working (Claude's): one way for a whole project, not for each task; Agile isn't a fifth box, because Scrum and Kanban are two ways to do it; Waterfall is picked at the start; a started task has "Write it down" in every way.
 - How the AI judges (Claude's): it measures the work against "What would be enough?" and says so on the first line; it's told not to agree just to be kind; for a learning task, the ideas don't give the explanation away; if somebody could get hurt, a person who knows about it has to look first; nothing somebody wrote goes to it without a tap, and the first screen names both buttons that send something; two ideas at most, and they're called ideas, because in this app a tip has a source.
 - Dates and plans (Claude's): dates never come from an AI; one person does one task at a time; waiting counts every day on the calendar; what a length means depends on the task; a plan that somebody follows doesn't move by itself, and its tasks keep their order; what somebody has begun goes first; events stay on their day, and the days to spare before one are the least room anything has; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; "Make it fit" tries every task in a small plan.
@@ -378,3 +380,19 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - Decided by: Claude, while writing the handoff notes.
 - Why: since pull request 199 the first screen was wrong. It said that nothing is sent "unless you ask the AI for a draft," but a check sends what somebody wrote, too. A helper that read only the notes noticed it. What an app says about privacy has to be right.
 - Thrown away: the old line, and the two separate texts that said nearly the same.
+
+### December 26, 2026: a first project can be walked through (Dan's request, pull request 203)
+- Decision: the first screen has "First time running a project?" with a button, "Walk me through it." It leads through setting up a project, one question on each screen, each with the reason why it matters and an example. At the end there's a plan, and the project on one page.
+- Dan: "We did research in the brain about project development / Can you read it. Then have an option in the beginning for beginner project managers, that they can click and it will help them walk through with guidance and explanation how to set up their project"
+- What it's built on: his own notes on project management. They say themselves that he hasn't checked them yet, and they're private. So the app takes nothing from them on their word: every reason opens a tip whose source is public and was opened by Claude, and `tests/check-trainer.mjs` compares each quotation with it.
+- Everything below is Claude's choice.
+- A second way, next to the short one: somebody who has done this before shouldn't have to go through eleven screens. Every word is kept when somebody switches.
+- Eleven steps, because each has one question. Only the name and the tasks are needed. Every other step says that it can be skipped, and the last page names what's empty without scolding.
+- One example goes through all of it, painting a spare room, so that nobody has to picture a new project on every screen.
+- No chat with an AI: the questions are always the same, they cost nobody a free draft, and they work without internet once the page is open. The AI's draft is there in the one step where a beginner is most likely to be stuck, the tasks.
+- What was said along the way isn't sent. The AI gets what it always got: the name, what done looks like, the dates, and what's typed in the list. "What's sent?" says so.
+- The page goes into Notes as a decision by whoever has the final say, because that's where the app already keeps who decided what. What could go wrong becomes risks there, with a chance and an impact of 2 out of 3: nobody has judged them yet, and the middle says the least.
+- "Say it failed. What happened?" instead of "What are the risks?": it's a premortem, and it's easier to answer.
+- Two new tips and one new term: "Settle early what gives first," "Pretend it has already failed," and "Premortem." Their sources are California's own framework for its projects and the Red Teaming Handbook of the UK's Ministry of Defence. The handbook's "Conditions of release" allow reproducing it "for UK government and MOD use only" unless somebody is given permission. So the app copies no part of it, only a few short sentences as quotations, with credit and a link. Whether that's allowed is Claude's reading, not a lawyer's. If Dan would rather not, the tip can go without them.
+- What's typed is kept a second time (`project-planner:v1:guide`), because a tab that still runs the old app would save the draft without it.
+- Thrown away: the picture of the old first screen on the website.

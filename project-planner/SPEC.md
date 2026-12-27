@@ -12,8 +12,9 @@ The first version does planning best (his choice; `DECISIONS.md`).
 
 ## The screens
 
-- **Home.** What the app does for you, "Plan a project," "Look at a real one," a piece of the real example, the trainer, and where your plans are kept. With plans saved, it lists them, each with its finish date.
+- **Home.** What the app does for you, "Plan a project," "Look at a real one," "Walk me through it" for a first project, a piece of the real example, the trainer, and where your plans are kept. With plans saved, it lists them, each with its finish date.
 - **A new project, four short steps.** What it is, and what done looks like. When you can work on it: start, due date, weekdays, days off. How you want to work: see "Choosing a way of working." What needs doing: tap "Let AI draft it," or type one task a line, or paste a list from a spreadsheet.
+- **A first project, walked through.** The same thing one question at a time, with the reason for each: see "Walk me through it."
 - **Plan.** A very big finish date and how much time there is to spare. "Start with this": what to do today. It opens in the way of working you chose, and one tap switches to another, the tasks staying the same:
   - Waterfall: a timeline. Red bars can't slip; blue bars can, and the thin line behind each shows how far.
   - Scrum: two-week sprints (one to four weeks) with a goal, how full each person is, a Definition of Done, and what's next.
@@ -24,9 +25,24 @@ The first version does planning best (his choice; `DECISIONS.md`).
 - **Working on it.** "Start" opens it: what would be enough, what you did today, and an AI that says if it's enough. See "Working on a task."
 - **Notes.** Notes, decisions, risks (chance times impact, and what to do if it happens), problems with a name on each, and changes.
 - **Coach.** The plan check, then the trainer.
-- **Learn.** Practice (five questions at a time; the ones you get right come back after 1, 3, 7, 21 and 60 days, a missed one the next day), 60 tips with their reasons in the order a project happens, 90 terms, and all 38 sources with links.
+- **Learn.** Practice (five questions at a time; the ones you get right come back after 1, 3, 7, 21 and 60 days, a missed one the next day), 62 tips with their reasons in the order a project happens, 91 terms, and all 40 sources with links.
 
 On a phone the tabs are at the bottom and sheets come up from below. On a computer the tabs are at the top and sheets open on the right.
+
+## Walk me through it
+
+For somebody who has never set up a project. It's on the first screen, on a yellow block, until the first project is saved; after that it's a line under "Plan another." The first step of the short way leads there, too, and back. Its screens are in `js/guide.js`; what's made of the answers is in `js/charter.js`.
+
+- **Eleven steps, one question on each.** What the project is and why; how you'll know it's done; what's not part of it; who has the final say and who else it touches; when you can work on it; what gives first if it gets tight (the date, the money, or how much gets done); how you want to work; the pieces you'll have at the end; the tasks for each piece; what could go wrong; and the whole project on one page.
+- **Each question says why it matters,** on yellow, in two or three sentences. "The full tip" opens the tip with its source. The words of the trade can be tapped.
+- **Every example comes from one project,** painting a spare room. It's made up, and the first step says that the examples are.
+- **Only the name and the tasks are needed.** Every other step says that it can be skipped, and the last page names what was left empty.
+- **How you want to work** is found with up to three questions, right on the screen. What's been said already isn't asked again: without a due date, or if the date is what gives, nobody is asked whether it's firm. All four ways can still be seen.
+- **The tasks** have a box for each piece. Under it is the AI's draft, for somebody who doesn't know what goes in there. It gets the pieces and what's typed under them, and nothing else that was said along the way.
+- **What could go wrong** is asked as if the project had already failed. Each answer can have a plan, "If it happens, then I'll…"
+- **On the last page,** a tap on a line leads to its step, and "Back to the page" leads back. "Copy the page" is for sending it to whoever has the final say.
+- **Then it's a plan like any other.** The page is in its Notes as a decision, by whoever has the final say. What could go wrong is there as risks, with a chance and an impact of 2 out of 3 until somebody changes them.
+- It can be left at any step, and the first screen leads back to that step. Switching between the short way and this one keeps every word.
 
 ## Choosing a way of working
 
@@ -88,7 +104,7 @@ All of it is in `js/engine.js`, by plain arithmetic, never by an AI.
 
 ## The two boxes
 
-In the last step of a new project, and on Tasks, there's a box for your own list and one for an answer from an AI chat.
+In the last step of a new project (step 9 when it's walked through, with a box for each piece), and on Tasks, there's a box for your own list and one for an answer from an AI chat.
 
 - What's in a box is saved with every letter. It stays there until you use it, even after a reload.
 - The line under a box counts what it reads: tasks, lengths, risks, and the lines it leaves out. The copied request is no list, and the app says what to do with it.
@@ -166,7 +182,7 @@ The real story of the video editor on this website: its finished steps with thei
 - A backup file has everything: the plans, a project you're in the middle of, what's in the boxes, and drafts you haven't used. It opens on another device. If a plan is newer here, the app asks which copy to keep, and what you've typed here is never written over.
 - A draft you haven't used yet is kept in this browser, too, until you add it or throw it away, and so is what's in the two boxes. If you delete the project and tap "Undo," all of it comes back.
 - A plan from the app's first version, or a backup file from it, opens with its weeks and months of waiting as they were. That version counted waiting in work days.
-- What you wrote for the tasks is kept in this browser twice, so that a tab still running an older version of the app can't lose it.
+- What you wrote for the tasks, and what you answered in "Walk me through it," is kept in this browser twice, so that a tab still running an older version of the app can't lose it.
 - A half-typed project waits for you. "Start over" on its first step drops it, with an "Undo."
 - Two tabs open at once stay in step. If the browser won't save, a strip says so on every screen, with a backup button.
 - Undo takes back the last change. Half-typed text survives a turned phone or another tab.

@@ -10,6 +10,7 @@ import { listener } from '../js/ai.js?v=1';
 import { makePlan, planFor, sprintPlan, inSprints, flow, waysToFinishSooner, takeBaseline, settle, reopen, addDays, findLoop, moveDue, moveEvent } from '../js/engine.js?v=1';
 import { checkPlan, nextUp, saysWhatToDo, hasItsDay, tipContext, tipFor, STAYS } from '../js/coach.js?v=1';
 import { LESSONS } from '../js/lessons.js?v=1';
+import { piecesOf, listOf, pageOf, pageText, guideNotes, isMe, whichDays } from '../js/charter.js?v=1';
 
 let passed = 0; const failed = [];
 const same = (name, got, want) => { const a = JSON.stringify(got), b = JSON.stringify(want); if (a === b) passed++; else failed.push(`${name}\n      got  ${a}\n      want ${b}`); };
@@ -684,6 +685,27 @@ all('and things that only mention one', ['Food for the party', 'Write the talk',
   same('stars, dashes and a sentence in front don’t matter', read('Sure!\n\n- **Answer** | almost\n- **Why** | **Because.**\n* Missing | b'), ['almost', 'Because.', 0, 1, 0, 0, '', '']);
   same('no more than there’s room for, and no “none”', read(`Answer | enough\n${'Good | x\n'.repeat(5)}${'Missing | x\n'.repeat(5)}${'Idea | x\n'.repeat(5)}Check | none\nCheck | N/A`), ['enough', '', 2, 3, 2, 0, '', '']);
   same('without an answer it isn’t one', [read('Why | Because.'), read(''), read('Looks good!')], [null, null, null]);
+}
+
+// ---------- A project on one page, for somebody who's being walked through it ----------
+{
+  const LIST = 'Call Mom\n\n# Blue walls\nBuy paint, 1 day\n\n# A bed\n';
+  same('the pieces of a list, and what’s above them', piecesOf(LIST), [{ name: '', text: 'Call Mom\n' }, { name: 'Blue walls', text: 'Buy paint, 1 day\n' }, { name: 'A bed', text: '' }]);
+  same('put together again, it’s the same list', [LIST, '# A\na\n# B\nb\n\n', 'only\ntasks', ''].map(x => listOf(piecesOf(x))), [LIST, '# A\na\n# B\nb\n\n', 'only\ntasks', '']);
+  same('a piece that loses its name leaves its tasks', listOf([{ name: 'Blue walls', text: 'Buy paint' }, { name: ' ', text: 'Buy a bed' }, { name: '', text: '' }]), 'Buy a bed\n# Blue walls\nBuy paint');
+  same('a name can’t break the list', piecesOf(listOf([{ name: '# Food | drinks', text: 'Buy ice' }])), [{ name: 'Food / drinks', text: 'Buy ice' }]);
+  same('and the app reads the pieces as its parts', makeTasks(readList(LIST)).tasks.map(t => [t.group, t.name]), [['', 'Call Mom'], ['Blue walls', 'Buy paint']]);
+  same('who’s “me”', ['', ' ', 'Me', 'myself.', 'I do', 'Sam', 'Meg'].map(isMe), [true, true, true, true, true, false, false]);
+  same('the days in words', [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 4, 5, 6], [6], [0, 6], [1, 3, 5]].map(whichDays), ['Monday to Friday', 'Monday to Saturday', 'Every day', 'Saturday', 'Saturday and Sunday', 'Monday, Wednesday, and Friday']);
+  const guide = { on: true, at: 11, why: 'so that my sister\ncan stay over', out: '- paint the ceiling\nWe won’t replace the floor.\n\nwe wont move out', say: ' Sam ', touches: 'the landlord\nmy sister', gives: 'work', risks: [{ text: 'The landlord said no', plan: 'paint it white' }, { text: '', plan: 'ask a friend' }, { text: ' ', plan: '' }] };
+  const draft = cleanAll({ draft: { id: 'n1', name: 'Paint the room', goal: 'the walls are blue', start: '2026-12-28', due: '2027-02-26', workdays: [6], list: LIST, guide } }).draft, { tasks } = makeTasks(readList(LIST));
+  same('the page as text', pageText(draft, tasks).split('\n'), ['Paint the room', '', 'Why: so that my sister can stay over', 'It’s done when: the walls are blue', 'We won’t: Paint the ceiling; replace the floor; move out', 'Who has the final say: Sam', 'Who else it touches: The landlord; my sister', 'When: Starts Dec 28, due Feb 26. Saturday.', 'What gives first: How much gets done', 'The pieces: Blue walls (2 tasks)', 'What could go wrong:', '- The landlord said no. If so: paint it white', '- ask a friend']);
+  const notes = guideNotes(draft, tasks); same('in the notes: the page, by whoever has the final say, and what could go wrong', notes.map(n => [n.type, n.who, n.text.split('\n')[0], n.plan]), [['decision', 'Sam', 'The project on one page: Paint the room', undefined], ['risk', '', 'The landlord said no', 'paint it white'], ['risk', '', 'ask a friend', '']]);
+  ok('the page in the notes doesn’t say the risks again', !notes[0].text.includes('landlord said no'), notes[0].text);
+  same('somebody who said nothing along the way gets no page', [guideNotes({ ...draft, guide: undefined }, tasks), guideNotes(cleanAll({ draft: { ...draft, guide: { on: true, at: 11 } } }).draft, tasks)], [[], []]);
+  same('what’s been left empty is still on the list', pageOf(cleanAll({ draft: { id: 'n1', name: 'X', start: '2026-12-28', workdays: [1] } }).draft).filter(([, v]) => !v.length).map(([k]) => k), ['Why', 'It’s done when', 'We won’t', 'Who has the final say', 'Who else it touches', 'What gives first', 'The work', 'What could go wrong']);
+  same('a backup file keeps what was said', readBackup(backupText(cleanAll({ draft }))).draft.guide, draft.guide);
+  same('and strange answers don’t get in', cleanAll({ draft: { name: 'X', guide: { at: 99, gives: 'up', arrive: 7, risks: ['x', { text: 5 }], why: ['no'] } } }).draft.guide, { on: false, at: 1, why: '', out: '', say: '', touches: '', gives: '', arrive: '', steps: '', firm: '', risks: [{ text: '', plan: '' }] });
 }
 
 // ---------- What the website says about it ----------
