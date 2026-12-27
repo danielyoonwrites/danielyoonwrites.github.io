@@ -34,7 +34,12 @@ Each one says whose choice it was. "Claude's choice" means Dan hasn't looked at 
 - What: "Your first chat" opens part 2. It names three apps, lets the person tap through a practice chat where nothing can go wrong, and gives two habits: don't type what a stranger shouldn't read, and check what matters. The app remembers which one they picked, and puts a button that opens it beside every request.
 - Why: a helper that argued against the first draft said that every lesson ended with "paste this into the AI you use," and nothing told a beginner how to get one. It was right.
 - The three are ChatGPT, Claude and Gemini, in the order of the alphabet, with no ranking. Names, ages, ads and the makers' names come from the stores' and the makers' pages, opened December 27, 2026. They'll change, so they're in one place (`APPS` in `js/widgets/start.js`).
-- Claude, which helped make this app, is one of the three, and 27 of the 96 sources are its maker's pages. The About page says both.
+- Claude, which helped make this app, is one of the three, and 27 of the 99 sources are its maker's pages. The About page says both.
+
+### December 27, 2026: a model can run on your own computer
+- What: a screen in "What it costs" ("Or run one yourself"), a question in Practice, the word "open-weight model," a line at the end of "What to keep off the desk," and a line in the setup planner when the thing it's for can see something private.
+- Why: Dan asked for "different ways to set it up." Every setup in the first draft sent what you type to a company. For notes that may not leave a building, that's the first question, and there's an answer.
+- The sources are the makers' and researchers' own papers. The lesson names no program to run one with, because the pages of the best-known ones couldn't be opened from Claude's cloud computer.
 
 ### December 27, 2026: "What it's good for" opens part 3
 - What: jobs you can check at a glance, with six requests to copy, each with a way to tell if it worked.

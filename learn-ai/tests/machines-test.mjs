@@ -104,6 +104,7 @@ for (const facts of ['none', 'few', 'lots', 'live']) for (const act of ['write',
   if (wrongs === 'hurt' && reply) must('it only drafts', p.name === 'It drafts, and a person answers');
   if (reply) must('it names a person, and gives nothing away', /someone to call/.test(text) && /Give it only what everyone who asks may see/.test(text));
   must('it says that somebody reads it first only when somebody does', !/somebody reads it first/.test(text) || (!reply && !acts));
+  must('when it can see something private, it says that a model can run at home', t.includes('private') === /models that you can run there yourself/.test(text));
   if (steps === 'open') must('an agent has a reason to stop', p.locks.some((l) => l.startsWith('It stops')));
   const three = (who === 'any' || t.includes('strangers')) && t.includes('private') && (act === 'send' || t.includes('out') || (reply && who === 'any'));
   must('all three warning signs together always get a warning, and only then', three === /Take one of the three away/.test(p.locks[0]));

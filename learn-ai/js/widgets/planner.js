@@ -118,6 +118,8 @@ export function makePlan(a) {
     : reply ? 'Test it by yourself first, in the chat app you use now. For other people to ask it things, it usually needs a page of its own, and somebody to build that.'
       : 'Look in your chat app’s settings, under “connectors” or “connected apps.” If the one you need isn’t there, it takes somebody who builds.';
 
+  if (marks.has('private')) p.home = 'If what it sees may not leave your computer, there are models that you can run there yourself.';
+
   p.test.push('A question that you already know the answer to', 'The same question in very different words');
   p.test.push(page ? 'A question that isn’t answered in what you gave it' : 'A question that it couldn’t possibly know the answer to');
   if (a.facts === 'lots') p.test.push('Something that two of your pages disagree about');
@@ -138,7 +140,7 @@ const big = (x) => x[0].toUpperCase() + x.slice(1);
 export function planText(p) {
   const list = (t) => t.map((x) => `- ${x}`).join('\n');
   return [`My AI setup: ${p.job || 'a new job'}`, `The simplest version: ${p.name}`, `On the desk:\n${list(p.desk)}`, `The model: ${p.shape}`, `Then:\n${list(p.out.map((o) => (o.lock ? `${o.t} (a lock)` : o.t)))}`,
-    `Why:\n${list(p.why.map((w) => w[0]))}`, `Locks:\n${list(p.locks)}`, `Where to start: ${p.where}`, `Test it with:\n${list(p.test)}`, `Add later, only if a test fails:\n${list(p.later.map(big))}`].join('\n\n');
+    `Why:\n${list(p.why.map((w) => w[0]))}`, `Locks:\n${list(p.locks)}`, `Where to start: ${[p.where, p.home].filter(Boolean).join(' ')}`, `Test it with:\n${list(p.test)}`, `Add later, only if a test fails:\n${list(p.later.map(big))}`].join('\n\n');
 }
 
 export function planner(spec, ctx = {}) {
@@ -178,7 +180,7 @@ export function planner(spec, ctx = {}) {
       setup(p),
       h('h3', null, 'Why this one'), h('ul', null, p.why.map(([t, id]) => h('li', null, t, ' ', h('a', { href: `#/lesson/${id}/1` }, `Lesson ${lesson(id).n}`)))),
       h('h3', null, 'Locks'), list(p.three ? p.locks.slice(1).length ? p.locks.slice(1) : ['See the warning above.'] : p.locks),
-      h('h3', null, 'Where to start'), h('p', null, p.where),
+      h('h3', null, 'Where to start'), h('p', null, p.where), p.home && h('p', null, p.home, ' ', h('a', { href: '#/lesson/cost/3' }, `Lesson ${lesson('cost').n}`)),
       h('h3', null, 'Test it with'), list(p.test),
       h('h3', null, 'Add later, only if a test fails'), list(p.later.map(big)),
       h('div', { class: 'row' }, copyIt, button('Change my answers', () => move(0), { class: 'second' }), button('Clear it', () => { a = {}; store.keep('plan', undefined); move(0); }, { class: 'quiet' })));

@@ -37,6 +37,7 @@ export const WORDS = [
   ['multi-agent system', 'many', 'Several agents working on one job, each with a desk of its own.'],
   ['n-gram model', 'next-word', 'A small language model that counts which words follow which. The machine in the first lesson is one.'],
   ['neural network', 'learned', 'A great many numbers, arranged in layers. It learns by guessing and being nudged.'],
+  ['open-weight model', 'cost', 'A model whose numbers anybody can download, so that it can run on a computer of your own.'],
   ['parameter', 'learned', 'One of the numbers inside a model that training adjusts. Nearly all of them are called weights.'],
   ['persona', 'magic-words', 'A part that you ask the model to play. It changes the voice, and rarely the accuracy.'],
   ['pretraining', 'helping', 'The first round of training: guessing the next piece of a huge pile of text.'],

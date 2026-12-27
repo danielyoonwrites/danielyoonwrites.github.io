@@ -157,7 +157,7 @@ export const PART2 = [
     ],
     keep: 'If you wouldn’t want a stranger to read it, don’t type it.',
     tryit: { do: 'Open the settings in the AI app you use, and look for “privacy” or “data controls.” Find the switch that decides whether your chats are used to train the model, and choose on purpose.', look: 'Was it on or off before you looked? While you’re there, see what the app has saved about you.' },
-    deeper: ['Passwords, bank details, health records and confidential papers are on Anthropic’s own list of things to be careful with.', 'A private or temporary chat helps, but it isn’t invisible. Google says that even with Gemini’s history turned off, new chats are saved for around two months.'],
+    deeper: ['Passwords, bank details, health records and confidential papers are on Anthropic’s own list of things to be careful with.', 'A private or temporary chat helps, but it isn’t invisible. Google says that even with Gemini’s history turned off, new chats are saved for around two months.', 'If something may not leave your computer at all, there are models that you can run on it yourself. They’re in [[cost]].'],
     facts: [
       { claim: 'Google’s warning.', from: 'g-privacy', quote: 'Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services' },
       { claim: 'Reviewed chats are kept longer.', from: 'g-privacy', quote: 'they are retained for up to three years' },

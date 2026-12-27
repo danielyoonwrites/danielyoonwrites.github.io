@@ -4,6 +4,9 @@ export const READ_ON = 'December 27, 2026';
 
 export const SOURCES = {
   'attention': { title: 'Attention Is All You Need', by: 'Vaswani and others', year: '2017', kind: 'study', url: 'https://arxiv.org/abs/1706.03762' },
+  'open-models': { title: 'On the Societal Impact of Open Foundation Models', by: 'Kapoor and others', year: '2024', kind: 'study', url: 'https://arxiv.org/abs/2403.07918' },
+  'gemma3': { title: 'Gemma 3 Technical Report', by: 'Google', year: '2025', kind: 'page', url: 'https://arxiv.org/abs/2503.19786' },
+  'gptoss': { title: 'gpt-oss-120b & gpt-oss-20b Model Card', by: 'OpenAI', year: '2025', kind: 'page', url: 'https://arxiv.org/abs/2508.10925' },
   'gpt3': { title: 'Language Models are Few-Shot Learners', by: 'Brown and others', year: '2020', kind: 'study', url: 'https://arxiv.org/abs/2005.14165' },
   'instructgpt': { title: 'Training language models to follow instructions with human feedback', by: 'Ouyang and others', year: '2022', kind: 'study', url: 'https://arxiv.org/abs/2203.02155' },
   'memorize': { title: 'Quantifying Memorization Across Neural Language Models', by: 'Carlini and others', year: '2022', kind: 'study', url: 'https://arxiv.org/abs/2202.07646' },

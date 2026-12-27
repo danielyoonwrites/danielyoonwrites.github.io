@@ -80,7 +80,7 @@ Each lesson is three to seven short screens. The person does something first, th
 32. One desk or many
 33. Signs and locks
 34. Try it before you trust it
-35. What it costs
+35. What it costs (by the piece, the smallest that passes, and running one on your own computer)
 36. Draw your own (the setup planner, with a guess first)
 
 Lessons can be opened in any order. Nothing is locked, and Next works before the hands-on part is done. In these notes, call a lesson by its title: the numbers change when one is added.

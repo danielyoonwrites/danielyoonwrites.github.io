@@ -519,6 +519,15 @@ export const PART4 = [
           { text: 'The smallest one that passes your test', right: true, because: 'You have a test now, so you can find out.' },
           { text: 'The largest, to be on the safe side', because: 'If the small one passes too, you’re paying 80 times as much for the same answer.' },
           { text: 'The smallest, since it saves the most money', because: 'Only if it passes. A wrong answer costs something too.' } ] } },
+      { title: 'Or run one yourself', say: ['The big chat apps run their models on the company’s computers. Some models, called **open-weight models**, can be downloaded and run on yours. Then what you type doesn’t have to go to anybody.', 'The ones that fit on a laptop are small, so test them first.'],
+        do: { kind: 'sort', ask: 'Where would you run each of these?', bins: [{ id: 'theirs', label: 'A company’s computers' }, { id: 'yours', label: 'Your own computer' }], items: [
+          { text: 'Case notes that may not leave the building', bin: 'yours', because: 'Nothing has to be sent anywhere. The computer still needs a password.' },
+          { text: 'A question that only the largest models get right', bin: 'theirs', because: 'The largest ones need more computer than you’re likely to have.' },
+          { text: 'A helper for 60 neighbors, day and night', bin: 'theirs', because: 'Yours would have to be on all night, and answer everybody at once.' },
+          { text: 'Help with writing, in a cabin with no internet', bin: 'yours', because: 'Once it’s downloaded, it doesn’t need a connection.' },
+          { text: 'Ten thousand short, simple jobs', bin: ['theirs', 'yours'], because: 'Yours has no price for each piece, and the smallest of theirs costs very little. Work out both.' },
+          { text: 'Something that you don’t want to look after', bin: 'theirs', because: 'If you run it, you also set it up, update it, and fix it.' } ],
+          end: 'You can do both: keep what’s private at home, and send what’s hard to a company.' } },
       { ask: { q: 'A small model does your job for $2 a month, and gets 1 answer in 20 wrong. A large one costs $40, and gets 1 in 200 wrong. You need 400 answers a month, and each mistake takes you 15 minutes to put right. Which is cheaper?', options: [
         { text: 'The large one, once you count your time', right: true, because: 'The small one makes 20 mistakes, and that’s five hours of your month. The large one makes 2, and that’s half an hour.' },
         { text: 'The small one, since $2 is less than $40', because: 'It makes 20 mistakes a month. That’s five hours of your time.' },
@@ -526,14 +535,18 @@ export const PART4 = [
     ],
     keep: 'You pay to have it read and to have it write. Use the smallest model that passes your test.',
     tryit: { own: true, ask: 'Here’s a job that I do [how often]: [describe it].\n\nEstimate how many words would go in and how many would come out each time. Show me the sum, and say which number you’re least sure of.', look: 'Put its numbers into the sliders in this lesson. Is it cents or hundreds of dollars? For most small jobs, it’s cents.' },
-    deeper: ['Builders pay these prices through an **API**, which is how one program uses another. If you pay for a chat app by the month, all of this is running underneath, which helps explain why heavy use can run into a limit.', 'There’s a discount for rereading. If the start of the desk is the same as last time, the company can keep it ready and charge a small part of the price. It’s called **prompt caching**, and it’s why builders put the part that never changes first.', 'When a model writes out its thinking, you usually pay for those pieces too, even if you never see them.', 'Which end should you start from? Anthropic describes starting with a small model and moving up, and it also says that most jobs start with one of its stronger ones. OpenAI says to keep the lightest setting that’s good enough. With a test, you can start from either end and stop in the same place.'],
+    deeper: ['Builders pay these prices through an **API**, which is how one program uses another. If you pay for a chat app by the month, all of this is running underneath, which helps explain why heavy use can run into a limit.', 'There’s a discount for rereading. If the start of the desk is the same as last time, the company can keep it ready and charge a small part of the price. It’s called **prompt caching**, and it’s why builders put the part that never changes first.', 'When a model writes out its thinking, you usually pay for those pieces too, even if you never see them.', 'Which end should you start from? Anthropic describes starting with a small model and moving up, and it also says that most jobs start with one of its stronger ones. OpenAI says to keep the lightest setting that’s good enough. With a test, you can start from either end and stop in the same place.', 'How small is a small one? The open-weight models that Google put out in early 2025 hold between 1 and 27 billion numbers. One large model from 2020 held 175 billion. OpenAI says that the smaller of its two from 2025 can run on a computer with 16 GB of memory. To find out what yours could run, ask the AI you use, and then check the answer on the maker’s own page.'],
     facts: [
       { claim: 'Start small, and move up if you need to.', from: 'a-choose', quote: 'starting with a faster, more cost-effective model' },
       { claim: 'OpenAI says it this way.', from: 'o-choose', quote: 'keep the lightest setting that meets your quality bar' },
+      { claim: 'What you type can stay with you.', from: 'open-models', quote: 'Users of an open foundation model can directly deploy it on local hardware, which removes the need for transferring data to the model developer.' },
+      { claim: 'Google’s are made for phones and laptops, too.', from: 'gemma3', quote: 'designed to run on standard consumer-grade hardware such as phones, laptops, and high-end GPUs' },
+      { claim: 'How big Google’s are.', from: 'gemma3', quote: 'ranging in scale from 1 to 27 billion parameters' },
+      { claim: 'What OpenAI’s smaller one runs on.', from: 'gptoss', quote: 'the smaller model to run on systems with as little as 16GB memory' },
       { claim: 'Thinking counts as writing.', from: 'g-pricing', quote: 'Output price (including thinking tokens)' },
     ],
     prices: true,
-    words: ['prompt caching', 'API'],
+    words: ['prompt caching', 'API', 'open-weight model'],
     checks: [
       { q: 'Why does a long chat cost more with every message?', options: [
         { text: 'The whole chat is read again each time', right: true, because: 'Message 40 comes with the 39 before it.' },
@@ -547,6 +560,10 @@ export const PART4 = [
         { text: 'Paying the lower price for rereading it', right: true, because: 'Nearly everything you pay for is the manual. That’s what prompt caching is for.' },
         { text: 'Asking shorter questions, with fewer polite words', because: 'You’d save a few pieces out of tens of thousands.' },
         { text: 'Asking it to keep its answers short', because: 'It helps a little. The manual is still most of the bill.' } ] },
+      { q: 'You help run a shelter, and its case notes may not leave the building. You’d like an AI to help sort them. What fits?', options: [
+        { text: 'A small model that runs on the shelter’s own computer', right: true, because: 'What it reads stays there. Try it on made-up notes first, and have a person look at how it sorted them.' },
+        { text: 'A big chat app, with training turned off in the settings', because: 'The notes would still go to the company’s computers. That switch only decides what happens to them there.' },
+        { text: 'Any AI at all, as long as you delete the chat afterward', because: 'By then, they’ve already left the building.' } ] },
     ],
   },
 
