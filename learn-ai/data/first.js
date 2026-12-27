@@ -1,0 +1,3 @@
+// What the word machine expects after "The White", worked out ahead of time so the first screen shows at once.
+// tests/machines-test.mjs checks that it matches the live machine.
+export const FIRST = {"list":[{"word":"Queen","count":31,"share":0.430556},{"word":"Rabbit","count":21,"share":0.291667},{"word":"King","count":6,"share":0.083333},{"word":"Knight","count":5,"share":0.069444},{"word":"kitten","count":4,"share":0.055556},{"word":"Queen’s","count":2,"share":0.027778},{"word":"bread","count":1,"share":0.013889},{"word":"kid","count":1,"share":0.013889},{"word":"Pawns","count":1,"share":0.013889}],"total":72,"back":2};
