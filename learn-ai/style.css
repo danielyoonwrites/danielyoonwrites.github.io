@@ -239,6 +239,28 @@ button.guess-row:hover .w { text-decoration: underline; text-decoration-thicknes
 .three .made + .made { margin-top: 18px; }
 .three .slip { margin-top: 6px; font-size: 1.1875rem; line-height: 1.4; }
 
+/* ---- Getting started ---- */
+.apps .choice strong { font-size: 1.1875rem; }
+.apps .choice span { display: block; color: var(--slip-soft); font-size: 1rem; }
+.guide { min-height: 6.25rem; }
+.guide > * + * { margin-top: 4px; }
+.chat-window { max-width: 30rem; border: 2px solid var(--desk-ink); border-radius: 10px; }
+.chat-top, .chat-box > div { display: flex; align-items: center; justify-content: space-between; }
+.chat-top { border-bottom: 2px solid var(--desk-ink); }
+.chat-top button, .chat-box button { display: grid; place-items: center; min-width: 52px; min-height: 48px; padding: 6px 14px; border: 0; background: none; font-weight: 600; }
+.chat-body { min-height: 16.5rem; padding: 14px 16px; }
+.chat-body .label + .slip { margin-top: 8px; }
+.chat-old { min-height: 52px; }
+.chat-empty { padding-top: 6.5rem; color: var(--desk-soft); font-size: 1.25rem; text-align: center; }
+.chat-box { margin: 0 10px 10px; padding: 4px; border-radius: 6px; background: var(--slip); color: var(--slip-ink); }
+.chat-text { padding: 10px 12px 2px; }
+.chat-more { padding: 6px 12px; border-bottom: 1px solid var(--slip-line); }
+.chat-more li { padding: 7px 0; }
+.chat-box .chat-send { border-radius: 4px; background: var(--slip-ink); color: var(--slip); }
+.job:empty { display: none; }
+.take > * + *, .job > * + * { margin-top: 14px; }
+.lookup .stack { scroll-margin: 64px 0 88px; }
+
 /* ---- Pieces ---- */
 .pieces { display: flex; flex-wrap: wrap; gap: 6px 4px; }
 .piece { display: grid; justify-items: center; }
@@ -252,7 +274,6 @@ button.guess-row:hover .w { text-decoration: underline; text-decoration-thicknes
 .place.far { font-weight: 250; }
 .place.near { font-weight: 700; }
 .place.on { background: var(--press); color: var(--press-ink); font-weight: 700; }
-.sums .got { font-weight: 700; }
 .lean-head, .lean li { display: grid; grid-template-columns: 1fr 1fr; }
 .lean-head { font-size: 0.9375rem; color: var(--desk-soft); padding-left: 6.5rem; }
 .lean-head span:last-child { text-align: right; }
@@ -290,9 +311,6 @@ button.guess-row:hover .w { text-decoration: underline; text-decoration-thicknes
 .learning text { fill: var(--desk-ink); font-size: 20px; font-weight: 600; }
 .learning text.small { fill: var(--desk-soft); font-size: 12.5px; font-weight: 400; }
 .learning text.big { font-size: 20px; }
-.column { fill: var(--desk-edge); opacity: 0.35; }
-.column.on { fill: var(--says); opacity: 1; }
-.reread .learning text.big { font-size: 15px; }
 .stages { display: grid; gap: 10px; }
 .towns { font-size: 1.1875rem; line-height: 1.4; color: var(--says); }
 .more-towns > * + * { margin-top: 14px; }

@@ -25,12 +25,6 @@ export function nearest(set, vector, { most = 5, skip = [] } = {}) {
     .sort((a, b) => b.close - a.close).slice(0, most);
 }
 
-// "king is to man as ? is to woman": king - man + woman
-export function sum(set, a, b, c, most = 3) {
-  const A = set.of(a), B = set.of(b), C = set.of(c);
-  return nearest(set, unit(B.map((x, i) => x - A[i] + C[i])), { most, skip: [a, b, c] });
-}
-
 // Is this word closer to "he" or to "she"? Below zero leans to "he", above zero to "she".
 export function lean(set, word) {
   const he = set.of('he'), she = set.of('she');

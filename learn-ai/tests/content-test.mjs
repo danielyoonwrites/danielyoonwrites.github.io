@@ -20,6 +20,7 @@ const used = new Set();
 for (const l of LESSONS) {
   yes(`${l.id}: a title, 2 to 6 screens, something to keep, more to read, sources, and extra questions`, l.title && l.steps.length >= 2 && l.steps.length <= 6 && l.keep && l.deeper?.length && l.facts?.length && l.checks?.length >= 2);
   yes(`${l.id}: something to try, and what to look for`, !l.tryit || ((l.tryit.ask || l.tryit.do) && l.tryit.look));
+  yes(`${l.id}: a request that asks for the person’s own words comes with the reminder about private things`, l.tryit.own || !/\[(paste|list|describe|a job)|attached|: (\n|$)/.test(l.tryit.ask || ''));
   for (const s of l.steps) { yes(`${l.id}: every screen has something to do or to answer`, s.do || s.ask || s.say); if (s.do) yes(`${l.id}: there’s a hands-on part called ${s.do.kind}`, WIDGETS[s.do.kind]); }
   for (const f of l.facts) { used.add(f.from); yes(`${l.id}: the source ${f.from} is listed`, SOURCES[f.from]); yes(`${l.id}: “${f.claim}” has the source’s own words`, f.quote?.length > 8); }
   for (const x of l.steps.flatMap((s) => [s.do?.items, s.do?.rows].filter(Array.isArray).flat())) if (x.from && typeof x.from === 'string') { used.add(x.from); yes(`${l.id}: the source ${x.from} is listed`, SOURCES[x.from]); }
@@ -34,7 +35,7 @@ for (const w of WORDS) {
 yes(`no word is listed twice: ${twice([...words.keys()])}`, words.size === WORDS.length);
 yes('the word list is in order', WORDS.every((w, i) => !i || WORDS[i - 1].term.localeCompare(w.term, 'en', { sensitivity: 'base' }) <= 0));
 for (const [id, s] of Object.entries(SOURCES)) yes(`the source ${id} has a title, a name, a year if it’s a study, and a safe link`, s.title && s.by && (s.year || s.kind === 'page') && s.url.startsWith('https://') && ['study', 'textbook', 'page'].includes(s.kind));
-const idle = Object.keys(SOURCES).filter((id) => !used.has(id) && !/-pricing$/.test(id)); // the price table in lesson 33 uses those
+const idle = Object.keys(SOURCES).filter((id) => !used.has(id) && !/-pricing$/.test(id)); // the price table in “What it costs” uses those
 yes(`every source is used by a lesson: ${idle}`, !idle.length);
 
 // ---- The questions are fair ----

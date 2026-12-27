@@ -35,7 +35,7 @@ const title = (page) => page.locator('main h1').innerText();
 const hash = (page) => page.evaluate(() => location.hash);
 const tap = async (page, name) => { await page.waitForTimeout(470); await page.getByRole('button', { name, exact: true }).or(page.getByRole('link', { name, exact: true })).first().click(); await page.waitForTimeout(90); };
 // Words that would mean something went wrong on the way to the screen.
-const BROKEN = /undefined|\bNaN\b|\[object|\*\*|\[\[|\bnull\b|Infinity/;
+const BROKEN = /undefined|\bNaN\b|\[object|\*\*|\[\[|\bnull\b(?! gap)|Infinity/; // one study really does say “a null gap”
 
 // ---- Every lesson, start to finish ----
 async function tryLesson(page, l) {
@@ -93,6 +93,22 @@ const app = {
     await tap(page, 'Start the first lesson');
     is('opens lesson 1', await hash(page), '#/lesson/next-word/1');
     is('the tabs are put away in a lesson', await page.locator('.main-nav').isVisible(), false);
+    return page;
+  },
+  async 'your first chat, and the link beside every request'() {
+    const page = await fresh();
+    await open(page); await tap(page, 'your first chat');
+    is('the front page leads to it', await hash(page), '#/lesson/first-chat/1');
+    const end = `#/lesson/pieces/${lesson('pieces').steps.length + 1}`;
+    await open(page, end);
+    is('before you choose, it says where to start', await page.locator('.desk a').allInnerTexts(), [`Lesson ${lesson('first-chat').n}`]);
+    await open(page, '#/lesson/first-chat/1'); await page.locator('.choice', { hasText: 'Gemini' }).click();
+    await open(page, end);
+    is('after that, it opens the one you chose, in a new tab', await page.locator('.desk a').evaluateAll((all) => all.map((a) => [a.textContent, a.href, a.target, a.rel])), [['Open Gemini', 'https://gemini.google.com/', '_blank', 'noopener']]);
+    await page.evaluate(() => { location.hash = '#/lesson/first-chat/1'; }); await page.waitForTimeout(80);
+    await page.locator('.choice', { hasText: 'already use another' }).click();
+    await page.evaluate((h) => { location.hash = h; }, end); await page.waitForTimeout(80);
+    is('and with another one, there’s nothing to open', await page.locator('.desk a').count(), 0);
     return page;
   },
   async 'going back and forth'() {
@@ -173,13 +189,13 @@ const app = {
     is('starts with the one missed', await title(page), CARDS.find((c) => c.id === 'pieces/1').q.replace(/\*/g, ''));
     await open(page);
     is('the front page offers the next lesson', await title(page), `Next: ${LESSONS[2].title}`);
-    is('and counts what’s done', /2 of 34 done/.test(await page.locator('main').innerText()));
+    is('and counts what’s done', (await page.locator('main').innerText()).includes(`2 of ${LESSONS.length} done`));
     return page;
   },
   async 'everything done'() {
     const page = await fresh({ before: saved(LESSONS.map((l) => l.id)) });
     await open(page);
-    is('says so', await title(page), 'You’ve done all 34 lessons');
+    is('says so', await title(page), `You’ve done all ${LESSONS.length} lessons`);
     is('every part is ticked', await page.locator('.rows .icon-check').count(), 4);
     await tap(page, 'Plan a setup');
     is('and opens the planner', await title(page), 'Plan a setup');
@@ -216,7 +232,7 @@ const app = {
   async 'words'() {
     const page = await fresh();
     await open(page, '#/words');
-    is('says how many', /59 words/.test(await page.locator('main').innerText()) && WORDS.length === 59);
+    is('says how many', (await page.locator('main').innerText()).includes(`${WORDS.length} words, in the order`));
     await page.getByLabel('Find a word').fill('agent');
     is('finds the word itself first', await page.locator('dt').first().innerText(), 'agent');
     await page.getByLabel('Find a word').fill('zzz');
@@ -296,6 +312,9 @@ const app = {
     await open(page);
     await page.keyboard.press('Tab');
     is('starts with a way past the menu', await page.evaluate(() => document.activeElement.textContent), 'Skip to the page');
+    await open(page, '#/lesson/papers/1');
+    const chip = page.locator('.chip').nth(2); await chip.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(80);
+    is('the keyboard stays on what you pressed, when the part draws itself again', await page.evaluate(() => [document.activeElement.className, document.activeElement.textContent]), ['chip', await chip.innerText()]);
     await open(page, '#/lesson/way-out/3'); await page.waitForTimeout(100);
     const spot = page.locator('.tap').first(); await spot.focus(); await page.keyboard.press('Enter');
     is('Enter presses a phrase', await page.locator('.tap').first().evaluate((x) => /hit|miss/.test(x.className)));

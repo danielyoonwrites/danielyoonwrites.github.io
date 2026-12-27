@@ -1,6 +1,9 @@
 // The simple hands-on parts that many lessons share.
 import { h, fill, rich, button, phrase, shuffle, tell, copy, number } from '../dom.js?v=1';
 
+// The label on every answer that was written for a lesson. No AI is running here, so it doesn't pretend to be one.
+export const WRITTEN = 'An AI might write';
+
 // A few lines of text, each its own paragraph.
 export const lines = (text) => [text].flat().flatMap((t) => t.split('\n').filter((x) => x.trim())).map((t) => h('p', null, rich(t)));
 
@@ -108,7 +111,7 @@ export function spot(spec, ctx = {}) {
     all.push({ t, act });
     return b;
   };
-  const text = h('div', { class: spec.look === 'answer' ? 'bubble it text' : 'slip text' }, spec.look === 'answer' && h('span', { class: 'who' }, 'AI'), (Array.isArray(spec.text[0]) ? spec.text : [spec.text]).map((line) => h('p', null, line.map(make))));
+  const text = h('div', { class: spec.look === 'answer' ? 'bubble it text' : 'slip text' }, spec.look === 'answer' && h('span', { class: 'who' }, WRITTEN), (Array.isArray(spec.text[0]) ? spec.text : [spec.text]).map((line) => h('p', null, line.map(make))));
   const rest = button('Show me', () => {
     all.filter((x) => x.t.hit && !found.has(x.t)).forEach((x) => x.act(true));
     fill(note, rich(spec.end || ''));
@@ -127,7 +130,7 @@ export function compare(spec, ctx = {}) {
     fill(tabs, spec.rows.map((x, k) => button(x.label, () => { show(k); tabs.children[k].focus(); }, { class: 'tab', 'aria-pressed': String(k === i) })));
     fill(body,
       r.ask && h('div', { class: 'bubble you' }, h('span', { class: 'who' }, 'You'), lines(r.ask)),
-      h('div', { class: 'bubble it' }, h('span', { class: 'who' }, spec.who || 'AI'), lines(r.answer)),
+      h('div', { class: 'bubble it' }, h('span', { class: 'who' }, WRITTEN), lines(r.answer)),
       r.note && h('p', { class: 'after' }, rich(r.note)));
     if (seen.size === spec.rows.length) ctx.done?.();
   };
@@ -145,7 +148,7 @@ export function build(spec, ctx = {}) {
   const answer = h('div', { class: 'bubble it', 'aria-live': 'polite' });
   const draw = () => {
     fill(ask, h('span', { class: 'who' }, 'You'), h('p', null, rich(spec.base), spec.parts.filter((p) => on.has(p.id)).map((p) => [' ', h('mark', null, p.adds)])));
-    fill(answer, h('span', { class: 'who' }, spec.who || 'AI'), lines(spec.answer(on)));
+    fill(answer, h('span', { class: 'who' }, WRITTEN), lines(spec.answer(on)));
     if (on.size === spec.parts.length) ctx.done?.();
   };
   const chips = h('div', { class: 'chips' }, spec.parts.map((p) => {
@@ -215,8 +218,9 @@ export function trim(spec, ctx = {}) {
 }
 
 // Text to take away: a request to copy into a real AI chat. Words in [brackets] are for the person to fill in.
+// `beside` is anything that belongs next to the copy button, like a link to the AI they use.
 export function take(spec, ctx = {}) {
   const b = button(spec.label || 'Copy this', () => { copy(spec.text, b); ctx.done?.(); }, { class: 'main' });
   const line = (l) => l.split(/(\[[^\]]+\])/).filter(Boolean).map((x) => (x.startsWith('[') ? h('span', { class: 'fill-in' }, x) : x));
-  return h('div', { class: 'take' }, h('div', { class: 'slip prompt' }, spec.text.split('\n').filter((l) => l.trim()).map((l) => h('p', null, line(l)))), b);
+  return h('div', { class: 'take' }, h('div', { class: 'slip prompt' }, spec.text.split('\n').filter((l) => l.trim()).map((l) => h('p', null, line(l)))), h('div', { class: 'row' }, b, spec.beside));
 }

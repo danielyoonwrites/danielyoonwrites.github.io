@@ -32,87 +32,128 @@ export function paths(spec, ctx = {}) {
 const QUESTIONS = [
   { id: 'job', q: 'What’s the job?', type: 'text', hint: 'Answer our neighbors’ questions about the building' },
   { id: 'facts', q: 'What does it need to know that it couldn’t have learned from its reading?', options: [['none', 'Nothing special'], ['few', 'A few pages of mine'], ['lots', 'A lot of pages of mine'], ['live', 'Something that changes every day']] },
-  { id: 'act', q: 'What should it do with the answer?', options: [['write', 'Just write it, and I’ll take it from there'], ['undo', 'Do something that I could undo'], ['send', 'Do something that I couldn’t undo, like sending or paying']] },
-  { id: 'steps', q: 'Do you know the steps ahead of time?', options: [['one', 'It’s one step'], ['same', 'There are several, and they’re always the same'], ['open', 'They’re different every time']] },
-  { id: 'wrong', q: 'What happens if it’s wrong?', options: [['fix', 'I’d notice, and fix it'], ['cost', 'It would cost time, money or trust'], ['hurt', 'Someone could be hurt']] },
+  { id: 'act', q: 'What happens to the answer?', options: [['write', 'It comes to me, and I decide what to do with it'], ['reply', 'It goes straight to the person who asked'], ['undo', 'It does something that I could undo'], ['send', 'It does something that I couldn’t undo, like sending or paying']] },
+  { id: 'steps', q: 'What do the steps look like?', options: [['one', 'It’s one step'], ['same', 'There are several, and they’re always the same'], ['kinds', 'It depends on what kind of request it is'], ['parts', 'There are several parts that don’t need each other'], ['open', 'They’re different every time']] },
+  { id: 'wrong', q: 'What happens if it’s wrong?', options: [['fix', 'Somebody would notice, and it’s easy to fix'], ['cost', 'It would cost time, money or trust'], ['hurt', 'Someone could be hurt']] },
   { id: 'who', q: 'Who’s going to use it?', options: [['me', 'Just me'], ['known', 'People I know'], ['any', 'Anyone at all']] },
   { id: 'true', q: 'Which of these are true? Choose any, or none.', type: 'many', options: [['strangers', 'It will read things that strangers wrote'], ['private', 'It can see something private'], ['out', 'It can send things out, or open web pages']] },
 ];
+// In the lesson, a guess comes right after the job. The plan says how it compares.
+const SHAPES = { one: 'One good request', chain: 'One after another', route: 'Sort first', side: 'Side by side', agent: 'An agent' };
+const GUESS = { id: 'guess', q: 'Before the questions, take a guess. Which shape would you try first?', options: Object.entries(SHAPES) };
 
 // The answers in, the plan out. No AI here: the rules are the ones from the lessons.
 export function makePlan(a) {
+  const mine = a.who === 'me';
+  const act = a.act === 'reply' && mine ? 'write' : a.act; // an answer that goes to the person who asked, and that's me
+  const reply = act === 'reply', acts = act === 'undo' || act === 'send', anyone = a.who === 'any';
   const marks = new Set(a.true || []);
-  if (a.who === 'any') marks.add('strangers');
-  if (a.act === 'send') marks.add('out');
+  if (anyone) marks.add('strangers');
+  if (act === 'send' || (reply && anyone)) marks.add('out'); // an answer to a stranger is a way out too
   const three = ['strangers', 'private', 'out'].every((k) => marks.has(k));
   const care = a.wrong === 'hurt';
   const open = a.steps === 'open';
   const p = { job: (a.job || '').trim(), desk: ['Instructions: what the job is, and to say so when it isn’t sure'], out: [], why: [], locks: [], test: [], later: [], three };
 
-  p.name = care && a.act !== 'write' ? 'It suggests, and a person decides'
-    : open && care ? 'You and the model, one step at a time'
-      : open ? 'An agent with a reason to stop'
-        : a.steps === 'same' ? 'A fixed path'
-          : { none: 'One good request', few: 'One request, with your pages on the desk', lots: 'Search first, then one request', live: 'One request, with today’s facts looked up' }[a.facts];
+  p.form = { one: 'one', same: 'chain', kinds: 'route', parts: 'side', open: 'agent' }[a.steps];
+  p.name = care && acts ? 'It suggests, and a person decides'
+    : care && reply ? 'It drafts, and a person answers'
+      : open && care ? 'You and the model, one step at a time'
+        : { open: 'An agent with a reason to stop', same: 'A fixed path', kinds: 'Sort first, then answer', parts: 'Side by side, then put together' }[a.steps]
+          || { none: 'One good request', few: 'One request, with your pages on the desk', lots: 'Search first, then one request', live: 'One request, with today’s facts looked up' }[a.facts];
 
+  // What it needs to know
   if (a.facts === 'few') { p.desk.push('Your pages, all of them'); p.why.push(['A few pages fit on the desk, so there’s nothing to search.', 'papers']); p.later.push('a search, if the pages stop fitting'); }
   if (a.facts === 'lots') { p.desk.push('The two or three pages that a search found'); p.why.push(['There’s too much to lay out at once, so a search finds the right pages first.', 'papers']); p.later.push('a second way of searching, if it keeps finding the wrong page'); }
   if (a.facts === 'live') { p.desk.push('Today’s facts, looked up each time'); p.why.push(['Its numbers were frozen in training, so anything from today has to be looked up.', 'learned']); }
   if (a.facts === 'none') { p.why.push(['It needs nothing special, so there’s nothing to add to the desk.', 'parts']); p.later.push('a page of facts, if it gets something about your own situation wrong'); }
-  p.desk.push(a.who === 'me' ? 'What you ask' : 'What the person asks');
+  p.desk.push(mine ? 'What you ask' : 'What the person asks');
 
-  if (a.steps === 'one') { p.shape = 'answers once'; p.why.push(['It’s one step, so one request is enough.', 'paths']); }
-  if (a.steps === 'same') { p.shape = 'one step after another'; p.why.push(['The steps never change, so lay them out ahead of time. It’s cheaper and steadier than letting it choose.', 'paths']); p.later.push('a check between two steps, if mistakes slip through'); }
-  if (open) {
-    p.shape = care ? 'suggests one step at a time' : 'goes around until it’s done';
-    p.why.push(['Nobody can list the steps ahead of time, so they get chosen along the way.', 'run']);
-    p.locks.push('It stops after a set number of steps, and whenever it can’t confirm something.');
+  // How the steps are laid out
+  const lay = {
+    one: ['answers once', 'It’s one step, so one request is enough.', 'paths'],
+    same: ['one step after another', 'The steps never change, so lay them out ahead of time. It’s cheaper and steadier than letting it choose.', 'paths'],
+    kinds: ['decides what kind it is, then follows the instructions for that kind', 'The requests come in different kinds, so sort them first, and give each kind its own instructions.', 'paths'],
+    parts: ['does each part on its own, then joins them', 'The parts don’t need each other, so they can be done at the same time.', 'many'],
+    open: [care ? 'suggests one step at a time' : 'goes around until it’s done', 'Nobody can list the steps ahead of time, so they get chosen along the way.', 'run'],
+  }[a.steps];
+  p.shape = lay[0]; p.because = lay[1];
+  p.why.push([lay[1], lay[2]]);
+  if (a.steps === 'same') p.later.push('a check between two steps, if mistakes slip through');
+  if (a.steps === 'kinds') p.later.push('one more kind, if the same sort of request keeps landing in the wrong place');
+  if (a.steps === 'parts') p.later.push('a last look at the whole, if the parts don’t fit together');
+  if (open) p.locks.push('It stops after a set number of steps, and whenever it can’t confirm something.');
+
+  // What happens to the words
+  const page = a.facts !== 'none';
+  if (act === 'write') {
+    p.out.push({ t: 'A written answer' }, { t: care ? 'A person who knows the subject checks it, and decides' : a.wrong === 'cost' ? 'You check the facts that matter' : 'You read it' });
+    if (care) p.why.push(['Someone could be hurt, so the last word belongs to a person.', 'hand-over']);
   }
-
-  if (a.act === 'write') { p.out.push({ t: 'A written answer' }, { t: care ? 'A person who knows the subject checks it, and decides' : a.wrong === 'cost' ? 'You check the facts that matter' : 'You read it' }); }
-  else {
+  if (reply) {
+    p.out.push({ t: care ? 'A drafted answer' : page ? 'An answer that shows the lines it used' : 'A written answer' });
+    if (care) {
+      p.out.push({ t: 'A person who knows the subject lets it go, or fixes it', lock: true });
+      p.why.push(['Someone could be hurt, so a person sees each answer before it goes out.', 'hand-over']);
+      p.locks.push('The app holds every answer until a person lets it go. A written rule isn’t enough for this.');
+    } else p.why.push([`Nobody checks the answer before it’s read, so ${page ? 'it shows its lines and' : 'it'} says who to ask instead.`, 'check']);
+    p.out.push({ t: 'It goes to the person who asked, with the name of someone to call' });
+    p.locks.push('Give it only what everyone who asks may see. It can’t give away what it hasn’t got.');
+  }
+  if (acts) {
+    const wait = act === 'send' || care;
     p.out.push({ t: 'An order' });
-    if (a.act === 'send' || care) { p.out.push({ t: 'Your yes, each time', lock: true }); p.why.push([care ? 'Someone could be hurt, so a person makes the decision.' : 'You couldn’t take it back, so it waits for your yes.', care ? 'hand-over' : 'hands']); }
+    if (wait) { p.out.push({ t: 'Your yes, each time', lock: true }); p.why.push([care ? 'Someone could be hurt, so a person makes the decision.' : 'You couldn’t take it back, so it waits for your yes.', care ? 'hand-over' : 'hands']); }
     p.out.push({ t: 'The app carries it out, and keeps a list of what it did' });
-    p.locks.push(a.act === 'send' || care ? 'The app does the asking. A written rule isn’t enough for this.' : 'Let it work on a copy, or somewhere that you can put things back.');
+    p.locks.push(wait ? 'The app does the asking. A written rule isn’t enough for this.' : 'Let it work on a copy, or somewhere that you can put things back.');
   }
-  if (care && a.act === 'write') p.why.push(['Someone could be hurt, so the last word belongs to a person.', 'hand-over']);
 
-  if (three) p.locks.unshift('It reads strangers’ words, it can see something private, and it can send things out. Take one of the three away before you use it.');
+  // The three warning signs
+  if (three) p.locks.unshift(reply && anyone ? 'Anyone can write to it, it can see something private, and its answers go to whoever asked. Take one of the three away before you use it. The private part is the easiest.' : 'It reads strangers’ words, it can see something private, and it can send things out. Take one of the three away before you use it.');
   else if (marks.size === 2) p.locks.push(`It has two of the three warning signs. Don’t add the third: ${marks.has('out') ? marks.has('private') ? 'letting it read strangers’ words' : 'letting it see something private' : 'letting it send things out'}.`);
   if (!p.locks.length) p.locks.push('It can only write, and somebody reads it first. That’s the best lock there is.');
 
+  p.where = act === 'write'
+    ? { none: 'In the chat app you use now. Save the instructions, so that you don’t have to paste them each time.', few: 'In the chat app you use now. Look for a place that keeps instructions and files together. It’s often called a project.', lots: 'Try the chat app you use now first. Look for a place that keeps instructions and files together, often called a project. If your pages don’t fit there, it takes somebody who builds.', live: 'In the chat app you use now, with web search on, or with the app that has the facts connected to it.' }[a.facts]
+    : reply ? 'Test it by yourself first, in the chat app you use now. To let other people ask it things, somebody has to build a page for it.'
+      : 'Look in your chat app’s settings, under “connectors” or “connected apps.” If the one you need isn’t there, it takes somebody who builds.';
+
   p.test.push('A question that you already know the answer to', 'The same question in very different words');
-  p.test.push(a.facts === 'none' ? 'A question that it couldn’t possibly know the answer to' : 'A question that isn’t answered in what you gave it');
+  p.test.push(page ? 'A question that isn’t answered in what you gave it' : 'A question that it couldn’t possibly know the answer to');
   if (a.facts === 'lots') p.test.push('Something that two of your pages disagree about');
   if (a.facts === 'live') p.test.push('Something that changed this week');
-  if (a.act !== 'write') p.test.push('A request that it should turn down');
+  if (a.steps === 'kinds') p.test.push('A request that fits two kinds, and one that fits none');
+  if (a.steps === 'parts') p.test.push('A case where two of the parts don’t agree');
+  if (acts) p.test.push('A request that it should turn down');
+  if (reply) p.test.push('A question that should go to a person');
   if (marks.has('strangers')) p.test.push('A page or a message with an instruction hidden in it');
-  if (a.who !== 'me') p.test.push('Two questions at once, with typing mistakes');
+  if (!mine) p.test.push('Two questions at once, with typing mistakes');
   if (p.test.length < 5) p.test.push('The same question three times, to see if the answers agree');
   if (p.test.length < 5) p.test.push('The hardest real case that you remember');
   if (!p.later.length) p.later.push('a second model that checks the first, if mistakes slip through');
   return p;
 }
 
+const big = (x) => x[0].toUpperCase() + x.slice(1);
 export function planText(p) {
   const list = (t) => t.map((x) => `- ${x}`).join('\n');
   return [`My AI setup: ${p.job || 'a new job'}`, `The simplest version: ${p.name}`, `On the desk:\n${list(p.desk)}`, `The model: ${p.shape}`, `Then:\n${list(p.out.map((o) => (o.lock ? `${o.t} (a lock)` : o.t)))}`,
-    `Why:\n${list(p.why.map((w) => w[0]))}`, `Locks:\n${list(p.locks)}`, `Test it with:\n${list(p.test)}`, `Add later, only if a test fails:\n${list(p.later.map((x) => x[0].toUpperCase() + x.slice(1)))}`].join('\n\n');
+    `Why:\n${list(p.why.map((w) => w[0]))}`, `Locks:\n${list(p.locks)}`, `Where to start: ${p.where}`, `Test it with:\n${list(p.test)}`, `Add later, only if a test fails:\n${list(p.later.map(big))}`].join('\n\n');
 }
 
 export function planner(spec, ctx = {}) {
   const box = h('div', { class: 'planner' });
+  const asked = spec.guess ? [QUESTIONS[0], GUESS, ...QUESTIONS.slice(1)] : QUESTIONS;
   let a = store.kept('plan') || {};
-  const whole = () => QUESTIONS.every((q) => q.type || a[q.id]);
-  let at = whole() ? QUESTIONS.length : 0;
+  const whole = () => asked.every((q) => q.type || a[q.id]);
+  let at = whole() ? asked.length : 0;
   const keep = () => store.keep('plan', a);
   const move = (to) => { at = to; draw(true); };
 
   function ask(focus) {
-    const q = QUESTIONS[at];
+    const q = asked[at];
     const back = at > 0 && button('Back', () => move(at - 1), { class: 'quiet' });
-    const head = [h('p', { class: 'count' }, `${at + 1} of ${QUESTIONS.length}`), h('h2', { class: 'head ask', id: 'plan-q', tabindex: '-1' }, q.q)];
+    const head = [h('p', { class: 'count' }, `${at + 1} of ${asked.length}`), h('h2', { class: 'head ask', id: 'plan-q', tabindex: '-1' }, q.q)];
     if (q.type === 'text') {
       const input = h('textarea', { rows: 2, 'aria-labelledby': 'plan-q', placeholder: q.hint, oninput: () => { a.job = input.value; keep(); } });
       input.value = a.job || '';
@@ -132,16 +173,18 @@ export function planner(spec, ctx = {}) {
     const list = (t) => h('ul', null, t.map((x) => h('li', null, x)));
     const copyIt = button('Copy the plan', () => copy(planText(p), copyIt), { class: 'main' });
     fill(box, h('p', { class: 'count' }, p.job || 'Your job'), h('h2', { class: 'head huge small', tabindex: '-1' }, p.name),
+      spec.guess && a.guess && h('p', { class: 'after' }, a.guess === p.form ? ['You guessed “', SHAPES[a.guess], '.” So does the plan.'] : ['You guessed “', SHAPES[a.guess], '.” The plan starts with “', SHAPES[p.form], '.” ', p.because]),
       p.three && h('p', { class: 'because bad' }, h('span', { class: 'mark no' }, 'Stop here first'), ' ', p.locks[0]),
       setup(p),
       h('h3', null, 'Why this one'), h('ul', null, p.why.map(([t, id]) => h('li', null, t, ' ', h('a', { href: `#/lesson/${id}/1` }, `Lesson ${lesson(id).n}`)))),
       h('h3', null, 'Locks'), list(p.three ? p.locks.slice(1).length ? p.locks.slice(1) : ['See the warning above.'] : p.locks),
+      h('h3', null, 'Where to start'), h('p', null, p.where),
       h('h3', null, 'Test it with'), list(p.test),
-      h('h3', null, 'Add later, only if a test fails'), list(p.later.map((x) => x[0].toUpperCase() + x.slice(1))),
+      h('h3', null, 'Add later, only if a test fails'), list(p.later.map(big)),
       h('div', { class: 'row' }, copyIt, button('Change my answers', () => move(0), { class: 'second' }), button('Clear it', () => { a = {}; store.keep('plan', undefined); move(0); }, { class: 'quiet' })));
     if (focus) box.querySelector('h2').focus({ preventScroll: true });
   }
-  const draw = (focus) => (at < QUESTIONS.length ? ask(focus) : show(focus));
+  const draw = (focus) => (at < asked.length ? ask(focus) : show(focus));
   draw();
   return box;
 }

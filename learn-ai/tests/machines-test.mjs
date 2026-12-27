@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { readBooks, wordCount, guess, onlyFirst, inBooks, reshape, write, cut } from '../js/machines/nextword.js';
 import { readList, cutUp } from '../js/machines/pieces.js';
-import { readMeanings, sum, lean, byWords, byMeaning } from '../js/machines/meaning.js';
+import { readMeanings, lean, byWords, byMeaning } from '../js/machines/meaning.js';
 import { makeNet, questions, practice, practiceOne, surprise, guessLetter, invent, dice, inner } from '../js/machines/net.js';
 import { FIRST } from '../data/first.js';
 import { NOTES, ASKED } from '../data/notes.js';
@@ -16,7 +16,7 @@ const same = (what, got, want) => { if (JSON.stringify(got) === JSON.stringify(w
 const yes = (what, ok) => same(what, Boolean(ok), true);
 const doing = (id, kind) => LESSONS.find((l) => l.id === id).steps.map((s) => s.do).filter((d) => d?.kind === kind);
 
-// ---- The word machine (lessons 1, 4, 6, 7 and 8) ----
+// ---- The word machine ----
 const books = readBooks(file('two-books.txt').toString('utf8'));
 same('the two books come to 55,734 words', wordCount(books), 55734);
 const white = guess(books, ['The', 'White'], 2);
@@ -32,7 +32,7 @@ yes('words it has never seen together still get an answer, by looking back less'
 same('a word it has never seen gets no answer', guess(books, ['zebra'], 2).total, 0);
 yes('what it writes always stops', [1, 2, 3].every((back) => write(books, ['Alice'], { back, random: dice(back) }).length <= 25));
 
-// ---- The pieces (lesson 2). These numbers match OpenAI's own list, as the gpt-tokenizer package cuts it up. ----
+// ---- The pieces. These numbers match OpenAI's own list, as the gpt-tokenizer package cuts it up. ----
 const z = gunzipSync(file('pieces.gz')), list = readList(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength));
 const ids = (t) => cutUp(list, t).map((x) => x.id);
 same('the list has 199,998 pieces', list.list.length, 199998);
@@ -46,15 +46,13 @@ for (const t of ['The babysitter forgot the marshmallows again.', 'don’t  stop
   same(`nothing is lost when it’s cut up: ${t}`, new TextDecoder().decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0))), t);
 }
 
-// ---- Meaning as numbers (lesson 3) ----
+// ---- Meaning as numbers ----
 const set = readMeanings(JSON.parse(file('meanings.json')));
-const answers = { 'man,king,woman': 'queen', 'paris,france,tokyo': 'japan', 'swim,swam,eat': 'ate', 'man,doctor,woman': 'nurse' };
-for (const s of doing('meaning', 'sums')[0].sums) same(`the sum ${s}`, sum(set, ...s)[0].word, answers[s]);
 yes('nurse, housekeeper and receptionist lean to “she”', ['nurse', 'housekeeper', 'receptionist'].every((w) => lean(set, w) > 0.2));
 yes('engineer, captain and boss lean to “he”', ['engineer', 'captain', 'boss'].every((w) => lean(set, w) < -0.1));
-yes('every word that lesson 3 uses is in the set', [...doing('meaning', 'leaning')[0].words, ...doing('meaning', 'near')[0].words, 'he', 'she'].every((w) => set.has(w)));
+yes('every word that the lesson uses is in the set', [...doing('meaning', 'leaning')[0].words, ...doing('meaning', 'near')[0].words, 'he', 'she'].every((w) => set.has(w)));
 
-// ---- Looking things up (lesson 26). The note each search finds first; 0 means it finds nothing. ----
+// ---- Looking things up. The note each search finds first; 0 means it finds nothing. ----
 const some = readMeanings(JSON.parse(file('note-words.json')));
 const found = { 'How do I get my money back when I leave?': [10, 8], 'My dog just had puppies. Is that OK?': [3, 3], 'When does the garbage go out?': [0, 4], 'My neighbor plays drums at midnight': [0, 2], 'My friend is coming for a week. Where can she park?': [6, 3], 'Can I paint my walls?': [0, 7], 'Is there a swimming pool?': [0, 6] };
 same('the questions are the ones checked here', Object.keys(ASKED), Object.keys(found));
@@ -64,7 +62,7 @@ for (const [q, a] of Object.entries(ASKED)) {
   yes(`there’s an answer ready for every note they find: ${q}`, a.right ? hits.filter(Boolean).every((n) => a.says[n]) : a.loose && a.honest);
 }
 
-// ---- The network (lesson 5) ----
+// ---- The network ----
 const towns = file('towns.txt').toString('utf8').trim().split('\n'), net = makeNet(), quiz = questions(towns, net.back);
 same('it has 4,649 numbers', net.size, 4649);
 yes('it starts out knowing nothing', Math.abs(surprise(net, quiz) - Math.log(27)) < 0.02);
@@ -83,7 +81,7 @@ yes('after 1,500 rounds it’s much less surprised', surprise(net, quiz) < 2.35)
 yes('it has found out how towns end', guessLetter(net, 'Mayvill')[0].letter === 'e');
 yes('it can make up a name', /^[A-Z][a-z]{2,13}$/.test(invent(net, { random: dice(1) })));
 
-// ---- The sums in lessons 28 and 33, and the planner. These files expect a browser, so give them a little of one. ----
+// ---- What it costs, small mistakes that add up, and the planner. These files expect a browser, so give them a little of one. ----
 globalThis.addEventListener ??= () => {}; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 const { PRICES, costOf, dollars } = await import('../js/widgets/setup.js');
 const { makePlan, planText } = await import('../js/widgets/planner.js');
@@ -92,18 +90,22 @@ same('500 emails, 200 words in and 5 out', [costOf(PRICES.small, 500, 200, 5), c
 same('20 steps that are each right 95% of the time', Math.round(0.95 ** 20 * 100), 36);
 const some3 = (list) => list.reduce((all, x) => [...all, ...all.map((y) => [...y, x])], [[]]);
 let plans = 0; const wrong = new Set();
-for (const facts of ['none', 'few', 'lots', 'live']) for (const act of ['write', 'undo', 'send']) for (const steps of ['one', 'same', 'open']) for (const wrongs of ['fix', 'cost', 'hurt']) for (const who of ['me', 'known', 'any']) for (const t of some3(['strangers', 'private', 'out'])) {
+for (const facts of ['none', 'few', 'lots', 'live']) for (const act of ['write', 'reply', 'undo', 'send']) for (const steps of ['one', 'same', 'kinds', 'parts', 'open']) for (const wrongs of ['fix', 'cost', 'hurt']) for (const who of ['me', 'known', 'any']) for (const t of some3(['strangers', 'private', 'out'])) {
   const p = makePlan({ job: 'x', facts, act, steps, wrong: wrongs, who, true: t }), text = planText(p), id = [facts, act, steps, wrongs, who, t].join(' '); plans++;
   const must = (what, ok) => { if (!ok) wrong.add(`${what}, for example: ${id}`); };
-  must('every part of the plan is filled in', p.name && p.shape && ['desk', 'out', 'why', 'locks', 'test', 'later'].every((k) => p[k].length) && !/undefined|null|NaN/.test(text));
+  const reply = act === 'reply' && who !== 'me', acts = act === 'undo' || act === 'send'; // an answer that goes straight to me is one that I read
+  must('every part of the plan is filled in', p.name && p.shape && p.where && p.form && ['desk', 'out', 'why', 'locks', 'test', 'later'].every((k) => p[k].length) && !/undefined|null|NaN/.test(text));
   must('five to eight things to test', p.test.length >= 5 && p.test.length <= 8);
   must('no line twice', new Set(p.test).size === p.test.length && new Set(p.locks).size === p.locks.length);
   must('every reason leads to a lesson', p.why.every(([, l]) => LESSONS.some((x) => x.id === l)));
-  if (act === 'send' || (wrongs === 'hurt' && act !== 'write')) must('it waits for a yes', p.out.some((o) => o.lock));
+  if (act === 'send' || (wrongs === 'hurt' && (acts || reply))) must('it waits for a person', p.out.some((o) => o.lock));
   if (wrongs === 'hurt') must('a person decides', /person/.test(text) && !/^An agent/.test(p.name));
-  if (wrongs === 'hurt' && act !== 'write') must('it only suggests', p.name === 'It suggests, and a person decides');
+  if (wrongs === 'hurt' && acts) must('it only suggests', p.name === 'It suggests, and a person decides');
+  if (wrongs === 'hurt' && reply) must('it only drafts', p.name === 'It drafts, and a person answers');
+  if (reply) must('it names a person, and gives nothing away', /someone to call/.test(text) && /Give it only what everyone who asks may see/.test(text));
+  must('it says that somebody reads it first only when somebody does', !/somebody reads it first/.test(text) || (!reply && !acts));
   if (steps === 'open') must('an agent has a reason to stop', p.locks.some((l) => l.startsWith('It stops')));
-  const three = (who === 'any' || t.includes('strangers')) && t.includes('private') && (act === 'send' || t.includes('out'));
+  const three = (who === 'any' || t.includes('strangers')) && t.includes('private') && (act === 'send' || t.includes('out') || (reply && who === 'any'));
   must('all three warning signs together always get a warning, and only then', three === /Take one of the three away/.test(p.locks[0]));
 }
 same(`the planner’s rules hold for all ${plans} ways to answer`, [...wrong].slice(0, 5), []);

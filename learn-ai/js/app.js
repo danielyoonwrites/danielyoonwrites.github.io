@@ -73,4 +73,14 @@ addEventListener('click', (e) => {
   tapped = e.target.closest?.('a[href], button, [role=button], summary, label, input, textarea') ? { at: e.timeStamp, x: e.clientX, y: e.clientY } : null;
 }, true);
 
+// Many parts draw themselves again when you press something, and the button you pressed is made new. Put the keyboard
+// back on it, or on the part itself if that button is gone, so that the next Tab doesn't start over from the top.
+addEventListener('click', (e) => {
+  const path = e.composedPath().filter((x) => x.matches);
+  const was = path.find((x) => x.matches('button, [role=button]')), part = path.find((x) => x.matches('.desk, .hero'));
+  if (!was || !part || was.isConnected || document.activeElement !== document.body) return;
+  const now = [...part.querySelectorAll('button, [role=button]')].find((x) => x.textContent === was.textContent && x.getAttribute('aria-label') === was.getAttribute('aria-label'));
+  (now || part).focus({ preventScroll: true });
+});
+
 toSpot(show());

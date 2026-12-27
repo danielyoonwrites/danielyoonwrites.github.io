@@ -1,6 +1,7 @@
 // Things the person writes and keeps: a request, and standing instructions. Saved in this browser only.
 import { h, fill, button, copy } from '../dom.js?v=1';
 import { store } from '../store.js?v=1';
+import { openApp } from './start.js?v=1';
 
 const REQUEST = [
   { id: 'need', label: 'What I need', hint: 'A two-minute toast for my brother’s wedding' },
@@ -30,7 +31,7 @@ function boxes(name, list, { join, after, done }) {
     const t = whole();
     fill(out, t.split('\n').filter((l) => l.trim()).map((l) => h('p', null, l)));
     note.textContent = t ? after(t) : 'Fill in one box to start.';
-    fill(foot, t && out, note, t && h('div', { class: 'row' }, copyIt, clear));
+    fill(foot, t && out, note, t && h('div', { class: 'row' }, copyIt, openApp(), clear));
   };
   const areas = list.map((x) => {
     const a = h('textarea', { id: `${name}-${x.id}`, rows: 2, placeholder: x.hint, oninput: () => { text[x.id] = a.value; store.keep(name, text); size(a); draw(); if (list.filter((y) => (text[y.id] || '').trim()).length >= 2) done?.(); } });

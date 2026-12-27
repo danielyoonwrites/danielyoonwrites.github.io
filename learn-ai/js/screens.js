@@ -5,6 +5,7 @@ import { icon } from './draw.js?v=1';
 import { store, isDue } from './store.js?v=1';
 import { PARTS, LESSONS, CARDS, lesson, inPart } from './lessons/index.js?v=1';
 import { WIDGETS, STILL } from './widgets/index.js?v=1';
+import { openApp, hasApp } from './widgets/start.js?v=1';
 import { WORDS } from './glossary.js?v=1';
 import { SOURCES, READ_ON } from './sources.js?v=1';
 import { FIRST } from '../data/first.js?v=1';
@@ -14,7 +15,7 @@ const NAME = 'The Next Word';
 const link = (href, text, cls) => h('a', { href, class: cls }, text);
 const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
 const h1 = (text, cls) => h('h1', { tabindex: '-1', class: cls }, text);
-const desk = (...kids) => h('section', { class: 'desk', 'aria-label': 'Try it here' }, kids);
+const desk = (...kids) => h('section', { class: 'desk', 'aria-label': 'Try it here', tabindex: '-1' }, kids);
 const fold = (name, ...kids) => h('details', { class: 'fold' }, h('summary', null, name), h('div', null, kids));
 const lessonHref = (l) => `#/lesson/${l.id}/${store.isDone(l.id) ? 1 : store.place(l.id) || 1}`;
 
@@ -45,7 +46,8 @@ export function learn() {
       h('div', null, h1('Learn what AI really is, and how to use it well'),
         h('p', null, 'You don’t need any experience. This small machine has read two books. Tap a word, and it guesses again.')),
       WIDGETS.machine({ start: 'The White', first: FIRST, rows: 5, tools: ['restart'] }),
-      h('div', { class: 'row' }, link(lessonHref(LESSONS[0]), 'Start the first lesson', 'main')))
+      h('div', { class: 'row' }, link(lessonHref(LESSONS[0]), 'Start the first lesson', 'main')),
+      h('p', null, 'Want to use AI today? Start with ', link(lessonHref(lesson('first-chat')), 'your first chat'), '.'))
     : next
       ? h('section', { class: 'hero' }, h1(`Next: ${next.title}`),
         h('p', null, `Lesson ${next.n} of ${LESSONS.length}${place > 1 ? `. You’re on ${place} of ${next.steps.length + 1}.` : ''}`),
@@ -82,7 +84,8 @@ export function lessonAt(id, at) {
   const last = l.steps.length + 1;
   at = Math.min(last, Math.max(1, at || 1));
   if (open.id !== id) open = { id, made: new Map() };
-  if (!open.made.has(at)) open.made.set(at, at === last ? ending(l) : step(l, l.steps[at - 1]));
+  const had = open.made.get(at);
+  if (!had || (had.app && had.app !== (store.kept('app') || 'none'))) open.made.set(at, at === last ? ending(l) : step(l, l.steps[at - 1])); // they chose another app since: make the link again
   const me = open.made.get(at);
   if (at === last) store.finish(id); else store.setPlace(id, at);
 
@@ -121,10 +124,13 @@ function step(l, x) {
 function ending(l) {
   const t = l.tryit;
   const words = WORDS.filter((w) => l.words.includes(w.term));
-  return { done: true,
+  const start = lesson('first-chat');
+  return { done: true, app: store.kept('app') || 'none',
     read: h('div', { class: 'read' }, h('p', { class: 'finished' }, icon('check'), `That’s lesson ${l.n}. One thing to keep:`), h1(l.keep, 'keep')),
     desk: desk(h('h2', null, t.ask ? 'Try it in a real chat' : 'Try it for real'),
-      t.ask ? [h('p', null, 'Paste this into the AI you use.'), WIDGETS.take({ text: t.ask })] : paras(t.do),
+      t.ask ? [h('p', null, 'Paste this into the AI you use.', t.own && ' Fill in your part, and leave out names, numbers, and anything that a stranger shouldn’t read.'),
+        WIDGETS.take({ text: t.ask, beside: openApp() }),
+        !hasApp() && l !== start && h('p', { class: 'after' }, 'Don’t have one yet? ', link(lessonHref(start), `Lesson ${start.n}`), ' gets you started.')] : paras(t.do),
       t.look && h('p', { class: 'after' }, h('strong', null, 'Look for this: '), rich(t.look))),
     more: h('div', { class: 'more' },
       words.length > 0 && h('p', { class: 'new-words' }, words.length > 1 ? 'New words: ' : 'New word: ', words.map((w, i) => [i ? ', ' : '', link(`#/words/${w.id}`, w.term)])),

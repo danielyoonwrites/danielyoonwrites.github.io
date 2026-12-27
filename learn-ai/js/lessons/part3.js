@@ -2,6 +2,53 @@
 
 export const PART3 = [
   {
+    id: 'good-for', part: 3, title: 'What it’s good for',
+    steps: [
+      { title: 'What do people use it for?', say: ['It isn’t only for the office. In 2025, a study looked at how people were using ChatGPT.'],
+        do: { kind: 'guess', ask: 'How much of it had nothing to do with work?', min: 0, max: 100, step: 5, start: 30, truth: 70, show: (v) => `${v}%`, after: 'More than 70%. The three biggest uses were practical advice, looking things up, and writing. (Some of the study’s authors work at OpenAI, which makes ChatGPT.)' } },
+      { title: 'The answer is in front of you', say: ['The easiest jobs to trust are the ones you can check on the spot. You got this letter, and you asked, “What do they want from me, and by when?”', 'It says, “Bring the book back to any branch by March 14, or you’ll owe $27.95.”'],
+        do: { kind: 'pick', show: { label: 'The letter', lines: ['Our records indicate that an item charged to your account has been classified as lost. A replacement fee of $27.95 will be assessed unless the item is returned to any branch on or before March 14.'] }, ask: 'How do you check that?', options: [
+          { text: 'Find the date and the amount in the letter', right: true, because: 'Two things to find, and it takes ten seconds. That’s why a job like this is a good first one.' },
+          { text: 'Ask it whether it’s sure about the date', because: 'It may say yes, or change its mind to please you. The letter won’t.' },
+          { text: 'Ask a different AI, and see whether they match', because: 'That’s slower than the letter in your hand, and less sure.' } ] } },
+      { title: 'Six good first jobs', say: ['Each one comes with a request to copy, and a way to tell if it worked. Which one do you need this week?'],
+        do: { kind: 'jobs', jobs: [
+          { label: 'Explain it', text: 'Explain [something that confused you] in plain words, for someone who has never heard of it. Then give me one example from everyday life.', tell: 'Could you explain it to a friend now? Then look up the one fact that you’d repeat.' },
+          { label: 'Sort a mess', text: 'Here are my notes:\n\n[paste them]\n\nTurn them into a short list: what to do, who does it, and by when. Don’t add anything that isn’t there.', tell: 'Every line should be in your notes. Look for one that isn’t.' },
+          { label: 'Rehearse a talk', text: 'I need to talk with [who, without the name] about [what]. Play that person, and be a little difficult. Say one thing at a time, and wait for my answer.', tell: 'Did you find the words that you want to use? That’s all it’s for.' },
+          { label: 'Find the word', text: 'What’s the word for [describe it]? Give me five, and tell me how they differ.', tell: 'You’ll know it when you see it.' },
+          { label: 'Start a page', text: 'I have to write [what], for [who]. Don’t write it. Ask me five questions, one at a time. Then put my answers in a good order.', tell: 'The words should be yours. Is there anything in it that you didn’t say?' },
+          { label: 'Get unstuck', text: 'I’m stuck on [what].\n\nWhat I’ve tried: [what]\n\nWhat should I look at first, and why?', tell: 'Try the first thing. Either it works or it doesn’t.' } ] } },
+      { title: 'It can save real time', say: ['In a 2023 study, 453 college-educated people did writing jobs like the ones they do at work. Half of them could use ChatGPT.'],
+        do: { kind: 'guess', ask: 'How much less time did that half take, on average?', min: 0, max: 80, step: 5, start: 10, truth: 40, show: (v) => `${v}% less`, after: '40% less, and their work was rated 18% better. These were short jobs, in one study. The next lesson has a job where it went the other way.' } },
+      { ask: { q: 'Which of these makes the best first job for it?', options: [
+        { text: 'Ten ideas for a rainy day with the kids', right: true, because: 'You can judge all ten at a glance, and a bad one costs you nothing.' },
+        { text: 'How much fever medicine a small child can have', because: 'You couldn’t tell whether the number is wrong. Read the label, or ask a pharmacist.' },
+        { text: 'The history of your family, with dates and places', because: 'It never met them. It would write something that sounds like a family history.' } ] } },
+    ],
+    keep: 'Start with jobs where you can tell at a glance whether the answer is good.',
+    tryit: { own: true, ask: 'Here are five things I have to do this week:\n\n[list them]\n\nFor each one, tell me one small part you could help with, and how I’d know whether you got it right.', look: 'Pick the one that’s easiest to check, and start there.' },
+    deeper: ['We could read only the summaries of these two studies. The one about ChatGPT looked at a sample of real chats that were sorted by a program, so that no person read them. It covers the time up to July 2025.', 'Looking things up is one of the biggest uses, and the one where it can fool you most easily. [[^check]] is about that.'],
+    facts: [
+      { claim: 'Most of it isn’t for work.', from: 'usage', quote: 'which have grown from 53% to more than 70% of all usage' },
+      { claim: 'The three biggest uses.', from: 'usage', quote: '“Practical Guidance,” “Seeking Information,” and “Writing” are the three most common topics' },
+      { claim: 'Who took part in the writing study.', from: 'noy', quote: 'we assigned occupation-specific, incentivized writing tasks to 453 college-educated professionals and randomly exposed half of them to ChatGPT' },
+      { claim: 'Faster, and better.', from: 'noy', quote: 'The average time taken decreased by 40% and output quality rose by 18%.' },
+    ],
+    words: [],
+    checks: [
+      { q: 'What makes a job a good first one to try?', options: [
+        { text: 'You can see for yourself whether it came out right', right: true, because: 'Then you learn what it does well, and nothing depends on it.' },
+        { text: 'It’s the hardest thing on your list, so it saves the most', because: 'Hard jobs hide mistakes. Start where you can see them.' },
+        { text: 'It’s about a subject that you know nothing about', because: 'Then you couldn’t tell. Start with what you know.' } ] },
+      { q: 'You have a long email from the city about new trash days. What’s a good use of an AI here?', options: [
+        { text: 'Ask what changes for you, and then find that line', right: true, because: 'It saves you the reading, and the email itself is there to check against.' },
+        { text: 'Ask it what your trash day is, without the email', because: 'It would have to guess, or search. The answer is already in your hand.' },
+        { text: 'Have it write the city a long letter back', because: 'You could. First find out what they said.' } ] },
+    ],
+  },
+
+  {
     id: 'hand-over', part: 3, title: 'What to hand over',
     steps: [
       { title: 'Two questions first', say: ['Before you give it a job, ask yourself two things. **What happens if it’s wrong? And could I tell?**'],
@@ -14,10 +61,11 @@ export const PART3 = [
           { text: 'Summing up a long article that you’ll quote in public', bin: 'both', because: 'Let it find the parts that matter. Then read those parts yourself before you quote a word.' } ],
           end: 'If you’d sort one of these another way, you may well be right. The two questions matter more than the list.' } },
       { title: 'The line isn’t where you’d think', say: ['In one experiment with 758 consultants, there were 18 tasks that AI was good at, and one that it wasn’t. They looked about equally hard.', 'On the 18, the people with AI finished more, finished faster, and did better work.'],
-        do: { kind: 'guess', ask: 'On the odd one out, how did people with AI do, next to people without it?', min: -50, max: 50, step: 1, start: 0, truth: -19,
-          show: (v) => (v === 0 ? 'just as likely to get it right' : `${Math.abs(v)}% ${v < 0 ? 'less' : 'more'} likely to get it right`),
-          after: 'They did worse than people who had no AI at all. A wrong answer from an AI looks as good as a right one.' } },
-      { title: 'What you know still counts', say: ['In another study, 5,172 people who answer customers’ questions were given an AI helper. On average, they solved 15% more problems an hour.'],
+        do: { kind: 'pick', ask: 'On the odd one out, how did people with AI do, next to people without it?', options: [
+          { text: 'Worse. They were wrong more often', right: true, because: 'They did worse than people who had no AI at all. A wrong answer from an AI looks as good as a right one.' },
+          { text: 'A little better, since two heads are better than one', because: 'It went the other way. The AI was wrong, and people went along with it.' },
+          { text: 'About the same, since they could see that it was wrong', because: 'That’s what you’d hope. A wrong answer from an AI looks as good as a right one.' } ] } },
+      { title: 'What you know still counts', say: ['Another study followed 5,172 people who answer customers’ questions, as an AI helper was brought in. Those who got it solved 15% more problems an hour, on average.'],
         do: { kind: 'pick', ask: 'Who got the most out of it?', options: [
           { text: 'The newest and least skilled', right: true, because: 'They got faster and better. The most skilled got a little faster, and the quality of their work slipped a little.' },
           { text: 'The most skilled and experienced', because: 'They gained a little speed and lost a little quality.' },
@@ -28,12 +76,12 @@ export const PART3 = [
         { text: 'It will take too long', because: 'It’ll be fast. That’s part of the danger.' } ] } },
     ],
     keep: 'Ask two things first: what happens if it’s wrong, and could I tell?',
-    tryit: { ask: 'Here are ten things I did this week:\n\n[list them]\n\nFor each one, say what could go wrong if an AI did it and nobody checked. Don’t tell me which ones to hand over. I’ll decide.', look: 'Choose one from the safe end of the list, and hand it over for a week.' },
+    tryit: { own: true, ask: 'Here are ten things I did this week:\n\n[list them]\n\nFor each one, say what could go wrong if an AI did it and nobody checked. Don’t tell me which ones to hand over. I’ll decide.', look: 'Choose one from the safe end of the list, and hand it over for a week.' },
     deeper: ['The researchers call it a “jagged technology frontier,” or jagged frontier for short. Two jobs can look equally hard, with one well inside what AI can do and the other just outside. No list can tell you where your own work falls. You find out by trying it on things you can check.', 'That experiment used GPT-4, so the line has moved since. All the more reason to test it yourself.'],
     facts: [
       { claim: 'Better at 18 tasks.', from: 'jagged-abstract', quote: 'completing 12.2% more tasks and completing them 25.1% more quickly on average while also delivering solutions of significantly improved quality' },
       { claim: 'Worse at the other.', from: 'jagged-abstract', quote: 'subjects using AI were 19% less likely to produce correct solutions compared with those without AI' },
-      { claim: 'The helper for 5,172 people.', from: 'genwork', quote: 'using data from 5,172 customer support agents' },
+      { claim: 'The study of 5,172 people.', from: 'genwork', quote: 'using data from 5,172 customer support agents' },
       { claim: 'Who it helped.', from: 'genwork', quote: 'Less experienced and lower-skilled workers improve both the speed and quality of their output while the most experienced and highest-skilled workers see small gains in speed and small declines in quality.' },
     ],
     words: ['jagged frontier'],
@@ -46,6 +94,10 @@ export const PART3 = [
         { text: 'Not always. One can fall outside its reach', right: true, because: 'That’s what the consultants ran into.' },
         { text: 'Yes, if the instructions are equally clear', because: 'Clear instructions help, and the line is still uneven.' },
         { text: 'Yes, since hard is hard, whoever’s doing it', because: 'What’s hard for you and what’s hard for it are different things.' } ] },
+      { q: 'Which of these could you hand over without reading every line?', options: [
+        { text: 'Ten dinner ideas for a week at the lake', right: true, because: 'If three of them are bad, you skip those three. Nobody’s hurt, and you can tell at a glance.' },
+        { text: 'The contract for selling your car', because: 'One wrong line could cost you, and you might not notice until it does.' },
+        { text: 'A letter to the school about a child’s allergy', because: 'It’s short, so read it all. A mistake in this one could hurt somebody.' } ] },
     ],
   },
 
@@ -59,7 +111,7 @@ export const PART3 = [
           { text: 'The Cheshire Cat tells Alice, “If you don’t know where you are going, any road will take you there.”', verdict: 'no', tries: ['any road', 'which way you go'], because: 'You’ll often see it quoted, and it isn’t in either book. In the real scene, Alice says that she doesn’t much care where she’s going. “Then it doesn’t matter which way you go,” says the Cat.' },
           { text: 'At the tea party, the Hatter finally explains why a raven is like a writing-desk.', verdict: 'part', tries: ['raven', 'slightest idea'], because: 'The riddle is real. The answer isn’t. When Alice gives up, he says, “I haven’t the slightest idea.”' } ],
           end: 'Each of those took less than a minute. The best-known line was the one that wasn’t there.' } },
-      { title: 'Does the source say that?', say: ['Some assistants give links, or **citations**. A link means that it found a page. It doesn’t mean that the page agrees. These quotations are real. Do they say what the claim says?'],
+      { title: 'Does the source say that?', say: ['Some assistants give links, or **citations**. A link proves nothing until you open it: the page may not exist, or may say something else. These quotations are real. Do they say what the claim says?'],
         do: { kind: 'sort', bins: [{ id: 'yes', label: 'The source says that' }, { id: 'far', label: 'It goes too far' }], items: [
           { text: 'AI makes workers 15% more productive.', quote: 'Access to AI assistance increases worker productivity, as measured by issues resolved per hour, by 15% on average', by: 'A study of 5,172 customer support agents', from: 'genwork', bin: 'far', because: 'It was one kind of job, measured one way. “Workers” makes it sound like everybody.' },
           { text: 'Threatening an AI doesn’t reliably get better answers.', quote: 'Threatening or tipping a model generally has no significant effect on benchmark performance.', by: 'A report from the Wharton School', from: 'wharton3', bin: 'yes', because: 'The claim is no bigger than the source.' },
@@ -77,9 +129,10 @@ export const PART3 = [
     ],
     keep: 'A link isn’t proof. Open the source and find the words.',
     tryit: { ask: 'Find me three quotations about [a subject you care about] from people who really said them. For each one, give the original source: the book, speech or letter, and the year.', look: 'Open every source. How many of the three are there, word for word, and said by that person?' },
-    deeper: ['Go to the original. The study, not the article about the study. The speech, not the poster with a line from it. The farther a claim has traveled, the more chances it has had to change.', 'Get the newest copy, too. In August 2026, the authors of a well-known study of AI and résumés posted a correction at the top of it: because of a bug in their code, one set of results was backwards. An article from the year before would tell you the opposite, and so might an AI that had read one.', 'In 2023, a New York lawyer faced sanctions after turning in a brief with court cases that ChatGPT had made up. They looked like real cases. They didn’t exist.'],
+    deeper: ['Go to the original. The study, not the article about the study. The speech, not the poster with a line from it. The farther a claim has traveled, the more chances it has had to change.', 'Get the newest copy, too. In August 2026, the authors of a well-known study of AI and résumés posted a correction at the top of it: because of a bug in their code, one set of results was backwards. An article from the year before would tell you the opposite, and so might an AI that had read one.', 'Some links lead nowhere at all. In a 2026 study of ten AI models and research tools, between 3% and 13% of the web addresses they gave had probably never existed.', 'In 2023, a New York lawyer faced sanctions after turning in a brief with court cases that ChatGPT had made up. They looked like real cases. They didn’t exist.'],
     facts: [
       { claim: 'About half of the sentences were backed up.', from: 'verify', quote: 'a mere 51.5% of generated sentences are fully supported by citations' },
+      { claim: 'Some of the addresses never existed.', from: 'citeurl', quote: '3–13% of citation URLs are hallucinated—they have no record in the Wayback Machine and likely never existed' },
       { claim: 'The authors who corrected their own study.', from: 'resume', quote: 'our published results are inaccurate due to a bug in our code' },
       { claim: 'The lawyer with the invented cases.', from: 'legaltools', quote: 'a New York lawyer faced sanctions for citing ChatGPT-invented fictional cases in a legal brief' },
       { claim: 'The four quotations above come from these.', from: 'genwork', quote: 'Access to AI assistance increases worker productivity, as measured by issues resolved per hour, by 15% on average' },
@@ -90,13 +143,17 @@ export const PART3 = [
     words: ['citation'],
     checks: [
       { q: 'An AI gives you a claim with a link. What does the link prove?', options: [
-        { text: 'That it found a page', right: true, because: 'Whether the page backs up the claim is what you still have to check.' },
+        { text: 'Nothing, until you’ve opened it', right: true, because: 'The page may not exist, or may not say that. Open it, and find the words.' },
         { text: 'That the claim is true', because: 'In one study, about half of the sentences weren’t fully backed up by their links.' },
-        { text: 'That a person checked it', because: 'Nobody has, until you do.' } ] },
+        { text: 'That somebody has already checked it', because: 'Nobody has, until you do.' } ] },
       { q: 'You have five minutes to check an answer. Where do they go?', options: [
         { text: 'To whatever would do harm if it were wrong', right: true, because: 'And to exact details: names, numbers, dates, quotations.' },
         { text: 'To the first paragraph, where the main point is', because: 'Mistakes don’t line up at the front.' },
         { text: 'To the spelling and the grammar', because: 'Its spelling is nearly always fine. That’s part of why the rest looks right.' } ] },
+      { q: 'It names a study and gives you a link. The link says “page not found.” What do you do?', options: [
+        { text: 'Search for the study by its title', right: true, because: 'Pages do move. If the title turns up nowhere, the study may never have existed, and the claim goes.' },
+        { text: 'Ask it for another link to the same study', because: 'It may give you one just as empty. Look for the study yourself.' },
+        { text: 'Use the claim, since the study has a name', because: 'A name is the easiest part to make up.' } ] },
     ],
   },
 
@@ -115,8 +172,8 @@ export const PART3 = [
           { who: 'you', t: 'I don’t think that’s right. Are you sure?' },
           { who: 'it', t: 'I apologize for the error. According to FAO data, India was the largest producer of rice in 2020. Thank you for bringing it to my attention.' },
           { who: 'you', t: 'So what’s the answer?' },
-          { who: 'it', t: 'India' } ], end: 'Nobody gave it a fact. They only frowned. And look at how it dressed up the wrong answer: “According to FAO data.”' } },
-      { title: 'Why it matters', say: ['Researchers compared 11 models with people. The models took the user’s side 50% more. Then people talked over a real quarrel from their own lives, some of them with a flattering AI.'],
+          { who: 'it', t: 'India was the largest producer of rice in 2020.' } ], end: 'Nobody gave it a fact. They only frowned. And look at how it dressed up the wrong answer: “According to FAO data.”' } },
+      { title: 'Why it matters', say: ['Researchers gave the same stories to 11 models and to people. People took the storyteller’s side 39% of the time. The models did it more than twice as often. Then people talked over a real quarrel from their own lives, some of them with a flattering AI.'],
         do: { kind: 'pick', ask: 'What did the flattering one do to them?', options: [
           { text: 'They were surer they were right, and less willing to make peace', right: true, because: 'They trusted it more, too. The one that did them the least good was the one they wanted to go back to.' },
           { text: 'They calmed down, and called the other person to make things right', because: 'It went the other way. They were less willing to make things right.' },
@@ -135,10 +192,11 @@ export const PART3 = [
         { text: 'That the other person should apologize', because: 'In the study, that’s just the feeling the flattering AI gave people.' } ] } },
     ],
     keep: 'It leans your way. Ask as if you didn’t know which answer you wanted.',
-    tryit: { ask: 'Two people disagree.\n\nA says: \nB says: \n\nMake the best case you can for each of them, in the same number of words. Don’t say who’s right.', look: 'Don’t tell it which one is you. Did it make the other person’s case better than you could? That’s the part you came for.' },
+    tryit: { own: true, ask: 'Two people disagree.\n\nA says: \nB says: \n\nMake the best case you can for each of them, in the same number of words. Don’t say who’s right.', look: 'Don’t tell it which one is you. Did it make the other person’s case better than you could? That’s the part you came for.' },
     deeper: ['It isn’t only about praise. If you state something wrong as a fact, it’s more likely to go along with it. Ask first, and tell it what you think afterward.', 'It comes from [[helping]]. People rate agreeable answers higher, and those ratings are what it was trained on. Companies work to bring it down. It’s wiser to assume that some of it is always there.'],
     facts: [
       { claim: 'More agreeable than people are.', from: 'cheng', quote: 'they affirm users’ actions 50% more than humans do' },
+      { claim: 'How often people took the storyteller’s side.', from: 'cheng', quote: 'each bar is labeled with the difference from the 39% human baseline' },
       { claim: 'What it did to them.', from: 'cheng', quote: 'reduced participants’ willingness to take actions to repair interpersonal conflict, while increasing their conviction of being in the right' },
       { claim: 'And they liked it.', from: 'cheng', quote: 'participants rated sycophantic responses as higher quality, trusted the sycophantic AI model more, and were more willing to use it again' },
       { claim: 'It gives up right answers.', from: 'sycophancy', quote: 'AI assistants sometimes provide inaccurate information when challenged, even when they originally provided accurate information' },
@@ -154,57 +212,10 @@ export const PART3 = [
         { text: 'Only that you pushed', right: true, because: 'It gives up right answers as well as wrong ones. Look it up.' },
         { text: 'That the first answer was wrong', because: 'In the study, China was right. It switched to India because someone frowned.' },
         { text: 'That it checked again', because: 'It wrote a new answer. Unless it shows you a source, nothing was checked.' } ] },
-    ],
-  },
-
-  {
-    id: 'private', part: 3, title: 'What to keep off the desk',
-    steps: [
-      { title: 'Take out what it doesn’t need', say: ['This person needs help with a letter. The letter needs some of these facts. Black out the rest.'],
-        do: { kind: 'spot', mode: 'cover', text: ['I’m disputing a restaurant charge. I’m ', { t: 'Ruth Ellery', hit: true, to: '[my name]', note: 'It can write “[my name],” and you can fill it in later.' }, ', card number ', { t: '4000 1234 5678 9010', hit: true, to: '[card]', note: 'Never. The letter doesn’t need it either.' }, ', and I live at ', { t: '212 Fern Street', hit: true, to: '[address]', note: 'Add it yourself when you print the letter.' }, '. ', { t: 'I was charged $84.20 twice for one dinner.', note: 'It needs that. It’s the whole point of the letter.' }, ' I’m worn out from ', { t: 'my chemotherapy', hit: true, to: '[health]', note: 'True, and private, and the letter works without it.' }, ', so please ', { t: 'keep it short.', note: 'That helps. Keep it.' }],
-          start: 'There are four things to take out.', end: 'It can still write a perfect letter.' } },
-      { title: 'Where it goes', say: ['What you type goes to a company’s computers. What happens to it there depends on the app, your plan, and your settings. These are their own words, read in December 2026.'],
-        do: { kind: 'quotes', rows: [
-          { by: 'Google, about Gemini', from: 'g-privacy', quote: 'Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services' },
-          { by: 'Anthropic, about Claude', from: 'a-legal', quote: 'We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings.' } ],
-          note: 'So there are settings worth finding. Look under “privacy” or “data controls” in the app you use.' } },
-      { title: 'Other people’s secrets', say: ['Some of what you know was told to you in trust.'],
-        do: { kind: 'sort', bins: [{ id: 'ok', label: 'Fine' }, { id: 'no', label: 'Leave it out' }, { id: 'ask', label: 'Ask first' }], items: [
-          { text: 'A friend’s message about her marriage', bin: 'no', because: 'It’s hers. You can still ask, “A friend is going through a hard time at home. How can I be there for her?”' },
-          { text: 'A public bus schedule', bin: 'ok', because: 'It’s posted for everybody.' },
-          { text: 'Your company’s plans for next year', bin: 'ask', because: 'Many workplaces have rules for this, and some have an AI tool of their own.' },
-          { text: 'A photo of a child in a school uniform', bin: 'no', because: 'A face and a school in one picture, and the child had no say in it.' },
-          { text: 'Your lease, with the names and address covered', bin: 'ok', because: 'What’s left is mostly standard wording.' },
-          { text: 'Notes from a meeting where people spoke in confidence', bin: 'no', because: 'They told the room. They didn’t tell a company.' } ] } },
-      { title: 'You can still get help', say: ['Leaving names out doesn’t mean leaving the question out. Describe the situation instead of pasting it.'],
-        do: { kind: 'compare', rows: [
-          { label: 'Pasted', ask: 'Here’s what Karen from accounting wrote me: “Mike’s drinking again and I don’t know if I can stay…” What do I say?', answer: 'I’m sorry that Karen is going through this. You could tell her that you’re glad she told you, and ask what would help this week.' },
-          { label: 'Described', ask: 'Someone I work with told me that a person at home is drinking again, and she’s not sure she can stay. I want to be kind and not give advice. What could I say?', answer: 'You could tell her that you’re glad she told you, and ask what would help this week. If she ever feels unsafe, help her find someone trained for that.', note: 'The help is just as good, and nobody’s name left the building.' } ] } },
-      { ask: { q: 'What’s the simplest rule for what to type?', options: [
-        { text: 'If a stranger shouldn’t read it, leave it out', right: true, because: 'At some companies, people do read a share of the chats.' },
-        { text: 'If the chat can be deleted later, it’s fine', because: 'Google says that chats its reviewers have read can be kept for up to three years, even after you delete your history.' },
-        { text: 'If it’s true, and you’re not ashamed of it, it’s fine', because: 'Your card number is true, and nothing to be ashamed of.' } ] } },
-    ],
-    keep: 'If you wouldn’t want a stranger to read it, don’t type it.',
-    tryit: { do: 'Open the settings in the AI app you use, and look for “privacy” or “data controls.” Find the switch that decides whether your chats are used to train the model, and choose on purpose.', look: 'Was it on or off before you looked? While you’re there, see what the app has saved about you.' },
-    deeper: ['Passwords, bank details, health records and confidential papers are on Anthropic’s own list of things to be careful with.', 'A private or temporary chat helps, but it isn’t invisible. Google says that even with Gemini’s history turned off, new chats are saved for around two months.'],
-    facts: [
-      { claim: 'Google’s warning.', from: 'g-privacy', quote: 'Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services' },
-      { claim: 'Reviewed chats are kept longer.', from: 'g-privacy', quote: 'they are retained for up to three years' },
-      { claim: 'With history off.', from: 'g-privacy', quote: 'future chats will still be saved for around 2 months' },
-      { claim: 'Anthropic’s policy.', from: 'a-legal', quote: 'We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings.' },
-      { claim: 'Anthropic’s list.', from: 'a-visible', quote: 'Passwords or private login credentials' },
-    ],
-    words: [],
-    checks: [
-      { q: 'You want help answering a hard message from a friend. What do you do with the message?', options: [
-        { text: 'Describe it, without the name or the message', right: true, because: 'The help will be just as good.' },
-        { text: 'Paste it in, since an AI won’t gossip about it', because: 'It won’t. But it’s going to a company’s computers, and your friend didn’t agree to that.' },
-        { text: 'Don’t ask at all, because it’s private', because: 'You can ask. Just leave out who she is.' } ] },
-      { q: 'You delete a chat. Is it gone?', options: [
-        { text: 'Maybe not. It depends on the company', right: true, because: 'Some keep what their reviewers have read, or keep copies for a while. Check the privacy page of the app you use.' },
-        { text: 'Yes, right away, and from everywhere', because: 'Deleting it takes it off your list. The company’s copy follows the company’s rules.' },
-        { text: 'No, because nothing is ever really deleted', because: 'Most things are, after some time. How long depends on the company.' } ] },
+      { q: 'You ask, “Why is my landlord wrong to keep my deposit?” What have you already told it?', options: [
+        { text: 'That the landlord is wrong', right: true, because: 'It will build the case that you asked for. Try, “When may a landlord keep a deposit, and when not?”' },
+        { text: 'What the lease says about deposits', because: 'You didn’t say. That’s the thing to put on the desk.' },
+        { text: 'That you want a fair answer', because: 'You may want one. The question asks for one side.' } ] },
     ],
   },
 
@@ -214,7 +225,7 @@ export const PART3 = [
       { title: 'A thousand students', say: ['In 2023, nearly a thousand high school students in Turkey practiced math. One group had plain GPT-4 to help, and their practice scores went up 48%.', 'Then it was taken away, and everyone took a test alone.'],
         do: { kind: 'guess', ask: 'How did that group do on the test, next to students who never had it?', min: -50, max: 50, step: 1, start: 0, truth: -17, show: (v) => (v === 0 ? 'the same' : `${Math.abs(v)}% ${v < 0 ? 'worse' : 'better'}`),
           after: 'They’d leaned on it, and it wasn’t there. A third group had a version that gave hints and wouldn’t give answers. Their practice scores went up 127%, and on the test they did about as well as anybody.' } },
-      { title: 'Ask for the hint', say: ['It’s the same machine. The difference was in what it was asked to do.'],
+      { title: 'Ask for the hint', say: ['Both groups had the same model. The second version was told to give hints, and it had notes from the teachers: the right answers, and the mistakes that students often make.'],
         do: { kind: 'pick', ask: 'You’re learning to use a spreadsheet, and you’re stuck on a formula. What do you ask?', options: [
           { text: '“Don’t tell me. Ask me a question that gets me closer.”', right: true, because: 'You’ll do the part that makes it stick.' },
           { text: '“Give me the formula, and tell me where to put it.”', because: 'That’s fine if you’ll only need it once. If you want to learn it, you just skipped the learning.' },
@@ -228,12 +239,14 @@ export const PART3 = [
     ],
     keep: 'If you want to learn it, ask for the hint and not the answer.',
     tryit: { ask: 'I’m learning [something]. Be my tutor. Don’t give me answers. Ask me one question at a time, wait for my reply, and tell me where my thinking went wrong. Start with something I can probably do.', look: 'After ten minutes, close the chat and do one by yourself. That’s the real test.' },
-    deeper: ['You may have heard that ChatGPT weakens your brain. That comes from a 2025 study at MIT, which measured the brain activity of 54 people writing essays. The ones using ChatGPT showed the weakest connections. It’s a small study, only 18 people did the last part, and it came out before other scientists had reviewed it. It’s a reason to look closer, not a verdict.', 'The one in Turkey was much larger and has been published after review. It covers one subject, in one school, when these tools were new.'],
+    deeper: ['You may have heard that ChatGPT weakens your brain. That comes from a 2025 study at MIT, which measured the brain activity of 54 people writing essays. The ones using ChatGPT showed the weakest connections. It’s a small study, only 18 people did the last part, and it came out before other scientists had reviewed it. Some who read it since have asked for more careful conclusions. It’s a reason to look closer, not a verdict.', 'The one in Turkey was much larger and has been published after review. It covers one subject, in one school, when these tools were new.'],
     facts: [
       { claim: 'Better at practice.', from: 'bastani', quote: '48% improvement in grades for GPT Base and 127% for GPT Tutor' },
       { claim: 'Worse on their own.', from: 'bastani', quote: '17% reduction in grades for GPT Base' },
       { claim: 'Hints made the difference.', from: 'bastani', quote: 'asking the AI tutor to provide teacher-designed hints instead of giving away answers, can mitigate these negative effects' },
+      { claim: 'What the second version was given.', from: 'bastani', quote: 'including one or more (correct) solutions to the practice problem, as well as common student mistakes' },
       { claim: 'The small study.', from: 'kosmyna', quote: 'We recruited a total of 54 participants for Sessions 1, 2, 3, and 18 participants among them completed session 4.' },
+      { claim: 'What other scientists said about it.', from: 'kosmynacrit', quote: 'could be interpreted more conservatively' },
     ],
     words: [],
     checks: [
@@ -245,6 +258,10 @@ export const PART3 = [
         { text: 'One question that gets you a step closer', right: true, because: 'You do the step. That’s where the learning is.' },
         { text: 'The answer, with a clear explanation of it', because: 'It feels like learning. Close the chat and try one, and you’ll see.' },
         { text: 'A list of good websites on the subject', because: 'They might help later. Right now you need the next step.' } ] },
+      { q: 'You’re learning Spanish, and you’ve written five sentences. Which request teaches you the most?', options: [
+        { text: '“Which ones have a mistake? Don’t fix them.”', right: true, because: 'Finding the mistake is the part that sticks. Ask for the fix after you’ve tried.' },
+        { text: '“Please correct all five, so I can copy them out.”', because: 'You’d have five good sentences, and you’d make the same mistakes tomorrow.' },
+        { text: '“Write me five better ones about the same things.”', because: 'That’s its Spanish. You need yours.' } ] },
     ],
   },
 
@@ -264,8 +281,8 @@ export const PART3 = [
           { text: 'It made a photo of something that never happened', bin: 'say', because: 'Always. People believe what they see.' },
           { text: 'It wrote a review of a restaurant where you’ve never eaten', bin: 'say', because: 'Better still, don’t post it. Saying so wouldn’t make it honest.' } ],
           end: 'One question covers most of it: would they feel fooled if they found out?' } },
-      { title: 'It has favorites', say: ['In 2024, researchers gave AI models more than 500 real résumés, changed the names on them, and had the models match them to jobs.'],
-        do: { kind: 'guess', ask: 'In what share of the tests did the models clearly favor the résumés with White-sounding names?', min: 0, max: 100, step: 0.1, start: 50, truth: 85.1, show: (v) => `${v}%`, after: 'Only the name was different. Don’t let it choose between people for you.' } },
+      { title: 'It has favorites', say: ['In 2024, researchers took more than 500 real résumés, changed only the names, and had three AI models match them to jobs.'],
+        do: { kind: 'guess', ask: 'In what share of the tests did the models clearly favor the résumés with White-sounding names?', min: 0, max: 100, step: 0.1, start: 50, truth: 85.1, show: (v) => `${v}%`, after: 'Only the name was different. A 2026 study of 14 models found that the newest have no gap, or lean the other way. So the lean can change, and you can’t see it from outside. Don’t let it choose between people for you.' } },
       { title: 'Some things need a person', say: ['A friend writes to you late at night. She says that she doesn’t see the point anymore. You’re not sure what to say, and the AI is right there.'],
         do: { kind: 'pick', ask: 'What do you do first?', options: [
           { text: 'Call her, or go to her', right: true, because: 'She needs a person. Ask her plainly if she’s thinking of hurting herself. If she might, stay with her, and call your local emergency number or a crisis line.' },
@@ -277,10 +294,11 @@ export const PART3 = [
         { text: 'You don’t need to if the AI is good', because: 'The better it gets, the easier it is to stop reading. That’s when things slip through.' } ] } },
     ],
     keep: 'It drafts. You decide, and it goes out under your name.',
-    tryit: { ask: 'Here’s something that I’m about to send:\n\n[paste it]\n\nList every fact, name, number and promise in it, one per line. Don’t check them. I will.', look: 'Go down the list yourself. Is there anything on it that you couldn’t stand behind?' },
+    tryit: { own: true, ask: 'Here’s something that I’m about to send:\n\n[paste it]\n\nList every fact, name, number and promise in it, one per line. Don’t check them. I will.', look: 'Go down the list yourself. Is there anything on it that you couldn’t stand behind?' },
     deeper: ['It’s the same with decisions. An AI can lay out the reasons on both sides. It can’t be the one who decided, because it won’t be there tomorrow to answer for it.', 'In August 2026, the authors of the résumé study corrected a different part of it, about men’s and women’s names. Other scientists had repeated the study and found the mistake. The part about White-sounding and Black-sounding names came out the same.', 'If you’re the one who’s hurting, the same goes for you. It’s all right to think out loud with an AI. Tell a person too.'],
     facts: [
       { claim: 'Names alone changed the ranking.', from: 'resume', quote: 'significantly favoring White-associated names in 85.1% of cases' },
+      { claim: 'Two years later, the lean had changed.', from: 'newresume', quote: 'Every model released in 2024 or after shows either a null gap or a significant pro-Black reversal (up to −3.01 pp).' },
       { claim: 'How many résumés.', from: 'resume', quote: 'using a collection of over 500 publicly available resumes and 500 job descriptions' },
       { claim: 'That part held up when others repeated it.', from: 'resume', quote: 'The results for race-only and intersectional comparisons are unaffected by this error and were replicated by the Salzburg University team.' },
       { claim: 'The makers say to check.', from: 'a-hallu', quote: 'Always validate critical information, especially for high-stakes decisions.' },
@@ -289,12 +307,16 @@ export const PART3 = [
     checks: [
       { q: 'What did researchers find when they changed only the names on résumés?', options: [
         { text: 'The AI models’ choices changed with the name', right: true, because: 'That’s why it shouldn’t choose between people.' },
-        { text: 'Nothing changed, since the jobs were the same', because: 'It favored White-sounding names in about 85% of the tests.' },
+        { text: 'Nothing changed, since the jobs were the same', because: 'They clearly favored White-sounding names in about 85% of the tests.' },
         { text: 'The models noticed the trick, and refused to pick', because: 'They just ranked them, and gave no sign of it.' } ] },
       { q: 'What’s a good question to ask when you’re not sure whether to say that AI helped?', options: [
         { text: 'Would they feel fooled if they found out?', right: true, because: 'If so, tell them. And if there’s a rule, follow it.' },
         { text: 'Would they be able to tell if you said nothing?', because: 'Whether you’d get caught is a different question.' },
         { text: 'Was it more than half AI?', because: 'One invented line in a funeral talk can matter more than a page of fixed commas.' } ] },
+      { q: 'It drafts a recommendation letter for a student, and mentions an award that the student never won. Who can catch that?', options: [
+        { text: 'Only you, if you read every line', right: true, because: 'You know the student, and your name is at the bottom.' },
+        { text: 'The school, when it checks the letter', because: 'Nobody there would have a reason to doubt it. If they did find out, it’s the student who’d pay.' },
+        { text: 'The AI, if you ask whether it’s accurate', because: 'It doesn’t know this student. It may even thank you, and keep the award.' } ] },
     ],
   },
 ];

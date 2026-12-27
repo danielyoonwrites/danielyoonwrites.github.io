@@ -54,7 +54,6 @@ export async function use([id, at, v]) {
     pieces() { if (spec.tries) for (const t of spec.tries) { tap(t); need(all('.piece').length > 0, 'cuts it up'); } tap('what it sees'); need(all('.id').length > 0, 'shows the numbers'); },
     map() { press(one('.place'), 'a word'); need(all('.place.near').length === 4, 'shows four near it'); },
     near() { for (const w of spec.words) { tap(w); need(all('.guess-row').length === 6, `six words near ${w}`); } },
-    sums() { spec.sums.forEach((x, i) => { press(all('.chip')[i], 'a sum'); tap('Work it out'); seen.push(`${x.join(' ')} = ${one('.got').textContent}`); }); },
     leaning() { tap('Show the numbers'); need(all('.lean li').length === spec.words.length, 'shows every word'); },
     uncover() { press(all('.cover-word')[0], 'a word'); press(all('.cover-word')[1], 'a word'); tap(spec.right); },
     pointer() { spec.ends.forEach((e) => { tap(e.word); press(all('.tap').find((b) => b.textContent !== e.means), 'the wrong word'); need(/Not quite/.test(one('.answer').textContent), 'a wrong one says so'); press(all('.tap').find((b) => b.textContent === e.means), 'the right word'); }); },
@@ -79,15 +78,26 @@ export async function use([id, at, v]) {
     handoff() { [0, 1, 2, 6].forEach((i) => press(all('.choice')[i], 'a fact')); need(/4 of 4/.test(desk.textContent), 'counts four'); press(all('.choice')[4], 'a fifth'); need(/The note is full/.test(desk.textContent), 'says when it’s full'); tap('Hand it over'); seen.push(desk.textContent); tap('Let it ask two questions first'); need(/It asked/.test(desk.textContent), 'lets it ask'); },
     testpick() { [0, 2, 6, 9, 1].forEach((i) => press(all('.choice')[i], 'a question')); tap('Run the test'); need(/You caught 1 of 5/.test(desk.textContent), 'catches one'); seen.push(desk.textContent); tap('Choose five others'); [1, 3, 4, 5, 7].forEach((i) => press(all('.choice')[i], 'a question')); tap('Run the test'); need(/You caught 5 of 5/.test(desk.textContent), 'catches five'); },
     cost() { for (const c of all('.chip').map((b) => b.textContent)) { tap(c); seen.push(`${c}: ${all('.bill .huge').map((x) => x.textContent).join(', ')}`); } slide(all('input')[0], 13); },
-    reread() { slide(one('input'), 40); need(/8,000 words.*158,000 words/.test(desk.textContent), 'adds it up'); },
     paths() { for (const c of [0, 1, 2, 3, 4, 5]) press(all('.chip')[c], 'an arrangement'); },
     request() { type(all('textarea')[0], 'A note to the neighbors'); type(all('textarea')[1], 'The water will be off on Tuesday'); need(/9 words|1[0-9] words/.test(desk.textContent), 'counts the words'); },
     standing() { ways.request(); },
     planner() {
       type(one('textarea'), 'Answer our neighbors’ questions'); tap('Next question');
-      for (const n of [1, 0, 0, 1, 1]) press(all('.choice')[n], 'an answer');
+      if (spec.guess) tap('An agent');
+      for (const n of [1, 1, 2, 1, 1]) press(all('.choice')[n], 'an answer');
       press(all('.choice')[1], 'a sign'); tap('Show me the plan'); need(one('.setup .d-model'), 'draws it');
+      if (spec.guess) need(/You guessed “An agent.” The plan starts with “Sort first.”/.test(desk.textContent), 'compares the guess');
     },
+    apps() { for (const c of all('.choice')) { press(c, 'an app'); need(c.getAttribute('aria-pressed') === 'true' && one('.answer .after'), 'says what to do next'); seen.push(one('.answer').textContent); } press(all('.choice')[1], 'an app'); need(one('.answer a[target=_blank][rel=noopener]').textContent === 'Open Claude', 'links to it'); },
+    rehearse() {
+      tap('New chat'); need(/Look for Send/.test(one('.guide').textContent), 'helps when it’s the wrong button');
+      tap('Send'); tap('Send'); need(/Captain Soggy/.test(one('.chat-body').textContent), 'answers twice');
+      tap('New chat'); need(!one('.chat-body .bubble'), 'clears the chat');
+      press(one('.chat-top button'), 'the three lines'); tap('Names for a goldfish'); need(all('.chat-body .bubble').length === 4, 'brings the old chat back');
+      press(one('.chat-box > div button'), 'the plus sign'); need(/Photos/.test(one('.chat-more').textContent) && !one('.chat-more').hidden, 'shows what you can add');
+      seen.push(desk.textContent);
+    },
+    jobs() { for (const j of spec.jobs) { tap(j.label); need(one('.prompt') && called('Copy this'), 'has a request to copy'); seen.push(one('.job').textContent); } },
     bars() {}, scale() {}, quotes() {}, take() { tap(spec.label || 'Copy this'); },
   };
   need(ways[kind], 'no way to use this part');

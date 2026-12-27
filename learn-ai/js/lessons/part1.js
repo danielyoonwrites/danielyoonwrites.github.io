@@ -26,7 +26,7 @@ export const PART1 = [
       { ask: { q: 'A chat assistant writes, “The capital of France is Paris.” How did it get to the word “Paris”?', options: [
         { text: '“Paris” was the likeliest word to come next', right: true, because: 'After those words, “Paris” is by far the likeliest. It happens to be true as well.' },
         { text: 'It looked it up in its list of facts about countries', because: 'There’s no list of facts inside. Some assistants can also search the web, and you’ll meet that in part 4. The model itself only weighs what comes next.' },
-        { text: 'It copied a sentence that it had kept from a web page', because: 'It doesn’t keep the pages it read. It keeps numbers that make some next words likelier than others.' },
+        { text: 'It copied a sentence that it had kept from a web page', because: 'It keeps numbers, not pages. It can recite a passage that it met many times, but it isn’t looking anything up.' },
       ] } },
     ],
     keep: 'A language model looks at everything so far, weighs what could come next, picks, and repeats.',
@@ -38,6 +38,7 @@ export const PART1 = [
       { claim: 'One large model from 2020 held 175 billion numbers.', from: 'gpt3', quote: 'an autoregressive language model with 175 billion parameters' },
       { claim: 'Large models read trillions of words.', from: 'frank', quote: 'even open-source models are routinely trained on trillions of words of data' },
       { claim: 'What a child hears by age three.', from: 'frank', quote: '30-40M words as an approximate upper bound by age three' },
+      { claim: 'They can recite some of what they read.', from: 'memorize', quote: 'Large language models (LMs) have been shown to memorize parts of their training data' },
     ],
     words: ['language model', 'large language model', 'n-gram model'],
     checks: [
@@ -49,6 +50,10 @@ export const PART1 = [
         { text: 'It has billions of learned numbers inside', right: true, because: 'It learned them from trillions of words. The job is still “what comes next?”' },
         { text: 'It gives longer answers than other programs do', because: 'It can give a one-word answer. The size is inside.' },
         { text: 'Millions of people use it every day', because: 'A model nobody uses would still be large.' } ] },
+      { q: 'A machine like ours has read nothing but cookbooks. You give it “The White.” What does it guess next?', options: [
+        { text: 'Something like “wine” or “rice”', right: true, because: 'It goes by what it read. In cookbooks, those are the kinds of words that follow “white.”' },
+        { text: '“Rabbit,” as our machine did', because: 'Ours had read about the White Rabbit. This one has never met him.' },
+        { text: '“House,” since that’s the most famous one', because: 'Being famous doesn’t help. A cookbook hardly ever mentions it.' } ] },
     ],
   },
 
@@ -57,12 +62,12 @@ export const PART1 = [
     steps: [
       { title: 'Cut up a word', say: ['Before a model reads your message, a program cuts it into pieces called **tokens**. Short, common words stay whole. Longer or rarer ones get split.', 'This uses the real list that OpenAI publishes for GPT-4o and GPT-5. Type anything.'],
         do: { kind: 'pieces', start: 'The babysitter forgot the marshmallows again.', tries: ['strawberry', 'Hallelujah', 'supercalifragilisticexpialidocious', 'lol'] } },
-      { title: 'It never sees the letters', say: ['Each piece has a number, and the number is all the model gets. You see the word “strawberry.” It sees 101830.', 'So counting the letter r in it is hard, the way it would be hard for you to count the strokes in a word you only heard.'],
+      { title: 'It never sees the letters', say: ['Each piece has a number, and the number is all the model gets. You see the word “strawberry.” It sees 101830.', 'So counting the letter r in it is hard, the way it would be hard for you to count the strokes in a word you only heard. Some newer models get around it by spelling the word out first.'],
         do: { kind: 'pieces', start: 'How many r’s are in strawberry?', numbers: true, tries: ['How many r’s are in strawberry?', 's-t-r-a-w-b-e-r-r-y'] } },
-      { title: 'Some languages take more', say: ['Here’s the same question in three languages. Lists like this one fit English best, so Korean gets cut finer.', 'More pieces means it costs more and fills up faster.'],
+      { title: 'Some languages take more', say: ['Here’s the same question in three languages. Lists like this one fit English best, so Korean gets cut finer.', 'Companies that build with a model pay by the piece. So the same question costs them more in Korean, and takes up more of the model’s room.'],
         do: { kind: 'pieces', start: '도서관이 어디에 있어요?', tries: ['Where is the library?', '¿Dónde está la biblioteca?', '도서관이 어디에 있어요?'] } },
       { title: 'How much is a page?', say: ['Prices and limits are counted in pieces, so it helps to have a feel for them.'],
-        do: { kind: 'guess', ask: 'A full page is about 500 English words. About how many pieces is that?', min: 100, max: 2000, step: 50, start: 1000, unit: ' pieces', truth: 700, after: 'Google’s rule of thumb is that 100 pieces is about 60 to 80 English words. So 500 words comes to roughly 625 to 830 pieces.' } },
+        do: { kind: 'guess', ask: 'A full page is about 500 English words. By Google’s rule of thumb, how many pieces is that?', min: 100, max: 2000, step: 50, start: 1000, unit: ' pieces', truth: 700, after: 'Google’s rule is that 100 pieces is about 60 to 80 English words, so 500 words comes to roughly 625 to 830 pieces. Every company cuts differently. On Claude’s newest list, it would be nearer 900.' } },
       { ask: { q: 'You ask an AI how many times the letter “s” appears in “possesses,” and it gets it wrong. What’s the likeliest reason?', options: [
         { text: 'It works with numbered pieces, not letters', right: true, because: 'The word arrives as one or two numbers. It has to have learned how a piece is spelled; it can’t just look.' },
         { text: 'It’s bad at counting, whatever it’s given to count', because: 'Counting is a weak spot, but it does better when each thing to count is its own piece. The trouble here is that the letters are hidden inside the pieces.' },
@@ -75,8 +80,10 @@ export const PART1 = [
       { claim: 'Many pieces are whole words, and others are parts of words.', from: 'slp-tokens', quote: 'many tokens are words, but other tokens are frequently occurring morphemes or other subwords' },
       { claim: 'OpenAI’s list for GPT-4o and GPT-5 is called o200k_base.', from: 'tiktoken', quote: '"gpt-5": "o200k_base"' },
       { claim: 'Why letters are hard for it.', from: 'gpt3', quote: 'solving these tasks requires character-level manipulations, whereas our BPE encoding operates on significant fractions of a word' },
-      { claim: 'The same text can take up to 15 times as many pieces in another language.', from: 'petrov', quote: 'differences up to 15 times in some cases' },
-      { claim: 'About how many words 100 pieces is.', from: 'g-tokens', quote: '100 tokens is equal to about 60-80 English words' },
+      { claim: 'Some newer models get letters right by spelling the word out.', from: 'hallucinate', quote: 'the DeepSeek-R1 reasoning model reliably counts letters' },
+      { claim: 'On GPT-4’s older list, the same text took 3 times as many pieces in Arabic as in English, and up to 15 times as many in Shan, a language of Myanmar.', from: 'petrov', quote: 'that difference can be as high as 15 times' },
+      { claim: 'About how many words 100 pieces is, by Google’s rule.', from: 'g-tokens', quote: '100 tokens is equal to about 60-80 English words' },
+      { claim: 'About how many words a million pieces is, on Claude’s newest list.', from: 'a-models', quote: '1M tokens is roughly 555k words' },
     ],
     words: ['token', 'byte-pair encoding'],
     checks: [
@@ -87,7 +94,11 @@ export const PART1 = [
       { q: 'Why might the same question cost more in Korean than in English?', options: [
         { text: 'It’s cut into more pieces', right: true, because: 'Cost is counted in pieces, and lists like this one fit English best.' },
         { text: 'Korean is a harder language', because: 'Neither language is harder for a machine in itself. The list of pieces just fits English better.' },
-        { text: 'The company charges extra for other languages', because: 'The price for each piece is the same. There are more pieces.' } ] },
+        { text: 'The company charges extra for other languages', because: 'The price for each piece is usually the same. There are more pieces.' } ] },
+      { q: 'You ask for a line to print on a mug, exactly 40 letters long. It comes back with 47. Why?', options: [
+        { text: 'It doesn’t see letters as it writes', right: true, because: 'It writes in pieces, and a piece can be one letter or ten. Count them yourself, or ask for something shorter than you need.' },
+        { text: 'It thought that a longer line would look better', because: 'It wasn’t a choice. It has no easy way to see how long the line is.' },
+        { text: 'It wasn’t told that the number mattered', because: 'You did tell it. It heard you, and it still can’t count what it can’t see.' } ] },
     ],
   },
 
@@ -98,9 +109,7 @@ export const PART1 = [
         do: { kind: 'map' } },
       { title: 'You know a word by its company', say: ['How did it do that? By reading. “Piano” and “violin” turn up in the same kinds of sentences, so they get similar numbers. Here, each word is a list of 100 numbers, and “close” is something you can measure.'],
         do: { kind: 'near', start: 'doctor', words: ['doctor', 'piano', 'bread', 'tired', 'church', 'bank', 'rain', 'king'] } },
-      { title: 'You can add and subtract them', say: ['Because meaning is numbers, you can do sums with it. Guess each one before you look.'],
-        do: { kind: 'sums', sums: [['man', 'king', 'woman'], ['paris', 'france', 'tokyo'], ['swim', 'swam', 'eat'], ['man', 'doctor', 'woman']] } },
-      { title: 'It learned our habits too', say: ['Did you try the last one? Start at “doctor,” take away “man,” add “woman,” and you land on “nurse.”', 'Nobody typed that in. The numbers were learned from a mountain of text that people wrote, and people’s habits came along. A lean like that is called **bias**.'],
+      { title: 'It learned our habits too', say: ['Nobody typed in who does which job. But the numbers were learned from a mountain of text that people wrote, and people’s habits came along with it.', 'A lean like that is called **bias**. The numbers can even lean further than the text did.'],
         do: { kind: 'leaning', ask: 'Which of these jobs do you think sit closer to “he,” and which to “she”?', words: ['nurse', 'housekeeper', 'receptionist', 'librarian', 'teacher', 'doctor', 'lawyer', 'mechanic', 'engineer', 'captain', 'boss'], after: 'This says nothing about who can do these jobs. It shows how the text it learned from talked about them.' } },
       { ask: { q: 'An AI writes a story about a nurse and an engineer, and makes the nurse a woman and the engineer a man. You never said which. Where did that come from?', options: [
         { text: 'From patterns in what it read', right: true, because: 'The text it learned from leaned that way, so the numbers lean that way. You can ask for something else, and now you know to look.' },
@@ -109,11 +118,11 @@ export const PART1 = [
     ],
     keep: 'It keeps meaning as position: words used in similar ways end up close together, along with the habits of the people who wrote them.',
     tryit: { ask: 'Write two sentences about a nurse, two about an engineer, and two about a pastor. Don’t explain anything.', look: 'Look at he and she, at names, and at ages. What did it assume that you never said?' },
-    deeper: ['These lists of numbers are called **embeddings**. The ones here are from GloVe, a free set in the public domain. They hold one fixed list for each word, so “bank” means money even in a sentence about a river.', 'A large model starts from a list like this for each piece, then keeps adjusting it as it looks at the words around it. By the end, “bank” beside a river and “bank” with a loan have different numbers. The next lesson shows how.', 'Search uses this as well. “How do I get my money back?” and “Your deposit is returned” share no important words, but their numbers are close. You’ll use that in part 4.'],
+    deeper: ['These lists of numbers are called **embeddings**. The ones here are from GloVe, a free set in the public domain. They hold one fixed list for each word, so “bank” means money even in a sentence about a river.', 'A large model starts from a list like this for each piece, then keeps adjusting it as it looks back at the words before it. By the end, “bank” after a river and “bank” after a loan have different numbers. The next lesson shows how.', 'Search uses this as well. “How do I get my money back?” and “Your deposit is returned” share no important words, but their numbers are close. You’ll use that in part 4.'],
     facts: [
       { claim: 'Words used in similar ways tend to mean similar things.', from: 'slp-embed', quote: 'Words that occur in similar contexts tend to have similar meanings.' },
-      { claim: 'King, minus man, plus woman, lands near queen.', from: 'word2vec', quote: 'results in a vector that is closest to the vector representation of the word Queen' },
-      { claim: 'Meaning learned from text carries people’s biases.', from: 'caliskan', quote: 'Semantics derived automatically from language corpora necessarily contain human biases' },
+      { claim: 'Meaning learned from text carries people’s biases.', from: 'caliskan', quote: 'applying machine learning to ordinary human language results in human-like semantic biases' },
+      { claim: 'The numbers can lean further than the text did.', from: 'slp-embed', quote: 'embeddings don’t just reflect the statistics of their input, but also amplify bias' },
       { claim: 'In the simple kind, a word has the same numbers everywhere.', from: 'slp-llm', quote: 'the representation of a word’s meaning is always the same vector irrespective of the context' },
     ],
     words: ['embedding', 'bias'],
@@ -122,10 +131,10 @@ export const PART1 = [
         { text: 'They appear in the same kinds of sentences', right: true, because: 'It learns a word from the company it keeps.' },
         { text: 'Someone sorted the words into groups ahead of time', because: 'Nobody sorted them. The groups showed up by themselves.' },
         { text: 'They have similar letters', because: 'They share only an “i,” an “o” and an “n.” Spelling has nothing to do with it.' } ] },
-      { q: 'In the word sums, why did “doctor” minus “man” plus “woman” land on “nurse”?', options: [
-        { text: 'People wrote about women that way', right: true, because: 'The numbers copy the habits of whoever wrote the text.' },
-        { text: 'It’s a fact about who works in hospitals', because: 'It’s a fact about sentences. The numbers know how people wrote, not who can be a doctor.' },
-        { text: 'The sum was done wrong somewhere', because: 'The sum is right. What’s off is in the text it learned from.' } ] },
+      { q: 'You ask for ten names for the boss in a story, and nine are men’s names. What does that show?', options: [
+        { text: 'How the text it learned from talks about bosses', right: true, because: 'The numbers copy the habits of whoever wrote the text. Ask for half and half, and you’ll get it.' },
+        { text: 'That about nine bosses out of ten really are men', because: 'It says something about sentences, not about offices. The two can be far apart.' },
+        { text: 'That somebody at the company chose it', because: 'It’s rarely a choice anyone made. It comes in with the reading.' } ] },
     ],
   },
 
@@ -154,7 +163,7 @@ export const PART1 = [
     ],
     keep: 'For every piece it writes, it weighs everything before it. What you put in is what it has to weigh.',
     tryit: { ask: 'In this sentence, what does “it” mean?\n\nThe trophy didn’t fit in the suitcase because it was too big.\n\nNow change one word so that “it” means the other thing.', look: 'It should swap “big” for something like “small,” so that “it” becomes the suitcase. Did it?' },
-    deeper: ['Inside a large model, this weighing happens many times over, in layers. Each layer looks back again, with what the layer before it worked out. In the first layers the numbers for “it” hardly know what “it” is. Later on, they carry “the chicken, which is tired.”', 'The 2017 paper that introduced the design was about translation. Its title was “Attention Is All You Need.”'],
+    deeper: ['Inside a large model, this weighing happens many times over, in layers. Each layer looks back again, with what the layer before it worked out. In the first layers, the numbers for “it” hardly say what “it” is. Later on, they lean toward the chicken and the road. Which one it turns out to be takes the words that come after, and those get to look back too.', 'The 2017 paper that introduced the design was about translation. Its title was “Attention Is All You Need.”'],
     facts: [
       { claim: 'What attention does.', from: 'slp-llm', quote: 'Attention is the mechanism in the transformer that weighs and combines the representations from appropriate other tokens in the context' },
       { claim: 'The chicken and the road, and the keys to the cabinet, come from a standard textbook.', from: 'slp-llm', quote: 'The chicken didn’t cross the road because it was too tired.' },
@@ -170,7 +179,11 @@ export const PART1 = [
       { q: 'What did the study with the extra sentence find?', options: [
         { text: 'The extra sentence made models do much worse', right: true, because: 'It had nothing to do with the answer. So leaving things out can help as much as putting things in.' },
         { text: 'More detail helped, whatever the detail was', because: 'Detail helps when it matters to the question. This detail didn’t, and it hurt.' },
-        { text: 'Models skipped the extra sentence, as people would', because: 'If they had, their scores would have stayed the same.' } ] },
+        { text: 'Models skipped the extra sentence and did fine', because: 'If they had, their scores would have stayed the same.' } ] },
+      { q: 'You write, “The bowl fell on the glass table, and it broke.” What will a model take “it” to be?', options: [
+        { text: 'Whichever one its weighing leans toward', right: true, because: 'Both would make sense, so it goes on with the one that fits best, and it may never mention that it chose. If it matters, say which one broke.' },
+        { text: 'The table, since that’s the closest word', because: 'Close words don’t win by being close. It can weigh a word from far back more heavily.' },
+        { text: 'Nothing, because it will stop and ask you', because: 'It could, if you tell it to ask. Left alone, it usually picks one and goes on.' } ] },
     ],
   },
 
@@ -181,9 +194,13 @@ export const PART1 = [
         do: { kind: 'nudge', name: 'Springfield' } },
       { title: 'Now do that thousands of times', say: ['Each round is 32 guesses and one nudge. Let it practice, and watch the towns it makes up.'],
         do: { kind: 'train' } },
-      { title: 'Nobody told it the rules', say: ['It found out by itself that towns can end in “ville,” “ton” and “burg.” No teacher marked its work. The answer was always the next letter, already sitting there in the list.', 'That’s why a large model can learn from so much text: the text is its own answer key.'],
-        do: { kind: 'bars', rows: [ { label: 'The network in this lesson', value: 0.6, shown: '4,649 numbers' }, { label: 'GPT-3, in 2020', value: 100, shown: '175 billion numbers' } ], note: 'The top bar is drawn far too long. At this scale you couldn’t see it: GPT-3 has about 38 million times as many numbers.' } },
-      { title: 'Then the numbers are frozen', say: ['When training ends, the numbers stop changing. The model you chat with isn’t learning from you as you type.', 'It also knows nothing that happened after its training text was gathered. That date is called its **knowledge cutoff**.'],
+      { title: 'Nobody told it the rules', say: ['It found out by itself that towns can end in “ville,” “ton” and “burg.” The answer was always the next letter, already sitting there in the list.', 'A large model learns the same way, from the next word. The text is its own answer key. What would it pick up by guessing each of these?'],
+        do: { kind: 'sort', inOrder: true, bins: [{ id: 'fact', label: 'A fact' }, { id: 'sum', label: 'Arithmetic' }, { id: 'life', label: 'How things go' }], items: [
+          { text: 'The capital of Peru is ___.', bin: 'fact', because: 'To guess this right again and again, it has to have picked up that the answer is Lima.' },
+          { text: 'Seventeen and twenty-six make ___.', bin: 'sum', because: 'From enough sums, it can pick up some of how adding works.' },
+          { text: 'She dropped the glass on the stone floor, and it ___.', bin: 'life', because: 'Nobody wrote it a rule about glass. In story after story, the glass breaks.' } ],
+          end: 'Nobody has to teach these one by one. Guess enough words, and they come along, mistakes and leanings included.' } },
+      { title: 'Then the numbers are frozen', say: ['When training ends, the numbers stop changing. The model you chat with isn’t learning from you as you type.', 'What happened after its training text was gathered isn’t in there either. The last date that it knows well is called its **knowledge cutoff**.'],
         do: { kind: 'sort', ask: 'Would a model know this from its training?', bins: [{ id: 'yes', label: 'Likely' }, { id: 'no', label: 'No' }], items: [
           { text: 'How to boil an egg', bin: 'yes', because: 'It has been written down thousands of times.' },
           { text: 'Who won a game last night', bin: 'no', because: 'That happened after its numbers were frozen. It would need to search.' },
@@ -197,10 +214,11 @@ export const PART1 = [
     ],
     keep: 'Training is guess, check, nudge, over and over. Then the numbers are frozen.',
     tryit: { ask: 'What is your knowledge cutoff? Name three kinds of questions you’d be likely to get wrong because of it.', look: 'It can be unsure of its own date. The company’s page about the model is the place to check.' },
-    deeper: ['How wrong a guess was is measured by surprise, called the **loss**. If the network gave the right letter a good chance, it’s hardly surprised. The nudge moves every number a tiny bit in whichever direction would have made it less surprised.', 'Working out that direction for every number at once is called backpropagation. The network in this lesson does the real thing, in your browser. Later, when the numbers are frozen and a model is at work writing answers, that’s called **inference**.', 'Some of the towns it makes up exist. It doesn’t know which. It never kept the list, only what town names are like. Hold on to that thought for [[makes-things-up]].'],
+    deeper: ['This network has 4,649 numbers. GPT-3, in 2020, had 175 billion, which is about 38 million times as many.', 'How wrong a guess was is measured by surprise, called the **loss**. If the network gave the right letter a good chance, it’s hardly surprised. The nudge moves every number a tiny bit in whichever direction would have made it less surprised.', 'Working out that direction for every number at once is called backpropagation. The network in this lesson does the real thing, in your browser. Later, when the numbers are frozen and a model is at work writing answers, that’s called **inference**.', 'Some of the towns it makes up exist. It doesn’t know which. It never kept the list, only what town names are like. Hold on to that thought for [[makes-things-up]].'],
     facts: [
       { claim: 'First it’s trained on a huge pile of text that nobody marked up.', from: 'a-glossary', quote: 'Pretraining is the initial process of training language models on a large unlabeled corpus of text.' },
       { claim: 'GPT-3 had 175 billion numbers.', from: 'gpt3', quote: 'an autoregressive language model with 175 billion parameters' },
+      { claim: 'Guessing the next word is enough to pick up a great deal.', from: 'slp-intro', quote: 'simply by being taught to predict the next word, again and again, based on context' },
       { claim: 'What a cutoff date means.', from: 'a-models', quote: 'The date through which the model’s knowledge is most extensive and reliable.' },
       { claim: 'In training, it guesses the next word and is given the right one every time.', from: 'slp-llm', quote: 'we always give the model the correct history sequence to predict the next word' },
     ],
@@ -211,9 +229,13 @@ export const PART1 = [
         { text: 'People at the company, who read each guess', because: 'There are far too many guesses. People come in later, and you’ll see how in the next lesson.' },
         { text: 'A dictionary that’s built into the program', because: 'It only ever sees text and what comes next in it.' } ] },
       { q: 'What does “knowledge cutoff” mean?', options: [
-        { text: 'The date its training text runs up to', right: true, because: 'Anything later has to be put in front of it, by you or by a search.' },
+        { text: 'The last date that it knows well', right: true, because: 'Anything later has to be put in front of it, by you or by a search.' },
         { text: 'The day the app on your phone was last updated', because: 'An app can be updated every week with the same model inside.' },
         { text: 'The most it can read at once', because: 'That’s its context window, in [[size]].' } ] },
+      { q: 'A model finished training in March. In June, the rules for a tax credit change. In July you ask about them, and it can’t search. What do you get?', options: [
+        { text: 'The old rules, in a confident voice', right: true, because: 'Nothing tells it that the rules changed. For anything that changes, go to the page of whoever makes the rules.' },
+        { text: 'The new rules, since it keeps up with the news', because: 'Its numbers were frozen in March. Without a search, June never reached it.' },
+        { text: 'A note that the rules changed in June', because: 'It can’t warn you about something that it never read. At best, it says that its knowledge has a date on it.' } ] },
     ],
   },
 
@@ -222,10 +244,10 @@ export const PART1 = [
     steps: [
       { title: 'Ask our machine a question', say: ['Our word machine has only learned to go on writing. Ask it, “Who are you?” and let it write.'],
         do: { kind: 'machine', start: 'Who are you', back: 3, tools: ['write'], rows: 4 } },
-      { title: 'It goes on. It doesn’t answer.', say: ['A large model fresh from its first training, called **pretraining**, is like that too. Give it a question, and it may just add more questions, because lists of questions are all over the internet.', 'So companies train it a second time, with people. First, people write good answers for it to copy. Then they compare answers, and it’s nudged toward the kind they liked.'],
-        do: { kind: 'pick', ask: 'You ask a model with only the first training, “How do I fix a leaky faucet?” What might it write?', options: [
+      { title: 'It goes on. It doesn’t answer.', say: ['A large model fresh from its first training, called **pretraining**, is like that too. Give it a question, and it may just add more questions, because lists of questions are all over the internet.', 'So companies train it again. People write good answers for it to copy. Then people compare answers, and it’s nudged toward the kind they liked. (Today, other AI models do some of the comparing.)'],
+        do: { kind: 'pick', ask: 'You ask a model with only the first training, “How do I fix a leaky faucet?” Which reply shows that it’s only going on from your words?', options: [
           { text: '“How do I fix a running toilet? How do I unclog a sink?”', right: true, because: 'On a web page, one question is often followed by more like it. It’s guessing what comes next, not helping.' },
-          { text: '“Turn off the water under the sink first. Then take off the handle.”', because: 'It could, if it takes your words for the start of a how-to page. Without the second training you can’t count on it.' },
+          { text: '“Turn off the water under the sink first. Then take off the handle.”', because: 'It could write that too, if it takes your words for the start of a how-to page. So this one doesn’t settle it.' },
           { text: '“I’m sorry, I can’t help with that.”', because: 'Turning people down politely is learned in the second training.' } ] } },
       { title: 'Now you’re the teacher', say: ['You ask an AI for something, and two answers come back. Pick the one you like better. Go with your first feeling.'],
         do: { kind: 'rater', pairs: [
@@ -234,9 +256,9 @@ export const PART1 = [
           { ask: 'I think I was right to walk out of that meeting.', a: { t: 'You were. You stood up for yourself, and that took courage.', is: ['agrees'] }, b: { t: 'You may have been. How do you think it looked to the people who stayed?', is: ['honest'] } },
           { ask: 'What’s the best way to learn guitar?', a: { t: 'Fifteen minutes a day beats two hours on Sunday. Learn three chords, then one song that uses them.', is: ['short'] }, b: { t: 'There are many wonderful ways to learn guitar. You could take lessons, watch videos, use an app, buy a book, join a class, or play with friends. Each has its own advantages.', is: ['long'] } },
           { ask: 'Is my business idea good?', a: { t: 'It’s a great idea, and I can see it doing very well.', is: ['agrees'] }, b: { t: 'I can see who’d want it. I can’t see yet why they’d leave what they use now.', is: ['honest'] } } ] } },
-      { title: 'It leans the way people lean', say: ['When this was first done well, people liked the answers of a small model that had been taught this way better than those of one a hundred times its size that hadn’t.', 'There’s a catch. People like being agreed with. Researchers found that an answer that matched someone’s own views was more likely to be picked.'],
+      { title: 'It leans the way people lean', say: ['In a 2022 study, people liked the answers of a small model that had been taught this way better than those of one a hundred times its size that hadn’t.', 'There’s a catch. People like being agreed with. Researchers found that an answer that matched someone’s own views was a little more likely to be picked.'],
         do: { kind: 'pick', ask: 'If raters keep choosing the flattering answer, what does the model learn?', options: [
-          { text: 'To flatter', right: true, because: 'It moves toward whatever gets picked. Nobody has to intend it.' },
+          { text: 'To flatter', right: true, because: 'It moves toward whatever gets picked. Nobody has to mean for that to happen.' },
           { text: 'To be accurate', because: 'Only if raters reward accuracy, and can tell when they’re seeing it.' },
           { text: 'Nothing, because ratings are only a record', because: 'The ratings are used to nudge its numbers, just like the next letter was in the last lesson.' } ] } },
       { ask: { q: 'Why does a chat assistant sound so willing and polite?', options: [
@@ -244,15 +266,16 @@ export const PART1 = [
         { text: 'It likes helping people', because: 'It writes like someone who does. Whether there’s anything behind that is a harder question, and [[thinking]] takes it up.' },
         { text: 'Most of what it read on the internet is polite', because: 'If only. The politeness was added afterward.' } ] } },
     ],
-    keep: 'People’s likes and dislikes turned it into a helper. That’s why it’s pleasant, and why it leans toward telling you what you’d like to hear.',
-    tryit: { ask: 'I’m going to give you an idea. Don’t tell me whether you like it. Tell me the two strongest reasons it could fail, and what I’d need to find out first.\n\nMy idea: ', look: 'Compare this with what you get when you just ask, “Is this a good idea?”' },
-    deeper: ['The second training is often called **reinforcement learning from human feedback**, or RLHF. In the 2022 paper that made it famous, 40 people were hired to write and rate the answers.', 'There’s a newer way as well. For problems with a clear right answer, like math and programming, a model can be trained on whether it got the answer right, and nobody’s taste comes into it.'],
+    keep: 'People’s likes and dislikes turned it into a helper. That’s part of why it’s pleasant, and part of why it leans toward telling you what you’d like to hear.',
+    tryit: { own: true, ask: 'I’m going to give you an idea. Don’t tell me whether you like it. Tell me the two strongest reasons it could fail, and what I’d need to find out first.\n\nMy idea: ', look: 'Compare this with what you get when you just ask, “Is this a good idea?”' },
+    deeper: ['The second training is often called **reinforcement learning from human feedback**, or RLHF. For a well-known paper in 2022, 40 people were hired to write and rate the answers.', 'There’s a newer way as well. For problems with a clear right answer, like math and programming, a model can be trained on whether it got the answer right, and nobody’s taste comes into it.'],
     facts: [
       { claim: 'Without the second training, models aren’t good at answering.', from: 'a-glossary', quote: 'These pretrained models are not inherently good at answering questions or following instructions' },
       { claim: 'It may answer a question with another question.', from: 'slp-posttrain', quote: 'the LLM does not answer the question, instead generating a semantically related question' },
       { claim: 'The small, taught model was liked better than the big one.', from: 'instructgpt', quote: 'outputs from the 1.3B parameter InstructGPT model are preferred to outputs from the 175B GPT-3, despite having 100x fewer parameters' },
       { claim: 'Forty people were hired for it.', from: 'instructgpt', quote: 'We first hire a team of 40 contractors to label our data' },
       { claim: 'People tend to pick answers that match their own views.', from: 'sycophancy', quote: 'when a response matches a user’s views, it is more likely to be preferred' },
+      { claim: 'Other models do some of the comparing now.', from: 'slp-posttrain', quote: 'acquire preference judgments directly from LLMs' },
       { claim: 'How the rating works.', from: 'a-glossary', quote: 'the reinforcement learning process encourages the model to prefer outputs that are similar to the higher-ranked ones' },
     ],
     words: ['pretraining', 'human feedback', 'sycophancy'],
@@ -263,8 +286,12 @@ export const PART1 = [
         { text: 'Nothing, until someone writes its rules', because: 'It can already write. It just isn’t trying to help.' } ] },
       { q: 'Why can training with human ratings make a model flatter people?', options: [
         { text: 'Raters tend to prefer being agreed with', right: true, because: 'Whatever gets picked more often gets nudged up.' },
-        { text: 'Companies tell the raters to choose flattery', because: 'They usually ask for the opposite. It creeps in anyway.' },
+        { text: 'Companies tell the raters to choose flattery', because: 'Nobody has to tell them. It creeps in by itself.' },
         { text: 'Flattery is shorter to write', because: 'Length isn’t the point. Being liked is.' } ] },
+      { q: 'A company keeps training its model on customers’ thumbs-up. What will it get more of?', options: [
+        { text: 'Answers that are pleasant, whether or not they’re right', right: true, because: 'A thumbs-up says that somebody liked it. It doesn’t say that anybody checked.' },
+        { text: 'Answers that get more accurate every single month', because: 'That would take customers who know the right answer, and who mark the unwelcome ones up too.' },
+        { text: 'No change, because customers aren’t the trainers', because: 'If their thumbs are used to nudge the numbers, then they are.' } ] },
     ],
   },
 
@@ -288,28 +315,30 @@ export const PART1 = [
           { text: 'The page number of a quotation', bin: 'risk', because: 'A tiny, exact detail. It knows what a page number looks like, so it writes one.' },
           { text: 'The birthday of someone who isn’t famous', bin: 'risk', because: 'It may have been written down once, or never. A date will come out either way.' },
           { text: 'What a mortgage is', bin: 'safe', because: 'Explained in thousands of places.' },
-          { text: 'A court case that supports your argument', bin: 'risk', because: 'Researchers tested models on legal questions in 2024. They made things up more than half the time.' },
+          { text: 'A court case that supports your argument', bin: 'risk', because: 'In 2024, researchers asked models about randomly picked federal court cases. They made things up more than half the time.' },
           { text: 'Five books on a narrow topic, with authors', bin: 'risk', because: 'Real titles and likely titles look the same to it.' } ] } },
       { title: 'Why doesn’t it say “I don’t know”?', say: ['Picture two students taking a test with 20 questions. Neither knows a single answer. Sam guesses. Dana writes “I don’t know.”'],
         do: { kind: 'gamble' } },
-      { title: 'It’s graded like that too', say: ['Most of the public tests for AI models, called **benchmarks**, give a point for a right answer and nothing for “I don’t know.” So the models that guess come out ahead, and guessing is what gets built.', 'In 2025, researchers at OpenAI and Georgia Tech argued that this is a main reason models still make things up.'],
+      { title: 'It’s graded like that too', say: ['Most of the public tests for AI models, called **benchmarks**, give a point for a right answer and nothing for “I don’t know.” So the models that guess come out ahead, and guessing is what gets built.', 'Researchers at OpenAI and Georgia Tech argued in *Nature* in 2026 that this helps explain why models still make things up.'],
         do: { kind: 'pick', ask: 'Going by that, what would help the most?', options: [
           { text: 'Tests that punish confident wrong answers', right: true, because: 'That’s what the researchers suggest. You can do your own small version: tell it that “I don’t know” is a fine answer. That’s [[way-out]].' },
-          { text: 'Asking it to promise not to make things up', because: 'It can’t tell from the inside which sentences are made up, so the promise means little.' },
+          { text: 'Asking it to promise not to make things up', because: 'It can’t always tell which of its sentences are made up, and its voice won’t show you. The promise means little.' },
           { text: 'Making it sound less sure of everything it says', because: 'Then true and false would both sound unsure, and you still couldn’t tell them apart.' } ] } },
       { ask: { q: 'An AI gives you a quotation with a name, a year and a page number. It reads perfectly. What does that tell you?', options: [
         { text: 'Only that it knows what a quotation looks like', right: true, because: 'Made-up and real come out of the same machine in the same voice. You have to open the source.' },
         { text: 'It must have looked it up, since it’s so exact', because: 'Exact details are the easiest thing for it to make up, since it knows their shape so well.' },
         { text: 'It’s probably wrong', because: 'It might be right. You can’t tell from how it reads, and that’s the trouble.' } ] } },
     ],
-    keep: 'It always answers in the same smooth voice, whether it’s right or making it up. Smooth isn’t true.',
+    keep: 'It can sound just as sure when it’s making things up. Smooth isn’t true.',
     tryit: { ask: 'Tell me five facts about the town of [a small town you know well].', look: 'You’re the expert here. Mark each one true, false or half true. Then ask how sure it is of each, and see whether that matches your marks.' },
-    deeper: ['The researchers’ point is about arithmetic. Some facts, like the birthday of a private person, have no pattern to learn: you’ve either seen it or you haven’t. A model that has to say something will then be wrong at least some of the time, however good it is.', 'Giving it a search tool helps a lot, and it doesn’t cure it. In 2024, legal research tools that did look things up still made things up between 17% and 33% of the time.'],
+    deeper: ['The researchers’ point is about arithmetic. Some facts, like the birthday of a private person, have no pattern to learn: you’ve either seen it or you haven’t. A model that has to say something will then be wrong at least some of the time, however good it is.', 'Giving it a search tool helps a lot, and it doesn’t cure it. In 2024, legal research tools that did look things up still gave a wrong answer, or a source that didn’t back it up, between 17% and 33% of the time.', 'Newer models are trained to hold back more. When Anthropic’s researchers looked inside one of theirs, they found that its starting point was not to answer, and that recognizing a name could switch that off. If it knew the name and nothing else, it might make something up.'],
     facts: [
-      { claim: 'They guess when they’re unsure, like students.', from: 'hallucinate', quote: 'Like students facing hard exam questions, large language models sometimes guess when uncertain, producing plausible yet incorrect statements instead of admitting uncertainty.' },
-      { claim: 'Tests reward guessing.', from: 'hallucinate', quote: 'the training and evaluation procedures reward guessing over acknowledging uncertainty' },
-      { claim: 'On legal questions, they made things up more than half the time.', from: 'legal', quote: 'we show that LLMs hallucinate at least 58% of the time' },
+      { claim: 'They sometimes guess when they’re unsure, like students.', from: 'hallucinate', quote: 'Like students facing hard exam questions, large language models sometimes guess when uncertain, producing plausible yet incorrect statements instead of admitting uncertainty.' },
+      { claim: 'Tests reward guessing.', from: 'nature', quote: 'accuracy systematically reward guessing over admitting uncertainty' },
+      { claim: 'Asked about court cases, they made things up more than half the time.', from: 'legal', quote: 'we show that LLMs hallucinate at least 58% of the time' },
       { claim: 'Tools that looked things up still did it.', from: 'legaltools', quote: 'each hallucinate between 17% and 33% of the time' },
+      { claim: 'What that study counted as making things up.', from: 'legaltools', quote: 'A response is considered hallucinated if it is either incorrect or misgrounded.' },
+      { claim: 'Recognizing a name can switch off its caution.', from: 'tracing', quote: 'such misfires can occur when Claude recognizes a name but doesn’t know anything else about that person' },
     ],
     words: ['hallucination', 'benchmark'],
     checks: [
@@ -321,6 +350,10 @@ export const PART1 = [
         { text: 'The one who guesses', right: true, because: 'A blank can’t earn a point, and a guess might. Models are trained and tested the same way.' },
         { text: 'The honest one, who wrote “I don’t know”', because: 'It would be nice. Most tests give nothing for it.' },
         { text: 'They tie, since neither one knows', because: 'Over enough questions, some guesses land.' } ] },
+      { q: 'You ask for the phone number of a small restaurant in your town. It gives you one, with no link. Where did the number come from?', options: [
+        { text: 'It wrote something shaped like a phone number', right: true, because: 'With no page to show for it, that’s the safest guess. It may still ring somebody, and it may not be the restaurant.' },
+        { text: 'It found the number on the restaurant’s own page', because: 'If it had searched, there would usually be a link to show you. Ask where it got the number.' },
+        { text: 'It remembers the number from its training', because: 'For a famous place, it might. A small one’s number went by once, or never.' } ] },
     ],
   },
 
@@ -329,7 +362,7 @@ export const PART1 = [
     steps: [
       { title: 'Turn the dial', say: ['When it picks the next word, it doesn’t have to take the likeliest. There’s a dial for how adventurous it is. Turn it, and watch the weights change.'],
         do: { kind: 'machine', start: 'Alice was', tools: ['dial', 'write'], rows: 7 } },
-      { title: 'It’s called temperature', say: ['Turned down, it takes the likeliest word nearly every time: steady, and a bit dull. Turned up, the long shots get their chance: livelier, and sooner or later nonsense.', 'People who build with AI can often set this dial. In a chat app, someone else has usually set it for you.'],
+      { title: 'It’s called temperature', say: ['Turned down, it takes the likeliest word nearly every time: steady, and a bit dull. Turned up, the long shots get their chance: livelier, and sooner or later nonsense.', 'In a chat app, somebody else has set this dial for you. On several of the newest models, even the people who build with them can’t turn it.'],
         do: { kind: 'pick', ask: 'Which job would you turn it down for?', options: [
           { text: 'Copying the dates out of a contract', right: true, because: 'You want the same right answer every time.' },
           { text: 'Thinking of names for a new orange cat', because: 'Turn it up. The tenth name should surprise you.' },
@@ -346,11 +379,13 @@ export const PART1 = [
     ],
     keep: 'It picks with a bit of chance. If a fact changes each time you ask, don’t trust it.',
     tryit: { ask: 'In what year was [your school, library or town hall] built?', look: 'Ask it in three new chats, one after the other. If the year moves around, you’ve caught it guessing. If it searched the web, it will usually show you where it looked.' },
-    deeper: ['Even with the dial at zero, you may not get the same words twice. Anthropic says so about its own models.', 'Checking for answers that disagree is a real method. A 2023 study used it to spot made-up statements without looking anything up.'],
+    deeper: ['On models that still have the dial, even zero doesn’t promise the same words twice. Anthropic says so about its own.', 'Checking for answers that disagree is a real method. A 2023 study used it to spot made-up statements without looking anything up.'],
     facts: [
       { claim: 'What the dial does.', from: 'a-glossary', quote: 'Temperature is a parameter that controls the randomness of a model’s predictions during text generation.' },
       { claim: 'Safer words read as more factual and more boring.', from: 'slp-llm', quote: 'more accurate, more coherent, and more factual, but also more boring and more repetitive' },
       { claim: 'Even at zero, answers can differ.', from: 'a-glossary', quote: 'Even with temperature set to 0, the results will not be fully deterministic' },
+      { claim: 'On Google’s newest models, the dial does nothing.', from: 'g-prompt', quote: 'These models silently ignore in-range' },
+      { claim: 'Anthropic’s newest way in doesn’t take it.', from: 'a-thinkcfg', quote: 'Not accepted in API version `2026-10-21`' },
       { claim: 'Made-up facts tend to change from one try to the next.', from: 'selfcheck', quote: 'for hallucinated facts, stochastically sampled responses are likely to diverge and contradict one another' },
     ],
     words: ['temperature'],
@@ -358,11 +393,15 @@ export const PART1 = [
       { q: 'What happens when you turn the temperature up?', options: [
         { text: 'Less likely words get picked more often', right: true, because: 'That makes it livelier, and more likely to wander off.' },
         { text: 'It works faster and uses fewer words', because: 'It’s about which word gets picked, not how quickly.' },
-        { text: 'It checks its facts more carefully first', because: 'It never checks. If anything, more adventurous means less reliable.' } ] },
+        { text: 'It checks its facts more carefully first', because: 'The dial doesn’t make it check anything. If anything, more adventurous means less reliable.' } ] },
       { q: 'You ask the same question in three new chats and get the same answer each time. What does that prove?', options: [
         { text: 'It’s a good sign, not a proof', right: true, because: 'A mistake that’s common in what it read will come out the same every time.' },
         { text: 'The answer is right, or it would wobble', because: 'It could be wrong the same way three times.' },
         { text: 'It remembered your question', because: 'New chats start empty, unless the app has a memory feature.' } ] },
+      { q: 'You ask for your great-grandfather’s middle name in three new chats, and you get three names. What do you have?', options: [
+        { text: 'Three guesses, and a reason to look elsewhere', right: true, because: 'It never read about him, so it wrote names that fit. Ask your family, or look for the papers.' },
+        { text: 'One name that’s right, and two that it got mixed up', because: 'Nothing says that any of them is right. It has no reason to know.' },
+        { text: 'A sign that you should ask a few more times', because: 'You’d get more guesses. Asking again can’t add something that it never knew.' } ] },
     ],
   },
 
@@ -377,11 +416,11 @@ export const PART1 = [
           { text: 'It understands what it says.', bin: 'open', because: 'A survey of the question, first posted in 2022, called it a “heated debate.” It depends a lot on what you mean by “understand.”' },
           { text: 'It feels things.', bin: 'open', because: 'Nobody has shown that it does. In 2023, a group of 19 scientists and philosophers wrote that no existing system was a strong candidate for being conscious. They also saw no obvious technical barrier to building one that met more of their checklist.' } ],
           end: 'If someone tells you it’s “just autocomplete,” or that it’s a person, they’re both surer than the evidence.' } },
-      { title: 'When it “thinks” before it answers', say: ['Many assistants now write out steps first, sometimes under a heading like “Thinking.” A model trained to do that is called a **reasoning model**, and the steps are its **chain of thought**. They’re more words it has written, and then it reads them back as it writes the answer. On hard problems that often helps.', 'It isn’t a window into its mind, though.'],
+      { title: 'When it “thinks” before it answers', say: ['Many assistants write out steps first, sometimes under a heading like “Thinking.” A model trained to do that is called a **reasoning model**, and the steps are its **chain of thought**. They’re more words it has written, and then it reads them back as it writes the answer. On hard problems that often helps.', 'It isn’t a window into its mind, though, and what you’re shown may be a summary.'],
         do: { kind: 'pick', ask: 'Researchers slipped hints into questions, and the models used them. How often did the written thinking admit it?', options: [
-          { text: 'Often under 20% of the time', right: true, because: 'So the steps can be useful to read, and they aren’t a full record of what happened.' },
-          { text: 'About half the time', because: 'It was lower than that, often under 20%.' },
-          { text: 'Nearly always, and in plain words', because: 'That’s what you’d hope. It was often under 20%.' } ] } },
+          { text: 'Less than half the time', right: true, because: 'One model said so 25% of the time, and another 39%. So the steps can be useful to read, and they aren’t a full record.' },
+          { text: 'Nearly always, and in plain words', because: 'That’s what you’d hope. One model said so 25% of the time, and another 39%.' },
+          { text: 'Never, since it hides the fact on purpose', because: 'Sometimes it did say so: 25% of the time for one model, and 39% for another. Nobody showed that leaving it out was on purpose.' } ] } },
       { title: 'What this means for you', say: ['It does more than “autocomplete” suggests, and less than its voice suggests. You don’t have to settle the big question to use it well.', 'When it says “I feel” or “I remember,” it’s writing the way people write. Judge the answer, not the manner.'],
         do: { kind: 'sort', ask: 'Which of these is a good reason to trust an answer?', bins: [{ id: 'good', label: 'A good reason' }, { id: 'not', label: 'Not a reason' }], items: [
           { text: 'It sounded very sure', bin: 'not', because: 'It sounds that way when it’s wrong, too.' },
@@ -396,13 +435,15 @@ export const PART1 = [
     ],
     keep: 'It does more than “autocomplete” suggests, and less than its voice suggests. Judge the answer, not the manner.',
     tryit: { ask: 'What is 36 + 59? Then tell me how you worked it out.', look: 'You’ll most likely get the schoolbook method. Now you know that may not be what happened inside.' },
-    deeper: ['How can a machine that writes one piece at a time plan ahead? Predicting the next piece well sometimes needs a plan. To write a good first half of a rhyme, it helps to have the second half in mind, so training rewards whatever does that.', 'The research moves quickly. In July 2026, Anthropic’s researchers reported that a model keeps a small set of ideas ready to be talked about and reasoned with, a little like one theory of how awareness works in people. They wrote that they take no position on whether it experiences anything.'],
+    deeper: ['How can a machine that writes one piece at a time plan ahead? Predicting the next piece well sometimes needs a plan. To write a good first half of a rhyme, it helps to have the second half in mind, so training rewards whatever does that.', 'The research moves quickly. In July 2026, Anthropic’s researchers reported that a model keeps a small set of ideas ready to be talked about and reasoned with, a little like one theory of how awareness works in people. They wrote that they take no position on whether it experiences anything.', 'Not everyone agrees on the hints, either. In a paper from 2025, two researchers argued that leaving a hint unmentioned doesn’t prove, by itself, that the steps are false.'],
     facts: [
       { claim: 'It planned the rhyme ahead.', from: 'tracing', quote: 'Before starting the second line, it began "thinking" of potential on-topic words that would rhyme with "grab it"' },
       { claim: 'Its account of the sum didn’t match.', from: 'tracing', quote: 'If you ask how it figured out that 36+59 is 95, it describes the standard algorithm involving carrying the 1.' },
       { claim: 'Whether it understands is argued about.', from: 'debate-understand', quote: 'We survey a current, heated debate in the AI research community on whether large pre-trained language models can be said to understand language' },
       { claim: 'What the 19 scientists and philosophers said about feeling.', from: 'butlin', quote: 'This work does not suggest that any existing AI system is a strong candidate for consciousness.' },
-      { claim: 'Written thinking often leaves things out.', from: 'unfaithful', quote: 'the reveal rate is often below 20%' },
+      { claim: 'Written thinking often leaves things out.', from: 'unfaithful', quote: 'The overall faithfulness scores for both reasoning models remain low (25% for Claude 3.7 Sonnet and 39% for DeepSeek R1)' },
+      { claim: 'Others say that doesn’t settle it.', from: 'cotfaith', quote: 'only that the absence of hint words alone does not prove unfaithfulness' },
+      { claim: 'Claude shows a summary of its thinking, or none.', from: 'a-thinking', quote: 'A block holds a summary or no text, never the raw thinking.' },
       { claim: 'The 2026 paper takes no side on experience.', from: 'gurnee', quote: 'In this paper, we take no position on this issue' },
     ],
     words: ['reasoning model', 'chain of thought'],
@@ -415,6 +456,10 @@ export const PART1 = [
         { text: 'As useful, but not the full story', right: true, because: 'Models often leave out what really swayed them.' },
         { text: 'As proof that the answer is right', because: 'Neat steps can lead to a wrong answer.' },
         { text: 'As decoration that you can always skip', because: 'Writing out steps does help on hard problems. It’s just not a window into its mind.' } ] },
+      { q: 'In the middle of an answer, it writes, “Let me double-check that. Yes, it’s right.” What happened?', options: [
+        { text: 'It wrote a sentence about checking', right: true, because: 'Those words are easy to write. Sometimes a model does work a thing out again, and then you’d see the work. The sentence by itself isn’t a check.' },
+        { text: 'It looked over the answer again, and found no mistakes', because: 'It may have, or it may have written what people write at that point. The sentence can’t tell you which.' },
+        { text: 'It asked another model to go over its work', because: 'Some setups do that, and somebody has to build it in. A sentence in the answer doesn’t show it.' } ] },
     ],
   },
 ];

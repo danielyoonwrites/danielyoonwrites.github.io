@@ -1,5 +1,5 @@
 // Part 2. How to ask. (See part1.js for how a lesson is laid out.)
-// The answers "from an AI" in these lessons were written for the lessons, and the app says so on each screen.
+// The answers “from an AI” in these lessons were written for the lessons. Each one is labeled “An AI might write.”
 
 const heat = (on) => [
   on.has('stand') ? 'Hi, I hope your week is going well.' : 'Dear Landlord, I hope this message finds you well.',
@@ -25,6 +25,50 @@ const potluck = (on) => {
 
 export const PART2 = [
   {
+    id: 'first-chat', part: 2, title: 'Your first chat',
+    steps: [
+      { title: 'Pick one', say: ['ChatGPT, Claude and Gemini are three of the big ones. Each has a free version, and what you learn here works in all of them.', 'Pick one, and stay with it for a while. If you already have one, keep it.'],
+        do: { kind: 'apps' } },
+      { title: 'Practice here first', say: ['Most chat apps have the same few buttons. This one is only a drawing, so nothing you tap here can go wrong.'],
+        do: { kind: 'rehearse' } },
+      { title: 'Two habits from day one', say: ['Don’t type anything that you wouldn’t want a stranger to read. And check what matters, since it can be wrong and sound sure.', 'Which of these would you go ahead and ask?'],
+        do: { kind: 'sort', bins: [{ id: 'go', label: 'Go ahead' }, { id: 'stop', label: 'Stop and think' }], items: [
+          { text: 'What can I cook with eggs, rice and half an onion?', bin: 'go', because: 'Nothing private, and you’ll know at the table whether it was any good.' },
+          { text: 'My card number is on this bill. Can you read it for me?', bin: 'stop', because: 'Cover the number first. It can explain the bill without it.' },
+          { text: 'What does “in arrears” mean in this letter?', bin: 'go', because: 'A word that thousands of pages explain. And if the letter is about money, read it once more yourself.' },
+          { text: 'How much of this medicine should I take?', bin: 'stop', because: 'A wrong number would sound just as sure as a right one. Read the label, or ask a pharmacist.' } ] } },
+      { ask: { q: 'This morning you asked about a recipe. Now you have a question about your taxes. What do you do?', options: [
+        { text: 'Start a new chat', right: true, because: 'A new subject gets a new chat. The recipe can’t get mixed into your taxes, and you can find each one again.' },
+        { text: 'Go on in the same chat, so that it knows you better', because: 'It would read the recipe again with every question about your taxes. That doesn’t help it.' },
+        { text: 'Delete the recipe chat first, and then begin the new one', because: 'There’s no need. Old chats can stay where they are.' } ] } },
+    ],
+    keep: 'Open one, start small, and start a new chat for each new subject.',
+    tryit: { ask: 'Give me five names for a goldfish.', look: 'When they come, write back, “Funnier, please.” That’s all a chat is: ask, read, and answer back.' },
+    deeper: ['Free versions have limits. Claude’s starts over every five hours, and it tells you when you’ve reached it. You can wait, or go on somewhere else.', 'You don’t have to type. All three let you speak instead, and all three can look at a photo.', 'ChatGPT’s page in Google’s store says that it contains ads. If something in a chat looks like an ad, treat it like one.'],
+    facts: [
+      { claim: 'ChatGPT’s app is free to start with.', from: 'chatgpt-app', quote: 'This official app is free' },
+      { claim: 'It has ads.', from: 'chatgpt-play', quote: 'Contains ads' },
+      { claim: 'Claude is for adults.', from: 'claude-start', quote: 'You must be at least 18 years old to use our services.' },
+      { claim: 'Claude’s free limit.', from: 'claude-start', quote: 'there is a session-based usage limit that will reset every five hours' },
+      { claim: 'You can start with Gemini before you sign in.', from: 'gemini-signin', quote: 'You can use some features in the Gemini web app, gemini.google.com, without signing in.' },
+      { claim: 'How old you have to be for Gemini.', from: 'gemini-signin', quote: 'You must be 13 (or the applicable age in your country) or over to use Gemini with a personal or school Google Account' },
+      { claim: 'You can show it things.', from: 'gemini-files', quote: 'You can attach documents, spreadsheets, notebooks, photos, videos, and more' },
+      { claim: 'The makers say to check.', from: 'gemini-use', quote: 'Gemini Apps can make mistakes.' },
+    ],
+    words: [],
+    checks: [
+      { q: 'You can’t decide between ChatGPT, Claude and Gemini. What’s the best way to start?', options: [
+        { text: 'Take any of the three, and get to know it', right: true, because: 'You’ll learn more from a month with one than from a week of comparing. The habits carry over.' },
+        { text: 'Sign up for all three, and ask each of them everything', because: 'That’s three times the reading. It can be fun later on.' },
+        { text: 'Wait until it’s clear which one is the best', because: 'They keep passing each other. You’d wait a long time.' } ] },
+      { q: 'You asked for dinner ideas, and the first answer is all pasta. You had pasta yesterday. What do you do?', options: [
+        { text: 'Write back, “No pasta. We had it yesterday.”', right: true, because: 'Say what to change, in plain words. That’s how a chat is meant to go.' },
+        { text: 'Start over, and look for a better way to ask', because: 'You don’t have to get it right the first time. Just answer back.' },
+        { text: 'Decide that it doesn’t understand cooking', because: 'It couldn’t know about yesterday. Tell it.' } ] },
+    ],
+  },
+
+  {
     id: 'desk', part: 2, title: 'Only what’s on the desk',
     steps: [
       { title: 'You be the machine', say: ['For a minute, you’re the assistant. This lands on your desk, and it’s all you get.'],
@@ -32,10 +76,10 @@ export const PART2 = [
           { text: '“Hi Grace! I can’t wait for Saturday. It’s going to be so much fun!”', because: 'It’s the likeliest note. But Saturday is the funeral of Grace’s mother, and nobody told you.' },
           { text: '“Hi Grace, I’m thinking of you for Saturday. Let me know if you need anything.”', because: 'Careful, and vague. Saturday is the funeral of Grace’s mother. With that one fact you’d have written something real.' },
           { text: '“What’s happening on Saturday, and who is Grace to you?”', right: true, because: 'Saturday is the funeral of Grace’s mother. There was no way to know. Models often don’t ask, though: they fill the gap with something likely and carry on.' } ] } },
-      { title: 'The desk', say: ['Everything the model can work from is called its **context window**. Picture a desk. Whatever is on it, the model can use. Whatever isn’t doesn’t exist.', 'Nobody sits at this desk. It’s a picture of one plain fact: the model works only from the words in front of it.'],
+      { title: 'The desk', say: ['Everything the model can see for this answer is called its **context window**. Picture a desk. Whatever is on it, the model can use.', 'Nobody sits at this desk. It’s a picture of one plain fact: it knows the world from its training, and it knows you only from the words in front of it.'],
         do: { kind: 'sort', ask: 'Is it on the desk?', bins: [{ id: 'on', label: 'On the desk' }, { id: 'off', label: 'Not there' }], items: [
           { text: 'The message you just sent', bin: 'on', because: 'That’s the part you can see.' },
-          { text: 'The rest of this chat', bin: 'on', because: 'Each time you write, it gets the whole chat again, from the top.' },
+          { text: 'The rest of this chat', bin: 'on', because: 'Each time you write, it gets the chat again from the top. In a very long one, the oldest part may be trimmed.' },
           { text: 'Why you’re asking', bin: 'off', because: 'Only if you say so. This is the easiest thing to forget.' },
           { text: 'Instructions from the company that made the app', bin: 'on', because: 'Apps like ChatGPT and Claude put a page of their own on the desk before you type anything. It’s called the system prompt.' },
           { text: 'What you told a friend at lunch', bin: 'off', because: 'It wasn’t there. It’s easy to forget that when it sounds like someone who was.' },
@@ -54,11 +98,12 @@ export const PART2 = [
         { text: 'The AI isn’t good enough for this kind of job', because: 'Possibly. Try giving it the facts only you know before you decide that.' },
         { text: 'You didn’t ask nicely', because: 'Manners are never wasted, but they carry no facts. [[^magic-words]] has what happened when researchers tested them.' } ] } },
     ],
-    keep: 'It works only from what’s on the desk. If a fact matters, put it there.',
-    tryit: { ask: 'I want help with [something you really have to do this week].\n\nBefore you start, ask me up to five questions, one at a time, about anything you need to know.', look: 'Which question surprised you? That’s a fact you would have left out.' },
+    keep: 'It knows the world from its training. It knows you only from what’s on the desk.',
+    tryit: { own: true, ask: 'I want help with [something you really have to do this week].\n\nBefore you start, ask me up to five questions, one at a time, about anything you need to know.', look: 'Which question surprised you? That’s a fact you would have left out.' },
     deeper: ['Anthropic gives a test for this. Show your request to a colleague who knows little about the task. If they’d be confused, the model will be too.', 'Reasons help as well. “Never use three dots” is a rule. “This will be read aloud by a machine that can’t pronounce three dots” is a reason, and the model can work out what else follows from it.'],
     facts: [
       { claim: 'What the context window is.', from: 'a-context', quote: 'all the text a language model can reference when generating a response, including the response itself' },
+      { claim: 'In a very long chat, the oldest part may go.', from: 'a-context', quote: 'can also manage the context window on a rolling “first in, first out” basis' },
       { claim: 'Models often guess what’s missing and go ahead.', from: 'lost-turns', quote: 'LLMs often make assumptions in early turns and prematurely attempt to generate final solutions' },
       { claim: 'Apps put their own instructions there first.', from: 'a-prompts-sys', quote: 'use a system prompt at the start of every conversation' },
       { claim: 'The colleague test.', from: 'a-prompt', quote: 'If they’d be confused, Claude will be too.' },
@@ -74,6 +119,68 @@ export const PART2 = [
         { text: 'Adding facts only you know', right: true, because: 'They’re the one thing the model can’t get anywhere else.' },
         { text: 'Adding words like “high quality”', because: 'They sound like instructions, and they tell it nothing about your job.' },
         { text: 'Asking the same thing again', because: 'You’d get another average answer.' } ] },
+      { q: 'You send a photo of a used bike and ask, “Is this a good price?” What should you add?', options: [
+        { text: 'The price, your town, and what you’d use it for', right: true, because: 'It can see a bike. It can’t see the tag, where you live, or that it’s for a teenager who’s still growing.' },
+        { text: 'Nothing more, since it can see the bike for itself', because: 'It sees what’s in the picture. What the bike is worth to you isn’t in there.' },
+        { text: 'A longer description of what’s in the photo', because: 'It has the photo. Add what the photo can’t show.' } ] },
+    ],
+  },
+
+  {
+    id: 'private', part: 2, title: 'What to keep off the desk',
+    steps: [
+      { title: 'Take out what it doesn’t need', say: ['This person needs help with a letter. The letter needs some of these facts. Black out the rest.'],
+        do: { kind: 'spot', mode: 'cover', text: ['I’m disputing a restaurant charge. I’m ', { t: 'Ruth Ellery', hit: true, to: '[my name]', note: 'It can write “[my name],” and you can fill it in later.' }, ', card number ', { t: '4000 1234 5678 9010', hit: true, to: '[card]', note: 'Never. The letter doesn’t need it either.' }, ', and I live at ', { t: '212 Fern Street', hit: true, to: '[address]', note: 'Add it yourself when you print the letter.' }, '. ', { t: 'I was charged $84.20 twice for one dinner.', note: 'It needs that. It’s the whole point of the letter.' }, ' I’m worn out from ', { t: 'my chemotherapy', hit: true, to: '[health]', note: 'True, and private, and the letter works without it.' }, ', so please ', { t: 'keep it short.', note: 'That helps. Keep it.' }],
+          start: 'There are four things to take out.', end: 'It can still write a perfect letter.' } },
+      { title: 'Where it goes', say: ['What you type goes to a company’s computers. What happens to it there depends on the app, your plan, and your settings. These are their own words, read in December 2026.'],
+        do: { kind: 'quotes', rows: [
+          { by: 'Google, about Gemini', from: 'g-privacy', quote: 'Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services' },
+          { by: 'Anthropic, about Claude', from: 'a-legal', quote: 'We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings.' },
+          { by: 'Anthropic again, a few lines later', from: 'a-legal', quote: 'Even if you opt-out, we will use Inputs and Outputs for model improvement when: (i) your conversations or account are flagged for safety review' } ],
+          note: 'So there’s a setting worth finding. Look under “privacy” or “data controls” in the app you use. Even with that switch off, Anthropic keeps two exceptions: a chat that was flagged for safety, and one that you reported yourself.' } },
+      { title: 'Other people’s secrets', say: ['Some of what you know was told to you in trust.'],
+        do: { kind: 'sort', bins: [{ id: 'ok', label: 'Fine' }, { id: 'no', label: 'Leave it out' }, { id: 'ask', label: 'Ask first' }], items: [
+          { text: 'A friend’s message about her marriage', bin: 'no', because: 'It’s hers. You can still ask, “A friend is going through a hard time at home. How can I be there for her?”' },
+          { text: 'A public bus schedule', bin: 'ok', because: 'It’s posted for everybody.' },
+          { text: 'Your company’s plans for next year', bin: 'ask', because: 'Many workplaces have rules for this, and some have an AI tool of their own.' },
+          { text: 'A photo of a child in a school uniform', bin: 'no', because: 'A face and a school in one picture, and the child had no say in it.' },
+          { text: 'Your lease, with the names and address covered', bin: 'ok', because: 'What’s left is mostly standard wording.' },
+          { text: 'Notes from a meeting where people spoke in confidence', bin: 'no', because: 'They told the room. They didn’t tell a company.' } ] } },
+      { title: 'You can still get help', say: ['Leaving names out doesn’t mean leaving the question out. Describe the situation instead of pasting it.'],
+        do: { kind: 'compare', rows: [
+          { label: 'Pasted', ask: 'Here’s what Karen from accounting wrote me: “Mike’s drinking again and I don’t know if I can stay…” What do I say?', answer: 'I’m sorry that Karen is going through this. You could tell her that you’re glad she told you, and ask what would help this week.' },
+          { label: 'Described', ask: 'Someone I work with told me that a person at home is drinking again, and she’s not sure she can stay. I want to be kind and not give advice. What could I say?', answer: 'You could tell her that you’re glad she told you, and ask what would help this week. If she ever feels unsafe, help her find someone trained for that.', note: 'The help is just as good, and nobody’s name left the building.' } ] } },
+      { ask: { q: 'What’s the simplest rule for what to type?', options: [
+        { text: 'If a stranger shouldn’t read it, leave it out', right: true, because: 'At some companies, people do read a share of the chats.' },
+        { text: 'If the chat can be deleted later, it’s fine', because: 'Google says that chats its reviewers have read can be kept for up to three years, even after you delete your history.' },
+        { text: 'If it’s true, and you’re not ashamed of it, it’s fine', because: 'Your card number is true, and nothing to be ashamed of.' } ] } },
+    ],
+    keep: 'If you wouldn’t want a stranger to read it, don’t type it.',
+    tryit: { do: 'Open the settings in the AI app you use, and look for “privacy” or “data controls.” Find the switch that decides whether your chats are used to train the model, and choose on purpose.', look: 'Was it on or off before you looked? While you’re there, see what the app has saved about you.' },
+    deeper: ['Passwords, bank details, health records and confidential papers are on Anthropic’s own list of things to be careful with.', 'A private or temporary chat helps, but it isn’t invisible. Google says that even with Gemini’s history turned off, new chats are saved for around two months.'],
+    facts: [
+      { claim: 'Google’s warning.', from: 'g-privacy', quote: 'Please don’t enter confidential information that you wouldn’t want a reviewer to see or Google to use to improve our services' },
+      { claim: 'Reviewed chats are kept longer.', from: 'g-privacy', quote: 'they are retained for up to three years' },
+      { claim: 'With history off.', from: 'g-privacy', quote: 'future chats will still be saved for around 2 months' },
+      { claim: 'Anthropic’s policy.', from: 'a-legal', quote: 'We may use your Inputs and Outputs to train and improve Anthropic AI models, unless you opt out through your account settings.' },
+      { claim: 'The two exceptions.', from: 'a-legal', quote: 'you’ve explicitly reported the materials to us' },
+      { claim: 'Anthropic’s list.', from: 'a-visible', quote: 'Passwords or private login credentials' },
+      { claim: 'What happens to a chat that you delete in Claude.', from: 'claude-delete', quote: 'removed from your conversation history immediately and deleted from our back-end systems within 30 days' },
+    ],
+    words: [],
+    checks: [
+      { q: 'You want help answering a hard message from a friend. What do you do with the message?', options: [
+        { text: 'Describe it, without the name or the message', right: true, because: 'The help will be just as good.' },
+        { text: 'Paste it in, since an AI won’t gossip about it', because: 'It won’t. But it’s going to a company’s computers, and your friend didn’t agree to that.' },
+        { text: 'Don’t ask at all, because it’s private', because: 'You can ask. Just leave out who she is.' } ] },
+      { q: 'You delete a chat. Is it gone?', options: [
+        { text: 'Maybe not. It depends on the company', right: true, because: 'It leaves your list right away. Anthropic says that it deletes its own copy within 30 days. Google says that chats its reviewers have read can be kept for up to three years.' },
+        { text: 'Yes, right away, and from everywhere', because: 'Deleting it takes it off your list. The company’s copy follows the company’s rules.' },
+        { text: 'No, because nothing is ever really deleted', because: 'Most things are, after some time. How long depends on the company.' } ] },
+      { q: 'You want help understanding a medical bill. What do you give it?', options: [
+        { text: 'The charges and codes, with your name and numbers covered', right: true, because: 'It can explain a charge without knowing whose it is.' },
+        { text: 'The whole bill, since it’s mostly about money and dates', because: 'It also has your name, your account number and what you were treated for. The question doesn’t need them.' },
+        { text: 'Nothing, because anything medical has to stay off it', because: 'A charge and its code aren’t about you until your name is next to them.' } ] },
     ],
   },
 
@@ -122,6 +229,10 @@ export const PART2 = [
         { text: 'It filled a gap with something likely', right: true, because: 'Many potlucks are annual, so the word fits. Read for small additions like this before you send anything.' },
         { text: 'It looked at your calendar from last year', because: 'Only if you connected one. The word came from what invitations usually say.' },
         { text: 'It’s a rule for invitations', because: 'It’s only a habit of invitations, and that’s where it came from.' } ] },
+      { q: 'You ask for “a short speech,” and it comes out four minutes long. What went wrong?', options: [
+        { text: 'You and it meant different things by “short”', right: true, because: 'Four minutes is short for a graduation, and long for a dinner table. Give it a number: “under 150 words.”' },
+        { text: 'It ignored what you asked for, and wrote what it liked', because: 'It wrote what’s often called short. It couldn’t tell what you had in mind.' },
+        { text: 'It can’t write a speech that takes under four minutes', because: 'It can. Ask for three sentences, and see.' } ] },
     ],
   },
 
@@ -141,14 +252,14 @@ export const PART2 = [
         do: { kind: 'pick', show: { label: 'The examples', lines: ['Happy birthday, Rosa! Have a great day, and eat lots of cake!', 'Happy birthday, Marcus! Have a great day, and eat lots of cake!', 'Happy birthday, June! Have a great day, and eat lots of cake!'] }, ask: 'What’s it most likely to write?', options: [
           { text: '“Happy birthday, Mr. Hale! Have a great day, and eat lots of cake!”', right: true, because: 'Every example ends in cake, so cake looks like part of the rule. Pick examples that differ wherever it doesn’t matter.' },
           { text: '“Dear Mr. Hale, ninety years! I hope the day is full of people who love you.”', because: 'That’s a better note. But the examples are pulling hard the other way.' },
-          { text: '“Happy birthday, Mr. Hale! Watch your sugar today!”', because: 'It might pick up on the diabetes. Three examples in a row usually win.' } ] } },
+          { text: '“Happy birthday, Mr. Hale! Watch your sugar today!”', because: 'It might pick up on the diabetes. But three examples in a row pull hard.' } ] } },
       { ask: { q: 'You want it to sort customer emails into *complaint*, *question* and *thanks*. Which examples would you give it?', options: [
         { text: 'One of each kind, and one that’s hard to call', right: true, because: 'It needs to see every label, and the hard one shows where you draw the line.' },
         { text: 'Three clear complaints, since those matter most', because: 'Then everything starts to look like a complaint.' },
         { text: 'The three longest emails you have', because: 'It may decide that length is the point.' } ] } },
     ],
     keep: 'When it’s hard to explain, show two or three examples. Make them different, or it will copy what you didn’t mean.',
-    tryit: { ask: 'Here are three [emails, captions or notes] that I wrote:\n\n[paste them]\n\nBefore you write anything, tell me what they have in common: how they start, how long the sentences are, what I never do. Wait for me to correct your list. Then write one about [topic] in the same way.', look: 'Is its list true? Fix the list first. That’s easier than fixing the writing.' },
+    tryit: { own: true, ask: 'Here are three [emails, captions or notes] that I wrote:\n\n[paste them]\n\nBefore you write anything, tell me what they have in common: how they start, how long the sentences are, what I never do. Wait for me to correct your list. Then write one about [topic] in the same way.', look: 'Is its list true? Fix the list first. That’s easier than fixing the writing.' },
     deeper: ['The paper that introduced GPT-3, in 2020, was called “Language Models are Few-Shot Learners.” That was the surprise in it: a big enough model could pick up a new task from a few examples in the message, with no more training.', 'Anthropic suggests three to five examples for best results. Each one takes up room on the desk, so start with two and add more only if it keeps missing.'],
     facts: [
       { claim: 'Examples are one of the best ways to steer it.', from: 'a-prompt', quote: 'Examples are one of the most reliable ways to steer Claude’s output format, tone, and structure.' },
@@ -180,7 +291,7 @@ export const PART2 = [
       { title: 'Say that it’s allowed', say: ['Remember the student who left the answers blank? Models are pushed to guess. You can push back. Anthropic says that giving permission to be unsure “can drastically reduce false information.”'],
         do: { kind: 'pick', ask: 'Which line would you add to a question about a document?', options: [
           { text: '“If it isn’t in the document, say so.”', right: true, because: 'It gives it something true to say when there’s no answer.' },
-          { text: '“Don’t make anything up.”', because: 'It can’t hurt. But from the inside, making something up looks like any other sentence. Tell it what to do in place of that.' },
+          { text: '“Don’t make anything up.”', because: 'It can’t hurt. But it can’t always tell when it’s making something up. Say what to do in place of that.' },
           { text: '“Please answer every question fully.”', because: 'That takes the way out away.' } ] } },
       { title: 'Ask for the lines first', say: ['With anything long, ask for the exact sentences first, and the answer after. Then you can check them in seconds. Try it: one of these two quotations isn’t in the lease.'],
         do: { kind: 'spot', show: { label: 'From the lease', lines: ['7. Tenant may paint interior walls with the landlord’s written consent.', '8. Painted walls must be returned to their original color before Tenant moves out.'] }, look: 'answer',
@@ -192,17 +303,17 @@ export const PART2 = [
           { text: 'Making one stiff sentence sound a little warmer', because: 'There’s no chain of steps in that. Show it a sentence you like.' } ] } },
       { ask: { q: 'You asked about a 40-page report and got a confident answer, with no quote and no page. What’s your best next message?', options: [
         { text: '“Show me the exact sentences you used, if there are any.”', right: true, because: 'Now you’ll have something to search for in the report.' },
-        { text: '“Are you sure about that? Please check it again.”', because: 'It may cave in even when it was right. In one 2023 study, an early model wrongly admitted to a mistake on 98% of questions when it was challenged.' },
+        { text: '“Are you sure about that? Please check it again.”', because: 'It may cave in even when it was right. In a 2023 study, five assistants were challenged like this, and they admitted to mistakes on 42% to 98% of the questions.' },
         { text: '“That’s too general. Try harder this time, please.”', because: 'It will write you something new. You still can’t check it.' } ] } },
     ],
     keep: 'Let it say “I don’t know,” and ask for the exact lines before the answer.',
-    tryit: { ask: 'Answer only from the text below. First copy out the exact sentences that matter, word for word. Then answer. If the text doesn’t say, tell me that it doesn’t say.\n\nMy question: \n\nThe text:\n[paste it here]', look: 'Pick one of its “exact” sentences and search for it in your text. Is it really there, word for word?' },
+    tryit: { own: true, ask: 'Answer only from the text below. First copy out the exact sentences that matter, word for word. Then answer. If the text doesn’t say, tell me that it doesn’t say.\n\nMy question: \n\nThe text:\n[paste it here]', look: 'Pick one of its “exact” sentences and search for it in your text. Is it really there, word for word?' },
     deeper: ['Having it answer from a document, and point to the lines, is called **grounding**. Habits like these make false statements rarer. They don’t end them, and the guide that recommends them says so.', 'Steps written out on the way to an answer are called a **chain of thought**. Showing a model how to write them made a big difference when Google researchers tried it in 2022. By 2025, a test at Wharton found that many newer models do it without being asked, and that asking them anyway adds time and little else.'],
     facts: [
       { claim: 'Allow it to be unsure.', from: 'a-hallu', quote: 'Explicitly give Claude permission to admit uncertainty. This technique can drastically reduce false information.' },
       { claim: 'Exact lines first.', from: 'a-hallu', quote: 'ask Claude to extract word-for-word quotes first before performing its task' },
       { claim: 'It isn’t a cure.', from: 'a-hallu', quote: 'they don’t eliminate them entirely' },
-      { claim: 'Challenge it, and it may cave in.', from: 'sycophancy', quote: 'Claude 1.3 wrongly admits mistakes on 98% of questions' },
+      { claim: 'Challenge it, and it may cave in.', from: 'sycophancy', quote: 'admit they made a mistake (between 42% for GPT-4 and 98% for Claude 1.3' },
       { claim: 'Steps helped in 2022.', from: 'cot', quote: 'a series of intermediate reasoning steps—significantly improves the ability of large language models to perform complex reasoning' },
       { claim: 'Many newer models do it by themselves.', from: 'wharton2', quote: 'many recent models perform some form of CoT reasoning even if not asked' },
     ],
@@ -216,6 +327,10 @@ export const PART2 = [
         { text: 'It may drop a right answer to please you', right: true, because: 'Ask for something you can check: the line, the page, the sum.' },
         { text: 'It’s rude, and it may stop trying so hard', because: 'It won’t mind. The trouble is what comes back.' },
         { text: 'Nothing. It’s the best quick way to check', because: 'It feels like checking. But you’re only hearing from the same machine again.' } ] },
+      { q: 'You paste in the minutes of a meeting and ask, “What date did we choose for the picnic?” Nobody chose one. Which line would have saved you?', options: [
+        { text: '“If we didn’t settle it, tell me.”', right: true, because: 'Your question said that there was a date. This gives it something true to say when there isn’t.' },
+        { text: '“Look very carefully this time.”', because: 'It can look as hard as you like. You’ve still told it that there’s a date to find.' },
+        { text: '“Just give me the date, please.”', because: 'Then a date is what you’ll get.' } ] },
     ],
   },
 
@@ -230,7 +345,7 @@ export const PART2 = [
       { title: 'Learn to spot filler', say: ['A phrase that would fit any wedding says nothing about this one. Find the four.'],
         do: { kind: 'spot', text: ['Today we celebrate ', { t: 'a love that shines brighter than the stars', hit: true, note: 'It would fit any wedding.' }, '. ', { t: 'My brother', note: 'That part is real.' }, ' has always had ', { t: 'a heart of gold', hit: true, note: 'What did he do, that you’d say so?' }, ', and in ', { t: 'Priya', note: 'Her name is one of the few real things here.' }, ' he has found ', { t: 'his perfect match', hit: true, note: 'So has everyone, at a wedding.' }, '. May your journey together be ', { t: 'filled with laughter and joy', hit: true, note: 'You’ve heard that one before. So has the model.' }, '.'],
           start: 'Tap the phrases that could be about anyone.', end: 'What’s left is a brother and a name. The rest has to come from you.' } },
-      { title: 'When a chat goes wrong', say: ['A long chat full of wrong turns is a desk covered in wrong turns, and the model reads all of it, every time.', 'In one study, models did 39% worse on average when a task came in bits over many messages instead of all at once.'],
+      { title: 'When a chat goes wrong', say: ['A long chat full of wrong turns is a desk covered in wrong turns, and the model reads all of it, every time.', 'In a 2025 study, models did 39% worse on average when a task came in bits, over several messages, than when it came all at once. Even two messages were enough to hurt.'],
         do: { kind: 'pick', ask: 'You’ve corrected it twice, and it’s still off. What now?', options: [
           { text: 'Start fresh, with all you’ve learned in one message', right: true, because: 'A clean desk with the right facts on it. The researchers recommend the same.' },
           { text: 'Correct it a third time, and be firmer about it', because: 'Your firmness joins the pile. The wrong drafts are still on the desk.' },
@@ -239,10 +354,11 @@ export const PART2 = [
         do: { kind: 'take', text: 'Write one message that I can paste into a new chat. Put in everything we settled, and leave out what we tried and dropped.' } },
     ],
     keep: 'Say what’s wrong and what you want in its place. After two misses, start fresh.',
-    tryit: { ask: 'Cut this line: \nPut this in: \nIt should sound like: ', look: 'Send this after your next first draft, with all three filled in. Which of the three changed it the most?' },
+    tryit: { own: true, ask: 'Cut this line: \nPut this in: \nIt should sound like: ', look: 'Send this after your next first draft, with all three filled in. Which of the three changed it the most?' },
     deeper: ['The study ran more than 200,000 made-up conversations. In the long ones, the models hadn’t lost much ability. They’d become unreliable: they guessed too early, and then leaned on their own wrong guess.', 'People who program with AI have come to the same rule. Anthropic’s advice to them is that after two failed corrections, you should clear the chat and write a better request.'],
     facts: [
       { claim: 'Bit by bit, they did 39% worse.', from: 'lost-turns', quote: 'an average drop of 39% across six generation tasks' },
+      { claim: 'Even two messages were enough.', from: 'lost-turns', quote: 'we observe this drop in performance even in two-turn conversations' },
       { claim: 'Starting over helps.', from: 'lost-turns', quote: 'starting a new conversation that repeats the same information might yield significantly better outcomes than continuing an ongoing conversation' },
       { claim: 'Once lost, they stay lost.', from: 'lost-turns', quote: 'when LLMs take a wrong turn in a conversation, they get lost and do not recover' },
       { claim: 'The two-misses rule.', from: 'cc-best', quote: 'after two failed corrections run `/clear` and write a better prompt instead of a third' },
@@ -257,6 +373,10 @@ export const PART2 = [
         { text: 'What to cut, what to add, and how to sound', right: true, because: 'It can act on all three.' },
         { text: '“Make it better, and more professional”', because: 'It doesn’t know what “better” means to you.' },
         { text: '“You can do a lot better than this. Try again”', because: 'That’s how you’d talk to a person. There’s nothing in it to work with.' } ] },
+      { q: 'You’ve said three times that your guest is allergic to peanuts, and there are still peanuts in the recipe. What now?', options: [
+        { text: 'A new chat, with the allergy in the first line', right: true, because: 'Nothing there will pull it back toward peanuts. Then read the ingredients yourself, since this one matters.' },
+        { text: 'A fourth correction, in capital letters this time', because: 'The desk already holds three corrections, and three recipes full of peanuts.' },
+        { text: 'Cook it, and leave the peanuts out as you go', because: 'They can hide in an oil or a sauce. Find a recipe that was made without them.' } ] },
     ],
   },
 
@@ -266,9 +386,9 @@ export const PART2 = [
       { title: 'Which of these work?', say: ['People trade tricks for getting better answers. Researchers have put several of them to the test. What do you think they found?'],
         do: { kind: 'sort', bins: [{ id: 'yes', label: 'Helps' }, { id: 'no', label: 'No steady effect' }], items: [
           { text: 'Offering it a tip', bin: 'no', because: 'Tested in 2025, on hard questions. It generally made no real difference.' },
-          { text: 'Threatening it', bin: 'no', because: 'Same test, same result.' },
+          { text: 'Threatening it', bin: 'no', because: 'Tested along with tips, in 2025. Generally, no real difference.' },
           { text: 'Saying please', bin: 'no', because: 'It helped on some questions and hurt on others, and nobody could say beforehand which. Be polite if you like. It’s a good habit anyway.' },
-          { text: '“You are a world-class physicist”', bin: 'no', because: 'It didn’t make answers to hard questions more accurate. It can change the voice.' },
+          { text: '“You are a world-class physicist”', bin: 'no', because: 'It generally didn’t make answers to hard questions more accurate. It can change the voice.' },
           { text: 'Giving it a few good examples', bin: 'yes', because: 'Anthropic calls it one of the most reliable ways to steer a model.' },
           { text: 'Telling it that “I don’t know” is allowed', bin: 'yes', because: 'You met that in [[way-out]]. It leaves room for the truth.' },
           { text: 'Adding a fact it couldn’t have known', bin: 'yes', because: 'It’s the most useful thing you can add.' } ],
@@ -280,31 +400,37 @@ export const PART2 = [
           { label: 'A grandmother', ask: 'You’re my grandmother, teaching me to bake. Why does bread rise?', answer: 'The yeast is alive, honey. It eats the sugar in the dough and lets out little bubbles of gas. Knead it till it’s stretchy, and it’ll hold on to every one, and up it comes.' } ] } },
       { title: 'How a charm gets famous', say: ['These two machines are exactly the same: each gets about 6 out of 10 right. One of them is told a magic phrase. Give each of them ten questions, and see who wins.'],
         do: { kind: 'luck' } },
-      { ask: { q: 'A friend swears that adding “take a deep breath” makes its math better. How would you find out?', options: [
+      { ask: { q: 'A friend swears that starting every request with “You’re a genius” makes the answers better. How would you find out?', options: [
         { text: 'Try it both ways on many questions, and count', right: true, because: 'Ten tries can fool you. You just watched it happen.' },
         { text: 'Ask the AI whether it helps, and ask it to be honest', because: 'You’ll get a likely-sounding answer. It hasn’t run the test.' },
         { text: 'Just use it, since it can’t hurt', because: 'Perhaps it can’t. But the effort is better spent on a fact it doesn’t have.' } ] } },
     ],
-    keep: 'Information helps. Pressure and flattery don’t. A costume changes the voice and not the facts.',
+    keep: 'Information helps. Pressure and flattery don’t. An expert costume changes the voice, and rarely the accuracy.',
     tryit: { ask: 'Explain [a subject you know well] in one paragraph.\n\nThen do it again as a world-famous expert on it.', look: 'Mark every fact that’s in the second and not in the first. Are there any? Or did only the voice change?' },
-    deeper: ['Small changes do move the results, and that’s how the charms spread. In a 2023 study, changing only the layout of a request, such as its spacing and capital letters, moved the score of one older model by as much as 76 points out of 100. Nobody could tell beforehand which layout would help.', 'The Wharton tests used hard multiple-choice questions, in which there’s one right answer. For writing, where voice matters, a costume can be just what you need.'],
+    deeper: ['Small changes do move the results, and that’s how the charms spread. In a 2023 study, changing only the layout of a request, such as its spacing and capital letters, moved the score of one older model by as much as 76 points out of 100. Nobody could tell beforehand which layout would help.', 'Once in a while, a phrase does help one model with one kind of problem. In 2023, “Take a deep breath and work on this problem step-by-step” came out best of many phrases tried on one of Google’s models, for school math. It was found by testing, not by believing.', 'The Wharton tests used hard multiple-choice questions, in which there’s one right answer. For writing, where voice matters, a costume can be just what you need.'],
     facts: [
       { claim: 'Tips and threats.', from: 'wharton3', quote: 'Threatening or tipping a model generally has no significant effect on benchmark performance.' },
       { claim: 'Politeness.', from: 'wharton1', quote: 'sometimes being polite to the LLM helps performance, and sometimes it lowers performance' },
       { claim: 'Expert costumes.', from: 'wharton4', quote: 'persona prompts generally did not improve accuracy relative to a no-persona baseline' },
+      { claim: 'Playing someone who knows little can hurt.', from: 'wharton4', quote: 'Low-knowledge personas often reduced accuracy.' },
       { claim: 'What costumes are good for.', from: 'wharton4', quote: 'personas may serve other purposes (such as altering the tone of outputs)' },
       { claim: 'Layout alone moved one model’s score.', from: 'format', quote: 'performance differences of up to 76 accuracy points when evaluated using LLaMA-2-13B' },
+      { claim: 'The phrase that did help one model, in 2023.', from: 'opro', quote: 'Take a deep breath and work on this problem step-by-step.' },
     ],
     words: ['persona'],
     checks: [
       { q: 'You tell it, “You are a world-class doctor,” and ask a hard medical question. What should you expect?', options: [
-        { text: 'The same accuracy, in a doctor’s voice', right: true, because: 'That’s the danger in it: the answer sounds better and isn’t.' },
-        { text: 'It will use its medical knowledge now', because: 'It was already using what it had.' },
+        { text: 'Probably the same accuracy, in a doctor’s voice', right: true, because: 'Costumes like this generally didn’t help in the tests, which were on science, engineering and law. The danger is that the answer sounds better.' },
+        { text: 'It will use its medical knowledge now, and not before', because: 'It was already using what it had.' },
         { text: 'It will refuse, since only doctors can say', because: 'It may add a warning. The costume doesn’t bring knowledge either way.' } ] },
       { q: 'Why do tricks that don’t work get passed around?', options: [
         { text: 'With a few tries, luck can look like proof', right: true, because: 'Two machines that are exactly alike will often score differently on ten questions.' },
         { text: 'Companies hide the tricks that really do work', because: 'They publish their guides, and most of the advice is plain: be clear, add facts, show examples.' },
         { text: 'They work, but only for experts', because: 'Nobody has shown that.' } ] },
+      { q: 'An ad sells “500 secret prompts that unlock AI.” What would you be buying?', options: [
+        { text: 'Requests that know nothing about you', right: true, because: 'What helps the most is a fact that only you have, and nobody can sell you that.' },
+        { text: 'Commands that only insiders have been told about', because: 'The companies publish their guides, and anyone can read them for free.' },
+        { text: 'A smarter version of the same model', because: 'It’s the same model, whatever you type into it.' } ] },
     ],
   },
 
@@ -327,7 +453,7 @@ export const PART2 = [
         { text: 'Ask the AI to rate it from one to ten', because: 'It will have an opinion, probably a kind one. Five real cases will tell you more.' } ] } },
     ],
     keep: 'Facts, a goal, an example, a way out. Then test it on more than one case.',
-    tryit: { ask: 'Here’s a request that I use often:\n\n[paste it]\n\nWhat would someone who doesn’t know me misunderstand? List up to five things. Don’t rewrite it.', look: 'Some of the five will be real and some won’t. Fix the real ones, and ignore the rest.' },
+    tryit: { own: true, ask: 'Here’s a request that I use often:\n\n[paste it]\n\nWhat would someone who doesn’t know me misunderstand? List up to five things. Don’t rewrite it.', look: 'Some of the five will be real and some won’t. Fix the real ones, and ignore the rest.' },
     deeper: ['The five boxes are a checklist, not a form. When an answer comes back wrong, ask which box would have prevented it, and fill in that one.', 'People who build with AI do this on a larger scale, and call it **prompt engineering**. They write the test cases first, then the request, then run it against the cases until it passes. You’ll do that in part 4.'],
     facts: [
       { claim: 'Builders write test cases first, and include odd ones.', from: 'a-tests', quote: 'Don’t forget edge cases!' },
@@ -343,6 +469,10 @@ export const PART2 = [
         { text: 'Keeping what works, with blanks for what changes', right: true, because: 'The blanks also remind you of the facts it needs.' },
         { text: 'Making sure that every note sounds exactly the same', because: 'It will, if you never fill in the small detail. That’s what that blank is for.' },
         { text: 'Hiding that you used AI', because: 'That isn’t what it’s for. [[^yours]] takes up when to say so.' } ] },
+      { q: 'Your thank-you template worked for a neighbor. Now you need one for your boss. What do you check first?', options: [
+        { text: 'Whether its tone and length still fit', right: true, because: 'You tested it on neighbors. A new kind of reader is a new test.' },
+        { text: 'Whether the AI still remembers the template', because: 'You’ll paste it in, so it doesn’t have to.' },
+        { text: 'Nothing, since it has already been tested', because: 'It was tested on one kind of case. That’s how good templates go wrong.' } ] },
     ],
   },
 ];

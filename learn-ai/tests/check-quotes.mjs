@@ -1,5 +1,5 @@
 // Opens every page the lessons rest on, and checks that each quotation is really there, word for word.
-// It also checks the prices in lesson 33. Run it again whenever READ_ON in js/sources.js gets old.
+// It also checks the prices in “What it costs.” Run it again whenever READ_ON in js/sources.js gets old.
 //
 //   node learn-ai/tests/check-quotes.mjs /some/empty/folder
 //
@@ -29,12 +29,12 @@ for (const l of LESSONS) {
 }
 // Words quoted in the middle of a lesson, where there's no list of facts to look in.
 const said = [['way-out', 'a-hallu', 'can drastically reduce false information'], ['thinking', 'debate-understand', 'heated debate'], ['run', 'agents', 'ground truth'],
-  ['locks', 'owasp-inject', 'unclear if there are fool-proof methods of prevention'], ['hand-over', 'jagged-abstract', 'jagged technology frontier']];
+  ['locks', 'owasp-inject', 'no reliable prevention mechanism exists today'], ['hand-over', 'jagged-abstract', 'jagged technology frontier']];
 for (const [id, from, quote] of said) {
   if (!JSON.stringify(LESSONS.find((l) => l.id === id)).includes(`“${quote}`)) { console.log(`The lesson ${id} doesn't say “${quote}” any more. Change the list in this file.`); process.exit(1); }
   claims.push([id, from, quote]);
 }
-// What the price pages have to say for lesson 33 to be right.
+// What the price pages have to say for “What it costs” to be right.
 const prices = [['a-pricing', /\$0\.10 \/ MTok .*\$0\.50 \/ MTok/, 'Anthropic, smallest'], ['a-pricing', /\$8 \/ MTok .*\$40 \/ MTok/, 'Anthropic, largest'],
   ['o-pricing', /Short\s+\$0\.10\s+Long\s+\S+\s+Short\s+\$0\.50/, 'OpenAI, smallest'], ['o-pricing', /Short\s+\$8\.00\s+Long\s+\S+\s+Short\s+\$40\.00/, 'OpenAI, largest'],
   ['g-pricing', /\$0\.10[\s\S]*\$0\.40/, 'Google, smallest'], ['g-pricing', /\$4\.00[\s\S]*\$20\.00/, 'Google, largest']];

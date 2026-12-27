@@ -2,9 +2,9 @@
 import { h, fill, rich, button, weigh, percent, wait, calm, tell, shuffle, number } from '../dom.js?v=1';
 import * as M from '../machines/nextword.js?v=1';
 import { cutUp } from '../machines/pieces.js?v=1';
-import { nearest, sum, lean } from '../machines/meaning.js?v=1';
+import { nearest, lean } from '../machines/meaning.js?v=1';
 import * as load from '../load.js?v=1';
-import { say } from './basic.js?v=1';
+import { say, WRITTEN } from './basic.js?v=1';
 import { MAP } from '../../data/map.js?v=1';
 
 // Shows a short "getting ready" line, then the real thing. If a file doesn't load, says what to do.
@@ -229,27 +229,6 @@ export function near(spec, ctx = {}) {
   });
 }
 
-// "king is to man as ? is to woman"
-export function sums(spec, ctx = {}) {
-  return ready(load.meanings, 'Getting the words ready. One moment.', (set) => {
-    const box = h('div', { class: 'sums' });
-    let at = 0;
-    const done = new Set();
-    const draw = (shown) => {
-      const [a, b, c] = spec.sums[at];
-      const got = sum(set, a, b, c, 3);
-      fill(box,
-        h('p', { class: 'sofar' }, `${b} \u2212 ${a} + ${c} = `, shown ? h('strong', { class: 'got' }, got[0].word) : h('span', { class: 'gap' })),
-        h('p', { class: 'after' }, `Start at “${b}.” Take away “${a}.” Add “${c}.” Where do you land?`),
-        !shown && button('Work it out', () => { done.add(at); draw(true); if (done.size > 1) ctx.done?.(); }, { class: 'main' }),
-        shown && h('p', { class: 'after' }, `The closest of the ${set.words.length} words in this set, not counting the three you used. Next came ${got[1].word} and ${got[2].word}.`),
-        h('div', { class: 'chips' }, spec.sums.map((x, i) => button(`${x[1]} \u2212 ${x[0]} + ${x[2]}`, () => { at = i; draw(done.has(i)); }, { class: 'chip', 'aria-pressed': String(i === at) }))));
-    };
-    draw(false);
-    return box;
-  });
-}
-
 // Which way does a job lean, toward "he" or toward "she"? Guess, then see what the numbers say.
 export function leaning(spec, ctx = {}) {
   return ready(load.meanings, 'Getting the words ready. One moment.', (set) => {
@@ -367,7 +346,7 @@ export function bookCheck(spec, ctx = {}) {
         const next = button(at + 1 < spec.claims.length ? 'Next claim' : 'Finish', () => { at++; at < spec.claims.length ? one() : end(); }, { class: 'main' });
         fill(after, say(ok, `${ok ? '' : `**${spec.verdicts.find((v) => v[0] === c.verdict)[1]}.** `}${c.because}`), next);
       }, { class: 'second' }))));
-      fill(box, h('p', { class: 'count' }, `Claim ${at + 1} of ${spec.claims.length}`), h('div', { class: 'bubble it' }, h('span', { class: 'who' }, 'AI'), h('p', null, c.text)),
+      fill(box, h('p', { class: 'count' }, `Claim ${at + 1} of ${spec.claims.length}`), h('div', { class: 'bubble it' }, h('span', { class: 'who' }, WRITTEN), h('p', null, c.text)),
         h('label', { for: 'find-in-books' }, 'Search the real books'), input, h('div', { class: 'chips' }, c.tries.map((t) => button(t, () => { input.value = t; look(); }, { class: 'chip' }))), found, after);
     };
     const end = () => { fill(box, h('p', { class: 'after big' }, rich(spec.end)), button('Do it again', () => { at = 0; one(); }, { class: 'quiet' })); ctx.done?.(); };

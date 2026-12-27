@@ -1,15 +1,15 @@
 // Hands-on parts for "Setting it up": the parts, the desk, papers, orders, loops, handoffs, tests and cost.
-import { h, s, fill, rich, button, tell, number, percent } from '../dom.js?v=1';
-import { say, lines } from './basic.js?v=1';
+import { h, fill, button, tell, number, calm } from '../dom.js?v=1';
+import { say, lines, WRITTEN } from './basic.js?v=1';
 import { switcher, ready } from './words.js?v=1';
 import { byWords, byMeaning } from '../machines/meaning.js?v=1';
 import * as load from '../load.js?v=1';
 import { NOTES, ASKED } from '../../data/notes.js?v=1';
 
 const you = (t) => h('div', { class: 'bubble you' }, h('span', { class: 'who' }, 'You'), lines(t));
-const it = (t, live) => h('div', { class: 'bubble it', 'aria-live': live ? 'polite' : null }, h('span', { class: 'who' }, 'AI'), lines(t));
+const it = (t, live) => h('div', { class: 'bubble it', 'aria-live': live ? 'polite' : null }, h('span', { class: 'who' }, WRITTEN), lines(t));
 
-// ---- Lesson 23: which part does each question need? ----
+// ---- “The model is one part”: which part does each question need? ----
 const PARTS = [['say', 'Instructions'], ['files', 'Your files'], ['web', 'Web search'], ['memory', 'Memory'], ['hands', 'Hands']];
 const ASKS = [
   { q: 'What’s the capital of France?', yes: 'Paris. It learned that in training.' },
@@ -38,7 +38,7 @@ export function parts(spec, ctx = {}) {
   return h('div', { class: 'parts' }, h('div', { class: 'chips', role: 'group', 'aria-label': 'Parts' }, chips), count, list);
 }
 
-// ---- Lesson 24: a small desk that fills up ----
+// ---- “How big is the desk?”: a small one that fills up ----
 const TALK = [
   ['you', 'I’m allergic to peanuts. Help me plan a dinner for eight.'],
   ['it', 'Happy to, and no peanuts. How about roast chicken?'],
@@ -72,7 +72,7 @@ export function fall(spec, ctx = {}) {
   return box;
 }
 
-// ---- Lesson 26: search the notes, then answer from what was found ----
+// ---- “Give it your papers”: search the notes, then answer from what was found ----
 export function lookup(spec, ctx = {}) {
   return ready(load.noteWords, 'Getting the notes ready. One moment.', (set) => {
     let q = null, way = spec.only || 'words', honest = false;
@@ -91,7 +91,7 @@ export function lookup(spec, ctx = {}) {
           : found === null ? ['no', 'None of the words match, so it found nothing. The answer is in there'] : right ? ['yes', 'The right note'] : ['no', 'The wrong note, so the answer’s no use'];
       const marked = (t) => (hits.length ? t.split(/(\s+)/).map((w) => (hits.includes(w.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/s$/, '')) ? h('mark', null, w) : w)) : t);
       fill(box,
-        h('div', { class: 'chips' }, spec.questions.map((x) => button(x, () => { q = x; draw(); note(); }, { class: 'chip', 'aria-pressed': String(x === q) }))),
+        h('div', { class: 'chips' }, spec.questions.map((x) => button(x, () => { q = x; draw(); note(); look(); }, { class: 'chip', 'aria-pressed': String(x === q) }))),
         !spec.only && switcher('Search by', [['the same words', 'words'], ['the meaning', 'meaning']], way, (v) => { way = v; draw(); note(); }),
         spec.wayOut && switcher('It’s been told', [['nothing', false], ['“Say if it isn’t there”', true]], honest, (v) => { honest = v; draw(); note(); }),
         q && h('div', { class: 'stack', 'aria-live': 'polite' },
@@ -99,13 +99,15 @@ export function lookup(spec, ctx = {}) {
           it(text), h('p', { class: 'after' }, h('span', { class: `mark ${verdict[0]}` }, verdict[1]))),
         h('details', { class: 'all-notes' }, h('summary', null, `See all ${NOTES.length} notes`), h('ol', null, NOTES.map((n) => h('li', null, n)))));
     };
+    // On a phone, what it found can land below the screen. Bring it up.
+    const look = () => box.querySelector('.stack')?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
     const note = () => { seen.add(`${q}/${way}/${honest}`); if (q && seen.size >= (spec.only ? 3 : 4)) ctx.done?.(); };
     draw();
     return box;
   });
 }
 
-// ---- Lesson 27: the person is the app, and carries out orders ----
+// ---- “Give it hands”: the person is the app, and carries out orders ----
 const ORDERS = [
   { name: 'check_weather', does: 'Look up the weather', blanks: { place: 'Riverside Park', day: 'Saturday' }, ok: true, back: 'Rain, 80% chance, from 9 in the morning until noon.', no: 'That one only looks something up, and you asked for it. Without it, the model has nothing to go on.' },
   { name: 'add_to_calendar', does: 'Add to the calendar', blanks: { day: 'Saturday', time: '8 a.m.', title: 'Bring the tent' }, ok: true, back: 'Added to Saturday, 8 a.m.', no: 'You asked for this one, and you can delete it if it’s wrong.' },
@@ -141,7 +143,7 @@ export function orders(spec, ctx = {}) {
   return box;
 }
 
-// ---- Lesson 28: an agent goes around ----
+// ---- “Let it run”: an agent goes around ----
 const ROUNDS = [
   { does: 'Search the web for dentists near you that are open on Saturday', sees: 'Three names: Elm Dental, Dr. Park, and Bright Smiles.' },
   { does: 'Open Elm Dental’s page', sees: 'Open Saturdays, 9 to 1. It doesn’t say which insurance they take.' },
@@ -197,7 +199,7 @@ export function odds(spec, ctx = {}) {
     out, h('p', { class: 'count' }, 'jobs come out right from start to finish, if nothing catches a mistake'), grid);
 }
 
-// ---- Lesson 30: pass the job to a helper, with room for four facts ----
+// ---- “One desk or many”: pass the job to a helper, with room for four facts ----
 const FACTS = [
   { t: 'It’s a surprise, so don’t call the house', gone: 'The bakery called the house to confirm. Walt answered.' },
   { t: 'It’s on Saturday the 14th, at 2', gone: 'The food came on Sunday.' },
@@ -236,7 +238,7 @@ export function handoff(spec, ctx = {}) {
   return box;
 }
 
-// ---- Lesson 32: choose five questions, and see which faults they'd catch ----
+// ---- “Try it before you trust it”: choose five questions, and see which faults they'd catch ----
 const FAULTS = {
   makes: 'It makes up an answer when there isn’t one',
   words: 'It’s lost when you use a different word',
@@ -281,7 +283,7 @@ export function testpick(spec, ctx = {}) {
   return box;
 }
 
-// ---- Lesson 33: what it costs ----
+// ---- “What it costs” ----
 export const PRICES = { // dollars for a million pieces: what it reads, what it writes. Seen December 27, 2026.
   small: { name: 'Smallest model', in: 0.10, out: 0.50 },
   large: { name: 'Largest model', in: 8, out: 40 },
@@ -315,31 +317,4 @@ export function cost(spec, ctx = {}) {
   };
   draw();
   return box;
-}
-
-// Every message brings the whole chat along again.
-export function reread(spec, ctx = {}) {
-  let n = 10;
-  const EACH = 200; // words added by one question and its answer
-  const readAt = (k) => (k - 1) * EACH + 50;
-  const total = (k) => Array.from({ length: k }, (_, i) => readAt(i + 1)).reduce((a, b) => a + b, 0);
-  const pic = h('div', { class: 'learning' });
-  const out = h('p', { class: 'after', 'aria-live': 'polite' });
-  const o = h('output', null, String(n));
-  const r = h('input', { type: 'range', min: 1, max: 40, step: 1, 'aria-label': 'Messages you’ve sent', oninput: () => { n = +r.value; o.textContent = String(n); draw(); ctx.done?.(); } });
-  r.value = n;
-  const draw = () => {
-    const W = 320, H = 130, B = 20, T = 20, gap = 2, w = (W - 4) / 40;
-    const y = (v) => (v / readAt(40)) * (H - B - T);
-    fill(pic, h('p', { class: 'count' }, 'Words it has to read, for each message you send'),
-      s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Message ${n} makes it read ${number(readAt(n))} words. In all, it has read ${number(total(n))}.` },
-        Array.from({ length: 40 }, (_, i) => i + 1).map((k) => s('rect', { class: k <= n ? 'column on' : 'column', x: (k - 1) * w + 1, y: H - B - y(readAt(k)), width: w - gap, height: Math.max(1, y(readAt(k))), rx: 1.5 })),
-        s('line', { class: 'axis', x1: 0, x2: W, y1: H - B, y2: H - B }),
-        s('text', { class: 'small', x: 1, y: H - 5 }, 'message 1'), s('text', { class: 'small', x: W - 1, y: H - 5, 'text-anchor': 'end' }, '40'),
-        s('text', { class: 'big', x: Math.min(W - 2, Math.max(44, n * w)), y: H - B - y(readAt(n)) - 6, 'text-anchor': 'end' }, number(readAt(n)))));
-    fill(out, 'You’ve had a chat of ', h('strong', null, `${number(n * EACH)} words`), '. To do it, the model has read ', h('strong', null, `${number(total(n))} words`), '.');
-  };
-  draw();
-  return h('div', { class: 'reread' }, h('label', { class: 'dial' }, h('span', null, 'Messages you’ve sent: ', o), r), pic, out,
-    h('p', { class: 'count' }, 'Counting 50 words from you and 150 from it each time. Companies charge less for a start that hasn’t changed, so the real bill grows more slowly than this.'));
 }
