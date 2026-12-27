@@ -1,7 +1,7 @@
 // Building blocks for every screen: making elements, sheets, short messages, dates in words.
 // Text always goes in as text, never as HTML, so nothing anyone types or pastes can run as code.
 
-import { DAY, toNum, weekday, day, daysText } from './engine.js?v=9';
+import { DAY, toNum, weekday, day, daysText } from './engine.js?v=10';
 export { day };
 
 // h('button', { class: 'main', on: { click: … } }, 'Save') makes one element.
@@ -138,10 +138,14 @@ addEventListener('keydown', e => { if (e.key === 'Tab') { still = true; setTimeo
 // Every address gets a number in the browser's history. So the Back arrow knows whether there's a screen of this app behind this one (then it goes
 // there) or not, like after a link right to it. Then the screen above takes its place, so Back never leads around in a circle.
 const number = () => history.state?.n || 0; if (history.state?.n === undefined) history.replaceState({ n: 0 }, '');          // the first one, or a reload with a sheet open
-let latest = number(), instead = false;
-export const countScreen = () => { if (history.state) latest = number(); else history.replaceState({ n: instead ? latest : ++latest }, ''); instead = false; };
+let latest = number(), instead = false; const screens = new Map([[latest, location.hash]]);          // number → address, for the ones since the last reload
+export const countScreen = () => { if (history.state) latest = number(); else history.replaceState({ n: instead ? latest : ++latest }, ''); instead = false; screens.set(latest, location.hash); };
 export const goInstead = href => { instead = location.hash !== href; location.replace(href); };          // another screen in place of this one
-export const goBack = above => { if (number()) history.back(); else goInstead(above); };
+// `exact`: only to the screen above, like from one step to the step before it, even if another one is behind this one.
+export const goBack = (above, exact) => { if (number() && !(exact && behind() !== undefined && behind() !== above)) history.back(); else goInstead(above); };
+export const behind = () => screens.get(latest - 1);          // the address of the screen behind this one, if it's known (the first screen has an empty one)
+// Goes back past every screen that `skip` says yes to
+export const goBackPast = skip => { let n = 1; while (n < number() && skip(screens.get(number() - n) || '')) n++; history.go(-n); };
 
 // ---------- Two quick taps ----------
 // Some people tap twice out of habit, or once more when a slow phone doesn't answer right away. By then something else may be under the finger, and a

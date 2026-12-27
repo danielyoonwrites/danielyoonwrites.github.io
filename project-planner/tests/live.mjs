@@ -33,4 +33,16 @@ for (const [key, name] of [['waterfall', 'Waterfall'], ['scrum', 'Scrum'], ['kan
   check(`${name}: nothing broke, and nothing went to the AI`, [errors, sent.filter(s => s !== 'GET /status')], [[], []]);
   await context.close();
 }
+// “Walk me through it,” once from the first screen to the plan
+{
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }), page = await context.newPage(), errors = [], sent = [], key = k => page.locator(`main [data-key="${k}"]`);
+  page.setDefaultTimeout(8000); page.on('pageerror', e => errors.push(e.message)); page.on('request', r => { if (r.url().includes('workers.dev')) sent.push(`${r.method()} ${new URL(r.url()).pathname}`); });
+  const pause = () => page.waitForTimeout(600), next = async () => { await page.locator('main [data-key=next], main [data-key=use-list]').first().click(); await pause(); };
+  try {
+    await page.goto(HOME); await page.getByRole('link', { name: 'Walk me through it' }).click(); await pause(); await key('name').fill('Test'); await key('why').fill('so that it works');
+    for (let n = 1; n <= 10; n++) { check(`the walk: step ${n}, with its reason`, [(await page.locator('main .kicker').innerText()).startsWith(`Step ${n} of 11`), await key('full-tip').count()], [true, 1]); if (n === 8) await key('piece-0').fill('Blue walls'); if (n === 9) await key('list').fill('Buy paint, 1 day'); await next(); }
+    check('the walk: everything on one page', await page.locator('.one-page h2').innerText(), 'Test'); await key('make').click(); await page.waitForSelector('.finish-date'); check('the walk: and then the plan', await page.getByRole('button', { name: 'Start: Buy paint', exact: true }).count(), 1);
+  } catch (e) { failed++; console.log(`FAIL the walk: stopped: ${e.message.split('\n')[0]}`); }
+  check('the walk: nothing broke, and nothing went to the AI', [errors, sent.filter(s => s !== 'GET /status')], [[], []]); await context.close();
+}
 await browser.close(); console.log(failed ? `${failed} failed` : 'All of it works.'); process.exit(failed ? 1 : 0);
