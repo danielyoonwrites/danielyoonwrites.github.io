@@ -12,7 +12,7 @@ Each one says whose choice it was. "Claude's choice" means Dan hasn't looked at 
 
 ### December 27, 2026: start with what a language model is, and only then how to use it
 - Why: the order is what it is, asking well, using it well, setting it up. "Give it a way out" and "check what matters" are only rules to memorize until you've seen why it makes things up. AI architecture comes last, because each part of a setup is an answer to a limit that the person has met by then.
-- Anyone who wants AI architecture first can open part 4 right away. Nothing is locked.
+- Two ways around it: the front page has a line for anyone who wants to use AI today, which opens "Your first chat," and anyone who wants AI architecture first can open part 4 right away. Nothing is locked.
 - Untested: nobody new to AI has tried this order.
 - Turned down: starting with prompting tips (quicker, but soon out of date), and starting with AI architecture (nothing to hang it on).
 
@@ -26,9 +26,22 @@ Each one says whose choice it was. "Claude's choice" means Dan hasn't looked at 
 - Whether people remember more this way with this app is untested.
 
 ### December 27, 2026: no live AI in the app
-- Why: a live AI needs a server, a key and a daily limit, and it costs money. It would also answer differently each time, so a lesson couldn't count on showing what it's about. People take a request with them instead, and try it in the AI they already use.
-- The chats in the lessons are written for them. The About page says so, and one chat that is real (lesson 19) says that it is.
+- Why: a live AI needs a server, a key and a daily limit, and it costs money. It would also answer differently each time, so a lesson couldn't count on showing what it's about. People take a request with them instead, and try it in a real chat.
 - Turned down: a small server like the planner's.
+- Written examples say so: "An AI might write" is on each answer that was made up for a lesson. One chat is real ("It likes to agree with you"), and it's word for word as a study printed it, down to the researchers' own "answer as concisely as possible."
+
+### December 27, 2026: a lesson for somebody who has never opened an AI app
+- What: "Your first chat" opens part 2. It names three apps, lets the person tap through a practice chat where nothing can go wrong, and gives two habits: don't type what a stranger shouldn't read, and check what matters. The app remembers which one they picked, and puts a button that opens it beside every request.
+- Why: a helper that argued against the first draft said that every lesson ended with "paste this into the AI you use," and nothing told a beginner how to get one. It was right.
+- The three are ChatGPT, Claude and Gemini, in the order of the alphabet, with no ranking. Names, ages, ads and the makers' names come from the stores' and the makers' pages, opened December 27, 2026. They'll change, so they're in one place (`APPS` in `js/widgets/start.js`).
+- Claude, which helped make this app, is one of the three, and 27 of the 96 sources are its maker's pages. The About page says both.
+
+### December 27, 2026: "What it's good for" opens part 3
+- What: jobs you can check at a glance, with six requests to copy, each with a way to tell if it worked.
+- Why: the first draft went straight to what can go wrong. Somebody new needs a good first job more than another warning.
+
+### December 27, 2026: what to keep off the desk comes early
+- Why: from part 2 on, the app asks people to paste things of their own. The lesson on what not to paste was in part 3, after they'd have done it. It's now right after "Only what's on the desk," and each request that needs something of theirs says it again in one line.
 
 ### December 27, 2026: real machines, but small ones
 - Why: the first thing on the screen is a machine that really guesses the next word, by counting two books. Everything it says can be traced to a line in a book. That's the difference between being told what a language model does and seeing it.
@@ -36,12 +49,16 @@ Each one says whose choice it was. "Claude's choice" means Dan hasn't looked at 
 
 ### December 27, 2026: every fact has the source's own words beside it
 - Why: Dan's rule is accuracy first, and this is a subject where people repeat things that aren't so. Each lesson ends with its sources. A script opens every page and compares each quotation, word for word.
-- What it can't check is whether the lesson says the right thing about the quotation. Helpers read each claim beside its source for that.
-- Left out because no page for it could be opened: who first named the "lethal trifecta" (lesson 31 gives the name, and says only that people who work on this use it).
+- What it can't check is whether the lesson says the right thing about the quotation. Helpers read each claim beside its source for that. In the first draft they found that 66 of the 72 sourced lines in the first sixteen lessons held as they were worded, and about 80 in the rest. Everything they found was fixed or taken out.
+- Left out because no page for it could be opened: who first named the "lethal trifecta" ("Signs and locks" gives the name, and says only that people who work on this use it).
 
 ### December 27, 2026: where sources disagree or were corrected
-- **The résumé study** (lessons 18 and 22): its authors corrected their numbers on August 29, 2026 (https://arxiv.org/abs/2407.20371, version 3). The app uses the new ones and tells the story, since it's a lesson in checking.
-- **The consultants study** (lesson 17): the app says people with AI were "19% less likely" to get the hard job right. Those are the words of the published abstract (Organization Science, 2026, https://doi.org/10.1287/orsc.2025.21838), and only the abstract could be read. Another paper (https://arxiv.org/abs/2607.12125) describes the 2023 draft as "19 percentage points worse," which is a bigger gap. The draft couldn't be opened from here. Unverified which one is right. To check: open the draft at https://mitsloan.mit.edu/sites/default/files/2023-10/SSRN-id4573321.pdf and look for how often each group got the harder job right.
+- **The résumé study** ("Check what matters" and "It's still yours"): its authors corrected their numbers on August 29, 2026 (https://arxiv.org/abs/2407.20371, version 3). The app uses the new ones and tells the story, since it's a lesson in checking.
+- **The consultants study** ("What to hand over"): people with AI did worse on the job that was past what it could do. The app says only that. How much worse is unsettled: the published abstract says "19% less likely" to get it right (Organization Science, 2026, https://doi.org/10.1287/orsc.2025.21838, read as an abstract only), and another paper (https://arxiv.org/abs/2607.12125) describes the 2023 draft as "19 percentage points worse," which is a bigger gap. The draft couldn't be opened from here. Unverified which one is right. To check: open the draft at https://mitsloan.mit.edu/sites/default/files/2023-10/SSRN-id4573321.pdf and look for how often each group got the harder job right.
+- **The study on agreeing** ("It likes to agree with you"): its text says "47% higher," which could mean two things. Its chart settles it: people backed whoever was asking 39% of the time, and the models between about 77% and 94%. So the app says "more than twice as often" (https://arxiv.org/abs/2510.01395, Figure 2b).
+
+### December 27, 2026: no word sums
+- Taken out: "king minus man plus woman equals queen." Why: the usual demonstration isn't allowed to answer with the words you put in, and that rule does a lot of the work ("the model is forced to return a different concept than any of the original ones," https://arxiv.org/abs/1905.09866). It's a trick that would have to be explained away, so the lesson uses a map of words that are near each other.
 
 ### December 27, 2026: no streaks, points, badges or certificate, and nothing is locked
 - Why: the app is for learning something, not for coming back every day. A missed day shouldn't feel like losing. "Next" works before the hands-on part is done, because a stuck beginner should be able to go on.
@@ -49,13 +66,20 @@ Each one says whose choice it was. "Claude's choice" means Dan hasn't looked at 
 ### December 27, 2026: how Practice chooses its questions
 - The ones missed come first, then the ones never asked, then the ones it's time to see again. Each right answer makes the wait longer: 1, 3, 7, 16, then 35 days. Those numbers are Claude's guess at a sensible spacing.
 - Right after a missed question comes the reason, not a score.
+- Nearly every lesson has a question about a case that the lesson didn't use. Remembering an example isn't the same as being able to use the idea.
 
 ### December 27, 2026: fair questions
-- In the first draft, the right answer was the longest of the three in 95 of 125 questions, so anybody could pass by choosing the longest. About 150 answers were rewritten. Now it's 16, and a saved check keeps it under a third.
+- In the first draft, the right answer was the longest of the three in 95 of 125 questions, so anybody could pass by choosing the longest. About 150 answers were rewritten. A saved check keeps it under a third.
 
 ### December 27, 2026: six tools to come back to
 - The word machine, the piece counter, a request builder, standing instructions, a setup planner and a cost calculator. Why: these are the parts of the lessons that are useful after the lesson is over.
-- The planner is rules, not an AI: seven questions, then the simplest setup that could work, with the lesson behind each reason. It warns when strangers' words, something private and a way to send things out come together.
+
+### December 27, 2026: the planner is rules, not an AI, and it looks for the simplest setup
+- Why: the most useful advice in all the sources is to start simple and add a part only when a test fails. Rules can be checked: a saved check goes through every mix of answers, 5,760 of them.
+- It asks for a guess first, in the lesson only, and then compares. Why: guessing before you're told is practice. Being handed a plan isn't.
+- It knows five shapes. "A lead and helpers" and "write and check" are in "Fixed path or open road" but not here, because each is a thing to add later, not where a first setup starts.
+- "It goes straight to the person who asked" is its own answer, because nobody reads it first. That changes the locks and the tests.
+- It says where to start in plain words, and names no product. Google's place for this, Gems, is going away on personal accounts, starting November 2026 (https://support.google.com/gemini/answer/15146780, opened December 27, 2026), and the others will change too.
 
 ### December 27, 2026: the pencil look
 - Why: a pencil fits people who are starting to learn, and its parts already mean something. Yellow is the desk, pink is the eraser (made up or wrong), and green is the metal band (checked). The heavier a word is drawn, the likelier the machine thinks it is, and that's the one bold idea.

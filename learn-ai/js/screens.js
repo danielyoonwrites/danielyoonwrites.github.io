@@ -236,6 +236,8 @@ export function about(redraw) {
   return { title: 'About', tab: 'about', el: h('div', { class: 'text' }, h1('About this app'),
     h('p', { class: 'lead' }, `${NAME} teaches what a language model is, how to ask it for things, when to trust it, and how the systems built around it fit together.`),
     h('p', null, 'Made by ', link('../', 'Daniel Yoon'), ', with AI. It’s free, and there’s nothing to sign up for.'),
+    // The reader should know that the helper has a side.
+    h('p', null, `The AI was Claude, which Anthropic makes. Claude is also one of the three apps in “${lesson('first-chat').title},” and ${all.filter((x) => x.by === 'Anthropic').length} of the ${all.length} sources are Anthropic’s own pages. Keep that in mind, the way you would with anybody who has a side.`),
     h('h2', null, 'What’s real, and what isn’t'),
     h('p', null, 'The machines in the lessons are real, and they run in your browser. The word machine counts the words in two books. The little network really learns. The piece counter uses the list of pieces that OpenAI publishes for some of its models.'),
     h('p', null, 'No AI company’s model runs in this app. The chats in the lessons were written for them, except where a lesson says that a chat is real.'),
