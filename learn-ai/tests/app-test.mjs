@@ -144,7 +144,8 @@ const app = {
     const page = await fresh();
     await open(page, '#/lesson/next-word/1');
     const box = await page.locator('.steps button').last().boundingBox();
-    for (let i = 0; i < 3; i++) { await page.touchscreen.tap(box.x + 20, box.y + 20); await page.waitForTimeout(60); }
+    const hit = +width < 700 ? page.touchscreen.tap.bind(page.touchscreen) : page.mouse.click.bind(page.mouse); // a finger on a phone, a mouse on a computer
+    for (let i = 0; i < 3; i++) { await hit(box.x + 20, box.y + 20); await page.waitForTimeout(60); }
     is('three quick taps on Next go one step', await hash(page), '#/lesson/next-word/2');
     return page;
   },
