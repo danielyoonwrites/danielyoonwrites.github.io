@@ -13,7 +13,7 @@ A course for people with no experience: what a language model is, how to ask it 
 - The security line in `index.html` lets the page load its own files and nothing else. Set styles from scripts with `el.style`, never with a `style="..."` attribute.
 - Run all the checks after any change. Say so in the pull request if one couldn't run:
   - `node learn-ai/tests/content-test.mjs` (links between lessons, fair questions, the writing rules; a second)
-  - `node learn-ai/tests/machines-test.mjs` (the small machines, the searches, the prices, all 5,760 ways to answer the planner; a few seconds)
+  - `node learn-ai/tests/machines-test.mjs` (the small machines, the searches, the prices, all 7,200 ways to answer the planner; a few seconds)
   - `node learn-ai/tests/app-test.mjs` (every lesson and screen, used the way a person would; half a minute; also `WIDTH=320`, `WIDTH=1280` and `DARK=1`)
   - `node learn-ai/tests/check-quotes.mjs <a scratch folder>` (every quotation against its page; four minutes the first time)
   - `node learn-ai/tests/axe-check.mjs <path to axe.min.js>` (accessibility; the file's first lines say how to get axe)

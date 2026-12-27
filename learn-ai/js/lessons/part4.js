@@ -58,7 +58,7 @@ export const PART4 = [
           { text: 'What this job needs, and not much else', right: true, because: 'The more there is to look through, the easier it is to miss the one thing that matters.' },
           { text: 'Everything you have, as long as it fits', because: 'Fitting isn’t the same as finding.' },
           { text: 'As little as possible', because: 'Then it has to guess. The facts it needs have to be there.' } ] } },
-      { title: 'A new chat clears the desk', say: ['Start a new chat, and what you both said before is gone from the desk. Only the app’s own instructions are there. The old chat is still in your list, and when you open it, it’s laid out again.', 'When an app “remembers” you in a new chat, it has saved some notes and put them there. That’s all that **memory** is.'],
+      { title: 'A new chat clears the desk', say: ['Start a new chat, and what you both said before is gone from the desk. Only the app’s own instructions are there, and any that you’ve saved. The old chat is still in your list, and when you open it, it’s laid out again.', 'When an app “remembers” you in a new chat, it has saved some notes and put them there. That’s all that **memory** is.'],
         do: { kind: 'sort', ask: 'Where is each of these kept?', bins: [{ id: 'num', label: 'In its numbers' }, { id: 'desk', label: 'On the desk' }, { id: 'note', label: 'In saved notes' }], items: [
           { text: 'That Paris is in France', bin: 'num', because: 'Learned in training, and frozen there.' },
           { text: 'The recipe that you pasted a minute ago', bin: 'desk', because: 'It’s there as long as you stay in this chat, or until it falls off.' },
@@ -160,7 +160,7 @@ export const PART4 = [
     steps: [
       { title: 'Find the page first', say: ['The model has never read your papers. But a program can find the right page and lay it on the desk, and the model can answer from that. It’s called **retrieval-augmented generation**, or RAG.', 'Here are 11 notes about an apartment building. Choose a question. Then switch how the notes are searched.'],
         do: { kind: 'lookup', questions: ['How do I get my money back when I leave?', 'My dog just had puppies. Is that OK?', 'When does the garbage go out?', 'My neighbor plays drums at midnight', 'My friend is coming for a week. Where can she park?'] } },
-      { title: 'It always brings something', say: ['A search by meaning never comes back with empty hands. It brings the closest note, even when the answer isn’t in any of them. Ask these two.'],
+      { title: 'It always brings something', say: ['By itself, a search by meaning never comes back with empty hands. It brings the closest note, even when the answer isn’t in any of them. Ask these two.'],
         do: { kind: 'lookup', only: 'meaning', wayOut: true, questions: ['Can I paint my walls?', 'Is there a swimming pool?'] } },
       { title: 'Do you even need the search?', say: ['If everything fits on the desk, you can skip the searching. Anthropic says so for anything under about 500 pages. It may still miss something in a long one, so try it both ways.'],
         do: { kind: 'sort', bins: [{ id: 'all', label: 'Put it all on the desk' }, { id: 'find', label: 'Look it up' }, { id: 'tidy', label: 'Keep a tidy page' }], items: [
@@ -489,7 +489,7 @@ export const PART4 = [
     ],
     keep: 'Write the test before you trust the answers, and put in a question that it can’t answer.',
     tryit: { ask: 'I’m going to test an AI on [a subject, or a file I’ve given it]. Write ten questions that somebody might really ask: some easy, some worded oddly, and two that can’t be answered from what it has. Don’t answer them.', look: 'Write down the right answers yourself. Then ask the questions in a new chat, and mark it like a teacher.' },
-    deeper: ['A test like this is called an **eval**. Anthropic’s engineers say that 20 to 50 simple tasks drawn from real failures is a great start. So when it gets something wrong, don’t only fix it. Write it down, and it’s in the test for good.', 'Then run the whole test again each time you change something. A change that fixes one answer often breaks another.', 'And read what it did, not only the score. Sometimes the mistake is in the test.'],
+    deeper: ['A test like this is called an **eval**. Anthropic’s engineers say that 20 to 50 simple tasks drawn from real failures is a great start. So when it gets something wrong, don’t only fix it. Write it down, and it’s in the test for good.', 'Then run the whole test again each time you change something. A change that fixes one answer can break another.', 'And read what it did, not only the score. Sometimes the mistake is in the test.'],
     facts: [
       { claim: 'How many to start with.', from: 'evals', quote: '20-50 simple tasks drawn from real failures is a great start' },
       { claim: 'It varies from one run to the next.', from: 'evals', quote: 'Because model outputs vary between runs, we run multiple trials to produce more consistent results.' },

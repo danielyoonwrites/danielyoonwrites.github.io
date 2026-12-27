@@ -31,10 +31,27 @@ Each one says whose choice it was. "Claude's choice" means Dan hasn't looked at 
 - Written examples say so: "An AI might write" is on each answer that was made up for a lesson. One chat is real ("It likes to agree with you"), and it's word for word as a study printed it, down to the researchers' own "answer as concisely as possible."
 
 ### December 27, 2026: a lesson for somebody who has never opened an AI app
-- What: "Your first chat" opens part 2. It names three apps, lets the person tap through a practice chat where nothing can go wrong, and gives two habits: don't type what a stranger shouldn't read, and check what matters. The app remembers which one they picked, and puts a button that opens it beside every request.
+- What: "Your first chat" is the second lesson. It names three apps, lets the person tap through a practice chat where nothing can go wrong, and gives two habits: don't type what a stranger shouldn't read, and check what matters. The app remembers which one they picked, and puts a button that opens it beside every request.
 - Why: a helper that argued against the first draft said that every lesson ended with "paste this into the AI you use," and nothing told a beginner how to get one. It was right.
 - The three are ChatGPT, Claude and Gemini, in the order of the alphabet, with no ranking. Names, ages, ads and the makers' names come from the stores' and the makers' pages, opened December 27, 2026. They'll change, so they're in one place (`APPS` in `js/widgets/start.js`).
-- Claude, which helped make this app, is one of the three, and 27 of the 99 sources are its maker's pages. The About page says both.
+- Claude, which helped make this app, is one of the three, and 27 of the 100 sources are its maker's pages. The About page says both.
+- Why second: nearly every lesson ends with something to paste into a real chat, and in an earlier draft the way to get one was ten lessons in. One look at the machine comes before it, because that's the reason for the second habit. Turned down: putting it first, which would send people off to another website before they'd learned anything here.
+- It sends people to the website first, and mentions the phone app after that. Why: there's nothing to install, and no look-alike app to pick by mistake. On an Android phone, Gemini's app also takes the place of Google Assistant (https://play.google.com/store/apps/details?id=com.google.android.apps.bard, opened December 27, 2026), and that shouldn't come as a surprise.
+- OpenAI's own help pages couldn't be opened from Claude's cloud computer. What the app says about ChatGPT comes from its pages in Apple's and Google's stores, and the lesson says so.
+- How to paste: Google's help for Android says "Touch & hold where you want to paste," then "Tap Paste" (https://support.google.com/docs/answer/161768?hl=en&co=GENIE.Platform%3DAndroid). The line in the app for phones says the same. For the iPhone it's unverified: Apple's guide lists only a gesture with three fingers (https://support.apple.com/guide/iphone/select-edit-and-move-text-iph1a9cae52c/ios). To check: on an iPhone, touch and hold a box where you can type, and see whether Paste comes up.
+
+### December 27, 2026: part 1 ends with saying it yourself
+- What: a friend asks, "So what is ChatGPT, really?" The person says it out loud or types it, and only then sees four points to tick, each with the lesson it came from.
+- Why: the first thing in `SPEC.md` that a person should be able to do at the end is to say what a language model is in their own words, and nothing in the app asked them to. What they type there isn't kept, so nobody has to feel watched.
+
+### December 27, 2026: a study taken out, and two put in
+- "Signs and locks" had a chart from a new study. Its percentages weren't possible with the number of tries it reported, so the study is out: the chart, the facts and the source.
+- In its place: AgentDojo, from ETH Zurich and Invariant Labs (https://arxiv.org/abs/2406.13352, 2024), and "The Attacker Moves Second," by researchers at OpenAI, Anthropic, Google DeepMind and others (https://arxiv.org/abs/2510.09023, 2025). In the first, two written rules cut the attacks that worked from 58 in 100 to 42 and 28, and a lock on the tools cut them to 7. In the second, the same two rules failed at least 95 times in 100 on three of four models, once the attacks could keep changing. The second one is why the lesson doesn't say that a written rule cuts attacks in half.
+- Worth doing with any study that isn't well known: work out whether its percentages are possible for the number of tries it reports.
+
+### December 27, 2026: the screen about privacy says what to do
+- "What to keep off the desk" quoted a company's legal terms and left people to work them out. Now it says it in plain words (people may read some of the chats, and the chats may be used for training), says where the switch is in Claude and in Gemini, and says, "If you're not sure, turn it off." It also says what the switch doesn't do.
+- For ChatGPT it says only to look through the settings, because OpenAI's page couldn't be opened.
 
 ### December 27, 2026: a model can run on your own computer
 - What: a screen in "What it costs" ("Or run one yourself"), a question in Practice, the word "open-weight model," a line at the end of "What to keep off the desk," and a line in the setup planner when the thing it's for can see something private.
@@ -55,7 +72,6 @@ Each one says whose choice it was. "Claude's choice" means Dan hasn't looked at 
 ### December 27, 2026: every fact has the source's own words beside it
 - Why: Dan's rule is accuracy first, and this is a subject where people repeat things that aren't so. Each lesson ends with its sources. A script opens every page and compares each quotation, word for word.
 - What it can't check is whether the lesson says the right thing about the quotation. Helpers read each claim beside its source for that. In the first draft they found that 66 of the 72 sourced lines in the first sixteen lessons held as they were worded, and about 80 in the rest. Everything they found was fixed or taken out.
-- Left out because no page for it could be opened: who first named the "lethal trifecta" ("Signs and locks" gives the name, and says only that people who work on this use it).
 
 ### December 27, 2026: where sources disagree or were corrected
 - **The résumé study** ("Check what matters" and "It's still yours"): its authors corrected their numbers on August 29, 2026 (https://arxiv.org/abs/2407.20371, version 3). The app uses the new ones and tells the story, since it's a lesson in checking.
@@ -80,10 +96,12 @@ Each one says whose choice it was. "Claude's choice" means Dan hasn't looked at 
 - The word machine, the piece counter, a request builder, standing instructions, a setup planner and a cost calculator. Why: these are the parts of the lessons that are useful after the lesson is over.
 
 ### December 27, 2026: the planner is rules, not an AI, and it looks for the simplest setup
-- Why: the most useful advice in all the sources is to start simple and add a part only when a test fails. Rules can be checked: a saved check goes through every mix of answers, 5,760 of them.
+- Why: the most useful advice in all the sources is to start simple and add a part only when a test fails. Rules can be checked: a saved check goes through every mix of answers, 7,200 of them.
 - It asks for a guess first, in the lesson only, and then compares. Why: guessing before you're told is practice. Being handed a plan isn't.
 - It knows five shapes. "A lead and helpers" and "write and check" are in "Fixed path or open road" but not here, because each is a thing to add later, not where a first setup starts.
 - "It goes straight to the person who asked" is its own answer, because nobody reads it first. That changes the locks and the tests.
+- Somebody's email or calendar, and the web, are two different answers, because they bring different warning signs. The planner counts the signs that come along with an answer. A beginner can't be expected to know that opening a web page can carry something out.
+- With all three signs, it says to take one away, or to let nothing happen without a yes. That second way is OWASP's: "any [A,B,C] agent needs per-action human approval" (the page is in the app's list of sources, "LLM01:2026 Prompt Injection").
 - It says where to start in plain words, and names no product. Google's place for this, Gems, is going away on personal accounts, starting November 2026 (https://support.google.com/gemini/answer/15146780, opened December 27, 2026), and the others will change too.
 
 ### December 27, 2026: the pencil look

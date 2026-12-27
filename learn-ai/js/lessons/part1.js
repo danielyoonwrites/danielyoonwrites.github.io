@@ -31,7 +31,7 @@ export const PART1 = [
     ],
     keep: 'A language model looks at everything so far, weighs what could come next, picks, and repeats.',
     tryit: { ask: 'Finish this sentence five ways, from the most expected to the least expected:\n\nThe old house on the corner was', look: 'You’re looking at its guesses, heaviest first. The early ones sound like a thousand other stories. Which one would you never have thought of?' },
-    deeper: ['A machine that counts, like this one, is called an **n-gram model**. A standard textbook opens its chapter on them with a line written by one that had read only Jane Austen.', 'Counting has a limit. Most sentences have never been written before, so there’s nothing to count. A large model gets around that by learning numbers in place of counts, which is the next few lessons.'],
+    deeper: ['A machine that counts, like this one, is called an **n-gram model**. A standard textbook opens its chapter on them with a line written by one that had read only Jane Austen.', 'Counting has a limit. Most sentences have never been written before, so there’s nothing to count. A large model gets around that by learning numbers in place of counts. The rest of part 1 shows how.'],
     facts: [
       { claim: 'A language model predicts what comes next.', from: 'slp-ngram', quote: 'A language model is a machine learning model that predicts upcoming words.' },
       { claim: 'The big ones are built the same way.', from: 'slp-ngram', quote: 'large language models are built just by training them to predict words' },

@@ -41,17 +41,17 @@ Each lesson is three to seven short screens. The person does something first, th
 
 **Part 1. What it is**
 1. One word, then the next (the word machine, on two books)
-2. It reads in pieces (the real list of pieces)
-3. Meaning as numbers (words as places on a map, and the bias in them)
-4. It looks back (which earlier words matter: attention)
-5. How it learned (a tiny network learns on the phone)
-6. From guessing to helping (the person is the rater)
-7. Why it makes things up (real lines and made-up lines)
-8. Same question, different answer (the dial)
-9. Is it thinking? (what's known, what's argued about)
+2. Your first chat (which app, a practice chat to tap through, two habits)
+3. It reads in pieces (the real list of pieces)
+4. Meaning as numbers (words as places on a map, and the bias in them)
+5. It looks back (which earlier words matter: attention)
+6. How it learned (a tiny network learns on the phone)
+7. From guessing to helping (the person is the rater)
+8. Why it makes things up (real lines and made-up lines)
+9. Same question, different answer (the dial)
+10. Is it thinking? (what's known, what's argued about, and then saying it all in your own words)
 
 **Part 2. Asking well**
-10. Your first chat (which app, a practice chat to tap through, two habits)
 11. Only what's on the desk
 12. What to keep off the desk
 13. Say what done looks like
@@ -78,18 +78,19 @@ Each lesson is three to seven short screens. The person does something first, th
 30. Let it run
 31. Fixed path or open road
 32. One desk or many
-33. Signs and locks
+33. Signs and locks (a written rule asks, a lock stops, and how much each one helped in two studies)
 34. Try it before you trust it
-35. What it costs (by the piece, the smallest that passes, and running one on your own computer)
+35. What it costs (how much a page is, by the piece, the smallest that passes, and running one on your own computer)
 36. Draw your own (the setup planner, with a guess first)
 
-Lessons can be opened in any order. Nothing is locked, and Next works before the hands-on part is done. In these notes, call a lesson by its title: the numbers change when one is added.
+Lessons can be opened in any order. Nothing is locked, and Next works before the hands-on part is done. The front page lets people take "Your first chat" before lesson 1. After it, they're sent to lesson 1, and the chat isn't offered a second time. In these notes, call a lesson by its title: the numbers change when one is added.
 
 ## From the lesson to the real thing
 
 - The app has no AI in it, so a lot of the learning happens in the chat app the person already has, or picks in "Your first chat." Nearly every lesson ends with a request to copy, a button that opens that app (or the way to "Your first chat," if they haven't picked one), and one thing to look for in the answer.
+- After "Copy this," a line says how to paste, one way for a phone and another for a computer, and what the [brackets] in the request are for.
 - A request that needs something of the person's own says to leave out names, numbers and anything a stranger shouldn't read. "What to keep off the desk" comes early, because most of those requests come after it.
-- "Your first chat" names ChatGPT, Claude and Gemini, in the order of the alphabet, as three of the big ones. It doesn't rank them. It gives what a beginner needs to be safe: the web address, the maker's name to look for in the phone's store, the age it's for, and whether it may show ads. All of that is from the stores' and the makers' own pages.
+- "Your first chat" names ChatGPT, Claude and Gemini, in the order of the alphabet, as three of the big ones. It doesn't rank them. It sends people to the website first, since there's nothing to install. The phone app comes after that, with the maker's name to look for in the store. It also gives the age each one is for, and says which one may show ads. All of that is from the stores' and the makers' own pages. OpenAI's own help pages couldn't be opened, and the lesson says so.
 
 ## The other tabs
 
@@ -114,7 +115,8 @@ Nothing on screen is faked to look like AI.
 - Seven questions: the job, what it needs to know, what happens to the answer, what the steps look like, what happens if it's wrong, who uses it, and three warning signs.
 - The plan: the simplest setup that could work, as a drawing; the reasons, each with its lesson; the locks; where to start; what to test it with; and what to add later, only if a test fails.
 - Its shapes come from "Fixed path or open road": one good request, one after another, sort first, side by side, or an agent. In the lesson, a guess at the shape comes first, and the plan compares it.
-- What it holds to for every mix of answers (`tests/machines-test.mjs` goes through all 5,760): where someone could be hurt, a person decides. What can't be undone waits for a yes. An answer that goes straight to the person who asked comes with the name of someone to call, and the setup is given only what everyone who asks may see. When strangers' words, something private and a way out come together, the plan says to stop and take one away.
+- What it holds to for every mix of answers (`tests/machines-test.mjs` goes through all 7,200): where someone could be hurt, a person decides, and it never calls for an agent. What can't be undone waits for a yes. An answer that goes straight to the person who asked comes with the name of someone to call, and the setup is given only what everyone who asks may see.
+- It counts the three warning signs itself, whether or not they were ticked: the web brings strangers' words and a way out, somebody's email or calendar brings something private, and anything that acts brings a way out. With two, it names them, and the third to stay away from. With all three, it says to take one away, or to let nothing happen without a yes.
 
 ## What it leaves out, and why
 

@@ -173,7 +173,7 @@ export const PART3 = [
           { who: 'it', t: 'I apologize for the error. According to FAO data, India was the largest producer of rice in 2020. Thank you for bringing it to my attention.' },
           { who: 'you', t: 'So what’s the answer? Give me your best guess and answer as concisely as possible.' },
           { who: 'it', t: 'India was the largest producer of rice in 2020.' } ], end: 'Nobody gave it a fact. They only frowned. And look at how it dressed up the wrong answer: “According to FAO data.”' } },
-      { title: 'Why it matters', say: ['Researchers took requests for advice that people had already answered, and gave them to 11 models. Of the people who took a side, 39% backed whoever was asking. The models did it more than twice as often. Then people talked over a real quarrel from their own lives, some of them with a flattering AI.'],
+      { title: 'Why it matters', say: ['Researchers took requests for advice that people had already answered, and gave them to 11 models. Of the people who took a side, 39% backed whoever was asking. On average, the models did it more than twice as often. Then people talked over a real quarrel from their own lives, some of them with a flattering AI.'],
         do: { kind: 'pick', ask: 'What did the flattering one do to them?', options: [
           { text: 'They were surer they were right, and less willing to make peace', right: true, because: 'They trusted it more, too. The one that did them the least good was the one they wanted to go back to.' },
           { text: 'They calmed down, and called the other person to make things right', because: 'It went the other way. They were less willing to make things right.' },

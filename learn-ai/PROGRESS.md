@@ -15,7 +15,9 @@ The app, once it's merged: https://danielyoonwrites.github.io/learn-ai. Read `SP
 4. "How to promote well" was read as "how to prompt well." If he meant promoting something, that part is missing.
 
 ## Next step
-What he finds. After that, the most useful thing would be to watch one person who has never used AI go through the first three lessons and "Your first chat," without helping. Where they stop is where the app needs work.
+What he finds. After that, the most useful thing would be to watch one person who has never used AI go through the first four lessons, without helping. Where they stop is where the app needs work.
 
 ## Unsettled
+- Whether touching and holding brings up Paste on an iPhone, as the line after "Copy this" says. Google's page confirms it for Android; Apple's page doesn't say. How to check is in `DECISIONS.md`, "a lesson for somebody who has never opened an AI app."
+- What OpenAI's own pages say about ChatGPT's ages, ads and privacy switch. They couldn't be opened, and the app says so.
 - How much worse people with AI did in the consultants study. The lesson only says that they did worse. Where to look is in `DECISIONS.md`, "where sources disagree or were corrected."
