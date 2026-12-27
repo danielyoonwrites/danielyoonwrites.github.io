@@ -13,7 +13,7 @@ run versions node tests/new-version.mjs --check
 run server node tests/server-test.mjs
 [ -n "$sources" ] && run trainer node tests/check-trainer.mjs "$sources"
 run app-1 node tests/app-test.mjs first over order work fit event ways setup tasks notes write enough
-run app-2 node tests/app-test.mjs learn tips typing keep many hold agree undo files
+run app-2 node tests/app-test.mjs guide learn tips typing keep many hold agree undo files
 run app-3 node tests/app-test.mjs wait example safe size320 size360 size1280
 run app-4 node tests/app-test.mjs ai
 for job in "${jobs[@]}"; do

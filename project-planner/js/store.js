@@ -1,7 +1,7 @@
 // Everything the app remembers, kept in this browser only (localStorage). Nothing in this file sends anything.
 // clean…() makes sure that whatever comes in (an old save, a backup file, a pasted list) is safe to use.
 
-import { findLoop, isDate, today } from './engine.js?v=9';
+import { findLoop, isDate, today } from './engine.js?v=10';
 
 const KEY = 'project-planner:v1';
 export const KINDS = ['work', 'wait', 'milestone', 'event'];
@@ -137,9 +137,14 @@ const cleanBoxes = v => {
   return out;
 };
 // A project that's still being typed in. Its words stay as they are, even half a name with a space at the end.
-const cleanDraft = d => !d || typeof d !== 'object' ? null : { id: line(d.id, 40), name: text(d.name), goal: text(d.goal), start: date(d.start) || today(), due: date(d.due) || '', workdays: weekdays(d.workdays), daysOff: dates(d.daysOff), off: date(d.off) || '', method: oneOf(d.method, METHODS, 'waterfall'), list: text(d.list), answer: text(d.answer) };
-const wordsIn = d => [d?.name, d?.goal, d?.list, d?.answer].map(x => (x || '').trim());
-export const typedIn = d => wordsIn(d).some(Boolean), sameWords = (a, b) => wordsIn(a).join('\n') === wordsIn(b).join('\n');
+// `guide` is only there for somebody who's being walked through it (guide.js): what they said along the way, and
+//   on, at               whether they're still on that way, and at which step
+//   arrive, steps, firm  their answers to “Which one fits?” (ways.js)
+const cleanGuide = g => ({ on: g.on === true, at: whole(g.at, 1, 11, 1), why: text(g.why), out: text(g.out), say: text(g.say), touches: text(g.touches), gives: oneOf(g.gives, ['date', 'money', 'work'], ''),
+  arrive: oneOf(g.arrive, ['one', 'stream'], ''), steps: oneOf(g.steps, ['yes', 'no'], ''), firm: oneOf(g.firm, ['yes', 'no'], ''), risks: items(g.risks, 50).map(r => ({ text: text(r.text), plan: text(r.plan) })) });
+const cleanDraft = d => !d || typeof d !== 'object' ? null : { id: line(d.id, 40), name: text(d.name), goal: text(d.goal), start: date(d.start) || today(), due: date(d.due) || '', workdays: weekdays(d.workdays), daysOff: dates(d.daysOff), off: date(d.off) || '', method: oneOf(d.method, METHODS, 'waterfall'), list: text(d.list), answer: text(d.answer), ...(d.guide && typeof d.guide === 'object' && { guide: cleanGuide(d.guide) }) };
+const wordsIn = d => [d?.name, d?.goal, d?.list, d?.answer, ...['why', 'out', 'say', 'touches'].map(k => d?.guide?.[k]), ...(d?.guide?.risks || []).flatMap(r => [r.text, r.plan])].map(x => (x || '').trim());
+export const typedIn = d => wordsIn(d).some(Boolean), sameWords = (a, b) => wordsIn(a).join('\n').trim() === wordsIn(b).join('\n').trim();
 const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };
 
 // The first version (it saved with v: 1) counted waiting in work days: a week of it was kept as 5 of them, or as many as a longer work week has, and a month
@@ -173,14 +178,22 @@ function bringBackWritten(raw) {
   return { ...raw, projects: items(raw.projects).map(p => ({ ...p, tasks: items(p.tasks).map(t => KEPT.some(k => t[k]) ? t : { ...t, ...was[t.id] }) })) };
 }
 
+// The same for what somebody said on the way through a new project: a tab from before there was one leaves it out when it saves.
+const SAID = `${KEY}:guide`;
+function keepSaid({ draft }) { try { if (draft?.guide) localStorage.setItem(SAID, JSON.stringify({ id: draft.id, guide: draft.guide })); else localStorage.removeItem(SAID); } catch { /* the draft itself is saved */ } }
+function bringBackSaid(raw) {
+  if (!raw.draft?.id || raw.draft.guide) return raw; let was = null; try { was = JSON.parse(localStorage.getItem(SAID)); } catch { /* there's none */ }
+  return was?.id === raw.draft.id ? { ...raw, draft: { ...raw.draft, guide: was.guide } } : raw;
+}
+
 export function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* nothing saved, or it can't be read */ }
-  return cleanAll(!raw || typeof raw !== 'object' ? {} : raw.v === 2 ? bringBackWritten(raw) : raw);
+  return cleanAll(!raw || typeof raw !== 'object' ? {} : bringBackSaid(raw.v === 2 ? bringBackWritten(raw) : raw));
 }
 export function save(db) {
   try { localStorage.setItem(KEY, JSON.stringify({ v: 3, ...db })); } catch { return false; }
-  keepTwice(db); return true;
+  keepTwice(db); keepSaid(db); return true;
 }
 export const isMine = event => event.key === KEY || event.key === null;
 

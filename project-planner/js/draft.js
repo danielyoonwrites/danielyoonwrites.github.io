@@ -1,17 +1,19 @@
 // “Let AI draft it”: asking, watching it being written, and looking it over before anything is added.
 // Also the two ways without the button: an answer that's copied from any AI chat, and a list that's typed or pasted.
 
-import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=9';
-import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=9';
-import { cleanProject, isMine } from './store.js?v=9';
-import { readList, makeTasks, addTasks, keepAll } from './read.js?v=9';
-import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=9';
-import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=9';
-import { tell, full } from './actions.js?v=9';
-import { openSent } from './sent.js?v=9';
-import * as state from './state.js?v=9';
+import { DAY, planFor, addDays, workDaysBetween, withoutTask, daysText, quoted } from './engine.js?v=10';
+import { h, fill, button, link, rich, fold, unfold, sheet, day, standing, count, toast, hideToast, closeAll, copyText, remember, announce } from './ui.js?v=10';
+import { cleanProject, isMine } from './store.js?v=10';
+import { readList, makeTasks, addTasks, keepAll } from './read.js?v=10';
+import { aiRequest, withoutRequest, MOST, whatFits } from './ask.js?v=10';
+import { getDraft, look, lastLook, passcode, passTrouble } from './ai.js?v=10';
+import { tell, full } from './actions.js?v=10';
+import { openSent } from './sent.js?v=10';
+import { piecesOf, listOf } from './charter.js?v=10';
+import * as state from './state.js?v=10';
 
-export const LIST_STEP = '#/new/4';          // the last step of a new project, where its tasks go
+// Where the tasks of a new project go: the last step of the short way (home.js), or that step for somebody who's being walked through it (guide.js)
+const SHORT = '#/new/4', WALK = '#/new/guide/9', onListStep = () => [SHORT, WALK].includes(location.hash), listStepOf = d => d.guide?.on ? WALK : SHORT;
 
 // ---------- From words to tasks ----------
 const notesFrom = read => [...read.risks.map(r => ({ type: 'risk', ...r })), ...read.assumptions.map(a => ({ type: 'note', text: `We’re assuming: ${a}` }))];
@@ -87,7 +89,7 @@ function putBack(key, a) { if (state.answer(key)) return toast('There’s a newe
 // what's there now, and so does anybody whose button is gone (`up`), or goes on at another one (`to`). Everybody else stays where they are, and
 // hears about it (`say`).
 function redraw(key, { begins, up, to, say } = {}) {
-  const inSheet = open?.key === key, inStep = isNew(key) && location.hash === LIST_STEP, nowhere = () => !document.activeElement || document.activeElement.matches('body, dialog, .toast *');
+  const inSheet = open?.key === key, inStep = isNew(key) && onListStep(), nowhere = () => !document.activeElement || document.activeElement.matches('body, dialog, .toast *');
   const top = begins || up || nowhere() || !!document.activeElement.closest('.draft-head');
   if (inSheet) open.s.draw(); else if (inStep || location.hash === `#/p/${key}/tasks`) dispatchEvent(new Event('redraw'));
   if (!inSheet && !inStep) return false;
@@ -100,7 +102,7 @@ function news(key) {
   if (document.hidden) return document.addEventListener('visibilitychange', () => news(key), { once: true });
   const step = isNew(key), p = step ? state.draft() : state.project(key), its = state.answer(key), ready = !!its?.text && its.end !== 'writing'; if (!p || !ready && !trouble.has(key)) return;          // it's gone, or another tab has used it already
   toast(ready ? `The draft for “${p.name}” is ready.` : `The draft for “${p.name}” didn’t work out.`, [ready ? 'Look at it' : 'See why', () => closeAll(() => {
-    const there = step ? LIST_STEP : `#/p/${key}/tasks`, then = () => { if (!step) openAdd(key, true); };
+    const there = step ? listStepOf(p) : `#/p/${key}/tasks`, then = () => { if (!step) openAdd(key, true); };
     if (location.hash === there) return then(); addEventListener('hashchange', () => setTimeout(then), { once: true }); location.hash = there; })]);
 }
 
@@ -197,19 +199,23 @@ const ownChat = (key, { about, how, write, off, open: isOpen }) => { const box =
 // What's in a box is saved with every letter (`write`) and stays there until it's used, so nothing that's done with it can lose anything. Its button
 // says what comes next: `then`, or a look at it first. An AI's answer always gets that, and so does a list that has lines in it which don't fit in.
 // `then.also`: the button takes what's in that box along, so an answer that's still waiting there isn't forgotten.
-function textBox(key, from, { label, hint, example, how, write, then }) {
+// `pieces`: a list with a box for each of its pieces, so nobody has to type the “#” lines. Together they're still one list.
+function textBox(key, from, { label, hint, example, how, write, then, pieces }) {
   const read = (which = from) => readBox(which, state.box(key, which), how), lookFirst = r => then?.also && read(then.also).tasks.length ? then.also : r.drafted || r.rest.length || r.unread.length ? from : '';
   const tap = () => { const which = lookFirst(read()); if (!which) then.go(); else if (!lookAt(key, which, how)) now(box).focus(); };
-  const box = h('textarea', { rows: then ? 8 : 5, value: state.box(key, from), spellcheck: 'true', 'data-key': from, placeholder: example, on: { input: e => { write({ [from]: e.target.value }); say(); } } });
+  const area = (value, input, props) => h('textarea', { value, spellcheck: 'true', on: { input: e => { write({ [from]: input(e.target.value) }); say(); } }, ...props });
+  const parts = pieces ? piecesOf(state.box(key, from)) : null, many = parts?.some(p => p.name); if (parts && !parts.length) parts.push({ name: '', text: '' });
+  const boxes = parts ? parts.map((p, i) => area(p.text, v => { p.text = v; return listOf(parts); }, { rows: many ? 3 : 8, ...(many && { class: 'fits' }), 'data-key': i ? `${from}-${i}` : from })) : [area(state.box(key, from), v => v, { rows: then ? 8 : 5, 'data-key': from, placeholder: example })], [box] = boxes;
   const said = h('p', { class: 'hint read-count', role: 'status', 'data-key': `said-${from}` }), next = button('', tap, { class: then ? 'main' : 'second', 'data-key': `use-${from}` });
   const now = el => (box.closest('dialog, main') || next.closest('dialog, main'))?.querySelector(`[data-key=${el.dataset.key}]`) || el;          // drawn again while somebody types: the box stays, and what's around it is new
   const say = () => {
-    const r = read(), n = r.tasks.length, none = r.tasks.filter(t => t.days === null).length, out = r.rest.length + r.unread.length;
+    const r = read(), n = r.tasks.length, none = r.tasks.filter(t => t.days === null).length, out = r.rest.length + r.unread.length, typed = parts ? parts.map(p => p.text).join('\n') : box.value;
     now(next).textContent = lookFirst(r) ? 'Look it over' : then.label;
     fill(now(said), n ? [count(n, 'task'), n > none ? ` read, ${count(n - none, 'length')}` : ' read', r.risks.length > 0 && `, ${count(r.risks.length, 'risk')}`, '.', none > 0 && n > none && ` ${none} without a length.`, out > 0 && ` ${count(out, 'other line')} left out.`, r.bare.length > 0 && ` ${nothingUnder(r.bare)}`]
-      : !box.value.trim() ? ' ' : !withoutRequest(box.value).trim() ? 'That’s the request. Paste it into an AI chat, and copy what the AI answers.' : from === 'answer' && nothingNew(key, r) ? 'No new tasks in it.' : 'No tasks in it yet.');
+      : !typed.trim() ? ' ' : !withoutRequest(typed).trim() ? 'That’s the request. Paste it into an AI chat, and copy what the AI answers.' : from === 'answer' && nothingNew(key, r) ? 'No new tasks in it.' : 'No tasks in it yet.');
   };
-  say(); return { field: [h('label', { class: 'field' }, h('span', { class: 'field-name' }, label), hint && h('span', { class: 'hint' }, hint), box), said], next, say };
+  const field = (name, el, more) => h('label', { class: 'field' }, h('span', { class: 'field-name' }, name), more && h('span', { class: 'hint' }, more), el);
+  say(); return { field: [many && hint && h('p', { class: 'hint gap' }, hint), boxes.map((el, i) => field(many ? parts[i].name || 'Everything else' : label, el, !many && hint)), said], next, say };
 }
 // About a list that has everything, an AI says just that, as something it assumes: “Assume | Nothing is missing.” (Or in another language, and then it's
 // the only line.) Anything else it wrote is still worth reading, so then its box isn't emptied.
@@ -279,22 +285,25 @@ const leave = key => { const { from } = onLook(key);
   return button('Throw it away', () => { const a = state.answer(key); trouble.delete(key); state.setAnswer(key, null); redraw(key); toast('The draft is gone.', ['Undo', () => putBack(key, a)]); }, { class: 'plain', 'data-key': 'throw-away' }); };
 
 // ---------- Where it's used ----------
-// The last step of a new project. d: what's been typed in so far. `keep` saves a change to it, and `make` makes the plan.
-export function listStep(d, how, { keep, make }) {
+// The step of a new project where its tasks go. d: what's been typed in so far. `keep` saves a change to it, `then` is what its button says and does, and
+// `goalAt` is the step that asks what done looks like. `walk`: for somebody who's being walked through it. Then there's a box for each piece, and the AI
+// comes after them.
+export function listStep(d, how, { keep, then, goalAt, walk }) {
   const key = d.id, at = stage(key), about = () => forAI(d, d.start, d.list);
   if (at === 'write') return writingView(writing.get(key));
   if (at === 'elsewhere') return elsewhereView(key);
   if (at === 'look') {
     const { tasks } = fromDraft(key, how), is = onLook(key).end === 'done' && tasks.length > 0 && planFor(cleanProject({ ...d, due: d.due || null, tasks }), state.now()), m = is && !is.goal && is.margin !== null ? is.margin : null;
     const late = is && is.margin !== null && is.margin < 0, ends = is && is.finishDate ? h('b', { class: late ? 'late' : null }, standing(is), m !== null && (late ? `, ${daysText(m)} late` : m >= DAY && `, ${count(Math.floor(m / DAY), 'day')} to spare`), '.') : '';
-    return [lookView(key, how, { ends }), h('div', { class: 'row-buttons' }, button('Make the plan', make, { class: 'main' }), leave(key))];
+    return [lookView(key, how, { ends }), h('div', { class: 'row-buttons' }, button(then.label, then.go, { class: 'main' }), leave(key))];
   }
   // Writing a long list out again would take the AI all the room it has. What's missing from it fits, so that's the way for one.
-  const tooLong = () => d.list.trim().length > MOST.typed, hint = h('p', { class: 'hint' }), say = () => fill(hint, tooLong() ? 'Your list is too long for the AI to write out again. Make the plan first. Then tap “Let AI draft it” on Tasks, and it adds what’s missing.'
-    : [d.list.trim() ? 'It keeps what you’ve typed and adds what’s missing.' : 'It writes a first list for you to look over.', !d.goal.trim() ? [' You haven’t said what done looks like, so it will have to guess. ', link('Say it now', '#/new/1')] : d.list.trim() ? ' You look it over before anything is added.' : '']); say();
+  const typed = () => piecesOf(d.list).some(p => p.text.trim()), tooLong = () => d.list.trim().length > MOST.typed, hint = h('p', { class: 'hint' }), say = () => fill(hint, tooLong() ? 'Your list is too long for the AI to write out again. Make the plan first. Then tap “Let AI draft it” on Tasks, and it adds what’s missing.'
+    : [typed() ? 'It keeps what you’ve typed and adds what’s missing.' : 'It writes a first list for you to look over.', !d.goal.trim() ? [' You haven’t said what done looks like, so it will have to guess. ', link('Say it now', goalAt)] : typed() ? ' You look it over before anything is added.' : '']); say();
   const ask = askBlock(key, { about, how, hint, may: () => !tooLong(), own: off => ownChat(key, { about, how, write: v => { keep(v); list.say(); }, off }) });
-  const list = textBox(key, 'list', { label: 'Or type it in, one task on each line', hint: HOW_TO_TYPE, example: EXAMPLE, how, write: v => { const was = tooLong(); keep(v); say(); if (tooLong() !== was) ask.draw(); }, then: { label: 'Make the plan', go: make, also: 'answer' } });
-  return [ask.el, list.field, h('div', { class: 'row-buttons' }, list.next)];
+  const list = textBox(key, 'list', { label: walk ? 'One task on each line' : 'Or type it in, one task on each line', hint: walk || HOW_TO_TYPE, example: EXAMPLE, pieces: !!walk, how, write: v => { const was = tooLong(); keep(v); say(); if (tooLong() !== was) ask.draw(); }, then: { ...then, also: 'answer' } });
+  const next = h('div', { class: 'row-buttons' }, list.next);
+  return walk ? [list.field, next, h('section', { class: 'stuck' }, h('h2', { class: 'small-title' }, 'Don’t know what goes in here?'), ask.el)] : [ask.el, list.field, next];
 }
 const HOW_TO_TYPE = 'Add how long it takes if you know, like “2 days.” Rows copied from a spreadsheet work, too, titles and all.', EXAMPLE = 'Write the guest list, half a day\nChoose a menu, 1 day\nSend the invitations, 2 days';
 
