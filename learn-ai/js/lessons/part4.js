@@ -150,7 +150,7 @@ export const PART4 = [
     id: 'papers', part: 4, title: 'Give it your papers',
     steps: [
       { title: 'Find the page first', say: ['The model has never read your papers. But a program can find the right page and lay it on the desk, and the model can answer from that. It’s called **retrieval-augmented generation**, or RAG.', 'Here are 11 notes about an apartment building. Choose a question. Then switch how the notes are searched.'],
-        do: { kind: 'lookup', questions: ['How do I get my money back when I leave?', 'My dog just had puppies. Is that OK?', 'When does the garbage go out?', 'My neighbor plays drums at midnight', 'What time does gate B12 open?'] } },
+        do: { kind: 'lookup', questions: ['How do I get my money back when I leave?', 'My dog just had puppies. Is that OK?', 'When does the garbage go out?', 'My neighbor plays drums at midnight', 'My friend is coming for a week. Where can she park?'] } },
       { title: 'It always brings something', say: ['A search never comes back with empty hands. It brings the closest note, even when the answer isn’t in any of them. Ask these two.'],
         do: { kind: 'lookup', only: 'meaning', wayOut: true, questions: ['Can I paint my walls?', 'Is there a swimming pool?'] } },
       { title: 'Do you even need the search?', say: ['If everything fits on the desk, you can skip the searching. Anthropic says so for anything under about 500 pages.'],
@@ -172,10 +172,11 @@ export const PART4 = [
     ],
     keep: 'First check what it found. Then check what it said.',
     tryit: { ask: 'Answer only from the file I’ve attached. Quote the lines you used, and give the page. Then name one question on this subject that the file doesn’t answer.', look: 'Open the file to that page. Are the lines there? And is it true that the file doesn’t answer the last question?' },
-    deeper: ['Searching by meaning uses the numbers from [[meaning]]. Each note gets its own numbers, and so does your question, and the closest note wins. It finds “deposit” when you ask about “money.” It’s weaker with exact things like a part number or a name, so many real systems search both ways.', 'Long papers are cut into passages first. A passage that says “It rises by 3% each year” is no use if the page before it said what “it” was. Good systems add a line to each passage about where it came from.', 'When the page that was found doesn’t hold the answer, larger models often answer wrongly instead of saying that they can’t tell. Tell yours that it’s allowed to.'],
+    deeper: ['Searching by meaning uses the numbers from [[meaning]]. Each note gets its own numbers, and so does your question, and the closest note wins. It finds “deposit” when you ask about “money.” A long question can blur it, as you saw with the friend who needs to park, and it can miss an exact thing like a part number. So many real systems search both ways.', 'Long papers are cut into passages first. A passage that says “It rises by 3% each year” is no use if the page before it said what “it” was. Good systems add a line to each passage about where it came from.', 'When the page that was found doesn’t hold the answer, larger models often answer wrongly instead of saying that they can’t tell. Tell yours that it’s allowed to.'],
     facts: [
       { claim: 'What RAG is.', from: 'a-glossary', quote: 'a technique that combines information retrieval with language model generation' },
       { claim: 'Under about 500 pages, skip the search.', from: 'contextual', quote: 'you can just include the entire knowledge base in the prompt that you give the model, with no need for RAG or similar methods' },
+      { claim: 'Searching by meaning can miss exact words.', from: 'contextual', quote: 'While embedding models excel at capturing semantic relationships, they can miss crucial exact matches.' },
       { claim: 'Five planted texts.', from: 'poisoned', quote: 'a 90% attack success rate when injecting five malicious texts for each target question into a knowledge database with millions of texts' },
       { claim: 'When the answer isn’t there.', from: 'sufficient', quote: 'often output incorrect answers instead of abstaining when the context is not' },
     ],

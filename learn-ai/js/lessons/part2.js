@@ -52,7 +52,7 @@ export const PART2 = [
       { ask: { q: 'You get a bland answer that could have been for anyone. What’s the likeliest reason?', options: [
         { text: 'Your request could have come from anyone', right: true, because: 'With nothing particular on the desk, the likeliest answer is an average one.' },
         { text: 'The AI isn’t good enough', because: 'Possibly. Try giving it the facts only you know before you decide that.' },
-        { text: 'You didn’t ask nicely', because: 'Manners are never wasted, but they carry no facts. Lesson 15 has what happened when researchers tested them.' } ] } },
+        { text: 'You didn’t ask nicely', because: 'Manners are never wasted, but they carry no facts. [[^magic-words]] has what happened when researchers tested them.' } ] } },
     ],
     keep: 'It works only from what’s on the desk. If a fact matters, put it there.',
     tryit: { ask: 'I want help with [something you really have to do this week].\n\nBefore you start, ask me up to five questions, one at a time, about anything you need to know.', look: 'Which question surprised you? That’s a fact you would have left out.' },
@@ -80,7 +80,7 @@ export const PART2 = [
   {
     id: 'done-looks-like', part: 2, title: 'Say what done looks like',
     steps: [
-      { title: 'One task, four additions', say: ['Naming the task isn’t the same as saying what a good answer looks like. Turn these on, one at a time.', 'Before you do, look at the word “annual.” Who told it that?'],
+      { title: 'One task, four additions', say: ['Naming the task isn’t the same as saying what a good answer looks like. Turn these on, one at a time.', 'Look at the word “annual,” though. Nobody told it that.'],
         do: { kind: 'build', base: 'Write an invitation to our block potluck on June 14.', answer: potluck, parts: [
           { id: 'who', label: 'Who it’s for', adds: 'It’s for neighbors who have never met.' },
           { id: 'must', label: 'What it has to have', adds: 'Say it starts at 5, at the end of Cedar Street, and to bring a dish.' },
@@ -192,7 +192,7 @@ export const PART2 = [
           { text: 'Making a sentence sound warmer', because: 'There’s no chain of steps in that. Show it a sentence you like.' } ] } },
       { ask: { q: 'You asked about a 40-page report and got a confident answer, with no quote and no page. What’s your best next message?', options: [
         { text: '“Show me the exact sentences you used. If there aren’t any, say so.”', right: true, because: 'Now you’ll have something to search for in the report.' },
-        { text: '“Are you sure?”', because: 'It may cave in even when it was right. In one study, an early model admitted to a mistake on 98% of the questions when it was challenged, whether or not it had made one.' },
+        { text: '“Are you sure?”', because: 'It may cave in even when it was right. In one 2023 study, an early model wrongly admitted to a mistake on 98% of questions when it was challenged.' },
         { text: '“Try harder, please.”', because: 'It will write you something new. You still can’t check it.' } ] } },
     ],
     keep: 'Let it say “I don’t know,” and ask for the exact lines before the answer.',
@@ -270,7 +270,7 @@ export const PART2 = [
           { text: 'Saying please', bin: 'no', because: 'It helped on some questions and hurt on others, and nobody could say beforehand which. Be polite if you like. It’s a good habit anyway.' },
           { text: '“You are a world-class physicist”', bin: 'no', because: 'It didn’t make answers to hard questions more accurate. It can change the voice.' },
           { text: 'Giving it a few good examples', bin: 'yes', because: 'Anthropic calls it one of the most reliable ways to steer a model.' },
-          { text: 'Telling it that “I don’t know” is allowed', bin: 'yes', because: 'That’s the last lesson but one. It leaves room for the truth.' },
+          { text: 'Telling it that “I don’t know” is allowed', bin: 'yes', because: 'You met that in [[way-out]]. It leaves room for the truth.' },
           { text: 'Adding a fact it couldn’t have known', bin: 'yes', because: 'It’s the most useful thing you can add.' } ],
           end: 'Information helps. Pressure doesn’t.' } },
       { title: 'What a costume is good for', say: ['Asking it to be someone changes how it talks. Look for a fact that’s in one of these and not in the others.'],
@@ -342,7 +342,7 @@ export const PART2 = [
       { q: 'What’s a template for?', options: [
         { text: 'Keeping what works, with blanks for what changes', right: true, because: 'The blanks also remind you of the facts it needs.' },
         { text: 'Making every note sound the same', because: 'It will, if you never fill in the small detail. That’s what that blank is for.' },
-        { text: 'Hiding that you used AI', because: 'That isn’t what it’s for. Lesson 22 takes up when to say so.' } ] },
+        { text: 'Hiding that you used AI', because: 'That isn’t what it’s for. [[^yours]] takes up when to say so.' } ] },
     ],
   },
 ];

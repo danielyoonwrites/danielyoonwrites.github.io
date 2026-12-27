@@ -187,7 +187,7 @@ export const PART1 = [
         do: { kind: 'sort', ask: 'Would a model know this from its training?', bins: [{ id: 'yes', label: 'Likely' }, { id: 'no', label: 'No' }], items: [
           { text: 'How to boil an egg', bin: 'yes', because: 'It has been written down thousands of times.' },
           { text: 'Who won a game last night', bin: 'no', because: 'That happened after its numbers were frozen. It would need to search.' },
-          { text: 'What you told it in another chat last week', bin: 'no', because: 'Its numbers didn’t change. Some apps save notes for it, which is a different thing. Lesson 24 has that.' },
+          { text: 'What you told it in another chat last week', bin: 'no', because: 'Its numbers didn’t change. Some apps save notes for it, which is a different thing. [[^size]] has that.' },
           { text: 'The plot of a famous old novel', bin: 'yes', because: 'Books like that, and everything written about them, are in the text it learned from.' },
           { text: 'Your landlord’s rules about pets', bin: 'no', because: 'That was never in its reading. You’d have to paste it in.' } ] } },
       { ask: { q: 'You correct a mistake in a chat, and it thanks you. Next week you ask the same thing in a new chat. What should you expect?', options: [
@@ -197,7 +197,7 @@ export const PART1 = [
     ],
     keep: 'Training is guess, check, nudge, over and over. Then the numbers are frozen.',
     tryit: { ask: 'What is your knowledge cutoff? Name three kinds of questions you’d be likely to get wrong because of it.', look: 'It can be unsure of its own date. The company’s page about the model is the place to check.' },
-    deeper: ['How wrong a guess was is measured by surprise, called the **loss**. If the network gave the right letter a good chance, it’s hardly surprised. The nudge moves every number a tiny bit in whichever direction would have made it less surprised.', 'Working out that direction for every number at once is called backpropagation. The network in this lesson does the real thing, in your browser.', 'Some of the towns it makes up exist. It doesn’t know which. It never kept the list, only what town names are like. Hold on to that thought for lesson 7.'],
+    deeper: ['How wrong a guess was is measured by surprise, called the **loss**. If the network gave the right letter a good chance, it’s hardly surprised. The nudge moves every number a tiny bit in whichever direction would have made it less surprised.', 'Working out that direction for every number at once is called backpropagation. The network in this lesson does the real thing, in your browser.', 'Some of the towns it makes up exist. It doesn’t know which. It never kept the list, only what town names are like. Hold on to that thought for [[makes-things-up]].'],
     facts: [
       { claim: 'First it’s trained on a huge pile of text that nobody marked up.', from: 'a-glossary', quote: 'Pretraining is the initial process of training language models on a large unlabeled corpus of text.' },
       { claim: 'GPT-3 had 175 billion numbers.', from: 'gpt3', quote: 'an autoregressive language model with 175 billion parameters' },
@@ -213,7 +213,7 @@ export const PART1 = [
       { q: 'What does “knowledge cutoff” mean?', options: [
         { text: 'The date its training text runs up to', right: true, because: 'Anything later has to be put in front of it, by you or by a search.' },
         { text: 'The day the app was updated', because: 'An app can be updated every week with the same model inside.' },
-        { text: 'The most it can read at once', because: 'That’s its context window, in lesson 24.' } ] },
+        { text: 'The most it can read at once', because: 'That’s its context window, in [[size]].' } ] },
     ],
   },
 
@@ -241,7 +241,7 @@ export const PART1 = [
           { text: 'Nothing, because ratings are only a record', because: 'The ratings are used to nudge its numbers, just like the next letter was in the last lesson.' } ] } },
       { ask: { q: 'Why does a chat assistant sound so willing and polite?', options: [
         { text: 'It was trained on which answers people preferred', right: true, because: 'Its manners come from that second round of training. They tell you nothing about whether the answer is right.' },
-        { text: 'It likes helping people', because: 'It writes like someone who does. Whether there’s anything behind that is a harder question, and lesson 9 takes it up.' },
+        { text: 'It likes helping people', because: 'It writes like someone who does. Whether there’s anything behind that is a harder question, and [[thinking]] takes it up.' },
         { text: 'Most of the internet is polite', because: 'If only. The politeness was added afterward.' } ] } },
     ],
     keep: 'People’s likes and dislikes turned it into a helper. That’s why it’s pleasant, and why it leans toward telling you what you’d like to hear.',
@@ -294,7 +294,7 @@ export const PART1 = [
         do: { kind: 'gamble' } },
       { title: 'It’s graded like that too', say: ['Most tests used on AI models give a point for a right answer and nothing for “I don’t know.” So the models that guess come out ahead, and guessing is what gets built.', 'In 2025, researchers at OpenAI and Georgia Tech argued that this is a main reason models still make things up.'],
         do: { kind: 'pick', ask: 'Going by that, what would help the most?', options: [
-          { text: 'Tests that take off points for confident wrong answers', right: true, because: 'That’s what the researchers suggest. You can do your own small version: tell it that “I don’t know” is a fine answer. That’s lesson 13.' },
+          { text: 'Tests that take off points for confident wrong answers', right: true, because: 'That’s what the researchers suggest. You can do your own small version: tell it that “I don’t know” is a fine answer. That’s [[way-out]].' },
           { text: 'Asking it to promise not to make things up', because: 'It can’t tell from the inside which sentences are made up, so the promise means little.' },
           { text: 'Making it sound less sure', because: 'Then true and false would both sound unsure, and you still couldn’t tell them apart.' } ] } },
       { ask: { q: 'An AI gives you a quotation with a name, a year and a page number. It reads perfectly. What does that tell you?', options: [

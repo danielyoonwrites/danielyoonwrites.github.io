@@ -1,6 +1,17 @@
 // The simple hands-on parts that many lessons share.
 import { h, fill, rich, button, shuffle, tell, copy, number } from '../dom.js?v=1';
 
+// A few lines of text, each its own paragraph.
+export const lines = (text) => [text].flat().flatMap((t) => t.split('\n').filter((x) => x.trim())).map((t) => h('p', null, rich(t)));
+
+// Something to look at before you decide: a notice, a letter, a few entries in a log.
+export function panel(show) {
+  if (!show) return null;
+  return h('div', { class: 'slip panel' }, h('span', { class: 'who' }, show.label),
+    show.lines && lines(show.lines),
+    show.pairs && h('dl', null, show.pairs.map(([note, entry]) => h('div', null, h('dt', null, note), h('dd', { class: entry ? null : 'blank' }, entry || h('span', { class: 'unseen' }, 'not filled in yet'))))));
+}
+
 const mark = (ok) => h('span', { class: `mark ${ok ? 'yes' : 'no'}` }, ok ? 'Yes' : 'Not quite');
 export const say = (ok, text) => h('p', { class: `because ${ok ? 'good' : 'bad'}`, tabindex: '-1' }, mark(ok), ' ', rich(text));
 
@@ -25,6 +36,8 @@ export function pick(spec, ctx = {}) {
     const row = h('li', null, b);
     return row;
   });
+  const shown = panel(spec.show);
+  if (shown) box.append(shown);
   if (spec.ask) box.append(h('p', { class: 'ask' }, rich(spec.ask)));
   box.append(h('ul', { class: 'choices' }, rows));
   return box;
@@ -53,7 +66,8 @@ export function sort(spec, ctx = {}) {
     fill(answer, h('div', { class: 'bins' }, bins));
     fill(box, spec.ask && h('p', { class: 'ask' }, rich(spec.ask)),
       h('p', { class: 'count' }, `${at + 1} of ${items.length}`),
-      h('p', { class: 'slip big', tabindex: '-1' }, rich(it.text)), answer);
+      h('div', { class: `slip big${it.quote ? ' claim' : ''}`, tabindex: '-1' }, h('p', null, rich(it.text)),
+        it.quote && h('blockquote', null, h('p', null, `“${it.quote}”`), h('cite', null, it.by))), answer);
   }
 
   function end() {
@@ -93,13 +107,13 @@ export function spot(spec, ctx = {}) {
     all.push({ t, act });
     return b;
   };
-  const text = h('div', { class: `slip text ${spec.look || ''}` }, (Array.isArray(spec.text[0]) ? spec.text : [spec.text]).map((line) => h('p', null, line.map(make))));
+  const text = h('div', { class: spec.look === 'answer' ? 'bubble it text' : 'slip text' }, spec.look === 'answer' && h('span', { class: 'who' }, 'AI'), (Array.isArray(spec.text[0]) ? spec.text : [spec.text]).map((line) => h('p', null, line.map(make))));
   const rest = button('Show me the rest', () => {
     all.filter((x) => x.t.hit && !found.has(x.t)).forEach((x) => x.act(true));
     fill(note, rich(spec.end || ''));
     rest.hidden = true;
   }, { class: 'quiet' });
-  return h('div', { class: 'spot' }, spec.ask && h('p', { class: 'ask' }, rich(spec.ask)), text, tally, note, rest);
+  return h('div', { class: 'spot' }, panel(spec.show), spec.ask && h('p', { class: 'ask' }, rich(spec.ask)), text, tally, note, rest);
 }
 
 // The same request written in different ways, with the answer each one gets.
@@ -111,14 +125,14 @@ export function compare(spec, ctx = {}) {
     const r = spec.rows[i];
     fill(tabs, spec.rows.map((x, k) => button(x.label, () => { show(k); tabs.children[k].focus(); }, { class: 'tab', 'aria-pressed': String(k === i) })));
     fill(body,
-      r.ask && h('div', { class: 'bubble you' }, h('span', { class: 'who' }, 'You'), h('p', null, rich(r.ask))),
-      h('div', { class: 'bubble it' }, h('span', { class: 'who' }, spec.who || 'AI'), [r.answer].flat().map((p) => h('p', null, rich(p)))),
+      r.ask && h('div', { class: 'bubble you' }, h('span', { class: 'who' }, 'You'), lines(r.ask)),
+      h('div', { class: 'bubble it' }, h('span', { class: 'who' }, spec.who || 'AI'), lines(r.answer)),
       r.note && h('p', { class: 'after' }, rich(r.note)));
     if (seen.size === spec.rows.length) ctx.done?.();
   };
   const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Versions' });
   const body = h('div', { class: 'body', 'aria-live': 'polite' });
-  box.append(tabs, body);
+  fill(box, panel(spec.show), tabs, body);
   show(0);
   return box;
 }
@@ -130,7 +144,7 @@ export function build(spec, ctx = {}) {
   const answer = h('div', { class: 'bubble it', 'aria-live': 'polite' });
   const draw = () => {
     fill(ask, h('span', { class: 'who' }, 'You'), h('p', null, rich(spec.base), spec.parts.filter((p) => on.has(p.id)).map((p) => [' ', h('mark', null, p.adds)])));
-    fill(answer, h('span', { class: 'who' }, spec.who || 'AI'), [spec.answer(on)].flat().map((p) => h('p', null, rich(p))));
+    fill(answer, h('span', { class: 'who' }, spec.who || 'AI'), lines(spec.answer(on)));
     if (on.size === spec.parts.length) ctx.done?.();
   };
   const chips = h('div', { class: 'chips' }, spec.parts.map((p) => {
@@ -197,8 +211,9 @@ export function trim(spec, ctx = {}) {
   return h('div', { class: 'trim' }, spec.ask && h('p', { class: 'ask' }, rich(spec.ask)), h('ul', { class: 'lines' }, rows), tally, note);
 }
 
-// Text to take away: a request to copy into a real AI chat.
-export function take(text, label = 'Copy this') {
-  const b = button(label, () => copy(text, b), { class: 'main' });
-  return h('div', { class: 'take' }, h('div', { class: 'slip prompt' }, text.split('\n').map((l) => h('p', null, l || '\u00a0'))), b);
+// Text to take away: a request to copy into a real AI chat. Words in [brackets] are for the person to fill in.
+export function take(spec, ctx = {}) {
+  const b = button(spec.label || 'Copy this', () => { copy(spec.text, b); ctx.done?.(); }, { class: 'main' });
+  const line = (l) => l.split(/(\[[^\]]+\])/).filter(Boolean).map((x) => (x.startsWith('[') ? h('span', { class: 'fill-in' }, x) : x));
+  return h('div', { class: 'take' }, h('div', { class: 'slip prompt' }, spec.text.split('\n').filter((l) => l.trim()).map((l) => h('p', null, line(l)))), b);
 }
