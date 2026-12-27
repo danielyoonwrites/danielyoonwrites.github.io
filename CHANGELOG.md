@@ -120,6 +120,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 203: the planner walks a beginner through a first project (Dan, December 26, 2026: "have an option in the beginning for beginner project managers, that they can click and it will help them walk through with guidance and explanation how to set up their project"): "Walk me through it" on the first screen; eleven steps with one question on each, the reason for it with its source, and one example that goes through all of them; then the project on one page, kept in its notes, and a plan; the short way stays; two new tips and one new term; a new picture of the first screen on the website; and these notes caught up with what had been merged; 404, 105, 296 and 1,051 checks.
 
+204: The Next Word (`learn-ai/`, a working name), a course for people who have never used AI (Dan, December 27, 2026: "Build an app that let's people without experience really grow deep in learning how to use AI and how to use it well / And understand what LLM actually is"): 36 short lessons in four parts, the last one on AI architecture; small machines that really work (one that guesses the next word from two books, a tiny network that learns on the phone); practice, six tools with a planner that draws a setup, and 60 words; every fact with its source's own words, 225 quotations from 100 pages; no live AI, no accounts, no server; a hidden page. Its own checks: 990 in a test browser at each size, all 7,200 ways to answer the planner, and every quotation against its page.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
@@ -223,6 +225,13 @@ Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so
 - What changed the way of working: Dan had to say twice that every step has to be checked before he sees it. That's now the first rule under "Working with Dan" in `CLAUDE.md`, and the check from pull request 180 reminds Claude of it.
 - Learned at the end: after pull request 200, Claude tried the steps with Hybrid and found "Write it down" missing on a started task, in Scrum, too. The saved checks covered that button only in the other two. `project-planner/tests/live.mjs` now goes through all four after a merge.
 - After pull request 201, Claude suggested a handoff, and Dan ran `/handoff`. Next: `/pickup project planner`, where Dan says what he found when he tried it on his phone.
+
+### The Next Word session (December 27, 2026)
+
+- One long session went from Dan's first message to a finished first version, pull request 204. The lessons rest only on public pages, papers and textbook chapters that were opened for this.
+- What changed the most: three helpers read it before Dan did. Two compared every claim with its source, and one argued against it. The lines they found that said more than their page did were reworded or cut, and a study whose percentages weren't possible with the number of tries it reported came out. "Your first chat" was added, and then moved up to lesson 2, because nearly every lesson ends with something to try in a chat.
+- Worth keeping for another app with facts in it: each claim sits beside the exact words of its source, and `learn-ai/tests/check-quotes.mjs` compares every one with the page again.
+- Not tried by anyone new to AI yet. The next step is Dan's own try on his phone (`learn-ai/PROGRESS.md`).
 
 ## The handoff notes as of October 28, 2026, before the cleanup
 

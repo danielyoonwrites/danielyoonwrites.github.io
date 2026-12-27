@@ -9,8 +9,8 @@ The app, once it's merged: https://danielyoonwrites.github.io/learn-ai. Read `SP
 - Not tested: a real phone, Safari, Firefox, a screen reader, and anyone who is new to AI. Whether it teaches what it means to is only a hope until somebody tries it.
 
 ## Waiting on Dan
-1. Merge the pull request.
-2. Do the first lesson on his phone, then "Your first chat." The steps are in the pull request, under "How to check it."
+1. Merge pull request 204 (https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/204, Conversation tab, Merge pull request, Confirm merge), and wait about 3 minutes.
+2. On his phone: open https://danielyoonwrites.github.io/learn-ai, tap "Rabbit," then "Start the first lesson," and go through it with "Next." Then "Your first chat," which comes next. Then "Tools" at the bottom, and "Plan a setup," with one real job in mind. Was there a screen where he didn't know what it meant, or what to do next?
 3. The name. "The Next Word" is only a working name.
 4. "How to promote well" was read as "how to prompt well." If he meant promoting something, that part is missing.
 
