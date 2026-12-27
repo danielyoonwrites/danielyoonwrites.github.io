@@ -220,7 +220,7 @@ export function trim(spec, ctx = {}) {
 // How to paste, for somebody who has never done it. A phone and a computer each get their own way.
 export const howToPaste = () => (matchMedia('(hover: hover) and (pointer: fine)').matches
   ? 'Now click in the box where you type in your chat, and press Ctrl and V together. On a Mac, it’s Command and V.'
-  : 'Now go to your chat. Touch and hold the box where you type, and tap Paste.');
+  : 'Now go to your chat. Touch and hold the box where you type, and tap Paste. If you don’t see Paste, tap the box once more.');
 
 // Text to take away: a request to copy into a real AI chat. Words in [brackets] are for the person to fill in.
 // `beside` is anything that belongs next to the copy button, like a link to the AI they use.
