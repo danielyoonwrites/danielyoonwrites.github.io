@@ -63,6 +63,9 @@ svg { display: block; }
 .row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
 
 /* ---- The frame: a row of tabs on a phone, a rail on a computer ---- */
+.skip { position: absolute; z-index: 9; left: 8px; top: 8px; }
+.skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+.in-lesson .skip { display: none; }
 .top { display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 4px var(--pad); background: var(--desk); color: var(--desk-ink); }
 .top a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
 .top .name { font-weight: 680; }

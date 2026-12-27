@@ -93,6 +93,7 @@ export function spot(spec, ctx = {}) {
     if (typeof t === 'string') return t;
     const b = phrase(t.t, () => act(false), { class: 'tap', 'aria-pressed': 'false' });
     const act = (shown) => {
+      const before = found.size;
       if (t.hit) {
         found.add(t);
         b.classList.add('hit', spec.mode === 'cover' ? 'cover' : 'ring');
@@ -102,7 +103,7 @@ export function spot(spec, ctx = {}) {
       tally.textContent = `${found.size} of ${hits} found`;
       if (found.size) rest.textContent = 'Show me the rest';
       if (!shown) fill(note, rich(t.note));
-      if (found.size === hits) { rest.hidden = true; ctx.done?.(); if (!shown) fill(note, rich(t.note), ' ', rich(spec.end || '')); }
+      if (found.size === hits) { rest.hidden = true; ctx.done?.(); if (!shown && before < hits) fill(note, rich(t.note), ' ', rich(spec.end || '')); }
     };
     all.push({ t, act });
     return b;

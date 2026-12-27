@@ -58,6 +58,8 @@ function toSpot(x) {
   return spot;
 }
 
+document.querySelector('.skip').addEventListener('click', () => screen.querySelector('h1')?.focus());
+
 function redraw(said) { show(); scrollTo(0, 0); screen.querySelector('h1')?.focus({ preventScroll: true }); if (said) tell(said); }
 
 // Two quick taps on one spot count as one. After a tap, another button often comes up in the same place,
