@@ -286,9 +286,9 @@ export const PRICES = { // dollars for a million pieces: what it reads, what it 
   small: { name: 'Smallest model', in: 0.10, out: 0.50 },
   large: { name: 'Largest model', in: 8, out: 40 },
 };
-export const PER_WORD = 1.5; // pieces for each English word, roughly
+const PER_WORD = 1.5; // pieces for each English word, roughly
 export const costOf = (p, times, read, write) => (times * PER_WORD * (read * p.in + write * p.out)) / 1e6;
-export const dollars = (d) => (d < 0.01 ? 'less than a cent' : d < 1 ? `${Math.round(d * 100)} ${Math.round(d * 100) === 1 ? 'cent' : 'cents'}` : d < 100 ? `$${d.toFixed(2)}` : `$${number(d)}`);
+export const dollars = (d) => (d < 0.01 ? 'less than a cent' : d < 0.995 ? `${Math.round(d * 100)} ${Math.round(d * 100) === 1 ? 'cent' : 'cents'}` : d < 100 ? `$${d.toFixed(2)}` : `$${number(d)}`);
 const STEPS = { times: [1, 2, 5, 10, 20, 50, 100, 200, 400, 500, 1000, 2000, 5000, 10000], read: [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000], write: [1, 5, 10, 50, 100, 200, 400, 1000, 2000, 5000] };
 const JOBS = [['Sort 500 emails', 500, 200, 5], ['Ask 50 questions about a lease', 50, 5000, 100], ['Draft 20 letters', 20, 200, 400], ['Sum up one long book', 1, 50000, 1000]];
 export function cost(spec, ctx = {}) {

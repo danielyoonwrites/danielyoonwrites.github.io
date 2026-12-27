@@ -10,7 +10,7 @@
 const PIECE = /[A-Za-z\u00C0-\u00FF]+(?:[\u2019'-][A-Za-z\u00C0-\u00FF]+)*|[,.;:!?\u2014]/g;
 const END = 0; // stands for "the paragraph ended here"
 
-export const isWord = (s) => /[A-Za-z\u00C0-\u00FF]/.test(s);
+const isWord = (s) => /[A-Za-z\u00C0-\u00FF]/.test(s);
 export const cut = (text) => String(text).replace(/'/g, '\u2019').match(PIECE) || [];
 
 export function readBooks(text) {

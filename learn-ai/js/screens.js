@@ -50,11 +50,11 @@ export function learn() {
       ? h('section', { class: 'hero' }, h1(`Next: ${next.title}`),
         h('p', null, `Lesson ${next.n} of ${LESSONS.length}${place > 1 ? `. You’re on ${place} of ${next.steps.length + 1}.` : ''}`),
         h('div', { class: 'row' }, link(lessonHref(next), place > 1 ? 'Go on' : 'Open the lesson', 'main')))
-      : h('section', { class: 'hero' }, h1('You’ve done all 34 lessons'),
+      : h('section', { class: 'hero' }, h1(`You’ve done all ${LESSONS.length} lessons`),
         h('p', null, 'Practice keeps them fresh. And when you have a job for an AI, the planner will help you set it up.'),
         h('div', { class: 'row' }, link('#/practice', 'Practice', 'main'), link('#/tools/plan', 'Plan a setup', 'second')));
   return { tab: 'learn', el: h('div', { class: 'home' }, top,
-    h('section', { class: 'text' }, h('h2', null, started ? 'All the lessons' : '34 short lessons, in four parts'),
+    h('section', { class: 'text' }, h('h2', null, started ? 'All the lessons' : `${LESSONS.length} short lessons, in four parts`),
       h('p', { class: 'soft' }, started ? `${done} of ${LESSONS.length} done. Open any of them, in any order.` : 'Go in order, or open the part you need.'), partRows(next))) };
 }
 
@@ -129,7 +129,7 @@ function ending(l) {
     more: h('div', { class: 'more' },
       words.length > 0 && h('p', { class: 'new-words' }, words.length > 1 ? 'New words: ' : 'New word: ', words.map((w, i) => [i ? ', ' : '', link(`#/words/${w.id}`, w.term)])),
       l.deeper?.length > 0 && fold('Go deeper', paras(l.deeper)),
-      fold('Where this comes from', h('p', { class: 'soft' }, `We opened and read each of these. Last looked at on ${READ_ON}.`),
+      fold('Where this comes from', h('p', { class: 'soft' }, `We opened each of these, and copied the words in quotation marks. Last looked at on ${READ_ON}.`),
         h('ul', { class: 'facts' }, l.facts.map((f) => h('li', null, h('p', null, rich(f.claim)), h('blockquote', null, `“${f.quote}”`), h('cite', null, cite(f.from))))),
         l.prices && h('p', null, 'The prices are from the pages of ', out(SOURCES['a-pricing'].url, 'Anthropic'), ', ', out(SOURCES['o-pricing'].url, 'OpenAI'), ' and ', out(SOURCES['g-pricing'].url, 'Google'), '.'))) };
 }
@@ -209,7 +209,7 @@ export function words(id) {
     }
     found.textContent = `${WORDS.length} words, in the order you’ll meet them`;
     const wanted = WORDS.find((w) => w.id === id);
-    fill(list, PARTS.map((p) => { const mine = WORDS.filter((w) => lesson(w.lesson).part === p.n); if (!mine.length) return null; return h('details', { class: 'fold', open: Boolean(wanted && lesson(wanted.lesson).part === p.n) }, h('summary', null, p.title, h('span', { class: 'n' }, mine.length)), h('dl', null, mine.map(entry))); }));
+    fill(list, PARTS.map((p) => { const mine = WORDS.filter((w) => lesson(w.lesson).part === p.n).sort((a, b) => lesson(a.lesson).n - lesson(b.lesson).n); if (!mine.length) return null; return h('details', { class: 'fold', open: Boolean(wanted && lesson(wanted.lesson).part === p.n) }, h('summary', null, p.title, h('span', { class: 'n' }, mine.length)), h('dl', null, mine.map(entry))); }));
   };
   show('');
   const input = h('input', { type: 'search', id: 'find-word', autocomplete: 'off', autocapitalize: 'off', oninput: () => show(input.value) });

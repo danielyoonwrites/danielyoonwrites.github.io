@@ -231,7 +231,19 @@ const app = {
     await tap(page, 'Erase what’s saved here'); await tap(page, 'Keep it');
     is('nothing is erased by accident', await page.evaluate(() => Object.keys(JSON.parse(localStorage['the-next-word-1']).done).length), 1);
     await tap(page, 'Erase what’s saved here'); await tap(page, 'Erase it all');
-    is('and then it is', await page.evaluate(() => Object.keys(JSON.parse(localStorage['the-next-word-1']).done).length), 0);
+    is('and then everything is', await page.evaluate(() => localStorage.length), 0);
+    return page;
+  },
+  async 'erasing on the very first visit'() { // it once said “Erased” and kept the lesson, until the page was loaded again
+    const page = await fresh();
+    await open(page);
+    is('looking around saves nothing', await page.evaluate(() => localStorage.length), 0);
+    await page.evaluate((n) => { location.hash = `#/lesson/next-word/${n}`; }, lesson('next-word').steps.length + 1); await page.waitForFunction(() => localStorage.length === 1);
+    await page.evaluate(() => { location.hash = '#/about'; });
+    await tap(page, 'Erase what’s saved here'); await tap(page, 'Erase it all');
+    is('nothing is kept', await page.evaluate(() => localStorage.length), 0);
+    await page.evaluate(() => { location.hash = '#/'; }); await page.waitForTimeout(100);
+    is('and the app starts over', await title(page), 'Learn what AI really is, and how to use it well');
     return page;
   },
   async 'a file that doesn’t load'() {
@@ -245,6 +257,29 @@ const app = {
     is('and trying again works', true);
     is('the only trouble was the one we made', page.errors.filter((e) => !/Failed to load|ERR_FAILED/.test(e)), []);
     page.errors.length = 0;
+    return page;
+  },
+  async 'a slow connection, and then none'() {
+    const page = await fresh();
+    let let_go; const hold = new Promise((f) => { let_go = f; });
+    await page.route('**/two-books.txt*', async (r) => { await hold; await r.continue(); });
+    await open(page);
+    await page.getByRole('button', { name: /^Queen, / }).click();
+    is('a word tapped too early is kept, and it says to wait', [(await page.locator('.sofar').innerText()).trim(), await page.locator('.guess-row').count(), /One moment/.test(await page.locator('.under').innerText())], ['The White Queen', 0, true]);
+    let_go(); await page.locator('.guess-row').first().waitFor();
+    is('then it goes on from there', await page.locator('.guess-row').count() > 0 && !/One moment/.test(await page.locator('.machine').innerText()));
+    const other = await fresh();
+    let block = true;
+    await other.route('**/two-books.txt*', (r) => (block ? r.abort() : r.continue()));
+    await open(other, '#/lesson/next-word/1');
+    is('the first list shows without the books', await other.locator('.guess-row').count() > 4);
+    await tap(other, 'Let it write');
+    is('and it says what’s wrong when they’re needed', /The two books didn’t load/.test(await other.locator('.under').innerText()));
+    block = false; await tap(other, 'Try again');
+    await other.waitForFunction(() => document.querySelector('.sofar').textContent.trim().split(' ').length > 6);
+    is('trying again goes on with what was asked for', true);
+    is('the only trouble was the one we made', other.errors.filter((e) => !/Failed to load|ERR_FAILED/.test(e)), []);
+    await other.context().close();
     return page;
   },
   async 'a browser that won’t save'() {

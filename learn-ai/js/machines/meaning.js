@@ -40,7 +40,7 @@ export function lean(set, word) {
 // ---- Looking things up in a pile of notes, two ways ----
 
 const SMALL = new Set('a an the of to and in for on is was with he as it by at his be has are have but were not this who they had which will their or its one been also we would two more if no can i my me you your her him she do does did how what when where why am from up out there than into any so that all may each other just get go goes comes come take takes'.split(' '));
-export const wordsIn = (s) => s.toLowerCase().replace(/[’']/g, '').match(/[a-z0-9]+/g) || [];
+const wordsIn = (s) => s.toLowerCase().replace(/[’']/g, '').match(/[a-z0-9]+/g) || [];
 export const matter = (s) => wordsIn(s).filter((w) => !SMALL.has(w));
 const same = (w) => w.replace(/s$/, '');
 

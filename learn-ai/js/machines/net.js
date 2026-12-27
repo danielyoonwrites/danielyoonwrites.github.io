@@ -6,7 +6,7 @@
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
 export const STOP = 0; // the end of a name (and the blank space before it starts)
-export const SIZE = 27;
+const SIZE = 27;
 export const letter = (i) => (i === STOP ? '' : LETTERS[i - 1]);
 export const number = (c) => LETTERS.indexOf(c) + 1;
 

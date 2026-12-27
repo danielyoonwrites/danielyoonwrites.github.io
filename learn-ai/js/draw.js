@@ -13,7 +13,7 @@ export function setup({ desk, shape, out, caption }) {
 // ---- Small maps of the six arrangements ----
 // A box is [name, left, top, width]. Everything is drawn in a 320-wide space.
 const HIGH = 36;
-export const MAPS = {
+const MAPS = {
   chain: { tall: 60, boxes: { a: ['Outline', 2, 12, 84], b: ['Check', 118, 12, 84, 'gate'], c: ['Write it', 234, 12, 84] }, lines: [['a', 'b'], ['b', 'c']] },
   route: { tall: 150, boxes: { a: ['Which kind?', 2, 57, 104], b: ['Refunds', 200, 6, 116], c: ['Broken items', 200, 57, 116], d: ['All the rest', 200, 108, 116] }, lines: [['a', 'b'], ['a', 'c'], ['a', 'd']] },
   side: { tall: 150, boxes: { a: ['Money', 104, 6, 92], b: ['Dates', 104, 57, 92], c: ['Ways out', 104, 108, 92], z: ['One report', 232, 57, 86], s: ['Contract', 2, 57, 74, 'paper'] }, lines: [['s', 'a'], ['s', 'b'], ['s', 'c'], ['a', 'z'], ['b', 'z'], ['c', 'z']] },

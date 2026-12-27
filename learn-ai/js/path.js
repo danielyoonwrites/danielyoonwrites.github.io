@@ -23,7 +23,7 @@ export function arrived(isLesson) {
 export const here = () => now.n;
 
 export function go(hash, how = {}) { near = Boolean(how.near); location.hash = hash; }
-export function goInstead(hash) { instead = true; location.replace(hash); }
+function goInstead(hash) { instead = true; location.replace(hash); }
 
 // Close a lesson: to the list it was opened from, or if it was opened by a link, to the list above it.
 export function leave(above) {

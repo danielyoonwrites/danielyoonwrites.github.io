@@ -27,7 +27,8 @@ export function machine(spec, ctx = {}) {
   let dial = spec.dial ?? 1;
   let asking = spec.why || false;   // when true, tapping a word shows its lines
   let one = spec.one || false;      // when true, it has read only the first book
-  let full = null, busy = false, opened = null;
+  let full = null, failed = false, busy = false, opened = null;
+  let later = null;                 // something tapped before the books had loaded
 
   const sofar = h('p', { class: 'sofar', 'aria-live': 'polite' });
   const list = h('ul', { class: 'guesses' });
@@ -46,11 +47,19 @@ export function machine(spec, ctx = {}) {
     fill(sofar, text, ' ', h('span', { class: 'gap', 'aria-hidden': 'true' }));
   }
 
-  const answer = () => (full ? M.guess(books(), words, back) : spec.first);
+  // Before the books are in, all it can show is the first list, for the words it starts with.
+  const answer = () => (full ? M.guess(books(), words, back) : words.length === start.length ? spec.first : null);
+  const withBooks = (act) => { if (full) act(); else { later = act; draw(); } };
 
   function draw() {
     sentence();
     const g = answer();
+    if (!g || later) {
+      fill(under, failed ? [h('p', { class: 'after' }, 'The two books didn’t load. Check your connection, then try again.'), button('Try again', () => { failed = false; draw(); fetchBooks(); }, { class: 'main' })]
+        : h('p', { class: 'count', role: 'status' }, 'Reading two books. One moment.'));
+      if (!g) fill(list);
+      return;
+    }
     const shaped = M.reshape(g.list, dial);
     const most = spec.rows || 6;
     fill(list, shaped.slice(0, most).map((x) => {
@@ -97,12 +106,13 @@ export function machine(spec, ctx = {}) {
       h('p', { class: 'count' }, `${number(from.length)} ${from.length === 1 ? 'time' : 'times'} in ${one ? 'the book' : 'the two books'}${from.length > 3 ? '. Three of them:' : ''}`),
       show.map((i) => { const l = M.line(full, i, answer().back); return h('blockquote', null, h('p', null, l.before, h('mark', null, l.match, h('b', null, l.word)), l.after), h('cite', null, `${l.chapter.book}, chapter ${l.chapter.roman}`)); }));
   }
-  function why(x) { opened = opened === x.word ? null : x.word; draw(); ctx.done?.(); }
+  function why(x) { withBooks(() => { opened = opened === x.word ? null : x.word; draw(); ctx.done?.(); }); }
 
   function put(word) { if (busy) return; words.push(word); draw(); ctx.done?.(); }
 
   async function write() {
     if (busy) return;
+    if (!full) { withBooks(write); return; }
     busy = true;
     const most = 22, min = words.length + 4;
     for (let i = 0; i < most; i++) {
@@ -128,8 +138,9 @@ export function machine(spec, ctx = {}) {
   } }, h('label', { for: 'start-with' }, 'Start with your own words'), h('div', { class: 'row' }, h('input', { type: 'text', id: 'start-with', autocomplete: 'off', placeholder: 'I wish' }), h('button', { type: 'submit', class: 'second' }, 'Use these')));
 
   const box = h('div', { class: 'machine' }, sofar, above, list, under, controls, typed);
-  if (spec.first) draw(); else fill(under, h('p', { class: 'count' }, 'Reading two books. One moment.'));
-  load.books().then((b) => { full = b; draw(); }).catch(() => { if (!spec.first) fill(under, h('p', { class: 'after' }, 'The books didn’t load. Check your connection, then open this screen again.')); });
+  const fetchBooks = () => load.books().then((b) => { full = b; const act = later; later = null; if (act) act(); else draw(); }, () => { failed = true; if (!answer() || later) draw(); });
+  draw();
+  fetchBooks();
   return box;
 }
 
