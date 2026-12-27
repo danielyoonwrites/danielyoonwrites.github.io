@@ -22,7 +22,8 @@ export const store = {
   doneCount: () => Object.keys(data.done).length,
   finish(id) { data.done[id] = today(); delete data.at[id]; save(); },
   place: (id) => data.at[id] || 0,
-  setPlace(id, step) { if (step) data.at[id] = step; else delete data.at[id]; save(); },
+  setPlace(id, step) { if (step) data.at[id] = step; else delete data.at[id]; data.last = id; save(); },
+  last: () => data.last,
   tried: (id) => Boolean(data.tried[id]),
   setTried(id, yes) { if (yes) data.tried[id] = today(); else delete data.tried[id]; save(); },
   // Things the person writes: their requests, their standing instructions, their plan.

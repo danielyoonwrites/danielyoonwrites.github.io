@@ -35,6 +35,14 @@ export const paras = (list, cls) => [list].flat().filter(Boolean).map((t) => h('
 
 export const button = (label, act, props = {}) => h('button', { type: 'button', ...props, onclick: act }, label);
 
+// A phrase you can press inside a sentence. A real button can't break across lines, so this is a span that acts like one.
+export function phrase(text, act, props = {}) {
+  const el = h('span', { role: 'button', tabindex: '0', ...props }, text);
+  el.addEventListener('click', act);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(e); } });
+  return el;
+}
+
 // Says something out loud to people using a screen reader, without moving anything on screen.
 let voice;
 export function tell(text) {

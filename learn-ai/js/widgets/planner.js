@@ -19,7 +19,7 @@ export function paths(spec, ctx = {}) {
     seen.add(at);
     const x = SIX[at];
     fill(box, h('div', { class: 'chips' }, SIX.map((y, i) => button(y.name, () => { at = i; draw(true); }, { class: 'chip', 'aria-pressed': String(i === at) }))),
-      h('div', { 'aria-live': 'polite' }, arrangement(x.id, x.alt), h('p', { class: 'after' }, x.what), h('p', { class: 'after' }, h('strong', null, 'For example: '), x.like), h('p', { class: 'after' }, h('strong', null, 'Use it when '), x.when)));
+      h('div', { class: 'stack', 'aria-live': 'polite' }, arrangement(x.id, x.alt), h('p', { class: 'after' }, x.what), h('p', { class: 'after' }, h('strong', null, 'For example: '), x.like), h('p', { class: 'after' }, h('strong', null, 'Use it when '), x.when)));
     if (focus) box.querySelectorAll('.chip')[at].focus({ preventScroll: true });
     if (seen.size >= 4) ctx.done?.();
   };
@@ -115,7 +115,7 @@ export function planner(spec, ctx = {}) {
     if (q.type === 'text') {
       const input = h('textarea', { rows: 2, 'aria-labelledby': 'plan-q', placeholder: q.hint, oninput: () => { a.job = input.value; keep(); } });
       input.value = a.job || '';
-      fill(box, head, input, h('div', { class: 'row' }, button('Next', () => move(at + 1), { class: 'main' })));
+      fill(box, head, input, h('div', { class: 'row' }, button('Next question', () => move(at + 1), { class: 'main' })));
     } else if (q.type === 'many') {
       const on = new Set(a[q.id] || []);
       fill(box, head, h('ul', { class: 'choices' }, q.options.map(([v, t]) => { const b = button(t, () => { on.has(v) ? on.delete(v) : on.add(v); a[q.id] = [...on]; keep(); b.setAttribute('aria-pressed', String(on.has(v))); }, { class: 'slip choice', 'aria-pressed': String(on.has(v)) }); return h('li', null, b); })),

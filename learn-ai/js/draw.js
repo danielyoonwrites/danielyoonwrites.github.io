@@ -39,3 +39,16 @@ export function arrangement(id, words) {
     m.lines.filter((l) => l[3]).map((l) => { const a = mid(l[0]), b = mid(l[1]); const up = l[2] === 'over'; return s('text', { class: 'small', 'text-anchor': 'middle', x: (a.cx + b.cx) / 2, y: up ? a.y - 23 : a.y + HIGH + 34 }, l[3]); }),
     Object.values(m.boxes).map(([t, x, y, w, kind]) => s('g', { class: `node ${kind || ''}` }, s('rect', { x, y, width: w, height: HIGH, rx: 4 }), s('text', { x: x + w / 2, y: y + HIGH / 2 + 5, 'text-anchor': 'middle' }, t)))));
 }
+
+// ---- Small icons, drawn with one line ----
+const ICONS = {
+  close: ['M6 6l12 12M18 6L6 18'],
+  back: ['M15 5l-7 7 7 7'],
+  check: ['M5 13l4.5 4.5L19 7'],
+  learn: ['M4 20l1.1-4.5L16.3 4.3a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.5 18.9z', 'M14.2 6.4l3.4 3.4'],
+  practice: ['M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z', 'M8 4h11a2 2 0 0 1 2 2v11'],
+  tools: ['M3 8h9M18 8h3M3 16h3M12 16h9', 'M15 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'M9 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+  words: ['M3 19L8.5 5 14 19M5 14.5h7', 'M20.5 12v7M20.5 15.5a3 3.4 0 1 1-6 0 3 3.4 0 0 1 6 0z'],
+  about: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'M12 11v5.5M12 7.6v.1'],
+};
+export const icon = (name) => s('svg', { class: `icon icon-${name}`, viewBox: '0 0 24 24', 'aria-hidden': 'true' }, ICONS[name].map((d) => s('path', { d })));

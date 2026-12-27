@@ -88,7 +88,8 @@ export function train(spec, ctx = {}) {
     const say = () => { count.textContent = `${number(done)} rounds`; };
 
     function round() {
-      if (!running || !box.isConnected) { running = false; return; }
+      if (!running) return;
+      if (!box.isConnected) { stop(); return; }
       const until = performance.now() + 14;
       while (performance.now() < until && done < 4000) {
         practice(net, quiz, { batch: 32, rate: 0.01 * Math.max(0.12, 1 - done / 4500) });

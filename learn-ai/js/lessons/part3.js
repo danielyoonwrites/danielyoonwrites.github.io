@@ -220,7 +220,7 @@ export const PART3 = [
           { text: '“Give me the formula.”', because: 'That’s fine if you’ll only need it once. If you want to learn it, you just skipped the learning.' },
           { text: '“Explain every spreadsheet formula to me.”', because: 'You’d be reading instead of trying.' } ] } },
       { title: 'Choose what you’re keeping', say: ['You don’t have to hold on to every skill. Just choose on purpose. Which of these do you want to be able to do by yourself, ten years from now?'],
-        do: { kind: 'keepers', items: ['Write to the people I love', 'Find my way without a map', 'Work out a tip in my head', 'Cook without a recipe', 'Think through a hard choice', 'Read a long book', 'Speak a second language', 'Remember names', 'Write the first sentence', 'Fix things around the house'] } },
+        do: { kind: 'keepers', items: ['Write a love letter', 'Read a map', 'Cook dinner', 'Do math in my head', 'Remember names', 'Fix things', 'Read a long book', 'Tell a story', 'Make a hard choice', 'Say I’m sorry'] } },
       { ask: { q: 'You want to become a better writer. Which habit helps the most?', options: [
         { text: 'Write it yourself, then ask where a reader would get lost', right: true, because: 'You do the writing. It does the reading.' },
         { text: 'Have it write, then study what it did', because: 'You’d learn to recognize its writing. That’s a different skill.' },

@@ -12,12 +12,12 @@ const it = (t, live) => h('div', { class: 'bubble it', 'aria-live': live ? 'poli
 // ---- Lesson 23: which part does each question need? ----
 const PARTS = [['say', 'Instructions'], ['files', 'Your files'], ['web', 'Web search'], ['memory', 'Memory'], ['hands', 'Hands']];
 const ASKS = [
-  { q: 'What’s the capital of France?', yes: 'Paris. It learned that in training, so it needs no parts at all.' },
-  { q: 'Does my lease let me have a cat?', part: 'files', no: 'That depends on your lease, and I can’t see it.', yes: 'Yes, one cat. Tell the office first. That’s on page 2.' },
-  { q: 'Is the library open right now?', part: 'web', no: 'I can’t check today’s hours.', yes: 'Yes, until 6, going by the library’s own page.' },
-  { q: 'What did I decide about the car last week?', part: 'memory', no: 'This is a new chat, so I don’t know.', yes: 'To wait until spring. It’s in the notes saved from last week.' },
-  { q: 'Put dinner with Rosa on my calendar.', part: 'hands', no: 'I can’t reach your calendar. I can only write.', yes: 'It writes the order, and your calendar app adds it.' },
-  { q: 'Always answer me in Korean.', part: 'say', no: 'I will in this chat. In the next one, you’d have to say it again.', yes: 'It’s laid down first in every new chat, before you type.' },
+  { q: 'What’s the capital of France?', yes: 'Paris. It learned that in training.' },
+  { q: 'Does my lease let me have a cat?', part: 'files', no: 'I can’t see your lease.', yes: 'Yes, one cat. It’s on page 2.' },
+  { q: 'Is the library open right now?', part: 'web', no: 'I can’t check today’s hours.', yes: 'Yes, until 6, by the library’s page.' },
+  { q: 'What did I decide about the car?', part: 'memory', no: 'This is a new chat. I don’t know.', yes: 'To wait. It’s in last week’s notes.' },
+  { q: 'Put dinner with Rosa on my calendar.', part: 'hands', no: 'I can only write. I can’t reach it.', yes: 'Done. Your calendar app added it.' },
+  { q: 'Always answer me in Korean.', part: 'say', no: 'I will, but only in this chat.', yes: 'I will, in every chat from now on.' },
 ];
 export function parts(spec, ctx = {}) {
   const on = new Set();
@@ -93,8 +93,8 @@ export function lookup(spec, ctx = {}) {
       fill(box,
         h('div', { class: 'chips' }, spec.questions.map((x) => button(x, () => { q = x; draw(); note(); }, { class: 'chip', 'aria-pressed': String(x === q) }))),
         !spec.only && switcher('Search by', [['the same words', 'words'], ['the meaning', 'meaning']], way, (v) => { way = v; draw(); note(); }),
-        spec.wayOut && switcher('It’s been told', [['nothing more', false], ['“If it isn’t there, say so”', true]], honest, (v) => { honest = v; draw(); note(); }),
-        q && h('div', { 'aria-live': 'polite' },
+        spec.wayOut && switcher('It’s been told', [['nothing', false], ['“Say if it isn’t there”', true]], honest, (v) => { honest = v; draw(); note(); }),
+        q && h('div', { class: 'stack', 'aria-live': 'polite' },
           h('div', { class: 'slip panel' }, h('span', { class: 'who' }, found === null ? 'What it found' : `What it found: note ${found + 1} of ${NOTES.length}`), h('p', null, found === null ? 'Nothing' : marked(NOTES[found]))),
           it(text), h('p', { class: 'after' }, h('span', { class: `mark ${verdict[0]}` }, verdict[1]))),
         h('details', { class: 'all-notes' }, h('summary', null, `See all ${NOTES.length} notes`), h('ol', null, NOTES.map((n) => h('li', null, n)))));
@@ -213,7 +213,7 @@ export function handoff(spec, ctx = {}) {
   const draw = (focus) => {
     if (!sent) {
       fill(box, h('p', { class: 'count', 'aria-live': 'polite' }, `${on.size} of 4 on the note`),
-        h('ul', { class: 'choices' }, FACTS.map((f) => h('li', null, button(f.t, () => { if (on.has(f)) on.delete(f); else if (on.size < 4) on.add(f); else { tell('The note is full. Take one off first.'); full.hidden = false; return; } draw(); }, { class: 'slip choice', 'aria-pressed': String(on.has(f)) })))),
+        h('ul', { class: 'choices many' }, FACTS.map((f) => h('li', null, button(f.t, () => { if (on.has(f)) on.delete(f); else if (on.size < 4) on.add(f); else { tell('The note is full. Take one off first.'); full.hidden = false; return; } draw(); }, { class: 'slip choice', 'aria-pressed': String(on.has(f)) })))),
         full, on.size === 4 && button('Hand it over', () => { sent = true; draw(true); ctx.done?.(); }, { class: 'main' }));
       full.hidden = true;
       return;
@@ -263,7 +263,7 @@ export function testpick(spec, ctx = {}) {
   const draw = (focus) => {
     if (!ran) {
       fill(box, h('p', { class: 'count', 'aria-live': 'polite' }, `${on.size} of 5 chosen`),
-        h('ul', { class: 'choices' }, TRIALS.map((t) => h('li', null, button(t.q, () => { if (on.has(t)) on.delete(t); else if (on.size < 5) on.add(t); else { full.hidden = false; tell(full.textContent); return; } draw(); }, { class: 'slip choice', 'aria-pressed': String(on.has(t)) })))),
+        h('ul', { class: 'choices many' }, TRIALS.map((t) => h('li', null, button(t.q, () => { if (on.has(t)) on.delete(t); else if (on.size < 5) on.add(t); else { full.hidden = false; tell(full.textContent); return; } draw(); }, { class: 'slip choice', 'aria-pressed': String(on.has(t)) })))),
         full, on.size === 5 && button('Run the test', () => { ran = true; draw(true); ctx.done?.(); }, { class: 'main' }));
       full.hidden = true;
       return;
@@ -294,8 +294,8 @@ const JOBS = [['Sort 500 emails', 500, 200, 5], ['Ask 50 questions about a lease
 export function cost(spec, ctx = {}) {
   let v = { times: 500, read: 200, write: 5 };
   const box = h('div', { class: 'cost' });
-  const out = h('div', { class: 'two', 'aria-live': 'polite' });
-  const show = () => fill(out, Object.values(PRICES).map((p) => h('div', { class: 'student' }, h('h3', null, p.name), h('p', { class: 'huge small' }, dollars(costOf(p, v.times, v.read, v.write))), h('p', { class: 'count' }, 'a month'))));
+  const out = h('div', { class: 'bill', 'aria-live': 'polite' });
+  const show = () => fill(out, Object.values(PRICES).map((p) => h('div', null, h('h3', null, p.name), h('p', { class: 'huge small' }, dollars(costOf(p, v.times, v.read, v.write))), h('p', { class: 'count' }, 'a month'))));
   const slider = (key, label) => {
     const list = STEPS[key];
     const o = h('output', null, number(v[key]));

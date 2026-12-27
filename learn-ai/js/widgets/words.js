@@ -31,6 +31,7 @@ export function machine(spec, ctx = {}) {
 
   const sofar = h('p', { class: 'sofar', 'aria-live': 'polite' });
   const list = h('ul', { class: 'guesses' });
+  const above = h('div', { class: 'above' }); // the dial goes here, right over the words it changes
   const under = h('div', { class: 'under' });
   const controls = h('div', { class: 'controls' });
   const books = () => (one ? M.onlyFirst(full) : full);
@@ -65,6 +66,7 @@ export function machine(spec, ctx = {}) {
       more > 0 && h('p', { class: 'count' }, `and ${number(more)} more ${more === 1 ? 'word' : 'words'} it has seen here`),
       g.list.length > 0 && g.back < Math.min(back, words.length) && h('p', { class: 'after' }, `It has never seen those ${back === 3 ? 'three' : 'two'} words together, so it looked back at fewer.`));
     if (!tools.size) return;
+    if (tools.has('dial') && !above.firstChild) above.append(turn());
     fill(controls,
       tools.has('write') && h('div', { class: 'row' },
         button('Let it write', () => write(), { class: 'main' }),
@@ -72,8 +74,7 @@ export function machine(spec, ctx = {}) {
       !tools.has('write') && words.length > start.length && button('Start over', () => { words = [...start]; opened = null; draw(); }, { class: 'second' }),
       tools.has('why') && switcher('Tap a word to', [['add it', false], ['see why', true]], asking, (v) => { asking = v; opened = null; draw(); }),
       tools.has('books') && switcher('It has read', [['the first book', true], ['both books', false]], one, (v) => { one = v; opened = null; draw(); ctx.done?.(); }),
-      tools.has('back') && switcher('It looks back', [['1 word', 1], ['2 words', 2], ['3 words', 3]], back, (v) => { back = v; draw(); }),
-      tools.has('dial') && turn());
+      tools.has('back') && switcher('It looks back', [['1 word', 1], ['2 words', 2], ['3 words', 3]], back, (v) => { back = v; draw(); }));
   }
 
   function turn() {
@@ -111,7 +112,7 @@ export function machine(spec, ctx = {}) {
       words.push(next.word);
       draw();
       if (!calm()) await wait(170);
-      if (!box.isConnected) return;
+      if (!box.isConnected) { busy = false; return; }
       if (/[.!?]/.test(next.word) && words.length > min) break;
     }
     busy = false;
@@ -126,7 +127,7 @@ export function machine(spec, ctx = {}) {
     start.length = 0; start.push(...w.slice(-12)); words = [...start]; opened = null; draw();
   } }, h('label', { for: 'start-with' }, 'Start with your own words'), h('div', { class: 'row' }, h('input', { type: 'text', id: 'start-with', autocomplete: 'off', placeholder: 'I wish' }), h('button', { type: 'submit', class: 'second' }, 'Use these')));
 
-  const box = h('div', { class: 'machine' }, sofar, list, under, controls, typed);
+  const box = h('div', { class: 'machine' }, sofar, above, list, under, controls, typed);
   if (spec.first) draw(); else fill(under, h('p', { class: 'count' }, 'Reading two books. One moment.'));
   load.books().then((b) => { full = b; draw(); }).catch(() => { if (!spec.first) fill(under, h('p', { class: 'after' }, 'The books didn’t load. Check your connection, then open this screen again.')); });
   return box;

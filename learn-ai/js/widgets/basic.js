@@ -1,5 +1,5 @@
 // The simple hands-on parts that many lessons share.
-import { h, fill, rich, button, shuffle, tell, copy, number } from '../dom.js?v=1';
+import { h, fill, rich, button, phrase, shuffle, tell, copy, number } from '../dom.js?v=1';
 
 // A few lines of text, each its own paragraph.
 export const lines = (text) => [text].flat().flatMap((t) => t.split('\n').filter((x) => x.trim())).map((t) => h('p', null, rich(t)));
@@ -86,12 +86,12 @@ export function spot(spec, ctx = {}) {
   const hits = spec.text.flat().filter((t) => t.hit).length;
   const found = new Set();
   const note = h('p', { class: 'after', 'aria-live': 'polite' }, rich(spec.start || `Find ${hits}.`));
-  const tally = h('p', { class: 'count' }, `0 of ${hits} found`);
+  const tally = h('p', { class: 'count', hidden: hits === 1 }, `0 of ${hits} found`);
   const all = [];
 
   const make = (t, i) => {
     if (typeof t === 'string') return t;
-    const b = h('button', { type: 'button', class: 'tap', 'aria-pressed': 'false' }, t.t);
+    const b = phrase(t.t, () => act(false), { class: 'tap', 'aria-pressed': 'false' });
     const act = (shown) => {
       if (t.hit) {
         found.add(t);
@@ -100,15 +100,15 @@ export function spot(spec, ctx = {}) {
         if (spec.mode === 'cover') { b.textContent = t.to || '[removed]'; }
       } else b.classList.add('miss');
       tally.textContent = `${found.size} of ${hits} found`;
+      if (found.size) rest.textContent = 'Show me the rest';
       if (!shown) fill(note, rich(t.note));
       if (found.size === hits) { rest.hidden = true; ctx.done?.(); if (!shown) fill(note, rich(t.note), ' ', rich(spec.end || '')); }
     };
-    b.addEventListener('click', () => act(false));
     all.push({ t, act });
     return b;
   };
   const text = h('div', { class: spec.look === 'answer' ? 'bubble it text' : 'slip text' }, spec.look === 'answer' && h('span', { class: 'who' }, 'AI'), (Array.isArray(spec.text[0]) ? spec.text : [spec.text]).map((line) => h('p', null, line.map(make))));
-  const rest = button('Show me the rest', () => {
+  const rest = button('Show me', () => {
     all.filter((x) => x.t.hit && !found.has(x.t)).forEach((x) => x.act(true));
     fill(note, rich(spec.end || ''));
     rest.hidden = true;
@@ -178,7 +178,9 @@ export function guess(spec, ctx = {}) {
 // A few numbers side by side. The label and the number are always written out.
 export function bars(spec) {
   const top = spec.max || Math.max(...spec.rows.map((r) => r.value));
-  return h('div', { class: 'bars' }, spec.ask && h('p', { class: 'ask' }, rich(spec.ask)),
+  // On a phone, a long label and its number don't fit on one line. Then every row puts the number underneath.
+  const long = spec.rows.some((r) => r.label.length + String(r.shown ?? r.value).length > 32);
+  return h('div', { class: `bars${long ? ' long' : ''}` }, spec.ask && h('p', { class: 'ask' }, rich(spec.ask)),
     h('ul', null, spec.rows.map((r) => h('li', { class: r.tone || null },
       h('span', { class: 'label' }, rich(r.label)), h('span', { class: 'value' }, r.shown ?? number(r.value)),
       h('span', { class: 'bar' }, h('i', { style: { width: `${Math.max(0.6, (r.value / top) * 100)}%` } }))))),
