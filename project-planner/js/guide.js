@@ -7,7 +7,7 @@ import { h, button, link, icon, rich, day, count, toast, copyText, goInstead, be
 import { openLesson } from './learn.js?v=10';
 import { wayList, result, nextQuestion } from './ways.js?v=10';
 import { listStep, stage } from './draft.js?v=10';
-import { piecesOf, listOf, pageOf, pageText, isMe, GIVES } from './charter.js?v=10';
+import { piecesOf, listOf, pageOf, pageText, guideNotes, isMe, GIVES } from './charter.js?v=10';
 import { GUIDE, soFar, notThisStep, startOverButton, whenFields, whenDone, howOf, madeOf, makePlan } from './home.js?v=10';
 import * as state from './state.js?v=10';
 
@@ -100,5 +100,5 @@ export function guideScreen(step) {
     h('section', { class: 'one-page' }, h('h2', {}, d.name.trim()), h('ul', { class: 'lines' }, said.map(([name, v, at]) => h('li', {}, button([h('span', {}, h('small', {}, name), Array.isArray(v) ? v.map(x => h('span', { class: 'said' }, x)) : h('span', { class: 'said' }, v)), icon('next', 20)], () => change(at), { class: 'line', 'data-key': `page-${at}-${name}` }))))),
     empty.length > 0 && h('p', { class: 'hint left-empty' }, 'Left empty: ', empty.map(([name, , at], i) => [i > 0 && ', ', button(name.toLowerCase(), () => change(at), { class: 'plain', 'data-key': `page-${at}-${name}` })]), '.'),
     h('div', { class: 'row-buttons' }, button('Make the plan', () => { if (tasks.length) makePlan(d); else { change(9); toast('Type at least one task.'); } }, { class: 'main', 'data-key': 'make' }), button('Copy the page', async () => toast(await copyText(pageText(d, tasks)) ? 'Copied. Paste it into a message.' : 'It wouldn’t copy.'), { class: 'second', 'data-key': 'copy-page' })),
-    h('p', { class: 'hint gap' }, 'The plan works out the dates, and then asks what has to wait for what. This page goes into its notes.'));
+    h('p', { class: 'hint gap' }, 'The plan works out the dates, and then asks what has to wait for what.', guideNotes(d, tasks).some(n => n.type === 'decision') && ' This page goes into its notes.'));
 }

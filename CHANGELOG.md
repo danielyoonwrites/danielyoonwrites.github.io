@@ -118,7 +118,7 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 202: the planner's first screen names both buttons that send something to the AI (it had named only the draft since pull request 199), and "What's sent?" is in one place; its handoff notes, and two scripts: every check at once, and a walk through the live app; 390, 105 and 925 checks.
 
-203: the planner walks a beginner through a first project (Dan, December 26, 2026: "have an option in the beginning for beginner project managers, that they can click and it will help them walk through with guidance and explanation how to set up their project"): "Walk me through it" on the first screen; eleven steps with one question on each, the reason for it with its source, and one example that goes through all of them; then the project on one page, kept in its notes, and a plan; the short way stays; two new tips and one new term; a new picture of the first screen on the website; and these notes caught up with what had been merged; 404, 105, 296 and 1,049 checks.
+203: the planner walks a beginner through a first project (Dan, December 26, 2026: "have an option in the beginning for beginner project managers, that they can click and it will help them walk through with guidance and explanation how to set up their project"): "Walk me through it" on the first screen; eleven steps with one question on each, the reason for it with its source, and one example that goes through all of them; then the project on one page, kept in its notes, and a plan; the short way stays; two new tips and one new term; a new picture of the first screen on the website; and these notes caught up with what had been merged; 404, 105, 296 and 1,051 checks.
 
 ## Session summaries
 

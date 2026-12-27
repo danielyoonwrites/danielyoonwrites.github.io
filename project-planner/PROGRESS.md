@@ -16,7 +16,7 @@ Everything below is live, except pull request 203 until Dan merges it. Nothing i
 - **The limits now**, a day: a visitor 2 drafts and 3 checks, all visitors together 20 and 20, Dan 10 and 20 with his passcode. Everything together stops at $60 a month.
 
 Checked December 26, 2026, with pull request 203:
-- All saved checks pass: 317 on the dates, 404 on reading and saving, 105 on the server, 296 on the trainer (200 quotations compared with their sources), and 1,049 in a test browser at 320, 360 and 1280 pixels.
+- All saved checks pass: 317 on the dates, 404 on reading and saving, 105 on the server, 296 on the trainer (200 quotations compared with their sources), and 1,051 in a test browser at 320, 360 and 1280 pixels.
 - In the test browser, the walk was tried with every question answered and with only the two that are needed, ending in each of the four ways of working, left and picked up again, switched to the short way and back, and with an AI draft (a made-up answer, not the real AI).
 
 Not checked:

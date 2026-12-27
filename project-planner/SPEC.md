@@ -41,7 +41,7 @@ For somebody who has never set up a project. It's on the first screen, on a yell
 - **The tasks** have a box for each piece. Under it is the AI's draft, for somebody who doesn't know what goes in there. It gets the pieces and what's typed under them, and nothing else that was said along the way.
 - **What could go wrong** is asked as if the project had already failed. Each answer can have a plan, "If it happens, then I'll…"
 - **On the last page,** a tap on a line leads to its step, and "Back to the page" leads back. "Copy the page" is for sending it to whoever has the final say.
-- **Then it's a plan like any other.** The page is in its Notes as a decision, by whoever has the final say. What could go wrong is there as risks, with a chance and an impact of 2 out of 3 until somebody changes them.
+- **Then it's a plan like any other.** The page is in its Notes as a decision, by whoever has the final say, if there's more on it than what the plan shows anyway (why, what's not part of it, who, or what gives first). What could go wrong is there as risks, with a chance and an impact of 2 out of 3 until somebody changes them.
 - It can be left at any step, and the first screen leads back to that step. Switching between the short way and this one keeps every word.
 
 ## Choosing a way of working
