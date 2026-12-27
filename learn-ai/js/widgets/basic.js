@@ -72,7 +72,7 @@ export function sort(spec, ctx = {}) {
 
   function end() {
     ctx.done?.();
-    fill(box, h('div', { class: 'sorted', tabindex: '-1' }, spec.bins.map((b) => h('div', null, h('h3', null, b.label),
+    fill(box, h('div', { class: 'sorted', tabindex: '-1' }, spec.bins.map((b) => h('div', null, h('h2', { class: 'head' }, b.label),
       h('ul', null, items.filter((i) => [i.bin].flat()[0] === b.id).map((i) => h('li', null, rich(i.text))))))),
     spec.end && h('p', { class: 'after' }, rich(spec.end)),
     button('Do it again', () => { at = 0; chosen.length = 0; one(); }, { class: 'quiet' }));

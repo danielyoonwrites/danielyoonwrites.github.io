@@ -51,7 +51,7 @@ export const PART2 = [
           start: 'There are five. Tap them.', end: 'A close friend would have understood all five. The model has only the words.' } },
       { ask: { q: 'You get a bland answer that could have been for anyone. What’s the likeliest reason?', options: [
         { text: 'Your request could have come from anyone', right: true, because: 'With nothing particular on the desk, the likeliest answer is an average one.' },
-        { text: 'The AI isn’t good enough', because: 'Possibly. Try giving it the facts only you know before you decide that.' },
+        { text: 'The AI isn’t good enough for this kind of job', because: 'Possibly. Try giving it the facts only you know before you decide that.' },
         { text: 'You didn’t ask nicely', because: 'Manners are never wasted, but they carry no facts. [[^magic-words]] has what happened when researchers tested them.' } ] } },
     ],
     keep: 'It works only from what’s on the desk. If a fact matters, put it there.',
@@ -69,7 +69,7 @@ export const PART2 = [
       { q: 'In this app, what does “the desk” stand for?', options: [
         { text: 'Everything the model can see right now', right: true, because: 'The real name is the context window: your messages, the files, the app’s own instructions, and what it has written so far.' },
         { text: 'Everything it learned in training', because: 'That’s in its frozen numbers. The desk is what’s in front of it for this one answer.' },
-        { text: 'The company’s list of facts', because: 'There’s no such list, unless someone puts it on the desk.' } ] },
+        { text: 'The company’s own list of facts and rules', because: 'There’s no such list, unless someone puts it on the desk.' } ] },
       { q: 'What usually improves a bland answer the most?', options: [
         { text: 'Adding facts only you know', right: true, because: 'They’re the one thing the model can’t get anywhere else.' },
         { text: 'Adding words like “high quality”', because: 'They sound like instructions, and they tell it nothing about your job.' },
@@ -100,9 +100,9 @@ export const PART2 = [
           { text: 'Make it professional.', bin: 'guess', because: 'For a bank, or for a skate shop? Say who will read it.' },
           { text: 'End with the one thing I should do first.', bin: 'act', because: 'Clear, and easy to check.' } ] } },
       { ask: { q: 'Which request gives it the most to work with?', options: [
-        { text: '“Write a really good, detailed, high-quality thank-you note.”', because: 'None of those words say anything about this note.' },
+        { text: '“Write a really good, detailed, high-quality thank-you note. Make it heartfelt and polished. It should be the best one that anybody has ever gotten.”', because: 'None of those words say anything about this note.' },
         { text: '“Write a thank-you note to my neighbor, who fed our cat for two weeks while I was in the hospital. Three sentences. Mention the photo she sent every night.”', right: true, because: 'Who, what for, how long, and the one detail that makes it yours.' },
-        { text: '“You’re the world’s best writer of thank-you notes. Write one.”', because: 'That tells it who to pretend to be. It still doesn’t know what to say.' } ] } },
+        { text: '“You’re the world’s best writer of thank-you notes, with thirty years of experience and many awards. Write one for me, and make it perfect.”', because: 'That tells it who to pretend to be. It still doesn’t know what to say.' } ] } },
     ],
     keep: 'Say who it’s for, how long it should be, and what it has to have.',
     tryit: { ask: 'Explain [something you know well] to [one particular person: a new coworker, your grandmother, a twelve-year-old].\n\nUse no more than five sentences, and end with the one thing they should remember.', look: 'You know the subject, so you’re the judge. Did it really write for that person? What would you still change?' },
@@ -116,11 +116,11 @@ export const PART2 = [
     checks: [
       { q: 'Which instruction can it act on?', options: [
         { text: '“Use words a twelve-year-old knows.”', right: true, because: 'It’s clear, and you can check it.' },
-        { text: '“Make it more engaging.”', because: 'Engaging to whom? It has to guess.' },
+        { text: '“Make it more engaging and professional.”', because: 'Engaging to whom? It has to guess.' },
         { text: '“Don’t be so generic.”', because: 'That says what’s wrong, and not what to do about it. Give it the particulars.' } ] },
       { q: 'You asked for an invitation, and it says “our annual potluck.” You never said it was annual. What happened?', options: [
         { text: 'It filled a gap with something likely', right: true, because: 'Many potlucks are annual, so the word fits. Read for small additions like this before you send anything.' },
-        { text: 'It checked your calendar', because: 'Only if you connected one. The word came from what invitations usually say.' },
+        { text: 'It looked at your calendar from last year', because: 'Only if you connected one. The word came from what invitations usually say.' },
         { text: 'It’s a rule for invitations', because: 'It’s only a habit of invitations, and that’s where it came from.' } ] },
     ],
   },
@@ -144,7 +144,7 @@ export const PART2 = [
           { text: '“Happy birthday, Mr. Hale! Watch your sugar today!”', because: 'It might pick up on the diabetes. Three examples in a row usually win.' } ] } },
       { ask: { q: 'You want it to sort customer emails into *complaint*, *question* and *thanks*. Which examples would you give it?', options: [
         { text: 'One of each kind, and one that’s hard to call', right: true, because: 'It needs to see every label, and the hard one shows where you draw the line.' },
-        { text: 'Three clear complaints', because: 'Then everything starts to look like a complaint.' },
+        { text: 'Three clear complaints, since those matter most', because: 'Then everything starts to look like a complaint.' },
         { text: 'The three longest emails you have', because: 'It may decide that length is the point.' } ] } },
     ],
     keep: 'When it’s hard to explain, show two or three examples. Make them different, or it will copy what you didn’t mean.',
@@ -165,7 +165,7 @@ export const PART2 = [
         { text: 'Nothing, because it only copies the length', because: 'It picks up on whatever the examples share.' } ] },
       { q: 'Do examples in your message change the model’s numbers?', options: [
         { text: 'No. They’re only on the desk for this chat', right: true, because: 'In a new chat, you’d have to give them again, or save them somewhere the app will put back.' },
-        { text: 'Yes, it learns them for good', because: 'Its numbers were frozen when training ended.' },
+        { text: 'Yes, it learns them for good once you’ve sent them', because: 'Its numbers were frozen when training ended.' },
         { text: 'Only if you give more than five', because: 'The number of examples doesn’t matter. The numbers stay frozen either way.' } ] },
     ],
   },
@@ -187,17 +187,17 @@ export const PART2 = [
           text: ['Yes, with permission. The lease says, ', { t: '“Tenant may paint interior walls with the landlord’s written consent.”', note: 'That’s in line 7, word for word.' }, ' It adds, ', { t: '“Consent will be given within 14 days.”', hit: true, note: 'It’s nowhere in the lease.' }, ' You’d also have to paint them back before you leave.'], start: 'Tap the one that isn’t there.', end: 'You caught it because it had to show you its lines.' } },
       { title: 'Room to work', say: ['Some problems take steps. When the steps are written out, each one is on the desk, and the next can build on it. Many newer assistants do this without being asked. If yours answers a hard problem in one line, ask for the steps.'],
         do: { kind: 'pick', ask: 'Which of these is worth asking for steps?', options: [
-          { text: 'Working out from eight numbers whether you can afford a car', right: true, because: 'Each step leans on the one before. You’ll want to check them too.' },
-          { text: 'The capital of Peru', because: 'One step. There’s nothing to work out.' },
-          { text: 'Making a sentence sound warmer', because: 'There’s no chain of steps in that. Show it a sentence you like.' } ] } },
+          { text: 'Working out whether you can afford a car', right: true, because: 'Each step leans on the one before. You’ll want to check them too.' },
+          { text: 'Finding out what the capital of Peru is', because: 'One step. There’s nothing to work out.' },
+          { text: 'Making one stiff sentence sound a little warmer', because: 'There’s no chain of steps in that. Show it a sentence you like.' } ] } },
       { ask: { q: 'You asked about a 40-page report and got a confident answer, with no quote and no page. What’s your best next message?', options: [
-        { text: '“Show me the exact sentences you used. If there aren’t any, say so.”', right: true, because: 'Now you’ll have something to search for in the report.' },
-        { text: '“Are you sure?”', because: 'It may cave in even when it was right. In one 2023 study, an early model wrongly admitted to a mistake on 98% of questions when it was challenged.' },
-        { text: '“Try harder, please.”', because: 'It will write you something new. You still can’t check it.' } ] } },
+        { text: '“Show me the exact sentences you used, if there are any.”', right: true, because: 'Now you’ll have something to search for in the report.' },
+        { text: '“Are you sure about that? Please check it again.”', because: 'It may cave in even when it was right. In one 2023 study, an early model wrongly admitted to a mistake on 98% of questions when it was challenged.' },
+        { text: '“That’s too general. Try harder this time, please.”', because: 'It will write you something new. You still can’t check it.' } ] } },
     ],
     keep: 'Let it say “I don’t know,” and ask for the exact lines before the answer.',
     tryit: { ask: 'Answer only from the text below. First copy out the exact sentences that matter, word for word. Then answer. If the text doesn’t say, tell me that it doesn’t say.\n\nMy question: \n\nThe text:\n[paste it here]', look: 'Pick one of its “exact” sentences and search for it in your text. Is it really there, word for word?' },
-    deeper: ['These habits make false statements rarer. They don’t end them, and the same page that recommends them says so.', 'Asking a model to work “step by step” made a big difference when Google researchers wrote about it in 2022. By 2025, a test at Wharton found that many newer models do it without being asked, and that asking them anyway adds time and little else.'],
+    deeper: ['Having it answer from a document, and point to the lines, is called **grounding**. Habits like these make false statements rarer. They don’t end them, and the guide that recommends them says so.', 'Steps written out on the way to an answer are called a **chain of thought**. Showing a model how to write them made a big difference when Google researchers tried it in 2022. By 2025, a test at Wharton found that many newer models do it without being asked, and that asking them anyway adds time and little else.'],
     facts: [
       { claim: 'Allow it to be unsure.', from: 'a-hallu', quote: 'Explicitly give Claude permission to admit uncertainty. This technique can drastically reduce false information.' },
       { claim: 'Exact lines first.', from: 'a-hallu', quote: 'ask Claude to extract word-for-word quotes first before performing its task' },
@@ -209,13 +209,13 @@ export const PART2 = [
     words: ['grounding', 'chain of thought'],
     checks: [
       { q: 'Why ask for word-for-word quotes before the answer?', options: [
-        { text: 'You can check them against the text in seconds', right: true, because: 'And finding the lines first keeps the answer closer to them.' },
-        { text: 'It can’t get a quote wrong', because: 'It can. That’s why you search for them.' },
+        { text: 'You can search for them in the text', right: true, because: 'And finding the lines first keeps the answer closer to them.' },
+        { text: 'It can’t get a quote wrong, only a summary', because: 'It can. That’s why you search for them.' },
         { text: 'It makes the answer longer', because: 'Length isn’t what you’re after.' } ] },
       { q: 'What’s wrong with asking, “Are you sure?”', options: [
-        { text: 'It may change a right answer just to agree with you', right: true, because: 'Ask for something you can check: the line, the page, the sum.' },
-        { text: 'It’s rude', because: 'It won’t mind. The trouble is what comes back.' },
-        { text: 'Nothing, it’s the best way to check', because: 'It feels like checking. But you’re only hearing from the same machine again.' } ] },
+        { text: 'It may drop a right answer to please you', right: true, because: 'Ask for something you can check: the line, the page, the sum.' },
+        { text: 'It’s rude, and it may stop trying so hard', because: 'It won’t mind. The trouble is what comes back.' },
+        { text: 'Nothing. It’s the best quick way to check', because: 'It feels like checking. But you’re only hearing from the same machine again.' } ] },
     ],
   },
 
@@ -224,17 +224,17 @@ export const PART2 = [
     steps: [
       { title: 'What would you say next?', say: ['You asked for a toast for your brother’s wedding. This is what came back.'],
         do: { kind: 'pick', show: { label: 'The toast', lines: ['Ladies and gentlemen, today we celebrate a love that shines brighter than the stars. My brother has always had a heart of gold, and in Priya he has found his perfect match. May your journey together be filled with laughter and joy. Cheers!'] }, ask: 'Which reply gets you closest to a good one?', options: [
-          { text: '“Cut the first sentence and the last. Put in the week he drove six hours to bring her soup. Write it the way I’d talk at a table.”', right: true, because: 'What to cut, what to add, how it should sound. The soup is the toast, and only you had it.' },
-          { text: '“Make it better.”', because: 'It will change something. You haven’t said what’s wrong, so it has to guess.' },
-          { text: '“I don’t like it. Try again.”', because: 'You’ll get a new one very much like it.' } ] } },
+          { text: '“Cut the first and last sentences. Put in the week he drove six hours to bring her soup. Write it the way I talk.”', right: true, because: 'What to cut, what to add, how it should sound. The soup is the toast, and only you had it.' },
+          { text: '“Make it better. It should be more moving, more personal and more original, and it should really stand out.”', because: 'It will change something. But “more personal” isn’t a fact about him, so it has to guess.' },
+          { text: '“I don’t like it. This isn’t what I had in mind at all. Try again, and think harder.”', because: 'You’ll get a new one very much like it.' } ] } },
       { title: 'Learn to spot filler', say: ['A phrase that would fit any wedding says nothing about this one. Find the four.'],
         do: { kind: 'spot', text: ['Today we celebrate ', { t: 'a love that shines brighter than the stars', hit: true, note: 'It would fit any wedding.' }, '. ', { t: 'My brother', note: 'That part is real.' }, ' has always had ', { t: 'a heart of gold', hit: true, note: 'What did he do, that you’d say so?' }, ', and in ', { t: 'Priya', note: 'Her name is one of the few real things here.' }, ' he has found ', { t: 'his perfect match', hit: true, note: 'So has everyone, at a wedding.' }, '. May your journey together be ', { t: 'filled with laughter and joy', hit: true, note: 'You’ve heard that one before. So has the model.' }, '.'],
           start: 'Tap the phrases that could be about anyone.', end: 'What’s left is a brother and a name. The rest has to come from you.' } },
       { title: 'When a chat goes wrong', say: ['A long chat full of wrong turns is a desk covered in wrong turns, and the model reads all of it, every time.', 'In one study, models did 39% worse on average when a task came in bits over many messages instead of all at once.'],
         do: { kind: 'pick', ask: 'You’ve corrected it twice, and it’s still off. What now?', options: [
-          { text: 'Start a new chat, and put everything you’ve learned into one message', right: true, because: 'A clean desk with the right facts on it. The researchers recommend the same.' },
-          { text: 'Correct it a third time, more firmly', because: 'Your firmness joins the pile. The wrong drafts are still on the desk.' },
-          { text: 'Ask it what went wrong', because: 'You’ll get a likely-sounding reason. It rarely fixes anything.' } ] } },
+          { text: 'Start fresh, with all you’ve learned in one message', right: true, because: 'A clean desk with the right facts on it. The researchers recommend the same.' },
+          { text: 'Correct it a third time, and be firmer about it', because: 'Your firmness joins the pile. The wrong drafts are still on the desk.' },
+          { text: 'Ask it what went wrong, and why it keeps doing it', because: 'You’ll get a likely-sounding reason. It rarely fixes anything.' } ] } },
       { title: 'Take the good parts with you', say: ['Before you leave the old chat, have it gather what you settled. Read that over, fix it, and paste it into the new one.'],
         do: { kind: 'take', text: 'Write one message that I can paste into a new chat. Put in everything we settled, and leave out what we tried and dropped.' } },
     ],
@@ -251,12 +251,12 @@ export const PART2 = [
     checks: [
       { q: 'Why can a fresh chat work better than a third correction?', options: [
         { text: 'The wrong drafts aren’t on the desk anymore', right: true, because: 'The model rereads the whole chat for every answer, mistakes included.' },
-        { text: 'The model has rested', because: 'It doesn’t tire. What fills up is the desk.' },
+        { text: 'The model has had time to rest and start over', because: 'It doesn’t tire. What fills up is the desk.' },
         { text: 'A new chat gets a better model', because: 'It’s the same one. What’s in front of it has changed.' } ] },
       { q: 'What makes the most useful reply to a weak first draft?', options: [
-        { text: 'What to cut, what to add, and how it should sound', right: true, because: 'It can act on all three.' },
-        { text: '“Make it better”', because: 'It doesn’t know what “better” means to you.' },
-        { text: '“You can do better than this”', because: 'That’s how you’d talk to a person. There’s nothing in it to work with.' } ] },
+        { text: 'What to cut, what to add, and how to sound', right: true, because: 'It can act on all three.' },
+        { text: '“Make it better, and more professional”', because: 'It doesn’t know what “better” means to you.' },
+        { text: '“You can do a lot better than this. Try again”', because: 'That’s how you’d talk to a person. There’s nothing in it to work with.' } ] },
     ],
   },
 
@@ -273,7 +273,7 @@ export const PART2 = [
           { text: 'Telling it that “I don’t know” is allowed', bin: 'yes', because: 'You met that in [[way-out]]. It leaves room for the truth.' },
           { text: 'Adding a fact it couldn’t have known', bin: 'yes', because: 'It’s the most useful thing you can add.' } ],
           end: 'Information helps. Pressure doesn’t.' } },
-      { title: 'What a costume is good for', say: ['Asking it to be someone changes how it talks. Look for a fact that’s in one of these and not in the others.'],
+      { title: 'What a costume is good for', say: ['Asking it to be someone, which is called giving it a **persona**, changes how it talks. Look for a fact that’s in one of these and not in the others.'],
         do: { kind: 'compare', rows: [
           { label: 'No costume', ask: 'Why does bread rise?', answer: 'Yeast feeds on sugars in the dough and gives off carbon dioxide. Stretchy gluten traps the gas in bubbles, and the dough swells.' },
           { label: 'A chemist', ask: 'You’re a chemist. Why does bread rise?', answer: 'Yeast ferments the sugars in the dough and releases carbon dioxide. The gluten network holds the gas, and the dough expands.' },
@@ -281,8 +281,8 @@ export const PART2 = [
       { title: 'How a charm gets famous', say: ['These two machines are exactly the same: each gets about 6 out of 10 right. One of them is told a magic phrase. Give each of them ten questions, and see who wins.'],
         do: { kind: 'luck' } },
       { ask: { q: 'A friend swears that adding “take a deep breath” makes its math better. How would you find out?', options: [
-        { text: 'Try it with and without, on a lot of questions, and count', right: true, because: 'Ten tries can fool you. You just watched it happen.' },
-        { text: 'Ask the AI if it helps', because: 'You’ll get a likely-sounding answer. It hasn’t run the test.' },
+        { text: 'Try it both ways on many questions, and count', right: true, because: 'Ten tries can fool you. You just watched it happen.' },
+        { text: 'Ask the AI whether it helps, and ask it to be honest', because: 'You’ll get a likely-sounding answer. It hasn’t run the test.' },
         { text: 'Just use it, since it can’t hurt', because: 'Perhaps it can’t. But the effort is better spent on a fact it doesn’t have.' } ] } },
     ],
     keep: 'Information helps. Pressure and flattery don’t. A costume changes the voice and not the facts.',
@@ -298,12 +298,12 @@ export const PART2 = [
     words: ['persona'],
     checks: [
       { q: 'You tell it, “You are a world-class doctor,” and ask a hard medical question. What should you expect?', options: [
-        { text: 'It will sound more like a doctor, and be no more accurate', right: true, because: 'That’s the danger in it: the answer sounds better and isn’t.' },
+        { text: 'The same accuracy, in a doctor’s voice', right: true, because: 'That’s the danger in it: the answer sounds better and isn’t.' },
         { text: 'It will use its medical knowledge now', because: 'It was already using what it had.' },
-        { text: 'It will refuse', because: 'It may add a warning. The costume doesn’t bring knowledge either way.' } ] },
+        { text: 'It will refuse, since only doctors can say', because: 'It may add a warning. The costume doesn’t bring knowledge either way.' } ] },
       { q: 'Why do tricks that don’t work get passed around?', options: [
         { text: 'With a few tries, luck can look like proof', right: true, because: 'Two machines that are exactly alike will often score differently on ten questions.' },
-        { text: 'Companies hide the real ones', because: 'They publish their guides, and most of the advice is plain: be clear, add facts, show examples.' },
+        { text: 'Companies hide the tricks that really do work', because: 'They publish their guides, and most of the advice is plain: be clear, add facts, show examples.' },
         { text: 'They work, but only for experts', because: 'Nobody has shown that.' } ] },
     ],
   },
@@ -322,26 +322,26 @@ export const PART2 = [
         do: { kind: 'spot', mode: 'cover', text: ['Write a thank-you note to ', { t: 'Mrs. Kim', hit: true, to: '[who]', note: 'A different person every time.' }, ', who ', { t: 'brought soup when I was sick', hit: true, to: '[what they did]', note: 'This is the part you’ll fill in.' }, '. Mention ', { t: 'the lemon she put in it', hit: true, to: '[one small detail]', note: 'A blank for this keeps you from leaving it out.' }, '. ', { t: 'Three sentences.', note: 'Keep that. It’s part of what works.' }, ' ', { t: 'Plain words, the way I’d say it.', note: 'Keep that one too.' }],
           start: 'There are three.', end: 'Now it’s a template. Keep it in your notes app, or in the request builder on the Tools tab.' } },
       { ask: { q: 'Your saved request worked beautifully, once. How do you find out if it’s any good?', options: [
-        { text: 'Try it on five different cases, and make one of them odd', right: true, because: 'The odd case is where it will break, and it’s better to find that out now.' },
-        { text: 'Run it again on the same case', because: 'You’ll learn that it works on that one.' },
-        { text: 'Ask the AI to rate it', because: 'It will have an opinion, probably a kind one. Five real cases will tell you more.' } ] } },
+        { text: 'Try it on five cases, and make one odd', right: true, because: 'The odd case is where it will break, and it’s better to find that out now.' },
+        { text: 'Run it again on the same case, to be sure', because: 'You’ll learn that it works on that one.' },
+        { text: 'Ask the AI to rate it from one to ten', because: 'It will have an opinion, probably a kind one. Five real cases will tell you more.' } ] } },
     ],
     keep: 'Facts, a goal, an example, a way out. Then test it on more than one case.',
     tryit: { ask: 'Here’s a request that I use often:\n\n[paste it]\n\nWhat would someone who doesn’t know me misunderstand? List up to five things. Don’t rewrite it.', look: 'Some of the five will be real and some won’t. Fix the real ones, and ignore the rest.' },
-    deeper: ['The five boxes are a checklist, not a form. When an answer comes back wrong, ask which box would have prevented it, and fill in that one.', 'People who build with AI do this on a larger scale. They write the test cases first, then the request, then run it against the cases until it passes. You’ll do that in part 4.'],
+    deeper: ['The five boxes are a checklist, not a form. When an answer comes back wrong, ask which box would have prevented it, and fill in that one.', 'People who build with AI do this on a larger scale, and call it **prompt engineering**. They write the test cases first, then the request, then run it against the cases until it passes. You’ll do that in part 4.'],
     facts: [
       { claim: 'Builders write test cases first, and include odd ones.', from: 'a-tests', quote: 'Don’t forget edge cases!' },
       { claim: 'You can’t tell beforehand which change will help, so test it.', from: 'wharton1', quote: 'It is hard to know in advance whether a particular prompting approach will help or harm the LLM’s ability to answer any particular question.' },
     ],
-    words: ['template'],
+    words: ['template', 'prompt engineering'],
     checks: [
       { q: 'Why hide which answer came from which request before you compare?', options: [
         { text: 'You tend to see what you’re hoping to see', right: true, because: 'It’s easy to like the one you worked on. Choosing blind takes that away.' },
-        { text: 'It’s more fun', because: 'It is. But it also keeps you honest.' },
-        { text: 'The AI would be offended', because: 'It can’t tell that you’re comparing.' } ] },
+        { text: 'It makes choosing quicker, and more fun', because: 'It might do both. The reason, though, is that it keeps you honest.' },
+        { text: 'It keeps the AI from knowing that it’s a contest', because: 'It can’t tell that you’re comparing.' } ] },
       { q: 'What’s a template for?', options: [
         { text: 'Keeping what works, with blanks for what changes', right: true, because: 'The blanks also remind you of the facts it needs.' },
-        { text: 'Making every note sound the same', because: 'It will, if you never fill in the small detail. That’s what that blank is for.' },
+        { text: 'Making sure that every note sounds exactly the same', because: 'It will, if you never fill in the small detail. That’s what that blank is for.' },
         { text: 'Hiding that you used AI', because: 'That isn’t what it’s for. [[^yours]] takes up when to say so.' } ] },
     ],
   },

@@ -295,7 +295,7 @@ export function cost(spec, ctx = {}) {
   let v = { times: 500, read: 200, write: 5 };
   const box = h('div', { class: 'cost' });
   const out = h('div', { class: 'bill', 'aria-live': 'polite' });
-  const show = () => fill(out, Object.values(PRICES).map((p) => h('div', null, h('h3', null, p.name), h('p', { class: 'huge small' }, dollars(costOf(p, v.times, v.read, v.write))), h('p', { class: 'count' }, 'a month'))));
+  const show = () => fill(out, Object.values(PRICES).map((p) => h('div', null, h('h2', { class: 'head' }, p.name), h('p', { class: 'huge small' }, dollars(costOf(p, v.times, v.read, v.write))), h('p', { class: 'count' }, 'a month'))));
   const slider = (key, label) => {
     const list = STEPS[key];
     const o = h('output', null, number(v[key]));

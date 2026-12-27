@@ -39,6 +39,7 @@ export const SOURCES = {
   'mast': { title: 'Why Do Multi-Agent LLM Systems Fail?', by: 'Cemri and others', year: '2025', kind: 'study', url: 'https://arxiv.org/abs/2503.13657' },
   'greshake': { title: 'Not what you’ve signed up for: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection', by: 'Greshake and others', year: '2023', kind: 'study', url: 'https://arxiv.org/abs/2302.12173' },
   'tripathi': { title: 'Prompt Injection as a Systemic Vulnerability in LLM-Based Tools: Threat Models, Empirical Analysis, and Mitigation Strategies', by: 'Tripathi and others', year: '2026', kind: 'study', url: 'https://arxiv.org/abs/2612.04847' },
+  'trinity': { title: 'Trustworthy Agentic AI Requires Deterministic Architectural Boundaries', by: 'Bhattarai and Vu', year: '2026', kind: 'study', url: 'https://arxiv.org/abs/2602.09947' },
   'poisoned': { title: 'PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models', by: 'Zou and others', year: '2024', kind: 'study', url: 'https://arxiv.org/abs/2402.07867' },
   'sufficient': { title: 'Sufficient Context: A New Lens on Retrieval Augmented Generation Systems', by: 'Joren and others', year: '2024', kind: 'study', url: 'https://arxiv.org/abs/2411.06037' },
   'slp-tokens': { title: 'Words and Tokens, chapter 2 of Speech and Language Processing', by: 'Jurafsky and Martin', year: 'draft of August 19, 2026', kind: 'textbook', url: 'https://web.stanford.edu/~jurafsky/slp3/2.pdf' },

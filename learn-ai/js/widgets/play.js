@@ -65,7 +65,7 @@ export function rater(spec, ctx = {}) {
 export function gamble(spec, ctx = {}) {
   const box = h('div', { class: 'gamble' });
   let sam = null, harsh = false;
-  const card = (name, how, marks, score) => h('div', { class: 'student' }, h('h3', null, name), h('p', { class: 'count' }, how),
+  const card = (name, how, marks, score) => h('div', { class: 'student' }, h('h2', { class: 'head' }, name), h('p', { class: 'count' }, how),
     h('div', { class: 'marks', role: 'img', 'aria-label': marks ? `${marks.filter(Boolean).length} right out of 20` : 'All left blank' }, (marks || new Array(20).fill(null)).map((m) => h('i', { class: m === null ? '' : m ? 'yes' : 'no' }))),
     h('p', { class: 'huge small' }, score === null ? '' : `${score < 0 ? '\u2212' : ''}${Math.abs(score)} ${Math.abs(score) === 1 ? 'point' : 'points'}`));
   const draw = () => {
@@ -104,7 +104,7 @@ export function luck(spec, ctx = {}) {
   const box = h('div', { class: 'luck' });
   const ten = () => Array.from({ length: 10 }, () => Math.random() < 0.6);
   let a = null, b = null, rounds = 0, wins = { a: 0, b: 0, tie: 0 }, big = null;
-  const row = (name, note, marks) => h('div', { class: 'student' }, h('h3', null, name), h('p', { class: 'count' }, note),
+  const row = (name, note, marks) => h('div', { class: 'student' }, h('h2', { class: 'head' }, name), h('p', { class: 'count' }, note),
     h('div', { class: 'marks ten', role: 'img', 'aria-label': marks ? `${marks.filter(Boolean).length} right out of 10` : 'Not tested yet' }, (marks || new Array(10).fill(null)).map((m) => h('i', { class: m === null ? '' : m ? 'yes' : 'no' }))),
     h('p', { class: 'huge small' }, marks ? `${marks.filter(Boolean).length} of 10` : ''));
   const run = () => {

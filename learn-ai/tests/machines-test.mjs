@@ -1,0 +1,112 @@
+// The small machines in the lessons, run without a browser, and held to what the lessons say about them.
+//   node learn-ai/tests/machines-test.mjs
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { readBooks, wordCount, guess, onlyFirst, inBooks, reshape, write, cut } from '../js/machines/nextword.js';
+import { readList, cutUp } from '../js/machines/pieces.js';
+import { readMeanings, sum, lean, byWords, byMeaning } from '../js/machines/meaning.js';
+import { makeNet, questions, practice, practiceOne, surprise, guessLetter, invent, dice, inner } from '../js/machines/net.js';
+import { FIRST } from '../data/first.js';
+import { NOTES, ASKED } from '../data/notes.js';
+import { LESSONS } from '../js/lessons/index.js';
+
+const file = (name) => readFileSync(new URL(`../data/${name}`, import.meta.url));
+let good = 0; const bad = [];
+const same = (what, got, want) => { if (JSON.stringify(got) === JSON.stringify(want)) good++; else bad.push(`${what}\n    got  ${JSON.stringify(got)}\n    want ${JSON.stringify(want)}`); };
+const yes = (what, ok) => same(what, Boolean(ok), true);
+const doing = (id, kind) => LESSONS.find((l) => l.id === id).steps.map((s) => s.do).filter((d) => d?.kind === kind);
+
+// ---- The word machine (lessons 1, 4, 6, 7 and 8) ----
+const books = readBooks(file('two-books.txt').toString('utf8'));
+same('the two books come to 55,734 words', wordCount(books), 55734);
+const white = guess(books, ['The', 'White'], 2);
+same('what the first screen shows is what the machine really says', { ...white, list: white.list.map(({ word, count, share }) => ({ word, count, share: +share.toFixed(6) })) }, FIRST);
+const one = guess(onlyFirst(books), ['The', 'White'], 2);
+same('in the first book, “The White” comes up 22 times, and 21 are the Rabbit', [one.total, one.list[0].word, one.list[0].count], [22, 'Rabbit', 21]);
+same('after “the capital of” it has two answers, both wrong', guess(books, cut('the capital of'), 3).list.map((x) => [x.word, x.share]), [['Paris', 0.5], ['Rome', 0.5]]);
+for (const line of doing('makes-things-up', 'inBook')[0].lines) same(`${line.where ? 'really in the books' : 'made up'}: ${line.text}`, inBooks(books, line.text), Boolean(line.where));
+yes('turned all the way down, it always takes the likeliest word', reshape(white.list, 0).every((x, i) => x.share === (i ? 0 : 1)));
+yes('at 1, the dial changes nothing', reshape(white.list, 1).every((x, i) => Math.abs(x.share - white.list[i].share) < 1e-9));
+yes('turned up, the long shots get more of a chance', reshape(white.list, 2).at(-1).share > white.list.at(-1).share);
+yes('words it has never seen together still get an answer, by looking back less', guess(books, ['purple', 'White'], 2).back === 1);
+same('a word it has never seen gets no answer', guess(books, ['zebra'], 2).total, 0);
+yes('what it writes always stops', [1, 2, 3].every((back) => write(books, ['Alice'], { back, random: dice(back) }).length <= 25));
+
+// ---- The pieces (lesson 2). These numbers match OpenAI's own list, as the gpt-tokenizer package cuts it up. ----
+const z = gunzipSync(file('pieces.gz')), list = readList(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength));
+const ids = (t) => cutUp(list, t).map((x) => x.id);
+same('the list has 199,998 pieces', list.list.length, 199998);
+same('strawberry, in a sentence, is 101830', ids('How many r’s are in strawberry?'), [5299, 1991, 428, 802, 553, 306, 101830, 30]);
+same('the same question in English', ids('Where is the library?'), [11977, 382, 290, 11282, 30]);
+same('the same question in Spanish', ids('¿Dónde está la biblioteca?'), [11986, 168311, 5541, 557, 94852, 30]);
+same('the same question in Korean takes more', ids('도서관이 어디에 있어요?'), [5827, 4865, 15853, 2186, 154074, 3107, 60147, 7952, 30]);
+same('possesses arrives as two numbers', ids('possesses').length, 2);
+for (const t of ['The babysitter forgot the marshmallows again.', 'don’t  stop\n\nnow, 12345 times', 'ça va? 도서관 🙂']) {
+  const bytes = cutUp(list, t).map((x) => x.key).join('');
+  same(`nothing is lost when it’s cut up: ${t}`, new TextDecoder().decode(Uint8Array.from(bytes, (c) => c.charCodeAt(0))), t);
+}
+
+// ---- Meaning as numbers (lesson 3) ----
+const set = readMeanings(JSON.parse(file('meanings.json')));
+const answers = { 'man,king,woman': 'queen', 'paris,france,tokyo': 'japan', 'swim,swam,eat': 'ate', 'man,doctor,woman': 'nurse' };
+for (const s of doing('meaning', 'sums')[0].sums) same(`the sum ${s}`, sum(set, ...s)[0].word, answers[s]);
+yes('nurse, housekeeper and receptionist lean to “she”', ['nurse', 'housekeeper', 'receptionist'].every((w) => lean(set, w) > 0.2));
+yes('engineer, captain and boss lean to “he”', ['engineer', 'captain', 'boss'].every((w) => lean(set, w) < -0.1));
+yes('every word that lesson 3 uses is in the set', [...doing('meaning', 'leaning')[0].words, ...doing('meaning', 'near')[0].words, 'he', 'she'].every((w) => set.has(w)));
+
+// ---- Looking things up (lesson 26). The note each search finds first; 0 means it finds nothing. ----
+const some = readMeanings(JSON.parse(file('note-words.json')));
+const found = { 'How do I get my money back when I leave?': [10, 8], 'My dog just had puppies. Is that OK?': [3, 3], 'When does the garbage go out?': [0, 4], 'My neighbor plays drums at midnight': [0, 2], 'My friend is coming for a week. Where can she park?': [6, 3], 'Can I paint my walls?': [0, 7], 'Is there a swimming pool?': [0, 6] };
+same('the questions are the ones checked here', Object.keys(ASKED), Object.keys(found));
+for (const [q, a] of Object.entries(ASKED)) {
+  const w = byWords(NOTES, q)[0], hits = [w ? w.i + 1 : 0, byMeaning(some, NOTES, q)[0].i + 1];
+  same(`what the two searches find for “${q}”`, hits, found[q]);
+  yes(`there’s an answer ready for every note they find: ${q}`, a.right ? hits.filter(Boolean).every((n) => a.says[n]) : a.loose && a.honest);
+}
+
+// ---- The network (lesson 5) ----
+const towns = file('towns.txt').toString('utf8').trim().split('\n'), net = makeNet(), quiz = questions(towns, net.back);
+same('it has 4,649 numbers', net.size, 4649);
+yes('it starts out knowing nothing', Math.abs(surprise(net, quiz) - Math.log(27)) < 0.02);
+{ // The nudge: work out the direction by hand for a few of its numbers, and compare.
+  const n = makeNet({ seed: 3 }), X = Uint8Array.from([0, 19, 16, 18]), y = 9, tiny = 1e-2;
+  const loss = () => -Math.log(inner.forward(n, X, 0)[y]);
+  inner.forward(n, X, 0); inner.backward(n, X, 0, y, 1);
+  for (const [k, i] of [['E', 192], ['A', 700], ['a', 5], ['B', 9 * 64 + 3], ['b', 9]]) {
+    const was = n[k][i]; n[k][i] = was + tiny; const up = loss(); n[k][i] = was - tiny; const down = loss(); n[k][i] = was;
+    yes(`the nudge points the right way (${k})`, Math.abs((up - down) / (2 * tiny) - n.grad[k][i]) < 1e-3);
+  }
+}
+{ const n = makeNet(), r = practiceOne(n, [0, 0, 0, 19], 16); yes('one nudge makes the right letter likelier', r.after > r.before); }
+for (let i = 0; i < 1500; i++) practice(net, quiz);
+yes('after 1,500 rounds it’s much less surprised', surprise(net, quiz) < 2.35);
+yes('it has found out how towns end', guessLetter(net, 'Mayvill')[0].letter === 'e');
+yes('it can make up a name', /^[A-Z][a-z]{2,13}$/.test(invent(net, { random: dice(1) })));
+
+// ---- The sums in lessons 28 and 33, and the planner. These files expect a browser, so give them a little of one. ----
+globalThis.addEventListener ??= () => {}; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
+const { PRICES, costOf, dollars } = await import('../js/widgets/setup.js');
+const { makePlan, planText } = await import('../js/widgets/planner.js');
+same('the largest model costs 80 times as much as the smallest', [PRICES.large.in / PRICES.small.in, PRICES.large.out / PRICES.small.out].map(Math.round), [80, 80]);
+same('500 emails, 200 words in and 5 out', [costOf(PRICES.small, 500, 200, 5), costOf(PRICES.large, 500, 200, 5)].map(dollars), ['2 cents', '$1.35']);
+same('20 steps that are each right 95% of the time', Math.round(0.95 ** 20 * 100), 36);
+const some3 = (list) => list.reduce((all, x) => [...all, ...all.map((y) => [...y, x])], [[]]);
+let plans = 0; const wrong = new Set();
+for (const facts of ['none', 'few', 'lots', 'live']) for (const act of ['write', 'undo', 'send']) for (const steps of ['one', 'same', 'open']) for (const wrongs of ['fix', 'cost', 'hurt']) for (const who of ['me', 'known', 'any']) for (const t of some3(['strangers', 'private', 'out'])) {
+  const p = makePlan({ job: 'x', facts, act, steps, wrong: wrongs, who, true: t }), text = planText(p), id = [facts, act, steps, wrongs, who, t].join(' '); plans++;
+  const must = (what, ok) => { if (!ok) wrong.add(`${what}, for example: ${id}`); };
+  must('every part of the plan is filled in', p.name && p.shape && ['desk', 'out', 'why', 'locks', 'test', 'later'].every((k) => p[k].length) && !/undefined|null|NaN/.test(text));
+  must('five to eight things to test', p.test.length >= 5 && p.test.length <= 8);
+  must('no line twice', new Set(p.test).size === p.test.length && new Set(p.locks).size === p.locks.length);
+  must('every reason leads to a lesson', p.why.every(([, l]) => LESSONS.some((x) => x.id === l)));
+  if (act === 'send' || (wrongs === 'hurt' && act !== 'write')) must('it waits for a yes', p.out.some((o) => o.lock));
+  if (wrongs === 'hurt') must('a person decides', /person/.test(text) && !/^An agent/.test(p.name));
+  if (wrongs === 'hurt' && act !== 'write') must('it only suggests', p.name === 'It suggests, and a person decides');
+  if (steps === 'open') must('an agent has a reason to stop', p.locks.some((l) => l.startsWith('It stops')));
+  const three = (who === 'any' || t.includes('strangers')) && t.includes('private') && (act === 'send' || t.includes('out'));
+  must('all three warning signs together always get a warning, and only then', three === /Take one of the three away/.test(p.locks[0]));
+}
+same(`the planner’s rules hold for all ${plans} ways to answer`, [...wrong].slice(0, 5), []);
+
+console.log(bad.length ? `${bad.length} wrong:\n  ${bad.join('\n  ')}` : `All ${good} are right.`);
+process.exit(bad.length ? 1 : 0);

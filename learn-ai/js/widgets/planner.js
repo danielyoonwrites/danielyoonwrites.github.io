@@ -112,7 +112,7 @@ export function planner(spec, ctx = {}) {
   function ask(focus) {
     const q = QUESTIONS[at];
     const back = at > 0 && button('Back', () => move(at - 1), { class: 'quiet' });
-    const head = [h('p', { class: 'count' }, `${at + 1} of ${QUESTIONS.length}`), h('h3', { class: 'ask', id: 'plan-q', tabindex: '-1' }, q.q)];
+    const head = [h('p', { class: 'count' }, `${at + 1} of ${QUESTIONS.length}`), h('h2', { class: 'head ask', id: 'plan-q', tabindex: '-1' }, q.q)];
     if (q.type === 'text') {
       const input = h('textarea', { rows: 2, 'aria-labelledby': 'plan-q', placeholder: q.hint, oninput: () => { a.job = input.value; keep(); } });
       input.value = a.job || '';
@@ -131,15 +131,15 @@ export function planner(spec, ctx = {}) {
     const p = makePlan(a);
     const list = (t) => h('ul', null, t.map((x) => h('li', null, x)));
     const copyIt = button('Copy the plan', () => copy(planText(p), copyIt), { class: 'main' });
-    fill(box, h('p', { class: 'count' }, p.job || 'Your job'), h('h3', { class: 'huge small', tabindex: '-1' }, p.name),
+    fill(box, h('p', { class: 'count' }, p.job || 'Your job'), h('h2', { class: 'head huge small', tabindex: '-1' }, p.name),
       p.three && h('p', { class: 'because bad' }, h('span', { class: 'mark no' }, 'Stop here first'), ' ', p.locks[0]),
       setup(p),
-      h('h4', null, 'Why this one'), h('ul', null, p.why.map(([t, id]) => h('li', null, t, ' ', h('a', { href: `#/lesson/${id}/1` }, `Lesson ${lesson(id).n}`)))),
-      h('h4', null, 'Locks'), list(p.three ? p.locks.slice(1).length ? p.locks.slice(1) : ['See the warning above.'] : p.locks),
-      h('h4', null, 'Test it with'), list(p.test),
-      h('h4', null, 'Add later, only if a test fails'), list(p.later.map((x) => x[0].toUpperCase() + x.slice(1))),
+      h('h3', null, 'Why this one'), h('ul', null, p.why.map(([t, id]) => h('li', null, t, ' ', h('a', { href: `#/lesson/${id}/1` }, `Lesson ${lesson(id).n}`)))),
+      h('h3', null, 'Locks'), list(p.three ? p.locks.slice(1).length ? p.locks.slice(1) : ['See the warning above.'] : p.locks),
+      h('h3', null, 'Test it with'), list(p.test),
+      h('h3', null, 'Add later, only if a test fails'), list(p.later.map((x) => x[0].toUpperCase() + x.slice(1))),
       h('div', { class: 'row' }, copyIt, button('Change my answers', () => move(0), { class: 'second' }), button('Clear it', () => { a = {}; store.keep('plan', undefined); move(0); }, { class: 'quiet' })));
-    if (focus) box.querySelector('h3').focus({ preventScroll: true });
+    if (focus) box.querySelector('h2').focus({ preventScroll: true });
   }
   const draw = (focus) => (at < QUESTIONS.length ? ask(focus) : show(focus));
   draw();

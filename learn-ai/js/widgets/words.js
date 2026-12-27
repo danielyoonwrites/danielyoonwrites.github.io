@@ -148,7 +148,7 @@ export function threeLines(spec, ctx = {}) {
       fill(box, [1, 2, 3].map((back) => {
         let line = [];
         for (let i = 0; i < 12 && line.length < 9; i++) line = M.write(books, start, { back, most: 20, least: 8 });
-        return h('div', { class: 'made' }, h('h3', null, `It looks back ${['one word', 'two words', 'three words'][back - 1]}`), h('p', { class: 'slip' }, M.join(line)));
+        return h('div', { class: 'made' }, h('h2', { class: 'head' }, `It looks back ${['one word', 'two words', 'three words'][back - 1]}`), h('p', { class: 'slip' }, M.join(line)));
       }), button('Write three more', () => { draw(); ctx.done?.(); }, { class: 'main' }));
     };
     draw();
@@ -199,7 +199,8 @@ export function map(spec, ctx = {}) {
       }, { class: 'place', style: { left: `${(x / MAP.w) * 100}%`, top: `${(y / MAP.h) * 100}%` } });
       return b;
     });
-    return h('div', { class: 'mapbox' }, h('div', { class: 'map', style: { 'aspect-ratio': `${MAP.w} / ${MAP.h}` } }, spots), note);
+    // Drawn a little taller than its own shape, so every word is high enough for a finger.
+    return h('div', { class: 'mapbox' }, h('div', { class: 'map', style: { 'aspect-ratio': `${MAP.w} / ${MAP.h * 1.15}` } }, spots), note);
   });
 }
 
