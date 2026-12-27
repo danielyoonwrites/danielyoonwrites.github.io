@@ -1,5 +1,5 @@
 // Goes through the whole app in a test browser: every lesson, with every hands-on part used the way a person would.
-//   node learn-ai/tests/app-test.mjs                      everything, in about half a minute
+//   node learn-ai/tests/app-test.mjs                      everything, in under half a minute
 //   ONLY=papers node learn-ai/tests/app-test.mjs          one lesson
 //   PART=app node learn-ai/tests/app-test.mjs             only the screens around the lessons (or PART=lessons)
 //   SHOTS=/some/folder node learn-ai/tests/app-test.mjs   and a picture of every lesson after it's been used
@@ -190,6 +190,13 @@ const app = {
     await open(page);
     is('the front page offers the next lesson', await title(page), `Next: ${LESSONS[2].title}`);
     is('and counts what’s done', (await page.locator('main').innerText()).includes(`2 of ${LESSONS.length} done`));
+    // Out of order: the next one follows the lesson they were in last, not the farthest one they've done.
+    for (const [last, next] of [['next-word', 'pieces'], ['run', 'paths']]) {
+      const other = await fresh({ before: saved(['next-word', 'run'], { last }) });
+      await open(other);
+      is(`after “${lesson(last).title},” it offers the one that follows`, await title(other), `Next: ${lesson(next).title}`);
+      await other.context().close();
+    }
     return page;
   },
   async 'everything done'() {
@@ -293,7 +300,7 @@ const app = {
     await tap(other, 'Let it write');
     is('and it says what’s wrong when they’re needed', /The two books didn’t load/.test(await other.locator('.under').innerText()));
     block = false; await tap(other, 'Try again');
-    await other.waitForFunction(() => document.querySelector('.sofar').textContent.trim().split(' ').length > 6);
+    await other.waitForFunction(() => document.querySelectorAll('.sofar span:not(.gap)').length > 6); // it writes at random, and a comma is a piece with no space before it
     is('trying again goes on with what was asked for', true);
     is('the only trouble was the one we made', other.errors.filter((e) => !/Failed to load|ERR_FAILED/.test(e)), []);
     await other.context().close();

@@ -70,9 +70,11 @@ export function machine(spec, ctx = {}) {
       return h('li', null, b, asking && opened === x.word && lines(x, g));
     }));
     const more = g.list.length - most;
+    const marks = shaped.slice(0, most).some((x) => !/[a-z0-9]/i.test(x.word)); // a comma in the list looks like a mistake until somebody says that it isn't
     fill(under,
       !g.list.length && h('p', { class: 'after' }, 'It has never seen those words, so it has nothing to say. Try another start.'),
       more > 0 && h('p', { class: 'count' }, `and ${number(more)} more ${more === 1 ? 'word' : 'words'} it has seen here`),
+      marks && h('p', { class: 'count' }, 'It counts commas and periods as words, too.'),
       g.list.length > 0 && g.back < Math.min(back, words.length) && h('p', { class: 'after' }, `It has never seen those ${back === 3 ? 'three' : 'two'} words together, so it looked back at fewer.`));
     if (!tools.size) return;
     if (tools.has('dial') && !above.firstChild) above.append(turn());

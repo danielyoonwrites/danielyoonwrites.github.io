@@ -21,12 +21,12 @@ const lessonHref = (l) => `#/lesson/${l.id}/${store.isDone(l.id) ? 1 : store.pla
 
 // ---- Learn ----
 
-// The lesson they're in the middle of, or the first one not done after the last one done.
+// The lesson they're in the middle of, or the first one not done after the one they were in last.
+// Somebody who looks at lesson 30 first and then does lesson 1 should be sent to 2, not to 31.
 function nextUp() {
   const last = lesson(store.last());
   if (last && !store.isDone(last.id) && store.place(last.id)) return last;
-  const at = LESSONS.findLastIndex((l) => store.isDone(l.id));
-  return LESSONS.slice(at + 1).find((l) => !store.isDone(l.id)) || LESSONS.find((l) => !store.isDone(l.id));
+  return LESSONS.slice(last ? last.n : 0).find((l) => !store.isDone(l.id)) || LESSONS.find((l) => !store.isDone(l.id));
 }
 
 function partRows(next) {

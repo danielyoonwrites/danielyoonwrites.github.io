@@ -14,7 +14,7 @@ A course for people with no experience: what a language model is, how to ask it 
 - Run all the checks after any change. Say so in the pull request if one couldn't run:
   - `node learn-ai/tests/content-test.mjs` (links between lessons, fair questions, the writing rules; a second)
   - `node learn-ai/tests/machines-test.mjs` (the small machines, the searches, the prices, all 5,760 ways to answer the planner; a few seconds)
-  - `node learn-ai/tests/app-test.mjs` (every lesson and screen, used the way a person would; about a minute; also `WIDTH=320`, `WIDTH=1280` and `DARK=1`)
+  - `node learn-ai/tests/app-test.mjs` (every lesson and screen, used the way a person would; half a minute; also `WIDTH=320`, `WIDTH=1280` and `DARK=1`)
   - `node learn-ai/tests/check-quotes.mjs <a scratch folder>` (every quotation against its page; four minutes the first time)
   - `node learn-ai/tests/axe-check.mjs <path to axe.min.js>` (accessibility; the file's first lines say how to get axe)
 - It's a hidden page. When Dan puts it on the website, take out the `noindex` line in `index.html` and its check in `content-test.mjs`, and follow `.claude/rules/website.md`, "Newest first."
