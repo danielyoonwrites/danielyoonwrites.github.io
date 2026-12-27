@@ -371,10 +371,10 @@ export const PART1 = [
     steps: [
       { title: 'What’s known, and what isn’t', say: ['People say very sure things about this, in both directions. Sort these the way you think the evidence goes.'],
         do: { kind: 'sort', inOrder: true, bins: [{ id: 'yes', label: 'Well supported' }, { id: 'no', label: 'Not so' }, { id: 'open', label: 'Argued about' }], items: [
-          { text: 'It’s trained to predict what comes next.', bin: 'yes', because: 'Everyone agrees on that much. The arguments are about what grew out of it.' },
+          { text: 'It’s trained to predict what comes next.', bin: 'yes', because: 'That’s how its first training works, and nobody disputes it. The arguments are about what grew out of it.' },
           { text: 'It only ever looks one word ahead.', bin: 'no', because: 'It writes one piece at a time. But in 2025, Anthropic’s researchers looked inside one of their models as it wrote a rhyme, and found that it had picked the rhyming word before it began the line.' },
           { text: 'When it explains how it got an answer, that’s how it got it.', bin: 'no', because: 'The same researchers asked it how it added 36 and 59. It described carrying the 1, the way schools teach. Inside, it had done something else.' },
-          { text: 'It understands what it says.', bin: 'open', because: 'A 2023 survey of the question called it a “heated debate.” It depends a lot on what you mean by “understand.”' },
+          { text: 'It understands what it says.', bin: 'open', because: 'A survey of the question, first posted in 2022, called it a “heated debate.” It depends a lot on what you mean by “understand.”' },
           { text: 'It feels things.', bin: 'open', because: 'Nobody has shown that it does. In 2023, a group of 19 scientists and philosophers wrote that no existing system was a strong candidate for being conscious. They also saw no obvious technical barrier to building one that met more of their checklist.' } ],
           end: 'If someone tells you it’s “just autocomplete,” or that it’s a person, they’re both surer than the evidence.' } },
       { title: 'When it “thinks” before it answers', say: ['Many assistants now write out steps first, sometimes under a heading like “Thinking.” A model trained to do that is called a **reasoning model**, and the steps are its **chain of thought**. They’re more words it has written, and then it reads them back as it writes the answer. On hard problems that often helps.', 'It isn’t a window into its mind, though.'],

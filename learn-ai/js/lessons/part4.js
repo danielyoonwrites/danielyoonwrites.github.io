@@ -196,7 +196,7 @@ export const PART4 = [
   {
     id: 'hands', part: 4, title: 'Give it hands',
     steps: [
-      { title: 'You’re the app now', say: ['A model can do only one thing: write. When it wants something done, it writes an order, and the app decides whether to carry it out. You’re the app.'],
+      { title: 'You’re the app now', say: ['A model can do only one thing: write. When something needs doing, it writes an order, and the app decides whether to carry it out. You’re the app.'],
         do: { kind: 'orders' } },
       { title: 'Which would you let it do alone?', say: ['Looking is safe. Changing something may not be. Ask yourself, “If this goes wrong, can I undo it?”'],
         do: { kind: 'sort', bins: [{ id: 'ok', label: 'Go ahead' }, { id: 'ask', label: 'Ask me first' }], items: [
@@ -512,7 +512,7 @@ export const PART4 = [
         { text: 'The hardest part, to get it out of the way', because: 'You may find that you never needed it.' } ] } },
     ],
     keep: 'Start with the job, not the parts. Build the smallest thing that works, test it, and add a part only when a test fails.',
-    tryit: { ask: 'Here’s a plan for something that I want to set up with AI:\n\n[paste your plan]\n\nWhat’s the simplest version that would still be useful? What could I leave out for now? What should I test first?', look: 'If it wants to add parts, ask it which test fails without them.' },
+    tryit: { ask: 'Here’s a plan for something that I want to set up with AI:\n\n[paste your plan]\n\nWhat’s the simplest version that would still be useful? What could I leave out for now? What should I test first?', look: 'If it suggests more parts, ask it which test fails without them.' },
     deeper: ['You’ve come to the end of the lessons, and it might be a good time to go back to the first one. The machine that writes “The White Rabbit” and the one that could run your setup are doing the same job, one word at a time. What’s different is how much it learned, what’s on the desk, and what’s allowed to happen with the words.', 'All of this will keep changing. The names will, and the prices, and the sizes. The two pictures should last you a good while: the machine, and the desk.'],
     facts: [
       { claim: 'Start simple.', from: 'agents', quote: 'finding the simplest solution possible, and only increasing complexity when needed' },
