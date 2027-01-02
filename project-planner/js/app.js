@@ -1,19 +1,21 @@
 // Starts the app: reads the address, draws the right screen, and draws it again when something changes.
 //
 //   #/            the first screen            #/learn, #/tips, #/words, #/practice, #/sources   the trainer
-//   #/new/1…3     a new project               #/p/<id>, …/tasks, …/notes, …/coach               one project
+//   #/new/1…4     a new project               #/p/<id>, …/tasks, …/notes, …/coach               one project
+//   #/new/guide/1…11   the same, for a first project: “Walk me through it”
 //   #/owner       only Dan's: his passcode for AI drafts, and what they've cost
 
-import { planFor } from './engine.js?v=5';
-import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=5';
-import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=5';
-import { planScreen, openMenu, go } from './plan.js?v=5';
-import { tasksScreen } from './tasks.js?v=5';
-import { notesScreen } from './notes.js?v=5';
-import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=5';
-import { ownerScreen } from './owner.js?v=5';
-import { checkPlan, STAYS } from './coach.js?v=5';
-import * as state from './state.js?v=5';
+import { planFor } from './engine.js?v=10';
+import { h, fill, button, icon, sheetIsOpen, hideOldToast, toast, remember, fold, countScreen, goInstead, goBack } from './ui.js?v=10';
+import { homeScreen, newScreen, saveBackup, startOver } from './home.js?v=10';
+import { guideScreen } from './guide.js?v=10';
+import { planScreen, openMenu, go } from './plan.js?v=10';
+import { tasksScreen } from './tasks.js?v=10';
+import { notesScreen } from './notes.js?v=10';
+import { learnScreen, tipsScreen, wordsScreen, practiceScreen, sourcesScreen, learnRows, openLesson } from './learn.js?v=10';
+import { ownerScreen } from './owner.js?v=10';
+import { checkPlan, STAYS } from './coach.js?v=10';
+import * as state from './state.js?v=10';
 
 const app = document.getElementById('app');
 
@@ -33,7 +35,8 @@ function coachScreen(id) {
 function screen() {
   const [, first, second, third] = (location.hash || '#/').split('/');
   if (first === 'p' && second && state.project(second)) return ({ tasks: tasksScreen, notes: notesScreen, coach: coachScreen }[third] || planScreen)(second);
-  if (first === 'new') return newScreen(Math.min(3, Math.max(1, +second || 1)));
+  const step = (n, last) => Math.min(last, Math.max(1, Math.trunc(+n) || 1));
+  if (first === 'new') return second === 'guide' ? guideScreen(step(third, 11)) : newScreen(step(second, 4));
   if (first === 'learn') return learnScreen();
   if (first === 'tips') return tipsScreen(second);
   if (first === 'words') return wordsScreen();
@@ -64,7 +67,7 @@ function draw() {
   const p = s.project;
   const tabs = p && h('nav', { class: 'tabs', 'aria-label': 'This project' }, TABS.map(([key, name, path]) => h('a', { href: `#/p/${p.id}${path}`, 'aria-current': key === s.tab ? 'page' : null, 'data-key': `tab-${key}` }, icon(key), h('span', {}, name))));
   const head = h('header', { class: `head ${s.home ? 'home-head' : ''}` },
-    s.home ? h('span', { class: 'brand' }, h('i'), 'Assistant to the Project Manager') : h('a', { class: 'icon-button', href: s.back, 'aria-label': 'Back', on: { click: e => { if (!p) { e.preventDefault(); goBack(s.back); } } } }, icon('back')),
+    s.home ? h('span', { class: 'brand' }, h('i'), 'Assistant to the Project Manager') : h('a', { class: 'icon-button', href: s.back, 'aria-label': 'Back', on: { click: e => { if (!p) { e.preventDefault(); goBack(s.back, s.exact); } } } }, icon('back')),
     p && h('span', { class: 'head-name' }, p.name), p && tabs, p && button(icon('more'), () => openMenu(p.id), { class: 'icon-button menu', 'aria-label': 'More for this project' }));
   document.title = s.home ? 'Assistant to the Project Manager: a planning app' : `${s.title}, Assistant to the Project Manager`;
   document.body.className = p ? 'in-project' : s.hero ? 'is-hero' : '';

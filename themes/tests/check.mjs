@@ -110,6 +110,7 @@ let site, credits;     // credits: the photo credits the projects' pictures need
   ok(same(site.name, home.name), 'words: the name matches Home');
   ok(same(site.kicker, home.kicker), 'words: the line above the name matches Home');
   ok(same(site.intro.join(' '), home.intro), 'words: the opening sentences, joined, are Home\'s paragraph exactly');
+  ok(same(site.shout.map(part => part.words).join(' '), home.intro), 'words: Loud\'s boxes, joined, are Home\'s paragraph exactly');
   ok(same(site.writingNote, home.writingNote), 'words: the line under "Writing" matches Home');
   ok(site.posts.length === 3 && home.posts.length === 3, 'words: three posts here and on Home');
   site.posts.forEach((p, i) => {
@@ -208,6 +209,18 @@ for (const size of SIZES) {
     ok(await page.evaluate(() => document.getElementById('stage').dataset.at) === 'menu' && page.url().endsWith('loud.html'), `${k} loud: Back returns to the menu, still in the theme`);
     const choices = await page.evaluate(() => [...document.querySelectorAll('#s-menu .item span')].map(s => s.textContent.trim()));
     ok(choices.join(' | ') === 'Hello | Writing | Projects', `${k} loud: the menu has three choices, and no About (${choices.join(' | ')})`);
+    await page.click('.item:nth-child(1)'); await page.waitForTimeout(2200);
+    const boxes = await page.evaluate(() => {
+      const hello = document.querySelector('#s-hello .head').getBoundingClientRect();
+      const holder = document.querySelector('#s-hello .stack').getBoundingClientRect(); // cuts off whatever sticks out of it
+      return [...document.querySelectorAll('.shout span')].map(s => {
+        const r = s.getBoundingClientRect(), lines = document.createRange();
+        lines.selectNodeContents(s);
+        return { words: s.textContent, whole: r.left >= Math.max(0, holder.left) && r.right <= Math.min(innerWidth, holder.right) && r.top >= hello.top && r.bottom <= Math.min(innerHeight, holder.bottom), lines: lines.getClientRects().length };
+      });
+    });
+    ok(boxes.length === site.shout.length && boxes.every(b => b.whole && b.lines === 1), `${k} loud: every box of the opening is whole, on one line and on the screen (${boxes.filter(b => !b.whole || b.lines !== 1).map(b => b.words).join(', ') || 'all'})`);
+    await shot(page, `${k}-loud-hello`);
     await page.goto('about:blank'); await page.goto(`${BASE}/themes/loud.html#about`); await page.waitForTimeout(1000);
     ok(await page.evaluate(() => document.getElementById('stage').dataset.at) === 'menu', `${k} loud: an old address ending in #about opens the menu`);
     ok(errors.length === 0, `${k} loud: no script errors (${errors.join('; ')})`);

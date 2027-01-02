@@ -1,7 +1,7 @@
 // Everything the app remembers, kept in this browser only (localStorage). Nothing in this file sends anything.
 // clean…() makes sure that whatever comes in (an old save, a backup file, a pasted list) is safe to use.
 
-import { findLoop, isDate, today } from './engine.js?v=5';
+import { findLoop, isDate, today } from './engine.js?v=10';
 
 const KEY = 'project-planner:v1';
 export const KINDS = ['work', 'wait', 'milestone', 'event'];
@@ -49,7 +49,18 @@ export function cleanTask(t = {}) {
     group: line(t.group, 140),
     note: block(t.note, LONGEST),
     link: web(t.link),
+    ...workOf(t),
   };
+}
+// What somebody wrote about working on it, each only if it's there:
+//   doneWhen   what has to be true before it's enough
+//   log        what they did, one entry for each day: [{ on, text }], the oldest first
+//   look       what the AI said about it last: { on, of: a mark of what it had read, text: its lines (check.js), whole }
+export const A_DAY = 6000;                // letters
+function workOf(t) {
+  const days = new Map(); for (const d of items(t.log, 1000)) { const on = date(d.on), text = typeof d.text === 'string' ? d.text.slice(0, A_DAY) : ''; if (on && text.trim()) days.set(on, days.has(on) ? `${days.get(on)}\n${text}`.slice(0, A_DAY) : text); }
+  const log = [...days].map(([on, text]) => ({ on, text })).sort((a, b) => a.on.localeCompare(b.on)), doneWhen = typeof t.doneWhen === 'string' ? t.doneWhen.slice(0, 600) : '', l = t.look;
+  return { ...(doneWhen.trim() && { doneWhen }), ...(log.length && { log }), ...(l && typeof l === 'object' && date(l.on) && block(l.text) && { look: { on: l.on, of: line(l.of, 40), text: block(l.text, 4000), whole: l.whole !== false } }) };
 }
 
 // Takes out links to tasks that aren't there and links that go round in a circle. Says how many circles it broke.
@@ -126,9 +137,14 @@ const cleanBoxes = v => {
   return out;
 };
 // A project that's still being typed in. Its words stay as they are, even half a name with a space at the end.
-const cleanDraft = d => !d || typeof d !== 'object' ? null : { id: line(d.id, 40), name: text(d.name), goal: text(d.goal), start: date(d.start) || today(), due: date(d.due) || '', workdays: weekdays(d.workdays), daysOff: dates(d.daysOff), off: date(d.off) || '', list: text(d.list), answer: text(d.answer) };
-const wordsIn = d => [d?.name, d?.goal, d?.list, d?.answer].map(x => (x || '').trim());
-export const typedIn = d => wordsIn(d).some(Boolean), sameWords = (a, b) => wordsIn(a).join('\n') === wordsIn(b).join('\n');
+// `guide` is only there for somebody who's being walked through it (guide.js): what they said along the way, and
+//   on, at               whether they're still on that way, and at which step
+//   arrive, steps, firm  their answers to “Which one fits?” (ways.js)
+const cleanGuide = g => ({ on: g.on === true, at: whole(g.at, 1, 11, 1), why: text(g.why), out: text(g.out), say: text(g.say), touches: text(g.touches), gives: oneOf(g.gives, ['date', 'money', 'work'], ''),
+  arrive: oneOf(g.arrive, ['one', 'stream'], ''), steps: oneOf(g.steps, ['yes', 'no'], ''), firm: oneOf(g.firm, ['yes', 'no'], ''), risks: items(g.risks, 50).map(r => ({ text: text(r.text), plan: text(r.plan) })) });
+const cleanDraft = d => !d || typeof d !== 'object' ? null : { id: line(d.id, 40), name: text(d.name), goal: text(d.goal), start: date(d.start) || today(), due: date(d.due) || '', workdays: weekdays(d.workdays), daysOff: dates(d.daysOff), off: date(d.off) || '', method: oneOf(d.method, METHODS, 'waterfall'), list: text(d.list), answer: text(d.answer), ...(d.guide && typeof d.guide === 'object' && { guide: cleanGuide(d.guide) }) };
+const wordsIn = d => [d?.name, d?.goal, d?.list, d?.answer, ...['why', 'out', 'say', 'touches'].map(k => d?.guide?.[k]), ...(d?.guide?.risks || []).flatMap(r => [r.text, r.plan])].map(x => (x || '').trim());
+export const typedIn = d => wordsIn(d).some(Boolean), sameWords = (a, b) => wordsIn(a).join('\n').trim() === wordsIn(b).join('\n').trim();
 const cleanFlags = v => { const out = {}; if (v && typeof v === 'object') for (const k of Object.keys(v)) if (v[k]) out[k.slice(0, 60)] = 1; return out; };
 
 // The first version (it saved with v: 1) counted waiting in work days: a week of it was kept as 5 of them, or as many as a longer work week has, and a month
@@ -152,13 +168,32 @@ export function cleanAll(raw = {}) {
   };
 }
 
+// The second version (v: 2) didn't know what somebody wrote about working on a task, and leaves it out when it saves. A tab that's been open since then
+// is still that version. So what was written is kept a second time, where that version doesn't look, and comes back once it has saved over it.
+const WROTE = `${KEY}:wrote`, KEPT = ['doneWhen', 'log', 'look'];
+const written = projects => Object.fromEntries(projects.flatMap(p => p.tasks).filter(t => KEPT.some(k => t[k])).map(t => [t.id, Object.fromEntries(KEPT.filter(k => t[k]).map(k => [k, t[k]]))]));
+function keepTwice(db) { try { localStorage.setItem(WROTE, JSON.stringify(written(db.projects))); } catch { try { localStorage.removeItem(WROTE); } catch { /* it doesn't matter then */ } } }
+function bringBackWritten(raw) {
+  let was = null; try { was = JSON.parse(localStorage.getItem(WROTE)); } catch { /* there's none */ } if (!was) return raw;
+  return { ...raw, projects: items(raw.projects).map(p => ({ ...p, tasks: items(p.tasks).map(t => KEPT.some(k => t[k]) ? t : { ...t, ...was[t.id] }) })) };
+}
+
+// The same for what somebody said on the way through a new project: a tab from before there was one leaves it out when it saves.
+const SAID = `${KEY}:guide`;
+function keepSaid({ draft }) { try { if (draft?.guide) localStorage.setItem(SAID, JSON.stringify({ id: draft.id, guide: draft.guide })); else localStorage.removeItem(SAID); } catch { /* the draft itself is saved */ } }
+function bringBackSaid(raw) {
+  if (!raw.draft?.id || raw.draft.guide) return raw; let was = null; try { was = JSON.parse(localStorage.getItem(SAID)); } catch { /* there's none */ }
+  return was?.id === raw.draft.id ? { ...raw, draft: { ...raw.draft, guide: was.guide } } : raw;
+}
+
 export function load() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* nothing saved, or it can't be read */ }
-  return cleanAll(raw && typeof raw === 'object' ? raw : {});
+  return cleanAll(!raw || typeof raw !== 'object' ? {} : bringBackSaid(raw.v === 2 ? bringBackWritten(raw) : raw));
 }
 export function save(db) {
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 2, ...db })); return true; } catch { return false; }
+  try { localStorage.setItem(KEY, JSON.stringify({ v: 3, ...db })); } catch { return false; }
+  keepTwice(db); keepSaid(db); return true;
 }
 export const isMine = event => event.key === KEY || event.key === null;
 

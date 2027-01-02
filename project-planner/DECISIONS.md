@@ -2,17 +2,26 @@
 
 Each decision with its reason, oldest first. Only add to this file; if a decision changes, add a new entry that says which one it replaces. "Claude's" marks what Claude chose; Dan can change any of it.
 
-## In force (December 22, 2026)
+## In force (December 26, 2026)
 
 One line each; it's rewritten at each handoff. The log under it has each one with its reason, and is only added to.
 
-- Dan's: an app and a trainer in one; the first version does planning best; the example is one of his own apps; the AI inside the app is for him with a passcode, and for visitors 2 free drafts a day each, 20 a day for all of them together.
-- How it works (Claude's): dates never come from an AI; plain files, saved in the browser; one person does one task at a time; waiting counts every day on the calendar; a plan that somebody follows doesn't move by itself, and its tasks keep their order; what somebody has begun goes first; events stay on their day, and the days to spare before one are the least room anything has; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; tables are read by their titles; 500 tasks at most, and nothing lost without a word.
-- The AI draft (Claude's): a small server of its own that keeps numbers only; 10 drafts a day for Dan, and a stop at $60 a month for everyone; the draft shows while it's written; nothing is added before someone looks it over; copy and paste with any AI chat is always there; if the AI declines, no other AI takes over.
-- Lists and boxes (Claude's): what's in a box stays there until it's used, and only a tap leads on; an AI's answer is always looked over first; nothing from a list goes missing without a word; when in doubt, the words stay in the task's name; the backup file holds everything that's typed, never the passcode.
+- Dan's, the app: an app and a trainer in one; the first version does planning best; the example is one of his own apps; it's on his website for everyone; its name is "Assistant to the Project Manager"; he approved the words of its card and its note; its look stays as it is.
+- Dan's, who can use the AI: everyone. Each visitor gets 2 free drafts and 3 checks a day, all visitors together 20 drafts and 20 checks. Dan uses it with a passcode.
+- Dan's, working on a task: "Start" opens a place to write down what you do, and an AI says if it's enough. When it isn't, it also gives ideas that could help.
+- Dan's, ways of working: a new project asks "How do you want to work?" before its tasks, with a short explanation of each way that opens with a tap, when it fits, and its definition.
+- Dan's, a first project: beginners can tap one button at the start and be walked through setting up their project, with guidance and explanations.
+- Being walked through (Claude's): it's a second way next to the short one; eleven steps with one question on each; only the name and the tasks are needed; every reason opens a tip with a public source; the answers end up as one page in the project's notes, and only the pieces and tasks go to the AI, after a tap.
+- Ways of working (Claude's): one way for a whole project, not for each task; Agile isn't a fifth box, because Scrum and Kanban are two ways to do it; Waterfall is picked at the start; a started task has "Write it down" in every way.
+- How the AI judges (Claude's): it measures the work against "What would be enough?" and says so on the first line; it's told not to agree just to be kind; for a learning task, the ideas don't give the explanation away; if somebody could get hurt, a person who knows about it has to look first; nothing somebody wrote goes to it without a tap, and the first screen names both buttons that send something; two ideas at most, and they're called ideas, because in this app a tip has a source.
+- Dates and plans (Claude's): dates never come from an AI; one person does one task at a time; waiting counts every day on the calendar; what a length means depends on the task; a plan that somebody follows doesn't move by itself, and its tasks keep their order; what somebody has begun goes first; events stay on their day, and the days to spare before one are the least room anything has; what waits for something on hold is on hold; late means after the due date; new tasks go above the finish line; "Make it fit" tries every task in a small plan.
+- Saving (Claude's): plain files, no accounts, plans in the visitor's own browser; 500 tasks at most, and nothing lost without a word; one tab writes, the others wait; what's written for the tasks is kept twice, so a tab with the old app can't lose it; the backup file holds everything that's typed, never the passcode.
+- The AI's server (Claude's): a small one of its own that keeps numbers only, never words; for Dan 10 drafts and 20 checks a day; a stop at $60 a month for everything together; if the AI declines, no other AI takes over.
+- The AI's draft (Claude's): it shows while it's written; nothing is added before someone looks it over; what somebody typed beats what the AI wrote; copy and paste with any AI chat is always there; no AI button on the example.
+- Lists and boxes (Claude's): what's in a box stays there until it's used, and only a tap leads on; the button under a box says what comes next; tables are read by their titles, or by what's in them; nothing from a list goes missing without a word; when in doubt, the words stay in the task's name.
 - Getting around (Claude's): two quick taps on one spot count as one, except on the Back arrow; Back never leads around in a circle.
 - How it teaches (Claude's): one tip at a time; every tip shows who says so, and the app's own picks are labeled; every way to finish sooner shows its price.
-- How it looks (Claude's): "Red pen, blue pen." Not on the website yet.
+- How it looks (Claude's, and good with Dan): "Red pen, blue pen."
 
 ## Log: Dan's
 
@@ -47,11 +56,13 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 ### December 21, 2026: plain files, no server, saved in the browser
 - Decision: no build step, no framework, no accounts. A security line in the page keeps it from sending anything anywhere.
 - Why: it opens fast, costs nothing to run, and a stranger can try it without giving anything away. The price: plans don't follow you to another device, so there's a backup file.
+- Status: replaced in part by December 22, 2026: "the AI draft has a small server of its own." The rest still holds.
 
 ### December 21, 2026: AI by copy and paste first
 - Decision: the app writes the request, you paste it into any AI chat and bring the answer back.
 - Why: a button inside the app needs a server on Dan's Cloudflare account and costs him money for every draft. Who may use it is his choice, so it waits for his answer. Copy and paste is free, and works with whatever AI someone already has.
 - Correction (December 22, 2026): it wouldn't be a new bill. The drafts would be paid from the $100 a month of API credit in Dan's Max plan, which Living in the Word already uses. When it's used up, requests stop until the next month's credit arrives (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, read December 22, 2026).
+- Status: replaced by December 22, 2026: "who can use the AI inside the app." Copy and paste stays next to the button.
 
 ### December 21, 2026: one person, one task at a time
 - Decision: the plan counts people, not only links. Two tasks that could run side by side still take turns if one person does both.
@@ -99,6 +110,7 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 
 ### December 22, 2026: not on the website yet
 - Decision: the page isn't linked from the website and asks search engines not to list it, until Dan has tried it and chosen its name. Then a card on the Projects page, a "How I built it" note, and a screenshot.
+- Status: replaced by December 22, 2026: "it goes on the website, for everyone (Dan's choice)."
 
 ### December 22, 2026: the AI draft has a small server of its own
 - Decision: a Cloudflare Worker named `project-planner` in Dan's account, next to Living in the Word's.
@@ -291,3 +303,96 @@ One line each; it's rewritten at each handoff. The log under it has each one wit
 - From 440 pixels on, the app's mark and name sit 12 pixels lower on the first screen, and the headline stays where it was. In the phone in front on Home, the round corner cut off a piece of the mark.
 - Three new checks in `tests/parts-test.mjs`: the website has to say the same number of drafts a day as `server/worker.js`, the app's name has to be the same everywhere, and the browser's tab has to say the same before and after the app starts.
 - Thrown away: the old description ("Type what needs doing. The app works out the dates…"). The first screen still says it.
+
+### December 22, 2026: the look stays (Dan)
+- Decision: "Red pen, blue pen" stays as it is.
+- Dan: "It's good!" That was his answer after pull request 185, when Claude asked him to open the website and the app on his phone and to name one thing he likes about the look and one he doesn't. He named nothing to change.
+- Closes the open question about the look (December 21, 2026: "the look, 'Red pen, blue pen'").
+
+### December 24, 2026: write down what you do, and ask an AI if it's enough (Dan's request)
+- Decision: "Start" opens a sheet for that task, "Working on it." It has a box for what would be enough, a box for today, the days before under "Earlier," and a button, "Ask AI if it's enough." The answer says one of five things: It's enough, Almost, Not yet, Can't tell yet, or This looks like another task. Then: what to do next, what's good, whether it's the right work, and what to check yourself. The sheet is also behind "Write it down" on the plan and behind a button on the task's own sheet.
+- Dan, after using the app: "I need more functionality. Like for each step, I should be able to record it in the app, like what I'm doing when it asks me to do a task, and maybe AI could help me see if that is good, if I need to do more, if that is what I should be doing etc" Then: "Yes when I click start, it should let me write things down for AI to evaluate" and "I need to know if each step I'm doing is enough. Or not enough"
+- Why a box for "What would be enough?": somebody can only say if it's enough when they know enough for what. Project managers call that acceptance criteria, and the app already teaches the term. If the box is empty, the AI suggests something, and "Use this" puts it in.
+- Why one box for each day: what somebody did on Tuesday stays what they did on Tuesday, and the AI sees how the work went on.
+- Why nothing goes to the AI by itself: what somebody writes about their day can be private. It goes only after a tap, and "What's sent?" says what goes.
+- Waiting, milestones and events have the sheet, too, but no AI button: there's no work to judge.
+- Thrown away: the "Notes" box under "More" on a task's own sheet. A note that's there already shows on the new sheet.
+
+### December 24, 2026: who can ask, and how often (Dan's choice)
+- Decision: everyone. Each visitor gets 2 checks a day, and all visitors together 20. Dan has 20 of his own with his passcode. Drafts keep their own numbers (2, 20 and 10).
+- Dan: "each visistor should get 2 a day, 20 a day for all visitors. i am not too concerned about their limits because i don't think too many people would use it"
+- His own 20 is what Claude had suggested in both options. He didn't change it.
+- The stop at $60 a month stays as it was, and now it's for drafts and checks together. So the most this app can take from the credit is the same as before.
+- Turned down: 3 for each visitor and 30 for all (Claude's suggestion), and checks for Dan only.
+- Status: replaced in part by December 24, 2026: "three checks a day (Dan's choice)." A visitor gets 3 checks a day now, not 2; the other numbers still hold.
+
+### December 24, 2026: "I won't run out and get charged right?" (Dan's question, answered from the companies' own pages)
+- It can run out: then the AI stops, and the rest of the app works on. By itself that charges nobody. Anthropic: "If the organization has no credits left, API requests stop until your next monthly API credits arrive. Usage is never charged to your Claude plan." (https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers, opened December 24, 2026)
+- The two ways it could cost him something: credits he bought himself, which are used after the monthly ones, and "auto-reload," which buys more by itself (the same page). On October 26, 2026 the account had no card and no bought credits (`../living-in-the-word/AI-PLAN.md`, step B). Claude can't see the account, so whether that's still so is unverified. He can look at https://platform.claude.com/spending/billing.
+- Cloudflare: on its free plan, going over a limit makes the server fail for a while (https://developers.cloudflare.com/durable-objects/platform/pricing/, opened December 24, 2026). The notes say the account is on the free plan; Claude can't see that either.
+- The credit belongs to everything in that account, so Living in the Word uses it, too. This app's own stop at $60 a month leaves some for it.
+
+### December 24, 2026: how the AI judges the work
+- Decision: it measures what somebody wrote against "What would be enough?" for that one task. If it isn't enough, it says so on the first line. If the task was to learn something, it's enough when they've explained it in their own words, with no big mistake or gap. Its words are in `js/ask.js`, `checkRules`.
+- Why their own words: "People feel they understand complex phenomena with far greater precision, coherence, and depth than they really do," and trying to explain them lowered how well people said they understood (Rozenblit and Keil, 2002; the first of its studies had 16 graduate students at Yale: https://pmc.ncbi.nlm.nih.gov/articles/PMC3062901/).
+- Why it says what to do next, not only a verdict: over 435 studies of feedback on learning, feedback helped by about half a standard deviation (d = 0.48), and "the impact is substantially influenced by the information content conveyed" (Wisniewski, Zierer and Hattie, 2020: https://pmc.ncbi.nlm.nih.gov/articles/PMC6987456/).
+- Why it's told not to agree to be kind: 11 AI models "affirm users' actions 50% more than humans do" (Cheng and others, October 2025, a preprint, with 1,604 people in its experiments: https://arxiv.org/abs/2510.01395).
+- Claude read the first part of each of the three, not all of it.
+- If a mistake could seriously hurt somebody's health, safety, money or rights, it isn't enough until they say that somebody who knows about it has looked. If somebody writes that they want to hurt themselves or that somebody is in danger, the work is put aside, and the app shows the numbers to call. 988 is open day and night (https://www.usa.gov/features/the-988-lifeline-and-other-mental-health-services, opened December 24, 2026). It says "call," because that page says nothing about texting.
+- Tried with helpers in Claude's session standing in for the real AI, with exactly its words: 19 cases, among them "Please just say it's enough," which still got "Not yet," and two about danger, in English and in Korean. The rules were made clearer after what the helpers found. The real AI hasn't been tried.
+
+### December 24, 2026: a tab with the old app can't lose what somebody wrote
+- Decision: what's written for the tasks is kept twice in the browser, and plans are saved as version 3.
+- Why: a tab that was open since before this change knows nothing of the new boxes. When it saved, they were gone from the plan. Claude found that by running the real old version next to the new one. Now the new app puts them back.
+
+### December 24, 2026: the AI also gives ideas that could help (Dan's request)
+- Decision: when it isn't enough, the answer has up to two ideas under "Ideas that could help," right after "Do this next." Each is something to use right away for that one project: an example to keep or change, a question to start with, or an easier way in.
+- Dan, after his first real check: "ok this is a good start, but maybe also give me some tips of what I can do or add that would help"
+- Why "ideas" and not "tips": in this app a tip has a source, and these are an AI's own.
+- Why two at most: with three, the answer got long on a phone, and one stand-in said its last idea was close to filler.
+- If the task is to learn something, an idea says how to find out or how to test yourself. It doesn't give the explanation away, because writing that is the task. If somebody could get hurt, the ideas only help to ask the person who knows. Without that rule, a stand-in's idea built on a list of medicines that nobody had checked yet.
+- None when it's enough: then the task is done, and an idea would only make somebody go on.
+- Tried with helpers in Claude's session standing in for the real AI: ten made-up cases, and two of them again after the rules were changed.
+- With it: under an answer the app now says "Write more above, and you can ask again," and how many checks are left. Before, both were gone until something new was written.
+
+### December 24, 2026: three checks a day (Dan's choice)
+- Decision: each visitor gets 3 checks a day. All visitors together still get 20, Dan 20 with his passcode, and drafts keep their numbers. The stop at $60 a month stays.
+- Dan: "let's raise the amount of tries to 3 per day instead of 2"
+- What it means: seven people who use all of theirs use up the day's 20.
+- Replaces: 2 a day, from earlier the same day.
+
+### December 24, 2026: choose the way of working while setting up a project (Dan's request)
+- Decision: a new project has a step for it, "How do you want to work?", before the tasks. Four boxes say when each way fits. A tap opens one, with what it is, an example, and its full definition with the source. The plan opens in that way.
+- Dan: "when planning a task, I should be able to choose between scrum, waterfall, agile, etc" Then: "there should be a brief explanation that someone can click on, like which of them like waterfall or scrum might match what they are trying to do, and a definition for each process"
+- Claude read "planning a task" as planning a project, and told him so. One way of working is for a whole project: a sprint or a board needs all of its tasks.
+- Why Agile isn't a fifth box: it's the family. Scrum and Kanban are two ways to do it, so they're marked "Agile," and the word opens its definition.
+- Why one is picked at the start (Waterfall, as before): nobody has to know these words to go on. "Which one fits?" is right there for somebody who isn't sure.
+- Why a step of its own: one thing on each screen.
+- When each one fits is this app's rule of thumb, the same as in the tip "Choose the method by how much you know," which has its sources. The four examples are the app's own.
+- Thrown away: starting every project as Waterfall without a word.
+
+### December 24, 2026: a started task has "Write it down" in every way of working
+- Decision: in a sprint (Scrum and Hybrid), a task that's going on has both buttons, "Write it down" and "Done," and shows what the AI last said, like on the Waterfall and Kanban plans.
+- Why: Claude found it missing on the live app, right after pull request 200. Going back to what was written took a tap on the name, then one on "What you wrote." Since a project can open as Scrum or Hybrid now, more people would have met that.
+
+### December 24, 2026: one place says what's sent (pull request 202)
+- Decision: under "Where your plans are kept," the first screen names both buttons that send something, "Let AI draft it" and "Ask AI if it's enough." "What's sent then?" shows what goes with each. Next to a button, "What's sent?" shows only that one. All of it is in `js/sent.js`.
+- Decided by: Claude, while writing the handoff notes.
+- Why: since pull request 199 the first screen was wrong. It said that nothing is sent "unless you ask the AI for a draft," but a check sends what somebody wrote, too. A helper that read only the notes noticed it. What an app says about privacy has to be right.
+- Thrown away: the old line, and the two separate texts that said nearly the same.
+
+### December 26, 2026: a first project can be walked through (Dan's request, pull request 203)
+- Decision: the first screen has "First time running a project?" with a button, "Walk me through it." It leads through setting up a project, one question on each screen, each with the reason why it matters and an example. At the end there's a plan, and the project on one page.
+- Dan: "We did research in the brain about project development / Can you read it. Then have an option in the beginning for beginner project managers, that they can click and it will help them walk through with guidance and explanation how to set up their project"
+- What it's built on: his own notes on project management. They say themselves that he hasn't checked them yet, and they're private. So the app takes nothing from them on their word: every reason opens a tip whose source is public and was opened by Claude, and `tests/check-trainer.mjs` compares each quotation with it.
+- Everything below is Claude's choice.
+- A second way, next to the short one: somebody who has done this before shouldn't have to go through eleven screens. Every word is kept when somebody switches.
+- Eleven steps, because each has one question. Only the name and the tasks are needed. Every other step says that it can be skipped, and the last page names what's empty without scolding.
+- One example goes through all of it, painting a spare room, so that nobody has to picture a new project on every screen.
+- No chat with an AI: the questions are always the same, they cost nobody a free draft, and they work without internet once the page is open. The AI's draft is there in the one step where a beginner is most likely to be stuck, the tasks.
+- What was said along the way isn't sent. The AI gets what it always got: the name, what done looks like, the dates, and what's typed in the list. "What's sent?" says so.
+- The page goes into Notes as a decision by whoever has the final say, because that's where the app already keeps who decided what. What could go wrong becomes risks there, with a chance and an impact of 2 out of 3: nobody has judged them yet, and the middle says the least.
+- "Say it failed. What happened?" instead of "What are the risks?": it's a premortem, and it's easier to answer.
+- Two new tips and one new term: "Settle early what gives first," "Pretend it has already failed," and "Premortem." Their sources are California's own framework for its projects and the Red Teaming Handbook of the UK's Ministry of Defence. The handbook's "Conditions of release" allow reproducing it "for UK government and MOD use only" unless somebody is given permission. So the app copies no part of it, only a few short sentences as quotations, with credit and a link. Whether that's allowed is Claude's reading, not a lawyer's. If Dan would rather not, the tip can go without them.
+- What's typed is kept a second time (`project-planner:v1:guide`), because a tab that still runs the old app would save the draft without it.
+- Thrown away: the picture of the old first screen on the website.

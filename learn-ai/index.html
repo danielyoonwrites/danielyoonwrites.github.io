@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The page may load only its own files, and may send nothing to anyone else. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- A hidden page for now: it isn't linked from the website, and search engines are asked to leave it out. -->
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>The Next Word</title>
+<meta name="description" content="Learn what AI really is, and how to use it well, by trying the parts yourself. No experience needed.">
+<meta name="theme-color" content="#ffc529" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#24272b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/atkinson-next.woff2?v=1" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<script type="module" src="js/app.js?v=1"></script>
+</head>
+<body>
+<button type="button" class="skip main">Skip to the page</button>
+<header class="top">
+  <a class="name" href="#/">The Next Word</a>
+  <a href="#/about">About</a>
+</header>
+<nav class="main-nav" aria-label="Main">
+  <a class="name" href="#/">The Next Word</a>
+  <a href="#/" data-tab="learn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.1-4.5L16.3 4.3a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.5 18.9z"/><path d="M14.2 6.4l3.4 3.4"/></svg>Learn</a>
+  <a href="#/practice" data-tab="practice"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path d="M8 4h11a2 2 0 0 1 2 2v11"/></svg>Practice</a>
+  <a href="#/tools" data-tab="tools"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><path d="M15 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M9 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Tools</a>
+  <a href="#/words" data-tab="words"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19L8.5 5 14 19M5 14.5h7"/><path d="M20.5 12v7M20.5 15.5a3 3.4 0 1 1-6 0 3 3.4 0 0 1 6 0z"/></svg>Words</a>
+  <a class="only-wide" href="#/about" data-tab="about"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/><path d="M12 11v5.5M12 7.6v.1"/></svg>About</a>
+</nav>
+<div class="page">
+  <p id="nosave" class="notice" role="alert" hidden>This browser isn’t letting the app save, so your progress will be gone when you close it. A private window can cause this.</p>
+  <!-- js/app.js puts each screen in here. -->
+  <main id="screen"><p class="text opening">Opening. If this line stays, check your connection and load the page again.</p></main>
+</div>
+<noscript><p class="notice">This app needs JavaScript. Turn it on in your browser’s settings, then load the page again.</p></noscript>
+</body>
+</html>

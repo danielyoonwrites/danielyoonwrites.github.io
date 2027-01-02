@@ -102,6 +102,26 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 193: a real lock for the diary in the writer app (`writer-app/`; Dan, December 23, 2026: "Can we make it secure?" and "A," a passcode that scrambles the diary, over B, one that only covers the screen): a passcode and a recovery code on paper, in this browser and in the backup file; it locks when the app is closed or after five minutes away; the database moved to version 2; an old tab can't save over a newer one, and a failed save tries again by itself; a second reading of the code before Dan saw it found eight problems, all fixed; 217 and 301 checks.
 
+195: Home says what kind of work he likes (Dan, December 23, 2026: "i don't want this to read like a resume"), in the three themes too; "HTML and CSS by hand" loses "by hand"; the opening of "Relearning wonder" matches the post again; a tab icon and a picture for shared links; and a score in Bearings no longer spills out of its badge (root `DECISIONS.md`).
+
+196: a new, shorter opening on Home and in the three themes (Dan, December 23, 2026: "i don't like that opening bio," then "go with A for now"); it replaces the old one and the second paragraph from 195 (root `DECISIONS.md`).
+
+197: Home's opening is one sentence, Dan's own (December 23, 2026: "maybe something even more simple and professional"), in the three themes and the link summary too (root `DECISIONS.md`).
+
+198: Loud's Hello screen says his opening in six slanted boxes instead of one small one (Dan, December 23, 2026: "let's do A"; `themes/DECISIONS.md`).
+
+199: the planner gets a place to write down what you do, and an AI that says if it's enough (Dan, December 24, 2026: "I need to know if each step I'm doing is enough. Or not enough"): "Start" opens a sheet with what would be enough and a box for each day; "Ask AI if it's enough" answers with It's enough, Almost, Not yet, Can't tell yet or This looks like another task, and what to do next; 2 checks a day for each visitor and 20 for all (his numbers), 20 for him; the server gets `/check`, and the $60 a month now covers drafts and checks together; what's written is kept twice, so a tab with the old app can't lose it; the "Notes" box under "More" is gone; 390, 105 and 888 checks.
+
+200: the planner asks how you want to work while you set up a project, its AI gives ideas that could help, and a visitor gets 3 checks a day (Dan, December 24, 2026, after his first real check: "this is a good start, but maybe also give me some tips of what I can do or add that would help"; "raise the amount of tries to 3 per day instead of 2"; "I should be able to choose between scrum, waterfall, agile, etc"): a new step with four boxes, each with when it fits, what it is, an example and its full definition; "Which one fits?" there, too; up to two ideas in an answer; all visitors together still 20 checks a day, drafts unchanged; 390, 105 and 908 checks.
+
+201: in the planner's Scrum and Hybrid plans, a started task has "Write it down," too (found on the live app right after pull request 200); 390, 105 and 920 checks.
+
+202: the planner's first screen names both buttons that send something to the AI (it had named only the draft since pull request 199), and "What's sent?" is in one place; its handoff notes, and two scripts: every check at once, and a walk through the live app; 390, 105 and 925 checks.
+
+203: the planner walks a beginner through a first project (Dan, December 26, 2026: "have an option in the beginning for beginner project managers, that they can click and it will help them walk through with guidance and explanation how to set up their project"): "Walk me through it" on the first screen; eleven steps with one question on each, the reason for it with its source, and one example that goes through all of them; then the project on one page, kept in its notes, and a plan; the short way stays; two new tips and one new term; a new picture of the first screen on the website; and these notes caught up with what had been merged; 404, 105, 296 and 1,051 checks.
+
+204: The Next Word (`learn-ai/`, a working name), a course for people who have never used AI (Dan, December 27, 2026: "Build an app that let's people without experience really grow deep in learning how to use AI and how to use it well / And understand what LLM actually is"): 36 short lessons in four parts, the last one on AI architecture; small machines that really work (one that guesses the next word from two books, a tiny network that learns on the phone); practice, six tools with a planner that draws a setup, and 60 words; every fact with its source's own words, 225 quotations from 100 pages; no live AI, no accounts, no server; a hidden page. Its own checks: 990 in a test browser at each size, all 7,200 ways to answer the planner, and every quotation against its page.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
@@ -197,6 +217,21 @@ Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so
 - With a screenshot from his phone, he asked for the Edit tabs to look like buttons of one size, in a row that scrolls left to right (pull request 146).
 - Learned: workers.dev addresses are blocked from Claude's session too; the merge of 145 didn't wake the session after it had restarted, so Dan had to say "It merged" (both in `CLOUD-NOTES.md`).
 - Three merged pull requests (144 to 146), then Dan asked for a handoff (pull request 147). Waiting on him: his phone checks (the tabs, text, better sound, trim and speed, the looks and private test uploads). Next: `/pickup video editor`, build step 8, shape and crop (first question: which shapes).
+
+### Assistant to the Project Manager session (December 21 to 24, 2026)
+
+- One long session built the app, from the research to what's live now: pull requests 174 (the first version), 175 (the AI draft and its server), 180 (a check that runs by itself before Claude gives Dan steps), 181 (better dates), 185 (its name and its place on the website), 199 (write it down, then ask if it's enough), 200 (how to work, ideas, 3 checks a day) and 201 (a missing button), all merged, and 202 (what's sent to the AI, said right, with the handoff notes).
+- What Dan chose, in order: planning first; one of his own apps as the example; the AI for everyone, with limits; the name, a joke from "The Office"; the words of the card, after his own objection, "maybe not knowing what it does?"; and after using it, the four things in pull requests 199 and 200. The reasons and his words are in `project-planner/DECISIONS.md`.
+- What changed the way of working: Dan had to say twice that every step has to be checked before he sees it. That's now the first rule under "Working with Dan" in `CLAUDE.md`, and the check from pull request 180 reminds Claude of it.
+- Learned at the end: after pull request 200, Claude tried the steps with Hybrid and found "Write it down" missing on a started task, in Scrum, too. The saved checks covered that button only in the other two. `project-planner/tests/live.mjs` now goes through all four after a merge.
+- After pull request 201, Claude suggested a handoff, and Dan ran `/handoff`. Next: `/pickup project planner`, where Dan says what he found when he tried it on his phone.
+
+### The Next Word session (December 27, 2026)
+
+- One long session went from Dan's first message to a finished first version, pull request 204. The lessons rest only on public pages, papers and textbook chapters that were opened for this.
+- What changed the most: three helpers read it before Dan did. Two compared every claim with its source, and one argued against it. The lines they found that said more than their page did were reworded or cut, and a study whose percentages weren't possible with the number of tries it reported came out. "Your first chat" was added, and then moved up to lesson 2, because nearly every lesson ends with something to try in a chat.
+- Worth keeping for another app with facts in it: each claim sits beside the exact words of its source, and `learn-ai/tests/check-quotes.mjs` compares every one with the page again.
+- Not tried by anyone new to AI yet. The next step is Dan's own try on his phone (`learn-ai/PROGRESS.md`).
 
 ## The handoff notes as of October 28, 2026, before the cleanup
 

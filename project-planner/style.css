@@ -99,7 +99,7 @@ footer { padding: 0 var(--side) 40px; color: var(--muted); font-size: 15.5px; }
 .done-list svg { color: var(--ink); }
 .read { color: var(--muted); font-size: 15px; }
 .closed .note-text { color: var(--muted); }
-.note-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.note-text { white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
 /* ---------- Fold-outs ---------- */
 .fold { border-bottom: 1px solid var(--line); }
@@ -128,6 +128,20 @@ footer { padding: 0 var(--side) 40px; color: var(--muted); font-size: 15.5px; }
 .segments { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 2px solid var(--ink); }
 .segments button { min-height: 46px; text-align: center; font-size: 15.5px; font-weight: 500; font-stretch: 94%; border-radius: 5px 5px 0 0; }
 .segments button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 600; }
+/* The ways of working in a new project: the one that's picked is open */
+.way-list { margin: 16px 0 12px; }
+.way-list li { border: 1.5px solid var(--edge); border-radius: 6px; scroll-margin: 70px 0 90px; }
+.way-list li + li { margin-top: 10px; }
+.way-list li.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.way-list li > button { display: block; width: 100%; padding: 12px 15px; border-radius: 5px; }
+.way-list li.on > button { background: var(--wash); }
+.way-name { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.way-name strong { font-size: 18px; }
+.way-fits { display: block; margin-top: 1px; color: var(--muted); }
+.way-list li.on .way-fits { color: inherit; }
+.way-about { padding: 11px 15px 13px; border-top: 1px solid var(--line); }
+.way-about p + p, .way-about .plain { margin-top: 8px; }
+.tag { font-size: 14px; color: var(--muted); }
 .answers { margin-top: 16px; }
 .answers li + li { margin-top: 10px; }
 .answers button, .answers li.right, .answers li.wrong, .answers li.other { display: flex; width: 100%; justify-content: space-between; align-items: baseline; gap: 14px; border: 1.5px solid var(--edge); border-radius: 6px; padding: 13px 15px; min-height: 52px; line-height: 1.35; }
@@ -165,6 +179,32 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 .steps li::before { content: counter(s) "."; position: absolute; left: 0; font-weight: 600; }
 .steps .second { margin-top: 10px; min-height: 44px; }
 
+/* ---------- “Walk me through it”: a new project with the reasons ---------- */
+/* On the first screen, in the yellow of every tip */
+.first-time { background: var(--tip); margin: 22px calc(-1 * var(--side)) 0; padding: 15px var(--side) 17px; }
+.first-time h2 { font-size: 20px; }
+.first-time p { margin: 4px 0 13px; }
+.walk-bar { height: 5px; margin-top: 8px; border-radius: 3px; background: #DFE6F3; overflow: hidden; }
+.walk-bar i { display: block; height: 100%; border-radius: 3px; background: var(--blue); }
+.walk-tip { margin-bottom: 0; }
+.walk-tip p:last-child { padding-bottom: 6px; }
+.hint.gap { margin-top: 18px; }
+.row-buttons.tight { margin-top: 4px; }
+.pieces input { margin-top: 9px; }
+.risk-pair + .risk-pair { margin-top: 22px; border-top: 1px solid var(--line); }
+.risk-pair .field + .field { margin-top: 14px; }
+.field textarea.fits { field-sizing: content; min-height: calc(2lh + 25px); max-height: 60vh; }
+.stuck { border-top: 1px solid var(--line); margin-top: 30px; padding-top: 2px; }
+.one-page { margin-top: 20px; border: 1.5px solid var(--ink); border-radius: 6px; padding: 15px 16px 4px; }
+.one-page h2 { margin-bottom: 10px; }
+.one-page .lines li:last-child { border-bottom: 0; }
+.one-page .line { padding: 8px 0 9px; }
+.one-page .line small { margin: 0; }
+.one-page .said { display: block; line-height: 1.35; }
+.one-page .said + .said { margin-top: 5px; }
+.left-empty { margin-top: 12px; }
+.left-empty .plain { padding: 4px 0; }
+
 /* ---------- Tips ---------- */
 .tip { background: var(--tip); margin: 18px calc(-1 * var(--side)); padding: 14px var(--side) 8px; }
 .tip-buttons { display: flex; flex-wrap: wrap; gap: 0 22px; }
@@ -196,6 +236,9 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 .today .small-title { margin-top: 0; }
 .today li, .items li { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding: 7px 0; }
 .today li:last-child, .items li:last-child { border-bottom: 1px solid var(--line); }
+.today li.going, .items li.going, .card.going { display: block; }          /* two things to do with it, so they get a line of their own */
+.going .today-name { display: block; width: 100%; }
+.going-buttons { display: flex; gap: 10px; padding: 5px 0 6px; }
 .today-name { flex: 1; min-width: 0; padding: 4px 0; line-height: 1.3; }
 .today-name strong { font-weight: 500; }
 .today-name small { display: block; margin-top: 2px; line-height: 1.3; }
@@ -315,6 +358,27 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
 
 /* ---------- A draft from the AI ---------- */
 .ask-ai { margin-top: 16px; }
+
+/* Working on a task: what would be enough, what you did, and what the AI says about it */
+.work-name { font-size: 22px; line-height: 1.25; font-weight: 600; text-wrap: balance; margin-bottom: 4px; }
+.work-sheet .field-name small { font-weight: 400; color: var(--muted); font-size: inherit; }
+.grows { field-sizing: content; min-height: 80px; max-height: 60vh; }
+.field textarea[data-key=today] { min-height: 132px; }
+.sheet.work-sheet .ask-ai { margin-top: 14px; }
+.ask-ai .hint + .verdict { margin-top: 16px; }
+.written { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.verdict { scroll-margin-top: 6px; background: var(--wash); border-radius: 6px; padding: 14px 15px 15px; margin: 4px 0 14px; }
+.verdict h3 { font-size: 22px; line-height: 1.2; }
+.verdict h3 + p { margin-top: 5px; }
+.verdict h4 { font-size: inherit; font-weight: 600; margin: 15px 0 3px; }
+.verdict .dots { margin: 0; }
+.verdict .small { margin-top: 9px; }
+.verdict > .hint:last-child { margin-top: 15px; }
+.verdict > .hint:first-child { margin-bottom: 8px; }
+.verdict .busy { padding: 18px 0 8px; }
+.earlier { margin-top: 30px; }
+.earlier .field { margin-top: 14px; }
+.hint.gap { margin-top: 14px; }
 .sheet .ask-ai { margin-top: 4px; }
 .ask-ai > .state { margin: 0 0 16px; }
 .ask-ai > .second { margin-bottom: 9px; }
@@ -405,6 +469,7 @@ input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; }
   .home .home-learn .lines li:nth-child(2) { border-top: 1px solid var(--line); }
   .home .home-learn .line { height: 100%; }
   .tip { margin-inline: 0; border-radius: 6px; padding: 14px 18px 8px; }
+  .first-time { margin-inline: 0; padding-inline: 18px; border-radius: 6px; }
   .example-note { margin: 0 0 18px; padding: 11px 16px; border-radius: 6px; }
   .method { display: flex; align-items: center; gap: 22px; }
   .method .segments { width: 460px; flex: none; }
