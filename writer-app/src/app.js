@@ -1,6 +1,8 @@
 // The writer app: a typewriter page that keeps every draft. Start reading here.
 //
 //   marks.js    crossed-out words and new words (the heart of the app)
+//   looks.js    italic and bold, kept beside the text
+//   format.js   the formatting buttons: italic, bold, a scene break and a list
 //   words.js    counting, comparing two drafts, following one paragraph back in time
 //   kinds.js    what a page can be (a chapter, an idea, a diary page…) and the words for it
 //   store.js    saving in this browser, and the backup file
@@ -13,7 +15,9 @@ import { EditorView, keymap, placeholder, ViewPlugin, MatchDecorator, Decoration
 import { history, historyKeymap, standardKeymap, undo, redo, undoDepth, redoDepth } from '@codemirror/commands';
 import * as store from './store.js';
 import * as sound from './sound.js';
-import { marks, marksExtension, setMarks, showMarks, broughtBack, outside, nothing, putBack, takeOff, ghostText } from './marks.js';
+import { marks, marksExtension, setMarks, setLooks, showMarks, broughtBack, outside, nothing, toKeep, putBack, takeOff, ghostText } from './marks.js';
+import { sameLooks } from './looks.js';
+import { formatExtension, toggle, isOn, inList, sceneBreak, list, ITALIC, BOLD } from './format.js';
 import { changesBetween, countWords } from './words.js';
 import { KINDS, isNote, isUsed, kindOf, pageKind, pageName, bookName, links } from './kinds.js';
 import { $, h, n, dateKey, fromKey, fullDate, toast } from './dom.js';
@@ -59,6 +63,7 @@ function newState(page) {
     selection: { anchor: Math.min(page.caret ?? page.text.length, page.text.length) },
     extensions: [
       history(),
+      formatExtension(pageKind(page, cur.book) === 'chapter'),
       keymap.of([...standardKeymap, ...historyKeymap]),
       EditorView.lineWrapping,
       placeholder(starting(page)),
@@ -67,8 +72,6 @@ function newState(page) {
       marksExtension(page.marks, showing()),
       EditorView.updateListener.of(changed),
       EditorView.domEventHandlers({
-        copy: () => { rememberCopy(); return false; },
-        cut: () => { rememberCopy(); return false; },
         click: (e, view) => {
           const g = e.target.closest && e.target.closest('.ghost');
           if (g) { offerGhost(view, g); return true; }
@@ -80,13 +83,9 @@ function newState(page) {
     ],
   });
 }
-function rememberCopy() {
-  const { state } = cur.view, { from, to } = state.selection.main;
-  if (to > from) outside.copied = state.sliceDoc(from, to);
-}
 
 function changed(u) {
-  if (u.docChanged || u.transactions.some(t => t.effects.some(e => e.is(setMarks)))) {
+  if (u.docChanged || u.transactions.some(t => t.effects.some(e => e.is(setMarks) || e.is(setLooks)))) {
     const now = Date.now(), s = cur.page, before = u.startState.doc.toString();
     if (s.edited && now - s.edited > BREAK) keepDraft(before, u.startState.field(marks), s.edited);
     if (outside.recording && u.docChanged) { if (now - lastKey < TYPING) cur.day.ms += now - lastKey; lastKey = now; }
@@ -96,13 +95,15 @@ function changed(u) {
     showCount();
   }
   if (u.docChanged || u.selectionSet || u.geometryChanged) carriage();
+  showLook();
   if (u.docChanged) closeGhost();
 }
 
-// A draft the app keeps by itself, unless the last one says exactly the same.
+// A draft the app keeps by itself, unless the last one says exactly the same and looks the same.
 function keepDraft(text, m, at) {
-  if (!text.trim() || (cur.drafts[0] && cur.drafts[0].text === text)) return;
-  const d = { id: store.newId(), scene: cur.page.id, book: cur.book.id, at, text, marks: { ...m, run: undefined }, auto: true, name: '' };
+  const last = cur.drafts[0];
+  if (!text.trim() || (last && last.text === text && sameLooks(last.marks.looks || [], m.looks))) return;
+  const d = { id: store.newId(), scene: cur.page.id, book: cur.book.id, at, text, marks: toKeep(m), auto: true, name: '' };
   cur.drafts.unshift(d);
   pending.push(['drafts', d]);
   saveSoon();
@@ -115,7 +116,7 @@ function saveSoon() { unsaved = true; clearTimeout(timer); timer = setTimeout(fl
 function gather() {
   const m = cur.view.state.field(marks), p = cur.page;
   p.text = cur.view.state.doc.toString();
-  p.marks = { ghosts: m.ghosts, added: m.added, count: m.count };
+  p.marks = toKeep(m);
   p.caret = cur.view.state.selection.main.head;
   if (cur.day.date !== dateKey()) cur.day = newDay(cur.book);
   for (const k of ['typed', 'pasted', 'cut']) cur.day[k] = Math.max(0, cur.day[k] + m.count[k] - saved[k]);
@@ -184,7 +185,7 @@ async function putBackCopy(l) {
   const p = l && (await store.get('scenes', l.id) || dayPage(l.id));
   if (!p || l.edited <= p.edited) return;
   const items = [['scenes', { ...p, text: l.text, marks: l.marks, caret: l.caret, edited: l.edited }]];
-  if (p.text.trim() && !l.text.startsWith(p.text.trimEnd())) items.push(['drafts', { id: store.newId(), scene: p.id, book: p.book, at: p.edited, text: p.text, marks: { ...p.marks, run: undefined }, auto: true, name: '' }]);
+  if (p.text.trim() && !l.text.startsWith(p.text.trimEnd())) items.push(['drafts', { id: store.newId(), scene: p.id, book: p.book, at: p.edited, text: p.text, marks: toKeep(p.marks), auto: true, name: '' }]);
   await store.save(items);
 }
 
@@ -254,7 +255,7 @@ export async function deleteDiary() { await store.deleteDiary(); forgetSealed();
 const newDay = book => ({ id: `${book.id} ${dateKey()}`, book: book.id, date: dateKey(), typed: 0, pasted: 0, cut: 0, ms: 0 });
 
 // ---- New pages, novels and documents ----
-const blank = (book, more) => ({ id: store.newId(), book: book.id, title: '', text: '', marks: { ghosts: [], added: [], count: nothing.count }, draft: 1, made: Date.now(), edited: 0, removed: 0, ...more });
+const blank = (book, more) => ({ id: store.newId(), book: book.id, title: '', text: '', marks: toKeep(nothing), draft: 1, made: Date.now(), edited: 0, removed: 0, ...more });
 const dayPage = id => store.dateOf(id) && blank(DIARY, { id, date: store.dateOf(id) });
 export const inBook = (pages, book) => pages.filter(p => p.book === book.id);
 export const bookUsed = (book, pages) => !!book.title.trim() || book.order.length > 1 || inBook(pages, book).some(isUsed);
@@ -306,7 +307,7 @@ export async function openPage(id, today = false) {
   desk.scrollTop = 0;
   // Back to where you were typing, even far down a long chapter.
   cur.view.dispatch({ effects: [showMarks.of(showing()), EditorView.scrollIntoView(cur.view.state.selection.main.head, { yMargin: 60 })] });
-  names(); showCount(); closeGhost(); carriage(); toLine();
+  names(); showCount(); showLook(); closeGhost(); carriage(); toLine();
   pad = null; morePad();
   return true;
 }
@@ -355,22 +356,23 @@ export function names() {
 export async function finishDraft() {
   const text = cur.view.state.doc.toString(), m = cur.view.state.field(marks), number = cur.page.draft;
   if (!text.trim()) return toast('This page is empty. Write something first.');
-  const d = { id: store.newId(), scene: cur.page.id, book: cur.book.id, at: Date.now(), text, marks: { ghosts: m.ghosts, added: m.added, count: m.count }, number, name: '' };
+  const d = { id: store.newId(), scene: cur.page.id, book: cur.book.id, at: Date.now(), text, marks: toKeep(m), number, name: '' };
   cur.drafts.unshift(d); pending.push(['drafts', d]);
   cur.page.draft++;
   // A clean page: the crossed-out words stay in the finished draft.
   cur.page.text = text; cur.page.caret = cur.view.state.selection.main.head;
-  cur.page.marks = { ghosts: [], added: [], count: m.count };
+  cur.page.marks = { ghosts: [], added: [], looks: m.looks, count: m.count };
   show(newState(cur.page));
   names(); await flush(); toLine();
   toast(`Draft ${number} is saved. You’re on draft ${number + 1}.`);
 }
-// Brings older words into the page, as marks you can see and undo. `from` and `to` are the part that changes.
-export async function bringBack(old, from = 0, to = cur.view.state.doc.length) {
+// Brings older words into the page, as marks you can see and undo, and looking the way they did. `from` and `to` are the
+// part that changes.
+export async function bringBack(old, looks = [], from = 0, to = cur.view.state.doc.length) {
   const view = cur.view, now = view.state.sliceDoc(from, to);
   if (from === 0 && to === view.state.doc.length) keepDraft(now, view.state.field(marks), Date.now());
   const changes = changesBetween(now, old, from);
-  if (changes.length) view.dispatch({ changes, annotations: [broughtBack.of(true), Transaction.userEvent.of('input.bringback')] });
+  view.dispatch({ changes, effects: setLooks.of({ from, to: from + old.length, looks }), annotations: [broughtBack.of(true), Transaction.userEvent.of('input.bringback')] });
   await flush();
 }
 export async function record(book, on) {
@@ -448,8 +450,9 @@ function typed(u) {
 }
 function showCount() {
   const c = cur.view.state.field(marks).count, d = cur.day;
-  // A chapter shows what you typed today. Everything else shows how long the page is.
-  if (outside.recording && pageKind(cur.page, cur.book) === 'chapter') $('today').textContent = `${n(Math.max(0, d.typed + c.typed - saved.typed), 'word')} today`;
+  // A chapter shows what you typed today. Everything else shows how long the page is. On a narrow phone, "12 words
+  // today" is only "12 today."
+  if (outside.recording && pageKind(cur.page, cur.book) === 'chapter') { const [many, word] = n(Math.max(0, d.typed + c.typed - saved.typed), 'word').split(' '); $('today').replaceChildren(many, h('span', {}, ` ${word}`), ' today'); }
   else { const words = countWords(cur.view.state.doc.toString()); $('today').textContent = words ? n(words, 'word') : ''; }
   $('undo').disabled = !undoDepth(cur.view.state); $('redo').disabled = !redoDepth(cur.view.state);
 }
@@ -460,6 +463,22 @@ for (const [id, does] of [['undo', undo], ['redo', redo]]) {
   $(id).addEventListener('mousedown', keep);
   $(id).addEventListener('click', () => { does(cur.view); toLine(); });
 }
+// The formatting. On a phone, "Aa" swaps it in for the other buttons under the page, and "Done" swaps it back.
+const looks = { italic: [v => toggle(v, ITALIC), s => isOn(s, ITALIC)], bold: [v => toggle(v, BOLD), s => isOn(s, BOLD)], list: [list, inList], scene: [sceneBreak] };
+for (const [id, [does]] of Object.entries(looks)) {
+  $(id).addEventListener('mousedown', keep);
+  $(id).addEventListener('click', () => { does(cur.view); cur.view.focus(); toLine(); });
+}
+function showLook() {
+  const chapter = pageKind(cur.page, cur.book) === 'chapter';
+  $('list').hidden = chapter; $('scene').hidden = !chapter;
+  for (const [id, [, on]] of Object.entries(looks)) if (on) $(id).setAttribute('aria-pressed', on(cur.view.state));
+}
+$('aa').addEventListener('mousedown', keep);
+$('aa').addEventListener('click', () => {
+  const open = document.body.classList.toggle('formatting');
+  $('aa').textContent = open ? 'Done' : 'Aa'; $('aa').setAttribute('aria-expanded', open); $('aa').setAttribute('aria-label', open ? 'Done formatting' : 'Aa, formatting');
+});
 $('marks').addEventListener('mousedown', keep);
 $('marks').addEventListener('click', () => set({ marks: !settings.marks }));
 $('title').addEventListener('input', e => { cur.page.title = e.target.value; if (kindOf(cur.book) === 'document') cur.book.title = e.target.value; if (!cur.page.edited) cur.page.edited = Date.now(); saveSoon(); });

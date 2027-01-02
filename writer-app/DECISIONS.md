@@ -89,3 +89,12 @@
 - Turned down: B.
 - Thrown away: the December 22 rule and its tests, and the record of small typos.
 - Untested: on a real phone, and whether writers like it.
+
+### January 1, 2027: the formatting: italic, bold, a list and a scene break
+- Dan, December 23, 2026: "what kind of formatting options can we add eventually it doesn't need to be a lot." Claude suggested these four. Dan, January 1, 2027: "it works on my phone, let's add the formatting options."
+- Where the ideas come from: Apple's Journal app has bold, italics and lists (https://support.apple.com/en-gb/guide/iphone/iph492ee70a8/ios). The scene break is a centered #, as in William Shunn's guide to manuscripts: "you should center the character "#" on a line by itself." Shunn's own site couldn't be opened from Claude's computer, so those words are from a copy of the guide that another project uses as its test file: https://github.com/prosegrinder/pandoc-templates/blob/main/test/short/guidelines.md (read January 1, 2027).
+- The same guide says that a manuscript in Courier should show italics by underlining. The app shows real italics, because it's for writing, not for sending out. Remember it if the app ever makes a file for publishers.
+- Claude's choices, for Dan to look over: on a phone the buttons are behind "Aa," because the bar had no room for three more; a list in everything but chapters, and a scene break only in chapters; stars for italic and bold in the text file; "12 today" in place of "12 words today" on a narrow phone.
+- Turned down: showing stars on the page, the way Markdown does, because the page should look like paper; one long bar that slides sideways, because half of it would be out of sight; headings, underlining, numbered lists, sizes and colors, because he asked for only a few.
+- Thrown away: nothing that Dan had chosen.
+- Untested: on a real phone, and whether these are the four that writers want.

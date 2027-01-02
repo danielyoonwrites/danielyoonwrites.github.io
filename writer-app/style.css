@@ -5,6 +5,8 @@
    Courier Prime is only for paper; Schibsted Grotesk is for the keys and the bars, like on the machine. */
 @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime-latin-400-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Courier Prime'; font-weight: 700; src: url(fonts/courier-prime-latin-700-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Courier Prime'; font-style: italic; src: url(fonts/courier-prime-latin-400-italic.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Courier Prime'; font-style: italic; font-weight: 700; src: url(fonts/courier-prime-latin-700-italic.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime-latin-ext-400-normal.woff2) format('woff2'); font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
 @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 900; src: url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format('woff2'); font-display: swap; }
 :root {
@@ -76,6 +78,10 @@ button:disabled { opacity: .45; cursor: default; }
 .link { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .fresh, ins { color: var(--ribbon); text-decoration: none; }
 del { color: var(--soft); text-decoration: line-through 2px var(--ink); }
+.italic { font-style: italic; } .bold { font-weight: 700; }
+.ghost { font-style: normal; font-weight: 400; } /* its own look, not the look of the words around it */
+#editor .scene { text-align: center; }
+#editor .item { padding-left: 2ch; text-indent: -2ch; } #editor .tight { padding-bottom: 0; }
 .ghost, del { margin-inline-end: .3ch; } /* so a crossed-out word never touches the next one */
 
 /* The roller: a picture that runs on from the page, so the page looks like it's coming out of it */
@@ -92,6 +98,15 @@ del { color: var(--soft); text-decoration: line-through 2px var(--ink); }
 /* The phone's keyboard is up: only the bottom of the roller, so there's room to see your words. */
 @container stage (max-height: 560px) { #roller { --from: .48; --to: .91; } #top a, #strip button { min-height: 44px; } }
 #strip { padding-bottom: env(safe-area-inset-bottom); position: relative; }
+/* The formatting buttons. Where there's room, they're always there. On a phone, "Aa" puts them in place of the others. */
+#looks { display: none; flex: 1; align-items: center; }
+.formatting :is(#undo, #redo, #today, #marks) { display: none; } .formatting #looks { display: flex; }
+#strip #italic { font-style: italic; } #strip #bold { font-weight: 800; }
+#strip #looks button { border: solid transparent; border-width: 7px 0; background-clip: padding-box; border-radius: 13px; }
+#strip #looks [aria-pressed=true] { background-color: var(--onbar); color: var(--bar); }
+@container stage (min-width: 700px) { #strip #aa { display: none; } #strip #looks { display: flex; flex: none; order: -1; margin-right: 12px; } #strip :is(#undo, #redo, #marks) { display: flex; } #strip #today { display: block; } }
+#strip #aa { min-width: 44px; justify-content: center; }
+@container stage (max-width: 399px) { #strip button { padding-inline: 6px; } #strip #looks button { padding-inline: 9px; } #today span { display: none; } }
 #today { flex: 1; text-align: center; font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 
 /* What comes up when a crossed-out word is tapped: a slip of paper to tear off, over the roller */
@@ -214,7 +229,7 @@ details { margin: 0 0 16px; }
 #elsewhere { position: fixed; inset: 0; z-index: 4; background: var(--set); display: grid; place-items: center; padding: 20px; }
 #elsewhere div { background: var(--paper); padding: 26px 24px; max-width: 26em; box-shadow: 0 5px 14px rgb(var(--shade) / .3); }
 
-@media (max-width: 349px) { #top a, #strip button { padding-inline: 6px; font-size: .875rem; } #today { font-size: .8125rem; } .cards, .in { margin-inline: 12px; } }
+@media (max-width: 349px) { #top a, #strip button { padding-inline: 6px; font-size: .875rem; } #strip #looks button { padding-inline: 7px; } #today { font-size: .75rem; } .cards, .in { margin-inline: 12px; } }
 @media (min-width: 700px) {
   :root { --pad: 48px; } #paper { padding-top: 40px; } #top, .screen .bar, #strip { padding-inline: 16px; } .screen .bar, #top { justify-content: flex-end; }
   .screen .in, .cards { width: calc(100% - 64px); max-width: 680px; margin-inline: auto; } .screen .in { margin-top: 32px; padding: 44px 52px 40px; } .cards { max-width: 820px; grid-template-columns: repeat(4, 1fr); }

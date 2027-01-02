@@ -2,7 +2,9 @@
 //   cd writer-app && npm install && node tests/parts-test.mjs
 import { EditorState } from '@codemirror/state';
 import { history, undo, redo } from '@codemirror/commands';
-import { marks, marksExtension, outside } from '../src/marks.js';
+import { marks, marksExtension, outside, putBack, toKeep } from '../src/marks.js';
+import * as looks from '../src/looks.js';
+import { toggle, isOn, list, inList, sceneBreak, remember, ITALIC, BOLD } from '../src/format.js';
 import { compare, changesBetween, countWords, paragraphHistory } from '../src/words.js';
 import { readBackup, lookIn, withDiary, withoutDiary } from '../src/store.js';
 import * as locks from '../src/lock.js';
@@ -12,7 +14,7 @@ const is = (name, got, want) => { const a = JSON.stringify(got), b = JSON.string
 
 // A small writer: types, backspaces and taps around, the way the page sees it.
 class Writer {
-  constructor(doc = '', m) { this.state = EditorState.create({ doc, selection: { anchor: doc.length }, extensions: [history(), marksExtension(m, { on: true, fresh: true })] }); this.dispatch = t => { this.state = t.state; }; }
+  constructor(doc = '', m) { this.state = EditorState.create({ doc, selection: { anchor: doc.length }, extensions: [history(), marksExtension(m, { on: true, fresh: true })] }); this.dispatch = t => { this.state = (t.state ? t : this.state.update(t)).state; }; }
   do(spec) { this.state = this.state.update(spec).state; return this; }
   type(text) { for (const c of text) { const s = this.state.selection.main; this.do({ changes: { from: s.from, to: s.to, insert: c }, selection: { anchor: s.from + 1 }, userEvent: 'input.type' }); } return this; }
   back(n = 1) { while (n--) { const s = this.state.selection.main, from = s.empty ? s.from - 1 : s.from; if (from < 0) break; this.do({ changes: { from, to: s.to }, selection: { anchor: from }, userEvent: 'delete.backward' }); } return this; }
@@ -158,5 +160,61 @@ for (const f of ['', 'hello', '{}', '[]', '{"app":"writer-app"}']) { let no = fa
   is('or the diary stays out, and the rest comes', got(withoutDiary(b)), [{ novels: 1, documents: 0, days: 0 }, []]);
   is('a page nothing can open is counted', (await withDiary(lookIn(JSON.stringify({ ...file, lock: locks.lockText(lock), sealed: [locks.sealedText(one), { id: 'x', box: 'AAAA' }, { id: 'y' }] })), code)).bad, 2);
   is('a file whose lock is broken', (x => [x.sealed.length, x.bad])(lookIn(JSON.stringify({ ...file, lock: { passcode: 'x' }, sealed: [locks.sealedText(one)] }))), [0, 1]);
+}
+// Italic and bold, a list and a scene break.
+{
+  const { lookAt, layOver, turn, cutOut, toLetters, fromLetters, cleanLooks, withStars } = looks;
+  // The list of looks against the slow, plain way: one number for each letter.
+  let seed = 3; const r = n => (seed = seed * 48271 % 2147483647) % n, N = 30;
+  for (let round = 0; round < 1500; round++) {
+    let l = [], plain = '0'.repeat(N), ok = true;
+    for (let i = 0; i < 12 && ok; i++) {
+      let a = r(N + 1), b = r(N + 1); if (a > b) [a, b] = [b, a]; const look = r(4), bit = 1 + r(2), on = !!r(2);
+      if (r(2)) { l = layOver(l, a, b, [[0, b - a, look]]); plain = plain.slice(0, a) + String(look).repeat(b - a) + plain.slice(b); }
+      else { l = turn(l, a, b, bit, on); plain = plain.slice(0, a) + [...plain.slice(a, b)].map(x => (on ? x | bit : x & ~bit)).join('') + plain.slice(b); }
+      const c = r(N - (b - a) + 1);
+      ok = toLetters(l, 0, N) === plain && [...plain].every((x, j) => lookAt(l, j) === +x) && JSON.stringify(fromLetters(plain)) === JSON.stringify(l) && JSON.stringify(cleanLooks(l, N)) === JSON.stringify(l)
+        && toLetters(layOver(l, c, c + b - a, cutOut(l, a, b)), 0, N) === plain.slice(0, c) + plain.slice(a, b) + plain.slice(c + b - a);
+    }
+    if (!ok) { is(`looks, round ${round}`, l, plain); break; }
+    good++;
+  }
+  is('looks from a broken file', [cleanLooks('x', 9), cleanLooks([null, [0, 9, 7], [5, 2, 1], ['a', 3, 2], [2, 99, 1]], 10)], [[], [[0, 3, 2], [3, 10, 1]]]);
+  is('a text file gets stars, and never across paragraphs or around spaces', withStars('She never said it. \nNo.', [[4, 9, 1], [15, 23, 2]]), 'She *never* said **it.** \n**No.**');
+
+  // <i word>, <b word> and <ib word>, with [crossed out] words.
+  const show = (text, l) => looks.pieces(text, l).map(([t, k]) => (k ? `<${['', 'i', 'b', 'ib'][k]} ${t}>` : t)).join('');
+  const reads = w => { let out = '', at = 0; const upTo = pos => { out += show(w.text.slice(at, pos), cutOut(w.m.looks, at, pos)); at = pos; }; for (const g of w.m.ghosts) { upTo(g.pos); out += `[${show(g.text, fromLetters(g.look || ''))}]`; } upTo(w.text.length); return out; };
+  const pen = (w, ...bits) => { for (const b of bits) toggle(w, b); return w; }, W = (...x) => new Writer(...x);
+  is('the pen', reads(pen(pen(W().type('I did '), ITALIC).type('not'), ITALIC).type(' go')), 'I did <i not> go');
+  is('both at once, and one of them off', reads(pen(pen(W(), ITALIC, BOLD).type('so '), BOLD).type('very')), '<ib so ><i very>');
+  is('picked words, and off again', [reads(pen(W('I did not go').at(6, 9), BOLD)), reads(pen(W('I did not go').at(6, 9), BOLD, BOLD))], ['I did <b not> go', 'I did not go']);
+  is('the word the cursor is in', [reads(pen(W('I didn’t go').at(4), ITALIC)), isOn(pen(W('I didn’t go').at(4), ITALIC).state, ITALIC)], ['I <i didn’t> go', true]);
+  is('partly italic turns all italic first', reads(pen(pen(W('one two').at(0, 3), ITALIC).at(0, 7), ITALIC)), '<i one two>');
+  is('tapping somewhere else puts the pen down', reads(pen(W('one two').at(3), BOLD).at(7).at(3).type('s')), 'ones two');
+  is('typing inside italic words is italic, and so is going on after them', [reads(pen(W('one two').at(0, 3), ITALIC).at(1).type('x')), reads(pen(W('one two').at(0, 3), ITALIC).at(3).type('x')), reads(pen(W('one two').at(4, 7), ITALIC).at(4).type('x'))], ['<i oxne> two', '<i onex> two', 'one x<i two>']);
+  is('a keyboard that sends the whole word again changes only its new letters', reads(pen(W('I did ').type('n'), ITALIC).type('ev').do({ changes: { from: 6, to: 9, insert: 'never' }, selection: { anchor: 11 }, userEvent: 'input.type.compose' })), 'I did n<i ever>');
+  is('crossed out, words keep their look', reads(pen(W('I did not go').at(6, 9), ITALIC).at(12).back(9)), 'I d[id <i not> go]');
+  { const w = pen(W('I did not go').at(6, 9), ITALIC).at(10).back(7); putBack(w, 0); is('and have it when they’re put back', reads(w), 'I did <i not> go'); undo(w); is('undone', reads(w), 'I d[id <i not> ]go'); }
+  { const w = pen(W('one two three').at(4, 7), BOLD).at(0, 7); remember(w.state); w.at(13).paste('one two'); is('a paste of your own words looks the same', reads(w), 'one <b two> threeone <b two>'); w.paste('zzz'); is('and other words look like the ones before them', reads(w), 'one <b two> threeone <b twozzz>'); outside.copied = ''; outside.looks = []; }
+  { const w = pen(W('one two').at(0, 3), ITALIC); undo(w); const a = reads(w); redo(w); is('undo and redo', [a, reads(w)], ['one two', '<i one> two']); }
+  { const w = W('eggs\nmilk').at(0, 9); list(w); const a = w.page; const on = inList(w.state); list(w); is('a list, on and off, leaves no marks', [a, on, w.page, w.m.count], ['- eggs\n- milk', true, 'eggs\nmilk', { typed: 0, pasted: 0, cut: 0 }]); }
+  is('scene breaks', [[W('One.'), 4], [W('One. Two.'), 4], [W('One.\nTwo.'), 4], [W('One.\n'), 5], [W('One.\n#\n'), 7], [W('One.'), 0], [W(''), 0]].map(([w, at]) => { w.at(at); sceneBreak(w); w.type('X'); return w.page; }), ['One.\n#\nX', 'One.\n#\nXTwo.', 'One.\n#\nXTwo.', 'One.\n#\nX', 'One.\n#\nX', '#\nXOne.', '#\nX']);
+  is('after an italic sentence, a scene break is plain, and so is what comes next', (w => { sceneBreak(w); return reads(w.type('X')); })(pen(W(), ITALIC).type('Go.')), '<i Go.>\n#\nX');
+  is('saved and opened again', (w => reads(W(w.text, JSON.parse(JSON.stringify(toKeep(w.m))))))(pen(W('I did not go').at(6, 9), ITALIC).at(12).back(4)), 'I did <i no>[<i t> go]');
+
+  // A lot of random writing: nothing crossed out may change its words or its look, and undo and redo go all the way.
+  for (let round = 0; round < 150; round++) {
+    const w = W('The boat came in at dawn.\n- rope\nEmpty.'), first = reads(w); let ok = true, why = '';
+    for (let i = 0; i < 40 && ok; i++) {
+      const n = w.text.length, what = r(9), a = r(n + 1), b = Math.min(n, a + r(6));
+      if (what < 3) w.type(['so ', 'x', '\n', 'boats.'][r(4)]); else if (what === 3) w.at(a, b); else if (what === 4) pen(w, 1 + r(2)); else if (what === 5) list(w); else if (what === 6) sceneBreak(w); else if (what === 7 && w.m.ghosts.length) putBack(w, r(w.m.ghosts.length));
+      else { w.at(a); const was = reads(w).replace(/[[\]]/g, '').replace(/>(<i?b? )/g, '>$1'), flat = x => { let t = ''; let at = 0; for (const g of x.m.ghosts) { t += toLetters(x.m.looks, at, g.pos) + (g.look || '0'.repeat(g.text.length)); at = g.pos; } return t + toLetters(x.m.looks, at, x.text.length); }, before = [w.page.replace(/[[\]]/g, ''), flat(w)]; w.back(1 + r(4)); const now = [w.page.replace(/[[\]]/g, ''), flat(w)]; if (JSON.stringify(now) !== JSON.stringify(before)) { ok = false; why = `${JSON.stringify(before)} → ${JSON.stringify(now)}`; } }
+      const m = w.m, len = w.text.length; if (!m.ghosts.every(g => !g.look || g.look.length === g.text.length) || !m.looks.every(([x, y, k], j) => x < y && y <= len && k && (!j || m.looks[j - 1][1] <= x))) { ok = false; why = JSON.stringify(m); }
+    }
+    const last = reads(w); let times = 0; while (undo(w)) times++; const back = reads(w); while (redo(w)) times--; if (back !== first) { ok = false; why = `undo: ${back}`; } else if (reads(w) !== last || times) { ok = false; why = `redo: ${reads(w)} | ${last}`; }
+    if (!ok) { is(`random writing, round ${round}`, why, ''); break; }
+    good++;
+  }
 }
 console.log(`${good} passed, ${bad} failed`); process.exit(bad ? 1 : 0);

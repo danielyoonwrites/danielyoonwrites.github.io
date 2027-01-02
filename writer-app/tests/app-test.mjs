@@ -104,7 +104,7 @@ await press(p, 'Backspace', 12); await p.keyboard.type('abaord'); await press(p,
 is('a small slip goes away when the word is finished, and whole words stay', await page(p), 'The boat came in at dawn, [empty.]and nobody was [steering it.]aboard.');
 await p.waitForTimeout(700); await p.reload(); await ready(p);
 is('a page that was open opens again, marks and all', (await page(p)).includes('['));
-is('words today', await text(p, '#today').then(t => /^\d+ words today$/.test(t)));
+is('words today', await text(p, '#today').then(t => /^\d+ today$/.test(t)));
 
 // ---- The page starts at the top, and the paper moves up once the line gets low ----
 const line = () => p.evaluate(() => { const r = getSelection().getRangeAt(0).cloneRange(), b = r.getBoundingClientRect(), d = document.getElementById('desk'); return { y: b.height ? (b.top - d.getBoundingClientRect().top) / d.clientHeight : -1, moved: d.scrollTop }; });
@@ -166,7 +166,7 @@ let p = await fresh(); await tap(p, choice('novel')); await shot(p, '12-novel-ne
 is('everything you can add', await p.locator('.in button, .card button').allInnerTexts(), ['Add chapter', 'Add idea', 'Add research', 'Add character', 'Add place']);
 is('on one screen', await p.evaluate(() => { const b = document.getElementById('panel'); return b.scrollHeight <= b.clientHeight; }));
 await p.locator('#name').fill('Harbor'); await tap(p, button(p, 'Add chapter')); await p.keyboard.type('The rope was wet.');
-is('chapter 1, in this novel', [await p.locator('#title').getAttribute('placeholder'), await text(p, '#where'), await text(p, '#today')], ['Chapter 1', 'Harbor', '4 words today']);
+is('chapter 1, in this novel', [await p.locator('#title').getAttribute('placeholder'), await text(p, '#where'), await text(p, '#today')], ['Chapter 1', 'Harbor', '4 today']);
 await tap(p, '#drafts'); await button(p, 'Finish draft 1').tap(); await p.locator('#panel .rows').waitFor(); await tap(p, '.close');
 await tap(p, '#up'); is('back at the front, with a way on', [await p.locator('#name').inputValue(), await text(p, RESUME), await parts_(p)], ['Harbor', 'Chapter 1\n4 words', [1, 'Lines, scenes, what-ifs', 'Facts and links', 'Who’s in it', 'Where it happens']]);
 await tap(p, button(p, 'Add chapter')); is('a new chapter is empty, and the next one', [await page(p), await p.locator('#title').getAttribute('placeholder')], ['', 'Chapter 2']);
@@ -207,7 +207,7 @@ await button(p, 'Done').tap(); await link(p, /locked/).waitFor(); await tap(p, l
 
 // ---- The record, the files ----
 await end(p); await p.evaluate(() => navigator.clipboard.writeText(' Five words from somewhere else.')); await p.keyboard.press('Control+v'); await p.waitForTimeout(100);
-is('words today are the typed ones', await text(p, '#today'), '8 words today');
+is('words today are the typed ones', await text(p, '#today'), '8 today');
 await tap(p, '#more'); await tap(p, link(p, 'How this novel was written'));
 const facts = Object.fromEntries(await p.locator('#panel table').first().locator('tr').evaluateAll(t => t.map(r => [r.children[0].textContent, r.children[1].textContent])));
 is('the record counts typed and pasted words apart, and no notes', [facts['Words typed'], facts['Words that came in at once (pasted or dictated)'], facts['Drafts finished'], facts['Drafts the app kept by itself']], ['8', '5', '1', '0']); await shot(p, '19-record');
@@ -539,12 +539,77 @@ await c.close();
   is('and what was typed there isn’t lost, or left lying around', [await page(b), await b.evaluate(() => /Typed in/.test(JSON.stringify(localStorage)))], ['From the first tab. And the second. Typed in the old one.', false]); await c.close();
 }
 },
+async looks() {
+// ---- Italic, bold, a list and a scene break ----
+// <i word> is italic, <b word> bold, <ib word> both, and [word] crossed out.
+const reads = (p, where = '.cm-line') => p.evaluate(where => [...document.querySelectorAll(where)].map(l => { let t = ''; const walk = (e, k) => e.childNodes.forEach(c => { if (c.nodeType === 3) { const x = c.data.replace(/\u200b/g, ''); if (x) t += k ? `<${k} ${x}>` : x; } else if (c.classList.contains('ghost')) { t += '['; walk(c, ''); t += ']'; } else if (!c.classList.contains('cm-placeholder')) walk(c, k + (c.classList.contains('italic') ? 'i' : '') + (c.classList.contains('bold') ? 'b' : '')); }); walk(l, ''); return t; }).join('\n'), where);
+const hit = (p, ...ids) => ids.reduce((done, id) => done.then(() => p.locator(`#${id}`).tap()), Promise.resolve()), on = p => p.evaluate(() => [...document.querySelectorAll('#looks [aria-pressed=true]')].map(b => b.id));
+const shown = p => p.evaluate(() => [...document.querySelectorAll('#strip button')].filter(b => b.getClientRects().length).map(b => b.textContent)), pick = async (p, back, many) => { await press(p, 'ArrowLeft', back); await press(p, 'Shift+ArrowLeft', many); };
+let p = await fresh(); await tap(p, choice('diary')); await p.locator('.cm-content').tap();
+is('the bar under the page', await shown(p), ['Undo', 'Redo', 'Hide marks', 'Aa']); await hit(p, 'aa'); is('“Aa” puts the formatting there', await shown(p), ['Italic', 'Bold', 'List', 'Done']);
+is('and the keyboard stays up', await p.evaluate(() => document.activeElement.className.includes('cm-content')));
+await type(p, 'I said it was '); await hit(p, 'italic'); is('the button shows that it’s on', await on(p), ['italic']); await type(p, 'fine'); await hit(p, 'italic'); await type(p, '. It was '); await hit(p, 'bold'); await type(p, 'not'); await hit(p, 'bold'); await type(p, ' fine.');
+is('italic and bold while typing', await reads(p), 'I said it was <i fine>. It was <b not> fine.');
+await pick(p, 0, 5); await hit(p, 'italic', 'bold'); is('the words you picked', [await reads(p), await on(p)], ['I said it was <i fine>. It was <b not> <ib fine.>', ['italic', 'bold']]);
+await hit(p, 'bold'); is('and off again', await reads(p), 'I said it was <i fine>. It was <b not> <i fine.>'); await p.keyboard.press('ArrowRight'); await hit(p, 'italic'); await type(p, ' Or');
+await press(p, 'ArrowLeft', 1); await hit(p, 'bold'); is('with the cursor in a word, that word', await reads(p), 'I said it was <i fine>. It was <b not> <i fine.> <b Or>'); await shot(p, 'looks-1');
+await hit(p, 'aa', 'undo'); is('undo takes the look away', await reads(p), 'I said it was <i fine>. It was <b not> <i fine.> Or'); await hit(p, 'redo'); is('and redo brings it back', (await reads(p)).endsWith('<b Or>'));
+// Crossing out, and putting back.
+await end(p); await press(p, 'Backspace', 8); is('crossed-out words keep their look', await reads(p), 'I said it was <i fine>. It was <b not> [<i fine.> <b Or>]'); await type(p, 'x'); is('and the next letter looks like the ones it took the place of', (await reads(p)).endsWith(']<i x>')); await press(p, 'Backspace', 1);
+await p.locator('.ghost').first().tap(); await p.locator('#ghost').getByText('Put it back').tap(); is('put back, they look the same', (await reads(p)).startsWith('I said it was <i fine>. It was <b not> <i fine.> <b Or>'));
+// A list.
+await end(p); await p.keyboard.press('Enter'); await p.waitForTimeout(60); await hit(p, 'aa', 'list'); await type(p, 'Milk'); is('a list', [(await page(p)).split('\n')[1], await on(p)], ['- Milk', ['list']]);
+await type(p, '\nBread for the soup, and something for the morning\n'); is('Enter starts the next one', (await page(p)).split('\n').slice(1), ['- Milk', '- Bread for the soup, and something for the morning', '- ']);
+is('the second line starts under the first one’s words', await p.evaluate(() => { const l = document.querySelectorAll('.item')[1], r = document.createRange(), t = l.firstChild; r.setStart(t, 2); r.setEnd(t, t.length); const a = [...r.getClientRects()]; return a.length > 1 && Math.abs(a[0].left - a[1].left) < 1; }));
+await type(p, '\nDone.'); is('and Enter on an empty one ends it', [(await page(p)).split('\n').slice(2), await on(p)], [['- Bread for the soup, and something for the morning', 'Done.'], []]);
+await press(p, 'Shift+ArrowUp', 1); await hit(p, 'list'); is('the two lines you picked become a list', (await page(p)).split('\n').slice(3), ['- Done.']); await hit(p, 'list'); is('and stop being one, with nothing crossed out', [(await page(p)).split('\n').slice(2), (await page(p)).includes('[-')], [['Bread for the soup, and something for the morning', 'Done.'], false]); await press(p, 'Control+z', 2); is('undone, one step at a time', (await page(p)).split('\n').slice(2), ['- Bread for the soup, and something for the morning', 'Done.']);
+await end(p); await type(p, '\n- Hoem'); await press(p, 'Backspace', 2); await type(p, 'me\n'); is('Enter in a list tidies a typo away, like anywhere else', (await page(p)).split('\n').slice(4), ['- Home', '- ']); for (let i = 0; i < 9 && (await page(p)).includes('Home'); i++) await press(p, 'Control+z', 1); for (let i = 0; i < 9 && !(await page(p)).endsWith('Done.'); i++) await press(p, 'Control+z', 1); await end(p); is('back before it', (await page(p)).split('\n').slice(3), ['Done.']);
+await type(p, '\n- '); await press(p, 'Backspace', 1); is('Backspace takes the dash away', (await page(p)).split('\n').slice(4), ['']); await p.waitForTimeout(700);
+{ const s = (await saved(p)).scenes[0]; is('the page’s text stays plain', [s.text.split('\n')[0], s.marks.looks.length > 3], ['I said it was fine. It was not fine. Or', true]); }
+const before = await reads(p); await p.reload(); await ready(p); is('it’s all there the next time', [await reads(p), await shown(p)], [before, ['Undo', 'Redo', 'Hide marks', 'Aa']]);
+await hit(p, 'marks'); is('hiding the marks keeps italic and bold', [await p.locator('.ghost').count(), await p.locator('.italic').count() > 1], [0, true]); await hit(p, 'marks');
+{ await tap(p, '#more'); const [, t] = await file(p, 'Save the diary as a text file'); is('in a text file, they’re marked with stars', t.split('\n').slice(2), ['I said it was *fine*. It was **not** *fine.* **Or**', '', '- Milk', '- Bread for the soup, and something for the morning', '', 'Done.', '']); }
+// The backup file, in another browser.
+await home(p); await tap(p, link(p, 'Settings and backup')); const [, backup] = await file(p, 'Save a backup'), q = await fresh(); await tap(q, link(q, 'Settings and backup')); await q.locator('#file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(backup) }); await q.waitForFunction(() => (location.hash || '#/') === '#/' && document.body.dataset.at === '#/'); await tap(q, choice('diary')); is('a backup brings them along', await reads(q), before); await q.context().close();
+await p.context().close();
+
+// A novel: drafts, comparing, older versions, and a scene break. On a computer, with its keys.
+p = await fresh({ width: 1280, height: 800 }); await newNovel(p); await p.locator('.cm-content').click(); is('on a computer, the buttons are always there', await shown(p), ['Undo', 'Redo', 'Hide marks', 'Italic', 'Bold', 'Scene break']);
+await type(p, 'She '); await p.keyboard.press('Control+i'); await type(p, 'never'); await p.keyboard.press('Control+i'); await type(p, ' locked it.'); await p.locator('#scene').click(); await type(p, 'Nobody came.'); is('Ctrl+I, and a scene break on a line of its own', await reads(p), 'She <i never> locked it.\n#\nNobody came.');
+is('in the middle of the page', await p.evaluate(() => getComputedStyle(document.querySelector('.scene')).textAlign), 'center'); await shot(p, 'looks-2');
+await press(p, 'ArrowLeft', 5); await p.locator('#scene').click(); is('in the middle of a line, it splits it, with nothing crossed out', await reads(p), 'She <i never> locked it.\n#\nNobody\n#\ncame.'); await p.keyboard.press('Control+z'); is('undone at once', await reads(p), 'She <i never> locked it.\n#\nNobody came.');
+await end(p); await p.locator('#scene').click(); await p.locator('#scene').click(); is('two in a row are one', await page(p), 'She never locked it.\n#\nNobody came.\n#\n'); await p.keyboard.press('Control+z'); await type(p, '');
+await tap(p, '#drafts'); await button(p, 'Finish draft 1').click(); await p.locator('.carbon').waitFor(); await tap(p, '.close'); is('a finished draft leaves the looks on the page', (await reads(p)).split('\n')[0], 'She <i never> locked it.');
+await p.locator('.cm-content').click(); await p.keyboard.press('Control+Home'); await press(p, 'ArrowRight', 6); await p.keyboard.press('Control+i'); await p.keyboard.press('Control+b'); await p.waitForTimeout(600);
+await tap(p, '#drafts'); await tap(p, p.locator('#panel .rows a').first()); is('the same words with another look', [await p.locator('#panel .sheet').innerText(), await p.locator('#panel p').allInnerTexts()].flat().some(t => t.includes('Only the italic or bold changed.')));
+is('the page, the way it is now', await reads(p, '#panel .sheet'), 'She <b never> locked it.\n#\nNobody came.'); await button(p, 'This draft').click(); await p.locator('.sheet.copy').waitFor(); is('the draft, the way it was', await reads(p, '#panel .sheet'), 'She <i never> locked it.\n#\nNobody came.'); await shot(p, 'looks-3');
+await goes(p, () => button(p, 'Bring this draft back').click()); is('brought back, the look comes too', (await reads(p)).split('\n')[0], 'She <i never> locked it.'); await p.locator('.cm-content').click(); await p.keyboard.press('Control+z'); is('and undo takes it back', (await reads(p)).split('\n')[0], 'She <b never> locked it.'); await p.keyboard.press('Control+y'); is('and redo brings it again', (await reads(p)).split('\n')[0], 'She <i never> locked it.');
+await p.keyboard.press('Control+Home'); await type(p, 'But '); await p.waitForTimeout(600); await tap(p, '#drafts'); await button(p, 'One paragraph').click(); await p.locator('#panel .older').first().waitFor(); is('one paragraph, now and before', (await reads(p, '#panel .sheet')).split('\n'), ['But She <i never> locked it.', 'She <b never> locked it.']);
+await goes(p, () => button(p, 'Bring this version back').first().click()); await p.waitForTimeout(80); is('and back on the page, looking the way it did', (await reads(p)).split('\n')[0].replace(/\[.*?\]/g, ''), 'She <b never> locked it.');
+// Copying: here it keeps its look, and other apps get it too.
+await p.locator('.cm-content').click(); await p.keyboard.press('Control+Home'); await press(p, 'Shift+ArrowRight', 9); await p.keyboard.press('Control+c'); const clip = await p.evaluate(async () => { const [i] = await navigator.clipboard.read(); return [await (await i.getType('text/plain')).text(), (await (await i.getType('text/html')).text()).includes('<b>never</b>')]; }); is('a copy, for this app and for others', clip, ['She never', true]);
+await end(p); await p.keyboard.press('Control+v'); is('pasted with its look', (await reads(p)).split('\n').pop(), 'Nobody came.She <b never>'); await press(p, 'Shift+ArrowLeft', 5); await p.keyboard.press('Control+x'); is('a cut is crossed out', (await reads(p)).split('\n').pop(), 'Nobody came.She [<b never>]');
+await p.waitForTimeout(600); await tap(p, '#more'); { const [, t] = await file(p, 'Save the novel as a text file'); is('the novel as a text file', t.split('\n\n').slice(-3), ['She **never** locked it.', '#', 'Nobody came.She\n']); }
+await tap(p, '.close'); await tap(p, '#up'); await tap(p, button(p, 'Add idea')); is('a note has a list, and no scene break', (await shown(p)).slice(-3), ['Italic', 'Bold', 'List']); await p.context().close();
+
+// A phone's keyboard: the word is underlined while it's typed, and sent again and again.
+p = await fresh(); await tap(p, choice('diary')); await p.locator('.cm-content').tap(); await hit(p, 'aa'); const cdp = await p.context().newCDPSession(p);
+const under = async (...all) => { for (const w of all) await cdp.send('Input.imeSetComposition', { text: w, selectionStart: w.length, selectionEnd: w.length }); await p.waitForTimeout(60); }, done = async w => { await cdp.send('Input.insertText', { text: w }); await p.waitForTimeout(60); };
+await done('I did '); await hit(p, 'italic'); await under('n', 'ne', 'nevr', 'never'); await hit(p, 'italic'); await done('never'); await done(' go'); is('turned off before the word is finished', await reads(p), 'I did <i never> go');
+await done(' '); await under('u', 'un'); await hit(p, 'bold'); await under('unt', 'unti', 'until'); await done('until'); is('and turned on in the middle of one', await reads(p), 'I did <i never> go un<b til>');
+await hit(p, 'bold'); await done(' '); await under('ㅈ', '지', '집'); await hit(p, 'list'); await done(' 가'); is('a list, while a word is underlined', await page(p), '- I did never go until 집 가'); await p.context().close();
+
+// A page from before there was any formatting.
+p = await fresh(); await newNovel(p); await type(p, 'Old words.'); await p.waitForTimeout(700); await p.evaluate(() => new Promise(ok => { const r = indexedDB.open('writer-app'); r.onsuccess = () => { const t = r.result.transaction('scenes', 'readwrite'), c = t.objectStore('scenes').openCursor(); c.onsuccess = () => { if (c.result) { const v = c.result.value; delete v.marks.looks; c.result.update(v); c.result.continue(); } }; t.oncomplete = () => { r.result.close(); ok(); }; }; }));
+await p.evaluate(() => localStorage.removeItem('writer-app:last')); await p.reload(); await ready(p); await end(p); await hit(p, 'aa', 'italic'); await type(p, ' New.'); is('an older page opens, and can be formatted', await reads(p), 'Old words.<i  New.>');
+await p.waitForTimeout(700); await p.reload(); await ready(p); await p.evaluate(() => document.querySelector('.cm-content').focus()); await type(p, ' Then'); is('a page that ends in italic opens with a plain pen', await reads(p), 'Old words.<i  New.> Then'); await p.context().close();
+},
 async sizes() {
 // ---- Small phone, computer, dark: every main screen ----
 for (const [name, size, scheme] of [['320', { width: 320, height: 560 }, 'light'], ['dark', { width: 360, height: 640 }, 'dark'], ['computer', { width: 1280, height: 800 }, 'light'], ['computer-dark', { width: 1280, height: 800 }, 'dark']]) {
   const p = await fresh(size, { colorScheme: scheme }), check = async (screen, also = true) => { is(`${name}, ${screen}: nothing is cut off or faint`, [await cutOff(p), await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), await faint(p)], [[], true, []]); if (also) await shot(p, `${name}-${screen}`); };
   await check('cover'); await tap(p, choice('novel')); await p.locator('#name').fill('Harbor'); await check('novel'); await tap(p, button(p, 'Add research')); await p.keyboard.type('Cleats: https://www.example.com/cleat-hitch'); await tap(p, '#up'); await tap(p, button(p, 'Add chapter'));
-  await type(p, 'The boat came in at dawn, empty.\nShe waited on the pier until the light changed. The rope was still wet, and somebody had tied it well.'); await check('chapter');
+  await type(p, 'The boat came in at dawn, empty.\nShe waited on the pier until the light changed. The rope was still wet, and somebody had tied it well.'); await check('chapter'); await p.evaluate(() => { const aa = document.getElementById('aa'); if (aa.getClientRects().length) aa.click(); }); await check('chapter-formatting'); await p.evaluate(() => { const aa = document.getElementById('aa'); if (aa.getClientRects().length) aa.click(); });
   is(`${name}: the page runs into the roller`, await p.evaluate(() => { const paper = document.getElementById('paper').getBoundingClientRect(), roller = document.getElementById('roller'), box = roller.getBoundingClientRect(), art = getComputedStyle(roller, '::before'), share = /wide/.test(art.backgroundImage) ? .687 : .5684; return [Math.abs(parseFloat(art.backgroundSize) * share - paper.width) < 1.5, Math.abs((paper.left + paper.right) - (box.left + box.right)) < 2, Math.abs(document.getElementById('desk').getBoundingClientRect().bottom - box.top) <= 14.5]; }), [true, true, true]);
   await tap(p, '#drafts'); await button(p, 'Finish draft 1').click(); await p.locator('.carbon').waitFor(); await tap(p, '.close');
   await p.locator('.cm-content').click(); await p.keyboard.press('Control+Home'); await press(p, 'ArrowRight', 24); await press(p, 'Shift+ArrowRight', 7); await p.keyboard.type(' with nobody in it'); await p.waitForTimeout(80);

@@ -99,13 +99,14 @@ export function paragraphHistory(now, drafts) {
   const out = [];
   let last = now;
   for (const d of [...drafts].sort((a, b) => b.at - a.at)) {
-    let best = null, score = 0.4;
-    for (const p of paragraphs(d.text)) {
-      const s = p === last ? 2 : likeness(p, last);
-      if (s >= score && (!best || s > score)) { best = p; score = s; }
+    let best = null, score = 0.4, at = 0, from = 0;
+    for (const p of d.text.split('\n')) {
+      const s = !p.trim() ? 0 : p === last ? 2 : likeness(p, last);
+      if (s >= score && (!best || s > score)) { best = p; score = s; from = at; }
+      at += p.length + 1;
     }
     if (best === null) continue;
-    if (best !== last && best !== now && !out.some(o => o.text === best)) out.push({ text: best, draft: d });
+    if (best !== last && best !== now && !out.some(o => o.text === best)) out.push({ text: best, from, draft: d });
     last = best;
   }
   return out;
