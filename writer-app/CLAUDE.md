@@ -8,6 +8,7 @@ A free app for writing novels, documents and a diary, on a typewriter page that 
 - Built with CodeMirror 6 (MIT), jsdiff (BSD-3-Clause) and esbuild (only for the build). Fonts: Courier Prime and Schibsted Grotesk, both under the Open Font License, in `fonts/`.
 - No AI, no accounts, no server. The page's security line (CSP) has `connect-src 'none'`: the page can't send anything to anyone. Don't loosen it without asking Dan.
 - The page's text never holds crossed-out words. They're kept beside it with their place, so a phone's keyboard, undo and saving work on plain text. Keep it that way.
+- Backspace always crosses out, at once (Dan, January 1, 2027: "hitting backspace does not cross the words out"). A change to `src/marks.js` has to be tried with a phone's keyboard messages too, while a word is still underlined: `ONLY=keyboard,older`.
 - Never put a new state in an old CodeMirror view (`setState`): Chrome on Android goes on typing into the last page's text. `show()` in `src/app.js` makes a new view each time.
 - Never say the app proves that no AI was used. It can't: somebody can type in words an AI wrote. It shows "how this novel was written."
 - What somebody writes must never be lost. Before changing `src/store.js`, or the saving in `src/app.js`, read "Saving" in `SPEC.md`. Books saved by an older version must always open.

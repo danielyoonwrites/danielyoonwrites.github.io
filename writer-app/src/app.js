@@ -71,7 +71,7 @@ function newState(page) {
         cut: () => { rememberCopy(); return false; },
         click: (e, view) => {
           const g = e.target.closest && e.target.closest('.ghost');
-          if (g) { offerGhost(view, view.posAtDOM(g)); return true; }
+          if (g) { offerGhost(view, g); return true; }
           closeGhost();
           if (e.target.closest && e.target.closest('.link')) offerLink(view, view.posAtDOM(e.target.closest('.link')));
           return false;
@@ -382,8 +382,10 @@ export async function record(book, on) {
 }
 
 // ---- Tapping a crossed-out word ----
-function offerGhost(view, pos) {
-  const list = view.state.field(marks).ghosts, i = list.findIndex(g => g.pos === pos && g.text.trim());
+// Two crossed-out words can be in the same place, side by side, so it also counts which of them was tapped.
+function offerGhost(view, tapped) {
+  const pos = view.posAtDOM(tapped), nth = [...view.contentDOM.querySelectorAll('.ghost')].filter(g => view.posAtDOM(g) === pos).indexOf(tapped);
+  const list = view.state.field(marks).ghosts, i = list.indexOf(list.filter(g => g.pos === pos && g.text.trim())[nth]);
   if (i < 0) return;
   const text = ghostText(list[i].text.trim());
   $('ghost').replaceChildren(

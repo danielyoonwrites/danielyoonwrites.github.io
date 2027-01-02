@@ -122,6 +122,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 204: The Next Word (`learn-ai/`, a working name), a course for people who have never used AI (Dan, December 27, 2026: "Build an app that let's people without experience really grow deep in learning how to use AI and how to use it well / And understand what LLM actually is"): 36 short lessons in four parts, the last one on AI architecture; small machines that really work (one that guesses the next word from two books, a tiny network that learns on the phone); practice, six tools with a planner that draws a setup, and 60 words; every fact with its source's own words, 225 quotations from 100 pages; no live AI, no accounts, no server; a hidden page. Its own checks: 990 in a test browser at each size, all 7,200 ways to answer the planner, and every quotation against its page.
 
+205: Backspace crosses out every time in the writer app (`writer-app/`; Dan, January 1, 2027: "hitting backspace does not cross the words out"): the word being typed used to leave no mark; now every Backspace crosses out at once, typos go away when the word is finished (his "A, typos go away," over everything stays), two crossed-out words in the same place stay two words, and "Put it back" puts back the one that was tapped; 229 and 322 checks.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.

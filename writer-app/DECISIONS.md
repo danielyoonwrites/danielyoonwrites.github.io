@@ -81,3 +81,11 @@
 - Claude's choices, for Dan to look over: it locks after five minutes away, capitals don't count in the passcode, and it covers the diary but not novels.
 - A second reviewer (another Claude, which hadn't written it) read the code before Dan saw it and found eight problems at the edges: typing that went nowhere after coming back to the app, an old tab that could save over newer words, and wrong messages. All were fixed, and most have a check of their own in the tests.
 - Built with what the browser already has (Web Crypto), and nothing added: PBKDF2 with SHA-256 and 600,000 rounds, AES-GCM with 256 bits. OWASP, a security group, says "PBKDF2-HMAC-SHA256: 600,000 iterations (recommended)": https://raw.githubusercontent.com/OWASP/CheatSheetSeries/master/cheatsheets/Password_Storage_Cheat_Sheet.md (read December 23, 2026).
+
+### January 1, 2027: Backspace crosses out every time, and typos go away (Dan's choice)
+- Dan, trying the app: "hitting backspace does not cross the words out."
+- He was right. It was Claude's own rule from December 22, 2026: erasing the word you were still typing left no mark. So the first thing anybody would try, typing a word and erasing it, looked broken, while an empty chapter says "Backspace crosses words out instead of erasing them."
+- Now: every Backspace crosses out at once. For typos, Claude showed him the same diary page both ways: A, they go away when the word is finished, and B, everything stays. Claude's pick was A, because a page typed with a thumb fills up with single letters, and because the phone's keyboard sometimes takes a letter away by itself. Dan: "A, typos go away."
+- Turned down: B.
+- Thrown away: the December 22 rule and its tests, and the record of small typos.
+- Untested: on a real phone, and whether writers like it.

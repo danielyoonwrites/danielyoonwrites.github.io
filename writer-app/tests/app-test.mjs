@@ -99,9 +99,9 @@ let p = await fresh(); await newNovel(p);
 await p.keyboard.type('The boat came in at dawn, empty.');
 is('typing', await page(p), 'The boat came in at dawn, empty.');
 await press(p, 'Backspace', 6); await p.keyboard.type('and nobody was steering it.');
-is('a typo-sized fix leaves no mark', await page(p), 'The boat came in at dawn, and nobody was steering it.');
-await press(p, 'Backspace', 12); await p.keyboard.type('aboard.');
-is('going back further crosses words out', await page(p), 'The boat came in at dawn, and nobody was [steering ]aboard.' );
+is('Backspace crosses out the word you just typed', await page(p), 'The boat came in at dawn, [empty.]and nobody was steering it.');
+await press(p, 'Backspace', 12); await p.keyboard.type('abaord'); await press(p, 'Backspace', 3); is('at once, even a few letters', await page(p), 'The boat came in at dawn, [empty.]and nobody was [steering it.]aba[ord]'); await press(p, 'Backspace', 1); await p.keyboard.type('oard.');
+is('a small slip goes away when the word is finished, and whole words stay', await page(p), 'The boat came in at dawn, [empty.]and nobody was [steering it.]aboard.');
 await p.waitForTimeout(700); await p.reload(); await ready(p);
 is('a page that was open opens again, marks and all', (await page(p)).includes('['));
 is('words today', await text(p, '#today').then(t => /^\d+ words today$/.test(t)));
@@ -119,9 +119,12 @@ await p.reload(); await ready(p); await p.waitForTimeout(150); is('and opens the
 const before = await page(p), nth = p.locator('.ghost').first();
 await nth.scrollIntoViewIfNeeded(); await nth.tap(); await shot(p, '07-ghost');
 await p.locator('#ghost').getByText('Put it back').tap();
-is('put it back', (await page(p)).includes('was steering'));
+is('put it back, with its space', (await page(p)).includes('dawn, empty. and nobody'));
 await p.locator('#undo').tap(); is('and undo that', await page(p), before);
-await p.locator('#marks').tap(); is('hiding the marks', await p.locator('.ghost').count(), 0);
+await p.locator('.ghost').last().tap(); await p.locator('#ghost').getByText('Take it off the page').tap(); is('take one off the page', await page(p), before.replace('[steering it.]', '')); await p.locator('#undo').tap(); is('and undo that too', await page(p), before);
+await end(p); await p.keyboard.type(' red'); await press(p, 'Backspace', 3); await p.keyboard.type('blue'); await press(p, 'Backspace', 4); await p.keyboard.type('gray'); is('two crossed-out words side by side stay two words', (await page(p)).endsWith(' [red][blue]gray'));
+for (const [i, word, left] of [[3, 'blue', '[red]blue gray'], [2, 'red', 'red [blue]gray']]) { const one = p.locator('.ghost').nth(i); await one.tap(); is(`tapping ${word}`, await text(p, '#ghost s'), word); await p.locator('#ghost').getByText('Put it back').tap(); is('puts that one back, in its place', (await page(p)).endsWith(` ${left}`)); await p.locator('#undo').tap(); }
+await end(p); await press(p, 'Backspace', 5); await p.locator('#marks').tap(); is('hiding the marks', await p.locator('.ghost').count(), 0);
 await p.locator('#marks').tap(); is('showing them again', await p.locator('.ghost').count() > 0);
 
 // ---- Finishing a draft, and changing it ----
@@ -285,11 +288,24 @@ await cdp.send('Input.insertText', { text: '나는' }); is('Korean', (await page
 const send = (from, to, text) => p.evaluate(([from, to, text]) => { const c = document.querySelector('.cm-content').editContext, at = from + text.length; c.updateText(from, to, text); c.updateSelection(at, at); c.dispatchEvent(new TextUpdateEvent('textupdate', { updateRangeStart: from, updateRangeEnd: to, text, selectionStart: at, selectionEnd: at })); }, [from, to, text]);
 is('the app uses Android’s own way of typing', await p.evaluate(() => !!document.querySelector('.cm-content').editContext));
 const now = await page(p); for (let i = now.length; i > now.length - 8; i--) await send(i - 1, i, '');
-await p.waitForTimeout(100); is('the keyboard’s own delete crosses words out too', [await page(p), await p.locator('.ghost').count()], [now.slice(0, -8) + '[' + now.slice(-8, -2) + ']', 1]);
+await p.waitForTimeout(100); is('the keyboard’s own delete crosses words out too', [await page(p), await p.locator('.ghost').count()], [now.slice(0, -8) + '[' + now.slice(-8) + ']', 1]);
 await compose('gate'); await p.waitForTimeout(80); is('and typing goes on after them', (await page(p)).endsWith(']gate'));
+for (const w of [' ', 'gate']) await compose(w); for (const n of [3, 2, 1, 0]) { const at = (await p.evaluate(() => document.querySelector('.cm-content').editContext.text)).length - n - 1; await send(at, at + n + 1, 'gate'.slice(0, n)); } await compose('fence'); await p.waitForTimeout(80); is('a keyboard that sends the word again, one letter shorter each time, crosses it out the same way', (await page(p)).endsWith(']gate [gate]fence'));
+await p.locator('.ghost').last().tap(); is('the one you tap', await text(p, '#ghost s'), 'gate'); await p.locator('#ghost').getByText('Put it back').tap(); is('comes back in its own place', (await page(p)).endsWith(']gate gate fence')); await p.locator('.cm-content').tap(); await p.keyboard.press('Control+End');
 await tap(p, '#up'); await tap(p, button(p, 'Add chapter')); await compose('Night'); await p.waitForTimeout(80); is('and in a new chapter', await page(p), 'Night');
 await tap(p, '#up'); await tap(p, button(p, 'Add idea')); await compose('Fog'); await p.waitForTimeout(80); is('and in an idea', await page(p), 'Fog');
+await home(p); await tap(p, choice('diary')); const under = async (...all) => { for (const w of all) await cdp.send('Input.imeSetComposition', { text: w, selectionStart: w.length, selectionEnd: w.length }); await p.waitForTimeout(80); };
+await compose('home'); await under(); await p.keyboard.type(' '); await under('h', 'ho', 'hom', 'home', 'hom', 'ho', 'h', ''); is('a word taken back while it’s still underlined is crossed out', await page(p), 'home [home]');
+await p.keyboard.type('나는 '); await under('ㅎ', '하', '한', '하', 'ㅎ', ''); is('and a Korean syllable, whole', await page(p), 'home [home]나는 [한]');
 await p.context().close();
+},
+async older() {
+// ---- Chrome on Android before version 126, which types another way: a held-down Backspace skips no letters ----
+const c = await browser.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, userAgent: phoneUA, serviceWorkers: 'block' }), p = await c.newPage(); watch(p);
+await p.addInitScript(() => { delete window.EditContext; }); await p.goto(URL_); await ready(p); await tap(p, choice('diary')); await p.keyboard.type('We ate dinner on the floor');
+for (let i = 0; i < 9; i++) { await p.keyboard.press('Backspace'); await p.waitForTimeout(20); } is('held down, the older way', await page(p), 'We ate dinner on [the floor]');
+await p.keyboard.type('a blanket.'); is('and typing goes on', await page(p), 'We ate dinner on [the floor]a blanket.');
+await c.close();
 },
 async offline() {
 // ---- No internet, a very long chapter, and the phone's keyboard open ----
@@ -335,7 +351,7 @@ is('the diary opens on today, ready to type', [await text(p, '#date'), await tex
 is('with no draft number and no title', [await p.locator('#drafts').isVisible(), await p.locator('#title').isVisible()], [false, false]);
 await p.waitForTimeout(700); is('looking at an empty day doesn’t make a page', (await diaryOf()).pages, []);
 await p.keyboard.type('We ate dinner on the floor and laughed.'); await press(p, 'Backspace', 12); await p.keyboard.type('because the chairs were gone.');
-is('Backspace crosses out here too', await page(p), 'We ate dinner on the floor [and ]because the chairs were gone.');
+is('Backspace crosses out here too', await page(p), 'We ate dinner on the floor [and laughed.]because the chairs were gone.');
 is('the words on this page', await text(p, '#today'), '11 words'); await shot(p, '22-diary');
 await home(p); is('the cover says so', [await text(p, `${choice('diary')} small`), await p.locator('.resume').count()], ['Today: 11 words', 0]);
 is('the diary is in no record', (await diaryOf()).days, []);
@@ -428,7 +444,7 @@ is('no word of it can be read anywhere', await leaks(), []); is('nothing of it i
 
 // Opening it.
 is('a wrong passcode', /isn’t the passcode/.test(await wrong.call(null, await fill('river stone')))); await enter(' River Stone LAMP '); is('the right one, on today’s page', await page(p), 'Another Marigold morning.');
-await tap(p, '#days'); await tap(p, p.locator('#panel .rows a').nth(1)); is('the day before, with its crossed-out words', await page(p), 'Marigold in the kitchen window. 비밀.\nThen [persimmon ]harmonica music.');
+await tap(p, '#days'); await tap(p, p.locator('#panel .rows a').nth(1)); is('the day before, with its crossed-out words', await page(p), 'Marigold in the kitchen window. 비밀.\nThen [persimmon tea.]harmonica music.');
 await tap(p, '#up'); await tap(p, choice('diary')); is('it stays open while you move around', await page(p), 'Another Marigold morning.');
 await end(p); await p.keyboard.type(' More persimmon.'); await p.waitForTimeout(700); is('new words are saved scrambled', [(await all()).plain, /persimmon/i.test(await p.evaluate(() => JSON.stringify(localStorage)))], [0, false]);
 
