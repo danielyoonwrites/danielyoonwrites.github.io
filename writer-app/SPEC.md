@@ -24,8 +24,10 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 
 ## The page
 - The words start at the top of the screen. Once the line you're typing gets to about three quarters of the way down, it stays there and the paper moves up. (With "Typewriter page" off, the page only moves when it has to.)
-- Crossing out: fixing the word you're typing leaves no mark. Going back any further, or cutting anything older, crosses the words out, and they stay on the page in their place.
-- Tap a crossed-out word: "Put it back" or "Take it off the page."
+- Crossing out: Backspace crosses out every time, the moment it's pressed, and the words stay on the page in their place. So does cutting. Two words crossed out one after the other stay two words, side by side.
+- Typos: when you finish a word (a space, Enter, or a mark like a period), the letters you crossed out inside it go away if they were a typo: up to three letters, or more when the word comes out nearly the same as before (two letters' difference at most). One wrong first letter counts too. A whole word never goes away by itself.
+- When the phone's keyboard changes letters by itself (correcting, or guessing again while you glide or dictate), nobody pressed Backspace, so nothing is crossed out. If its new guess is only one letter shorter, the app can't tell it from Backspace: that letter is crossed out until the word is finished.
+- Tap a crossed-out word: "Put it back" (with a space after it, if another word comes next) or "Take it off the page."
 - New words are red from the second draft on. In a first draft every word is new, so nothing is red.
 - "Hide marks" gives a clean read. Undo and Redo are always at the bottom, because phone keyboards have none.
 - The page comes out of the typewriter's roller, at the bottom of the screen. On the scale under the roller, a red pointer follows your place in the line. With the phone's keyboard up, only the bottom of the roller shows, so most of the screen is for words. Key sounds and the bell near the end of a line are off until turned on.

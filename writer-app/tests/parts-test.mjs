@@ -24,15 +24,28 @@ class Writer {
   get page() { let out = '', at = 0; for (const g of this.m.ghosts) { out += this.text.slice(at, g.pos) + `[${g.text}]`; at = g.pos; } return out + this.text.slice(at); }
 }
 
-is('a typo in the word you’re typing leaves no mark', new Writer().type('the catt').back().page, 'the cat');
-is('a whole word erased while typing it leaves no mark', new Writer().type('the dog').back(3).type('cat').page, 'the cat');
-is('going back past it crosses words out', new Writer().type('the old cat').back(8).type(' dog').page, 'the[ old ] dog');
+is('Backspace crosses out at once, letter by letter', [1, 2, 3, 4].map(n => new Writer().type('I went home').back(n).page), ['I went hom[e]', 'I went ho[me]', 'I went h[ome]', 'I went [home]']);
+is('even the first word on the page', new Writer().type('Hello').back(5).page, '[Hello]');
+is('a slip goes away when the word is finished', [new Writer().type('the hoem').back(2).type('me').page, new Writer().type('the hoem').back(2).type('me ').page, new Writer().type('the catt').back().type('.').page], ['the ho[em]me', 'the home ', 'the cat.']);
+is('even one it took more letters to fix', [new Writer().type('the abaord').back(4).type('oard ').page, new Writer().type('we wlaked').back(5).type('alked.').page], ['the aboard ', 'we walked.']);
+is('so does one wrong first letter', [new Writer().type('the j').back().type('home').page, new Writer().type('the j').back().type('home ').page], ['the [j]home', 'the home ']);
+is('a whole word stays', [new Writer().type('the dog').back(3).type('cat sat ').page, new Writer().type('go to').back(2).type('in there ').page, new Writer().type('go to').back(2).type(', ').page, new Writer().type('go to ').back(4).type(' in ').page], ['the [dog]cat sat ', 'go [to]in there ', 'go [to], ', 'go[ to ] in ']);
+is('and so does a big change inside a word', [new Writer().type('so happy').back(4).type('ungry ').page, new Writer().type('the understanding').back(8).type('ground ').page, new Writer().type('the cat').back(3).type('car ').page], ['so h[appy]ungry ', 'the under[standing]ground ', 'the [cat]car ']);
+is('words crossed out one after another stay apart', [new Writer().type('the dog').back(3).type('cat').back(3).type('fox ').m.ghosts.map(g => g.text), new Writer().type('the dog').back(3).type('cat').back(7).m.ghosts.map(g => g.text)], [['dog', 'cat'], ['the dog', 'cat']]);
+is('a space typed twice and taken back leaves nothing', new Writer().type('the ').back().type(' dog ').m.ghosts, []);
+is('going back over several words', new Writer().type('the old cat').back(8).type(' dog').page, 'the[ old cat] dog');
+is('the Delete key crosses out what’s ahead', (() => { const w = new Writer('She ran home').at(4); for (let i = 0; i < 3; i++) w.do({ changes: { from: 4, to: 5 }, userEvent: 'delete.forward' }); return w.page; })(), 'She [ran] home');
+is('a keyboard’s own correction leaves no mark', [new Writer().type('helllo').do({ changes: { from: 2, to: 3 }, userEvent: 'input.type' }).page, new Writer().type('teh').do({ changes: { from: 1, to: 3, insert: 'he' }, userEvent: 'input.type' }).page], ['hello', 'the']);
+{ const said = (...all) => { const w = new Writer('Dear you, '); let was = ''; for (const t of all) { w.do({ changes: { from: 10, to: 10 + was.length, insert: t }, selection: { anchor: 10 + t.length }, userEvent: 'input.type.compose' }); was = t; } return w; }, cut = (from, to) => w => w.do({ changes: { from, to }, selection: { anchor: from }, userEvent: 'input.type.compose' }).page;
+  is('nor does a keyboard that guesses again while you glide or dictate', [said('hello', 'held', 'help').page, said('I want', 'I went', 'I went home').page, cut(11, 15)(said('hello'))], ['Dear you, help', 'Dear you, I went home', 'Dear you, h']);
+  is('but a whole word it takes away at once is crossed out', cut(10, 15)(said('hello')), 'Dear you, [hello]'); }
+{ const w = new Writer().type('나는 '), swap = (a, b) => w.do({ changes: { from: 3, to: 3 + a.length, insert: b }, selection: { anchor: 3 + b.length }, userEvent: 'input.type' }); for (const [a, b] of [['', 'ㅎ'], ['ㅎ', '하'], ['하', '한'], ['한', '하'], ['하', 'ㅎ'], ['ㅎ', '']]) swap(a, b); is('a Korean syllable taken apart is crossed out whole', w.page, '나는 [한]'); }
 is('crossing out an old word, letter by letter', new Writer('She ran home').back(4).type('away').page, 'She ran [home]away');
 is('crossing out by selecting', new Writer('She ran home').at(4, 7).type('walked').page, 'She [ran]walked home');
 is('select everything and delete keeps every word', new Writer().type('One two').at(0, 7).back().page, '[One two]');
 is('a second cut takes in the first one, in order', new Writer('a b c d e').at(4, 5).back().at(2, 7).back().page, 'a [b c d ]e');
 is('an autocorrect just after the space leaves no mark', new Writer().type('teh ').do({ changes: { from: 0, to: 3, insert: 'the' }, userEvent: 'input.type' }).page, 'the ');
-is('typing in the middle of an old word, then erasing it', new Writer('cat').type('s').back(2).page, 'ca[t]');
+is('typing at the end of an old word, then erasing into it', new Writer('cat').type('s').back(2).page, 'ca[ts]');
 { const w = new Writer('She ran home').back(4).type('away'); undo(w); undo(w); is('undo takes the marks away again', [w.text, w.m.ghosts], ['She ran home', []]); redo(w); redo(w); is('redo brings them back', w.page, 'She ran [home]away'); }
 is('typed, pasted and cut words are counted apart', new Writer('old words here').type(' and then').paste(' four pasted words more').at(0, 9).back().m.count, { typed: 2, pasted: 4, cut: 2 });
 is('a long piece that comes in at once isn’t typing', new Writer().do({ changes: { from: 0, insert: 'one two three four five six seven eight' }, userEvent: 'input.type' }).m.count, { typed: 0, pasted: 8, cut: 0 });
@@ -58,6 +71,9 @@ for (let round = 0; round < 150; round++) {
   while (undo(w)); if (w.text !== first || w.m.ghosts.length || w.m.added.length) { is(`round ${round}: undoing everything`, [w.text, w.m.ghosts], [first, []]); break; }
   const w2 = new Writer(first); for (let i = 0; i < 12; i++) { const L = w2.text.length, a = rnd(L + 1); w2.at(a, Math.min(L, a + rnd(20))); w2.back(); }
   const back = w2.page.replace(/[[\]]/g, ''); if (back !== first) { is(`round ${round}: every cut word is still there`, back, first); break; }
+  // Typing and taking back whole words, in any order: every one of them is still on the page.
+  { const w3 = new Writer(), all = []; let here = []; for (let i = 0; i < 30; i++) { if (here.length && rnd(3) === 0) { const n = 1 + rnd(Math.min(4, here.length)); w3.back(here.splice(-n).join('').length); } else { const t = ['river', 'glass', 'she', 'ran', 'to', 'door', '강물'][rnd(7)] + ' '; w3.type(t); here.push(t); all.push(t.trim()); } }
+    const left = w3.page.split(/[\s[\]]+/).filter(Boolean); if (left.sort().join() !== all.sort().join() || w3.text !== here.join('')) { is(`round ${round}: every word taken back is still there`, left, all); break; } }
   const b = some(rnd(60)), parts = compare(first, b), side = k => parts.filter(p => p.kind !== k).map(p => p.text).join('');
   if (side('new') !== first || side('cut') !== b) { is(`round ${round}: comparing`, [side('new'), side('cut')], [first, b]); break; }
   const s = EditorState.create({ doc: 'x' + first + 'y' }); const t = s.update({ changes: changesBetween(first, b, 1) }).state.doc.toString();

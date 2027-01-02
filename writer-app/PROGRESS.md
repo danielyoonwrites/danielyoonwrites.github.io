@@ -1,4 +1,4 @@
-# Writer app: progress (updated December 23, 2026)
+# Writer app: progress (updated January 1, 2027)
 
 The app: https://danielyoonwrites.github.io/writer-app (a hidden page, live since pull request 187, merged December 22, 2026). Read `SPEC.md`, `DECISIONS.md` and `CLAUDE.md`.
 
@@ -11,10 +11,13 @@ The app: https://danielyoonwrites.github.io/writer-app (a hidden page, live sinc
 - Tested on Claude's cloud computer in a test browser: `tests/parts-test.mjs` and `tests/app-test.mjs` (at 320 and 360 wide and computer size, light and dark, with a check that no words are too faint to read). For the lock: every place the browser saves was searched for diary words after locking, and there were none; the app's memory was empty of them too; closing the locked diary suddenly 48 times lost nothing; more than 1,700 random steps (typing, locking, closing, new passcodes and codes, taking the lock off, saving and opening backups) never lost or showed a word; tabs frozen the way a phone does it neither held up a new one nor saved over it; a year of pages locked and opened in under a second each; and updating from the live version with an old tab still open, then locking and opening without internet, kept every word.
 - Dan on the version before the new look (December 23, 2026): "the app is ugly but it works." Not tested: the new look or the lock on a real phone, whether Chrome on Android offers to save the passcode, a Korean keyboard, Safari, the key sounds by ear.
 
+- Built, not live yet (January 1, 2027): Backspace crosses out every time. Dan, trying the app: "hitting backspace does not cross the words out." The cause was Claude's rule that the word being typed left no mark (`DECISIONS.md`). Reproduced in the live version with the messages a phone's keyboard sends, and fixed in `src/marks.js`. Tested in the test browser: 12 ways of pressing Backspace, fast and slow, in the way Chrome on Android types now and the way it did before version 126; words still underlined by the keyboard, in English and Korean; 48 sudden closes with the diary locked; 794 random steps; and the update from the live version. Nothing was lost.
+
 ## Waiting on Dan
-1. Try the new look on his phone: the five steps under "How to check it" in pull request 192, https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/192. He chose it on December 23, 2026 ("A, the typewriter"), saw the pictures, and merged it.
-2. Lock the diary on his phone: the six steps under "How to check it" in pull request 193, https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/193. And a look at Claude's own choices in it (locks after five minutes away, capitals don't count in the passcode, covers the diary only).
-3. The name. "Writer app" is only a working name.
+1. Typos after Backspace: A, they go away when the word is finished (Claude's pick, and what's built), or B, everything stays. His answer also opens the pull request.
+2. Try the new look on his phone: the five steps under "How to check it" in pull request 192, https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/192. He chose it on December 23, 2026 ("A, the typewriter"), saw the pictures, and merged it.
+3. Lock the diary on his phone: the six steps under "How to check it" in pull request 193, https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/193. And a look at Claude's own choices in it (locks after five minutes away, capitals don't count in the passcode, covers the diary only).
+4. The name. "Writer app" is only a working name.
 
 ## Next step
 The formatting. Dan, December 23, 2026: "what kind of formatting options can we add eventually it doesn't need to be a lot." Suggested: italic, bold, a scene break, and a simple list for the diary (untested). Also "Can we add the type writer sound": it's already there, off, under "Settings and backup," "Key sounds." Dan hasn't heard it yet. In the test browser, 51 letters played 51 key sounds and the bell.
