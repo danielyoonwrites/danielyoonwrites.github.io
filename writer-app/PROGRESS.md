@@ -12,15 +12,15 @@ The app: https://danielyoonwrites.github.io/writer-app (a hidden page, live sinc
 - Dan on the version before the new look (December 23, 2026): "the app is ugly but it works." Not tested: the new look or the lock on a real phone, whether Chrome on Android offers to save the passcode, a Korean keyboard, Safari, the key sounds by ear.
 - Live since pull request 205, merged January 1, 2027: Backspace crosses out every time, and typos go away when the word is finished. Dan, after trying it: "it works on my phone" (January 1, 2027).
 
-- In pull request 206, waiting for Dan to merge it: the formatting. Italic, bold, a list, and a scene break for chapters, behind "Aa" on a phone (`SPEC.md`, "Formatting"). Tested in the test browser: a phone's keyboard with words still underlined, in English and Korean, in both ways Chrome on Android types; 48 sudden closes with the diary locked, with no word and no look lost; 854 random steps with formatting among them; 150 rounds of random writing undone and redone all the way; and the update from the live version. Not tested: a real phone.
+- Live since pull request 206, merged January 1, 2027: the formatting. Italic, bold, a list, and a scene break for chapters, behind "Aa" on a phone (`SPEC.md`, "Formatting"). Tested in the test browser: a phone's keyboard with words still underlined, in English and Korean, in both ways Chrome on Android types; 48 sudden closes with the diary locked, with no word and no look lost; 854 random steps with formatting among them; 150 rounds of random writing undone and redone all the way; and the update from the live version. Claude walked through the live page right after the merge, in a document, the diary and a chapter at phone size, in a document at computer size, and without internet, and every step worked. Not tested: a real phone.
 
 ## Waiting on Dan
-1. Merge pull request 206, the formatting, then try it on his phone: the steps are under "How to check it," https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/206. He saw the pictures and said "yes, open the pull request" (January 1, 2027).
+1. Try the formatting on his phone: the steps are under "How to check it," https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/206. He saw the pictures before he merged it (January 1, 2027).
 2. Try the new look on his phone: the five steps under "How to check it" in pull request 192, https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/192. He chose it on December 23, 2026 ("A, the typewriter"), saw the pictures, and merged it.
 3. Lock the diary on his phone: the six steps under "How to check it" in pull request 193, https://github.com/danielyoonwrites/danielyoonwrites.github.io/pull/193. And a look at Claude's own choices in it (locks after five minutes away, capitals don't count in the passcode, covers the diary only).
 4. The name. "Writer app" is only a working name.
 
 ## Next step
-After the formatting is live: walk through the live page, then the two tries above and the name. Dan also asked "Can we add the type writer sound": it's already there, off, under "Settings and backup," "Key sounds." He hasn't said how it sounds to him. In the test browser, 51 letters played 51 key sounds and the bell.
+Nothing is being built. The three tries above and the name come first. Dan also asked "Can we add the type writer sound": it's already there, off, under "Settings and backup," "Key sounds." He hasn't said how it sounds to him. In the test browser, 51 letters played 51 key sounds and the bell.
 
 Tried on the live page that day: 30 evenings of diary pages, the app closed right after the last letter each time: all 30 were whole, and the same after moving them to an empty browser with a backup file.
