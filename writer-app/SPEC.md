@@ -31,8 +31,21 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 - New words are red from the second draft on. In a first draft every word is new, so nothing is red.
 - "Hide marks" gives a clean read. Undo and Redo are always at the bottom, because phone keyboards have none.
 - The page comes out of the typewriter's roller, at the bottom of the screen. On the scale under the roller, a red pointer follows your place in the line. With the phone's keyboard up, only the bottom of the roller shows, so most of the screen is for words. Key sounds and the bell near the end of a line are off until turned on.
-- A chapter shows "words today," which counts typed words only, not pasted ones. Every other page shows how many words are on it.
+- A chapter shows "words today," which counts typed words only, not pasted ones. On a narrow phone it says only "12 today." Every other page shows how many words are on it.
 - A page opens where you stopped, however long it is.
+
+## Formatting
+Four things, and no more: italic, bold, a list, and a scene break.
+- On a phone, "Aa" at the bottom right puts the formatting buttons in place of the others, and "Done" puts them back. On a computer they're always there, with Ctrl+I and Ctrl+B (Cmd on a Mac).
+- Italic and bold change the words you picked, or the word the cursor is inside of. Anywhere else, they change how the next letters look, until they're tapped again. A button that's on is filled in.
+- "List" turns the lines you're on into a list, or back. Each line starts with a dash and a space, and typing those two yourself does the same. Enter starts the next one, Enter on an empty one ends the list, and Backspace right after the dash takes it away. It's in documents, notes and the diary, not in chapters, where a line may start with a dash.
+- "Scene break" is only in chapters: a # in the middle of a line of its own, and the next scene starts under it. Two in a row are one. Typing # or *** alone on a line does the same.
+- Crossed-out words keep their italic and bold, and have them when they're put back. So do drafts, older versions, and anything that's brought back. "Hide marks" hides only the marks.
+- Words copied here keep their look when they're pasted here, and in apps that can show it. Words from other apps come in plain.
+- A text file can't show italic or bold, so it marks them with stars, the way Markdown does: *italic*, **bold**.
+- When a page is opened right after an italic or bold word, what you type next is plain.
+- How it's kept: italic and bold are beside the text, as places and looks (`marks.looks`, `src/looks.js`), like the crossed-out words. The text itself stays plain. A list and a scene break are ordinary characters in it, so every draft, backup and text file has them as they are.
+- Opening a backup compares words, not looks: a page that's already here, word for word, isn't added again when only its italics differ.
 
 ## Getting around
 - Every screen has its own address, so the phone's Back goes one step back. The link at the top left goes up: a chapter to its novel, a novel to the cover. A link to a screen you came from goes back to it, so steps never pile up.
@@ -40,7 +53,7 @@ One page with a title, drafts, a record and a text file. It can be deleted for g
 
 ## Drafts (each chapter and each document has its own)
 - "Finish draft 1" keeps the page with all its marks and gives a clean copy to work on as draft 2.
-- The app keeps a draft by itself when you type again after a break of half an hour or more (the page as it was before the break), and before a whole draft is brought back. Never two in a row that say the same.
+- The app keeps a draft by itself when you type again after a break of half an hour or more (the page as it was before the break), and before a whole draft is brought back. Never two in a row that say and look the same.
 - Every older draft can be compared with the page now, read by itself, named, and brought back.
 - "One paragraph" follows the paragraph at the cursor back through the drafts, and brings one version back.
 - Whatever is brought back arrives as marks, and can be undone.
@@ -96,6 +109,6 @@ Turned on from the diary's "More," or from "Settings and backup." It covers the 
 
 
 ## Not in it yet
-Opening the lock with a fingerprint, looking for a word in the diary, photos, a mark for "check this later," tapping a name to see where it appears, moving between a phone and a computer without a backup file, word goals, a Word file, comments from an editor. Not planned: AI writing, a social feed, planning boards, plot templates.
+More formatting (headings, underlining, numbered lists, sizes, colors), and italic or bold from words pasted from another app. Opening the lock with a fingerprint, looking for a word in the diary, photos, a mark for "check this later," tapping a name to see where it appears, moving between a phone and a computer without a backup file, word goals, a Word file, comments from an editor. Not planned: AI writing, a social feed, planning boards, plot templates.
 
 An idea of Dan's for later (December 23, 2026): "what if the version control was the saved key strokes? So they can replay it from the beginning each keystroke typed and see their book being written?" In his words, "Just an idea might not even be a good idea or worth the effort." Claude's reading: worth a small test one day, beside the drafts and never in their place. Only words typed after it's built could be replayed. It would show how a book was written, not prove that no AI was used. Keep it out of the diary.

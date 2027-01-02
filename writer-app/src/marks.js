@@ -1,4 +1,5 @@
-// The marks on the page: words that were crossed out, and words that are new since the last draft.
+// The marks on the page: words that were crossed out, words that are new since the last draft, and which words are
+// italic or bold.
 //
 // The page itself only ever holds the clean text. A crossed-out word isn't in the text any more: it's
 // kept beside it, with its place, and drawn there. So a phone's keyboard, undo and saving all work on
@@ -7,23 +8,40 @@ import { StateField, StateEffect, Annotation } from '@codemirror/state';
 import { Decoration, WidgetType, EditorView, ViewPlugin } from '@codemirror/view';
 import { invertedEffects, deleteCharBackward } from '@codemirror/commands';
 import { countWords } from './words.js';
+import { ITALIC, BOLD, lookAt, cutOut, layOver, follow, pieces, toLetters, fromLetters } from './looks.js';
 
-export const nothing = { ghosts: [], added: [], count: { typed: 0, pasted: 0, cut: 0 }, run: null };
+// ghosts: the crossed-out words, each { pos, text, look } (the look is one number for each letter, if any isn't 0).
+// added: what's new since the last draft. looks: what's italic or bold (looks.js).
+// run and pen only matter while somebody types: what they're in the middle of, and the look of the next letter.
+export const nothing = { ghosts: [], added: [], looks: [], count: { typed: 0, pasted: 0, cut: 0 }, run: null, pen: null };
+// The part that gets saved.
+export const toKeep = m => ({ ghosts: m.ghosts, added: m.added, looks: m.looks || [], count: m.count });
 
 export const setMarks = StateEffect.define({ map: (m, changes) => move(m, changes) });
 export const showMarks = StateEffect.define();
+// Makes one stretch of the page look a certain way: { from, to, looks }, counted from the start of that stretch.
+export const setLooks = StateEffect.define();
+// The look of the next letter that's typed.
+export const setPen = StateEffect.define();
 // For changes the app makes itself (bringing an old version back): marked on the page, not counted as typing.
 export const broughtBack = Annotation.define();
+// For a list's dashes, and the spaces around a scene break: they come and go without being crossed out.
+export const quietly = Annotation.define();
 
 // What the page needs to know from outside: whether the record is on, and the last words copied here.
-export const outside = { recording: true, copied: '' };
+export const outside = { recording: true, copied: '', looks: [] };
 
 const move = (m, changes) => ({
   ...m,
   ghosts: m.ghosts.map(g => ({ ...g, pos: changes.mapPos(g.pos, -1) })),
   added: tidy(m.added.map(([a, b]) => [changes.mapPos(a, 1), changes.mapPos(b, -1)])),
-  run: null,
+  looks: follow(m.looks, changes),
+  run: null, pen: null,
 });
+
+// A crossed-out word keeps its look, one number for each letter, and nothing when it's all plain.
+const ghost = (pos, text, look) => (/[1-9]/.test(look) ? { pos, text, look } : { pos, text });
+const lettersOf = g => g.look || '0'.repeat(g.text.length);
 
 function tidy(ranges) {
   const out = [];
@@ -69,19 +87,19 @@ const takenApart = (gone, came) => KOREAN.test(gone) && KOREAN.test(came) && cam
 // With the Delete key it's only `ahead`, the place where it's crossing out the words in front of it.
 function step(m, tr) {
   const before = tr.startState.doc, after = tr.newDoc, caret = tr.startState.selection.main.head;
-  const app = tr.annotation(broughtBack), pasted = tr.isUserEvent('input.paste') || tr.isUserEvent('input.drop');
-  const count = { ...m.count }, added = [], cuts = [];
-  let run = m.run, finished = null;
+  const app = tr.annotation(broughtBack), quiet = tr.annotation(quietly), pasted = tr.isUserEvent('input.paste') || tr.isUserEvent('input.drop');
+  const count = { ...m.count }, added = [], cuts = [], looked = [];
+  let run = m.run, finished = null, pen = m.pen;
 
   tr.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
     const gone = before.sliceString(fromA, toA), came = inserted.toString();
-    const typing = !app && !pasted && run && fromA >= run.from && toA <= run.to;
+    const typing = !app && !pasted && !quiet && run && fromA >= run.from && toA <= run.to;
     // A phone's keyboard changes letters by itself: it corrects a word, or guesses again while you glide or dictate.
     // Nobody pressed Backspace, so that leaves no mark. When it takes a whole word away at once, somebody did.
     const guessing = tr.isUserEvent('input.type.compose'), inside = typing && gone && !tr.isUserEvent('delete') && (guessing || fromA >= run.word);
     const corrected = inside && (came || toA !== caret || (guessing && fromA > run.word && toA - fromA > 1));
     const whole = typing && run.whole && run.whole.at === fromA && toA === fromA + 1 ? run.whole.text : gone;
-    if (gone && !corrected) cuts.push({ fromA, toA, at: fromB, whole: whole !== gone && whole, goesOn: run && run.ahead === fromA });
+    if (gone && !corrected && !quiet) cuts.push({ fromA, toA, at: fromB, whole: whole !== gone && whole, goesOn: run && run.ahead === fromA });
 
     if (!app && outside.recording) {
       const left = edge(before.sliceString(Math.max(0, fromA - 80), fromA), true), right = edge(before.sliceString(toA, toA + 80), false);
@@ -92,14 +110,27 @@ function step(m, tr) {
       if (pasted || countWords(came) >= 8) { if (!own) count.pasted += won; } else count.typed += won;
     }
 
+    // New letters look like what they replace, or like the one before them, unless the pen says something else. A phone's
+    // keyboard may send a whole word again to change one letter of it: the letters that stay keep their look.
+    if (came && pasted && came === outside.copied) looked.push([fromB, toB, outside.looks]);
+    else if (came && !app && !quiet) {
+      const most = Math.min(gone.length, came.length);
+      let start = 0, end = 0;
+      while (start < most && gone[start] === came[start]) start++;
+      while (end < most - start && gone[gone.length - 1 - end] === came[came.length - 1 - end]) end++;
+      const at = fromA + start, look = pen ?? (at < toA - end ? lookAt(m.looks, at) : at ? lookAt(m.looks, at - 1) : 0);
+      looked.push([fromB, fromB + start, cutOut(m.looks, fromA, at)], [fromB + start, toB - end, [[0, came.length, look]]], [toB - end, toB, cutOut(m.looks, toA - end, toA)]);
+    }
+    pen = came || quiet ? null : lookAt(m.looks, fromA);
+
     const lastWord = (from, to) => from + /\S*\s*$/.exec(after.sliceString(from, to)).index;
     if (came) {
       added.push([fromB, toB]);
-      const goesOn = typing && (!gone || corrected);
+      const goesOn = typing && (!gone || corrected), first = goesOn ? run.first : undefined;
       if (goesOn && FINISHED.test(came)) finished = { ...run, to: fromB };
       const from = goesOn ? run.from : fromB, to = goesOn ? Math.max(toB, tr.changes.mapPos(run.to, 1)) : toB, word = lastWord(from, to);
-      run = app || pasted ? null : { from, word, to };
-      if (goesOn && m.run.first === word) run.first = word;
+      run = app || pasted || quiet ? null : { from, word, to };
+      if (first === word) run.first = word;
       if (corrected && takenApart(gone, came)) run.whole = { at: fromB, text: whole };
     } else if (typing) {
       const to = run.to - (toA - fromA), alone = to === run.word && toA === to + 1 && !m.ghosts.some(g => g.pos === toA);
@@ -110,19 +141,21 @@ function step(m, tr) {
 
   // A cut takes in the crossed-out words that were already inside it, in reading order.
   let ghosts = [], next = 0;
-  const upTo = pos => { for (; next < m.ghosts.length && m.ghosts[next].pos <= pos; next++) ghosts.push({ text: m.ghosts[next].text, pos: tr.changes.mapPos(m.ghosts[next].pos, -1) }); };
+  const upTo = pos => { for (; next < m.ghosts.length && m.ghosts[next].pos <= pos; next++) ghosts.push({ ...m.ghosts[next], pos: tr.changes.mapPos(m.ghosts[next].pos, -1) }); };
   for (const c of cuts) {
     upTo(c.fromA);
-    const pieces = [], cut = (a, b) => (b > a && c.whole) || before.sliceString(a, b);
+    const parts = [], cut = (a, b) => [(b > a && c.whole) || before.sliceString(a, b), toLetters(m.looks, a, b)];
     let at = c.fromA;
-    for (; next < m.ghosts.length && m.ghosts[next].pos <= c.toA; next++) { pieces.push(cut(at, m.ghosts[next].pos) + m.ghosts[next].text); at = m.ghosts[next].pos; }
-    pieces.push(cut(at, c.toA));
-    if (c.goesOn && ghosts.length) pieces[0] = ghosts.pop().text + pieces[0];
-    let last = null;
-    for (const text of pieces) {
+    for (; next < m.ghosts.length && m.ghosts[next].pos <= c.toA; next++) { const g = m.ghosts[next], [text, look] = cut(at, g.pos); parts.push([text + g.text, look + lettersOf(g)]); at = g.pos; }
+    parts.push(cut(at, c.toA));
+    if (c.goesOn && ghosts.length) { const g = ghosts.pop(); parts[0] = [g.text + parts[0][0], lettersOf(g) + parts[0][1]]; }
+    const joined = [];
+    for (const [text, look] of parts) {
+      const last = joined[joined.length - 1];
       if (!text) continue;
-      if (last && !touch(last.text, text)) last.text += text; else ghosts.push(last = { pos: c.at, text });
+      if (last && !touch(last[0], text)) { last[0] += text; last[1] += look; } else joined.push([text, look]);
     }
+    for (const [text, look] of joined) ghosts.push(ghost(c.at, text, look));
   }
   upTo(before.length);
 
@@ -137,7 +170,8 @@ function step(m, tr) {
   }
 
   const kept = m.added.map(([a, b]) => [tr.changes.mapPos(a, 1), tr.changes.mapPos(b, -1)]);
-  return { ghosts, added: tidy([...kept, ...added]), count, run };
+  const looks = looked.reduce((l, [from, to, piece]) => layOver(l, from, to, piece), follow(m.looks, tr.changes));
+  return { ghosts, added: tidy([...kept, ...added]), looks, count, run, pen };
 }
 
 export const marks = StateField.define({
@@ -146,16 +180,20 @@ export const marks = StateField.define({
     let set = null;
     for (const e of tr.effects) if (e.is(setMarks)) set = e.value;
     if (set) return set;
-    if (tr.docChanged) return step(m, tr);
-    // Tapping somewhere else ends the word you were typing.
-    if (tr.selection && m.run && tr.newSelection.main.head !== m.run.to) return { ...m, run: null };
-    return m;
+    let next = tr.docChanged ? step(m, tr) : m;
+    // Tapping somewhere else ends the word you were typing, and puts the pen down.
+    if (!tr.docChanged && tr.selection && !tr.newSelection.eq(tr.startState.selection)) next = { ...m, pen: null, run: m.run && tr.newSelection.main.head === m.run.to ? m.run : null };
+    for (const e of tr.effects) {
+      if (e.is(setLooks)) next = { ...next, looks: layOver(next.looks, e.value.from, e.value.to, e.value.looks), pen: null };
+      if (e.is(setPen)) next = { ...next, pen: e.value };
+    }
+    return next;
   },
 });
 
 // Undo gives the marks back exactly as they were.
 const undoMarks = invertedEffects.of(tr =>
-  tr.docChanged || tr.effects.some(e => e.is(setMarks)) ? [setMarks.of({ ...tr.startState.field(marks), run: null })] : []);
+  tr.docChanged || tr.effects.some(e => e.is(setMarks) || e.is(setLooks)) ? [setMarks.of({ ...tr.startState.field(marks), run: null, pen: null })] : []);
 
 const LONG = 280;
 export const ghostText = text => {
@@ -164,16 +202,19 @@ export const ghostText = text => {
   return `${text.slice(0, 200).trimEnd()}… (${more} more ${more === 1 ? 'word' : 'words'})`;
 };
 
+export const lookClass = look => [look & ITALIC && 'italic', look & BOLD && 'bold'].filter(Boolean).join(' ');
+
 class Ghost extends WidgetType {
-  constructor(text) { super(); this.text = text; }
-  eq(other) { return other.text === this.text; }
+  constructor({ text, look }) { super(); this.text = text; this.look = look; }
+  eq(other) { return other.text === this.text && other.look === this.look; }
   toDOM() {
     const s = document.createElement('span');
     s.className = 'ghost';
     s.setAttribute('role', 'button');
-    const text = ghostText(this.text.replace(/^\n+|\n+$/g, '')); // a crossed-out Enter at either end would only draw an empty line
+    const start = /^\n*/.exec(this.text)[0].length, text = ghostText(this.text.replace(/^\n+|\n+$/g, '')); // a crossed-out Enter at either end would only draw an empty line
     s.setAttribute('aria-label', `Crossed out: ${text}`);
-    s.textContent = text;
+    if (!this.look) s.textContent = text;
+    else for (const [words, look] of pieces(text, fromLetters(this.look.slice(start, start + text.length)))) { const e = s.appendChild(document.createElement('span')); e.className = lookClass(look); e.textContent = words; }
     return s;
   }
   ignoreEvent() { return false; }
@@ -181,7 +222,7 @@ class Ghost extends WidgetType {
 
 const draw = (m, show) => {
   if (!show.on) return Decoration.none;
-  const all = m.ghosts.filter(g => g.text.trim()).map(g => Decoration.widget({ widget: new Ghost(g.text), side: -1 }).range(g.pos));
+  const all = m.ghosts.filter(g => g.text.trim()).map(g => Decoration.widget({ widget: new Ghost(g), side: -1 }).range(g.pos));
   if (show.fresh) for (const [a, b] of m.added) all.push(Decoration.mark({ class: 'fresh' }).range(a, b));
   return Decoration.set(all, true);
 };
@@ -212,9 +253,14 @@ const heldDown = ViewPlugin.define(view => {
   return { destroy() { view.contentDOM.removeEventListener('keydown', press, true); } };
 });
 
+// Italic and bold are drawn whether the marks are hidden or not.
+const drawLooks = looks => Decoration.set(looks.map(([a, b, look]) => Decoration.mark({ class: lookClass(look) }).range(a, b)));
+
 export function marksExtension(start, show) {
   return [
-    marks.init(() => ({ ...nothing, ...start, run: null })),
+    // Opened right after an italic word, the page goes on plain: a pen that was put down isn't saved.
+    marks.init(({ selection: { main: { head } } }) => { const looks = (start && start.looks) || []; return { ...nothing, ...start, looks, run: null, pen: looks.some(l => l[1] === head) ? 0 : null }; }),
+    EditorView.decorations.compute([marks], state => drawLooks(state.field(marks).looks)),
     shown.init(state => ({ ...show, deco: draw(state.field(marks), show) })),
     undoMarks,
     heldDown,
@@ -229,6 +275,7 @@ export function putBack(view, index) {
   const starts = /^\s/.test(g.text) || !/\S/.test(doc.sliceString(Math.max(0, g.pos - 1), g.pos));
   const text = starts && /\S$/.test(g.text) && /[\p{L}\p{N}]/u.test(doc.sliceString(g.pos, g.pos + 1)) ? `${g.text} ` : g.text;
   const spec = view.state.changes({ from: g.pos, insert: text }), moved = move(m, spec);
+  moved.looks = layOver(moved.looks, g.pos, g.pos + text.length, fromLetters(g.look || ''));
   moved.ghosts = m.ghosts.flatMap((x, i) => (i === index ? [] : [{ ...x, pos: spec.mapPos(x.pos, i < index ? -1 : 1) }]));
   view.dispatch({ changes: spec, selection: { anchor: g.pos + text.length }, effects: setMarks.of(moved), annotations: broughtBack.of(true), userEvent: 'input.putback' });
 }

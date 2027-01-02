@@ -7,6 +7,9 @@ import * as route from './route.js';
 import { newLock, weak, samePasscode, asCode, showCode } from './lock.js';
 import { KINDS, NOTES, isNote, isUsed, kindOf, pageKind, pageName, bookName, hasWords, links } from './kinds.js';
 import { compare, paragraphHistory, countWords } from './words.js';
+import { marks } from './marks.js';
+import { cutOut, sameLooks, withStars } from './looks.js';
+import { shownPieces } from './format.js';
 import { $, h, n, when, longDate, fullDate, shortDate, dateKey, fromKey, download, fileName, toast } from './dom.js';
 import * as sound from './sound.js';
 
@@ -116,7 +119,18 @@ const button = (label, does, kind = '', more = {}) => h('button', { class: kind,
 const link = (to, label) => h('p', {}, h('a', { href: to }, label));
 const acts = (...kids) => h('div', { class: 'acts' }, kids);
 const small = (...kids) => h('p', { class: 'small' }, kids);
-const marked = parts => parts.map(p => p.kind === 'cut' ? h('del', {}, p.text) : p.kind === 'new' ? h('ins', {}, p.text) : p.text);
+// Words from a page or a draft, in italic and bold where they are.
+const styled = (text, looks, from, to) => shownPieces(text, looks, from, to).map(([words, name]) => name ? h('span', { class: name }, words) : words);
+// What changed between two texts, each with its own look. Words that stayed look the way they do now.
+function marked(parts, one, two) {
+  let a = 0, b = 0;
+  return parts.map(({ kind, text }) => {
+    const cut = kind === 'cut', words = cut ? styled(one.text, one.looks, a, a + text.length) : styled(two.text, two.looks, b, b + text.length);
+    if (kind !== 'new') a += text.length;
+    if (!cut) b += text.length;
+    return kind === 'same' ? words : h(cut ? 'del' : 'ins', {}, words);
+  });
+}
 const nameOf = d => d.name || (d.number ? `Draft ${d.number}` : 'Kept by itself');
 const peek = page => page.text.trim().replace(/\s+/g, ' ').slice(0, 90) || (hasWords(page) ? 'Everything is crossed out' : 'Empty so far');
 const row = (href, name, about, more = {}) => h('li', { class: 'row', ...more }, h('a', { class: 'open', href }, h('strong', {}, name), h('span', { class: 'peek' }, about)));
@@ -483,16 +497,16 @@ const overPage = {
   draft(id) {
     const d = cur.drafts.find(x => x.id === id);
     if (!d) return null;
-    const text = cur.view.state.doc.toString(), parts = compare(d.text, text), numbered = ['chapter', 'document'].includes(pageKind(cur.page, cur.book));
+    const text = cur.view.state.doc.toString(), { looks } = cur.view.state.field(marks), parts = compare(d.text, text), numbered = ['chapter', 'document'].includes(pageKind(cur.page, cur.book));
     const sum = kind => countWords(parts.filter(p => p.kind === kind).map(p => p.text).join(' ')), cut = sum('cut'), fresh = sum('new');
-    const same = d.text === text, what = numbered ? 'draft' : 'version', all = numbered ? 'Drafts' : 'Older versions';
+    const sameWords = d.text === text, same = sameWords && sameLooks(d.marks.looks || [], looks), what = numbered ? 'draft' : 'version', all = numbered ? 'Drafts' : 'Older versions';
     return { back: ['drafts', all], title: nameOf(d), body: [
       small(`${when(d.at)}, ${n(countWords(d.text), 'word')}`),
       h('div', { class: 'tabs', role: 'group', 'aria-label': 'What to show' }, [[false, 'What changed since'], [true, `This ${what}`]].map(([v, label]) => h('button', { 'aria-pressed': String(itself === v), onclick: () => { itself = v; redraw(); } }, label))),
-      !itself && small(same ? `Nothing. The page still says the same as this ${what}.` : [`Since this ${what}: `, h('ins', {}, `${n(fresh, 'word')} new`), ' and ', h('del', {}, `${n(cut, 'word')} cut`), '.']),
-      h('div', { class: `sheet${itself ? ' copy' : ''}` }, itself ? d.text : marked(parts)),
+      !itself && small(same ? `Nothing. The page still says the same as this ${what}.` : sameWords ? 'The words are the same. Only the italic or bold changed.' : [`Since this ${what}: `, h('ins', {}, `${n(fresh, 'word')} new`), ' and ', h('del', {}, `${n(cut, 'word')} cut`), '.']),
+      h('div', { class: `sheet${itself ? ' copy' : ''}` }, itself ? styled(d.text, d.marks.looks) : marked(parts, { text: d.text, looks: d.marks.looks }, { text, looks })),
       !same && acts(button(`Bring this ${what} back`, async () => {
-        await app.bringBack(d.text); await go(app.base());
+        await app.bringBack(d.text, d.marks.looks); await go(app.base());
         toast(`${d.name || d.number ? nameOf(d) : 'It'}${d.name || d.number ? ' is' : '’s'} back on the page. What you had is kept in ${numbered ? 'Drafts' : 'the older versions'}.`);
       }, 'main')),
       h('label', { class: 'field' }, `Name this ${what}`, h('input', { value: d.name, placeholder: numbered ? 'For example, the sad ending' : '', maxlength: 200, onchange: async e => { d.name = e.target.value.trim(); await store.save([['drafts', d]]); redraw(); } }))] };
@@ -516,17 +530,23 @@ const overPage = {
 };
 
 function paragraph(older, numbered) {
-  const { state } = cur.view, at = state.doc.lineAt(state.selection.main.head);
+  const { state } = cur.view, at = state.doc.lineAt(state.selection.main.head), { looks } = state.field(marks);
   if (!at.text.trim()) return h('p', {}, 'Close this, tap a paragraph on the page, and come back. Its older versions show up here.');
   const list = paragraphHistory(at.text, older);
   return [
     small('The paragraph where your cursor is:'),
-    h('div', { class: 'sheet' }, at.text),
+    h('div', { class: 'sheet' }, styled(at.text, cutOut(looks, at.from, at.to))),
     list.length ? [small('Its older versions. Underlined words aren’t in it now.'),
-      list.map(o => h('div', { class: 'older' }, h('div', { class: 'sheet copy' }, compare(o.text, at.text).filter(p => p.kind !== 'new').map(p => p.kind === 'cut' ? h('u', {}, p.text) : p.text)),
+      list.map(o => h('div', { class: 'older' }, h('div', { class: 'sheet copy' }, olderWords(o, at.text)),
         small(`${nameOf(o.draft)}, ${when(o.draft.at)}`),
-        acts(button('Bring this version back', async () => { await app.bringBack(o.text, at.from, at.to); await go(app.base()); toast('It’s back on the page, with the changes marked.'); }))))]
+        acts(button('Bring this version back', async () => { await app.bringBack(o.text, cutOut(o.draft.marks.looks || [], o.from, o.from + o.text.length), at.from, at.to); await go(app.base()); toast('It’s back on the page, with the changes marked.'); }))))]
       : h('p', {}, older.length ? `No older version of this paragraph. It hasn’t changed, or it isn’t in any ${numbered ? 'draft you’ve kept' : 'older version of the page'}.` : `Nothing to compare yet. Older versions show up here once you’ve ${numbered ? 'finished a draft, or ' : ''}come back after half an hour or more.`)];
+}
+
+// An older version of a paragraph, with the words that aren't in it now underlined.
+function olderWords(o, now) {
+  let at = o.from;
+  return compare(o.text, now).filter(p => p.kind !== 'new').map(({ kind, text }) => { const words = styled(o.draft.text, o.draft.marks.looks, at, at += text.length); return kind === 'cut' ? h('u', {}, words) : words; });
 }
 
 // ---- How a novel or a document was written ----
@@ -566,10 +586,12 @@ const recordText = (title, book, r) => [`${title}: ${bookName(book)}`, `Saved ${
   'This shows how the words got onto the page. It can’t prove who thought of them. The writer’s own app made this file, and a text file can be changed.', ''].join('\n');
 
 // ---- Files ----
-const spaced = text => text.trim().replace(/\n+/g, '\n\n');
+// A blank line between paragraphs, but not between the lines of a list. Italic and bold are marked with stars, the way
+// Markdown does it, because a plain text file can't show them.
+const spaced = ({ text, marks }) => withStars(text, marks.looks || []).trim().replace(/\n+/g, '\n\n').replace(/^(- .*)\n\n(?=- )/gm, '$1\n');
 async function exportNovel(id) {
   await app.flush();
-  const { book, chapters } = await novelParts(id), body = chapters.filter(p => p.text.trim()).map(p => `${pageName(p, book)}\n\n${spaced(p.text)}`).join('\n\n\n');
+  const { book, chapters } = await novelParts(id), body = chapters.filter(p => p.text.trim()).map(p => `${pageName(p, book)}\n\n${spaced(p)}`).join('\n\n\n');
   if (!body) return toast('There’s nothing in the chapters so far.');
   download(`${fileName(bookName(book))}.txt`, `${bookName(book)}\n\n\n${body}\n`, 'text/plain');
 }
@@ -577,13 +599,13 @@ async function exportDocument() {
   await app.flush();
   const { page, book } = cur;
   if (!page.text.trim()) return toast('This document is empty so far.');
-  download(`${fileName(pageName(page, book))}.txt`, `${page.title.trim() ? `${page.title.trim()}\n\n` : ''}${spaced(page.text)}\n`, 'text/plain');
+  download(`${fileName(pageName(page, book))}.txt`, `${page.title.trim() ? `${page.title.trim()}\n\n` : ''}${spaced(page)}\n`, 'text/plain');
 }
 async function exportDiary() {
   await app.flush();
   const pages = (await store.diaryPages()).filter(p => p.text.trim()).reverse();
   if (!pages.length) return toast('Your diary is empty so far.');
-  download(`Diary ${dateKey()}.txt`, pages.map(p => `${fullDate(fromKey(p.date))}\n\n${spaced(p.text)}\n`).join('\n\n'), 'text/plain');
+  download(`Diary ${dateKey()}.txt`, pages.map(p => `${fullDate(fromKey(p.date))}\n\n${spaced(p)}\n`).join('\n\n'), 'text/plain');
   if (store.hasLock()) toast('This text file isn’t locked. Anyone who opens it can read your diary.');
 }
 const monthOf = key => fromKey(`${key}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });

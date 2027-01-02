@@ -16,6 +16,7 @@
 // the clear, from memory; while it's shut they get no diary pages at all, and saving one is an error.
 import { NOTES, hasWords, kindOf } from './kinds.js';
 import * as locks from './lock.js';
+import { cleanLooks } from './looks.js';
 const NAME = 'writer-app', STORES = ['books', 'scenes', 'drafts', 'days'];
 let db, lock = null, keys = null;
 const clear = new Map(); // the diary while it's open: "scenes diary 2026-12-22" and so on, each { store, value, id: its name in `sealed` }
@@ -181,8 +182,9 @@ function cleanMarks(m, length) {
   const at = v => Math.min(length, Math.max(0, Math.trunc(num(v))));
   const c = m && m.count || {};
   return {
-    ghosts: list(m && m.ghosts).filter(g => g && typeof g.text === 'string').map(g => ({ pos: at(g.pos), text: g.text })).sort((a, b) => a.pos - b.pos),
+    ghosts: list(m && m.ghosts).filter(g => g && typeof g.text === 'string').map(g => ({ pos: at(g.pos), text: g.text, ...(typeof g.look === 'string' && g.look.length === g.text.length && /^[0-3]*$/.test(g.look) ? { look: g.look } : {}) })).sort((a, b) => a.pos - b.pos),
     added: list(m && m.added).filter(Array.isArray).map(([a, b]) => [at(a), at(b)]).filter(([a, b]) => b > a).sort((a, b) => a[0] - b[0]),
+    looks: cleanLooks(m && m.looks, length),
     count: { typed: num(c.typed), pasted: num(c.pasted), cut: num(c.cut) },
   };
 }
