@@ -124,6 +124,8 @@ Moved from `HANDOFF.md` on October 28, 2026 (notes cleanup, pull request 82), so
 
 205: Backspace crosses out every time in the writer app (`writer-app/`; Dan, January 1, 2027: "hitting backspace does not cross the words out"): the word being typed used to leave no mark; now every Backspace crosses out at once, typos go away when the word is finished (his "A, typos go away," over everything stays), two crossed-out words in the same place stay two words, and "Put it back" puts back the one that was tapped; 229 and 322 checks.
 
+206: italic, bold, a list and a scene break in the writer app (`writer-app/`; Dan, December 23, 2026: "what kind of formatting options can we add eventually it doesn't need to be a lot," and January 1, 2027: "let's add the formatting options"): on a phone, "Aa" under the page opens the buttons; lists are for the diary, documents and notes, scene breaks only for chapters; italic and bold are kept beside the plain text, so crossed-out words, drafts, backups and the locked diary keep them; 1,899 and 380 checks.
+
 ## Session summaries
 
 Moved from `HANDOFF.md` on October 31, 2026 (pull request 98), word for word, so `HANDOFF.md` stays a short index. Each new session's summary goes here.
